@@ -168,6 +168,12 @@ The Slack mark comes from Slack's brand assets.
 Every mark is a trademark of its owner. The Hub shows a mark only to name that
 product or provider; this implies no endorsement.
 
+### Icons
+
+| Source | License | Copyright | Link |
+|---|---|---|---|
+| Material Symbols, Rounded, weight 400, from @material-symbols/svg-400 0.51.0 (the signs of the look Tonal, `hub/hub/src/kit/pro/signs/tonal.ts`) | Apache-2.0 | (c) Google LLC | https://github.com/google/material-design-icons |
+
 ---
 
 ## Terminal Hub in the CLI (`cli/dist/hub/`)
