@@ -4,6 +4,69 @@ All notable changes to `hoody-sdk` are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.0.11] — 2026-12-31
+
+1.0.11 brings commands that read, write and edit Notes pages by their path, and small edits of a page that can be undone. `hoody browser start --exclusive` gives you a browser nobody else is using. The Hub has a new look and a menu ordered by what you work with. `client.notes.comments.create` has a new order of arguments; no other command, flag or SDK method changes its form. Entries marked **[servers]** come with the update of our servers, whatever SDK version you use.
+
+### Added
+
+- **[servers] Notes pages by path.** Wherever these commands take a page, they take its ID, its path (`Work/Plans/Roadmap`) or its name, when only one place has that name. If several fit, the command changes nothing and lists them.
+  - `hoody notes read <page>` prints a page as Markdown. `hoody notes write <page>` sets its whole text, from the command line, a file or stdin, and creates the page when its place exists. `hoody notes append <page>` adds to the end.
+  - `hoody notes edit <page> --find Monday --replace Tuesday` changes just those words. Add `--all` for every match or `--block <id>` to look in one block. With `--edits @changes.json` you can make several changes together or change settings such as a task’s check mark.
+  - `hoody notes undo <page>` takes back the last edit if the page has stayed as it was. Repeating it leaves an undo in place. To bring the edit back, use the printed command with `--edit-id`. If the page changed, `-o json` shows the blocks before the edit, after it and now.
+  - `write` does not overwrite what somebody changed after you read the page: `read --edit` puts the version in the first line, and `write` compares it. `--replace` skips the comparison.
+  - When the answer to a `write`, `append`, `edit` or `undo` is lost, the command says so and prints the command to send again. For `append` and `edit`, reuse `--idempotency-key` (`idempotencyKey` in the SDK). For `undo`, the key comes from the edit ID. The printed commands keep your choice of computer, realm and profile.
+  - `hoody notes tree`, `search <words>`, `recent` and `links <page>` show what is where, find text, list the last changes and list the links to a page.
+  - `hoody notes move <page> --to <place>` moves a page with everything in it. It asks first when more people could read it at the new place.
+  - `hoody notes views list` shows which pages are open in a Notes tab, the last used first, and what is selected there. `views get --view-id <id> --include text` gives the selected text, and `views show` asks such a tab to show a page.
+- **[servers] The trash of Notes in the CLI.** `hoody notes delete <page>` moves a page, folder, database or file to the trash and prints the command that brings it back. `hoody notes trash list`, `restore`, `delete` and `empty` work with what is in it; `delete` and `empty` are for good and ask first.
+  - If there are items you can see underneath, `hoody notes delete` counts them and stops. Run it again with `--with-children` to continue. Everything underneath goes to the trash, including items you cannot see.
+- **[servers] Notes pages by path in the SDK.** `client.notes.pages.read()`, `write()`, `append()`, `edit()`, `undo()` and `move()` take the same IDs, paths and names, with the same checks. Like `hoody notes edit` and `undo`, `pages.edit()` and `pages.undo()` retry for up to 30 seconds while somebody is typing or an answer is lost. Pass `signal` to cancel. After sending, the abort error carries `idempotencyKey`, `pageId` and, for undo, `editId`. The calls by ID, `client.notes.document.edit()` and `client.notes.document.undoEdit()`, send one request by default.
+- **[servers] Write Notes pages in Markdown.** `hoody notes nodes create --markdown` makes a page with its text, and `hoody notes document set --markdown` replaces the text of one. In the SDK both take `markdown` in the request body. To change a page, read it with `hoody notes document get --format md --markers 1`, edit the text and send it back with `--if-match`: comments stay on the parts you did not touch, and drawings, grids and embedded pages stand in the text as marked lines. If one of these lines is missing, nothing is saved, unless you add `--remove-missing 1`. `--if-none-match '*'` writes only when nobody has written the page yet.
+- **[servers] Small edits of a Notes page, and undo.** `client.notes.document.edit(notebookId, nodeId, { edits: [ … ] })` replaces words or ticks a task without sending the whole page: all edits are made, or none. `client.notes.document.undoEdit` takes the last edit back as long as nobody has changed the page since. People who have the page open see both at once.
+- **[servers] Notes says who wrote what.** Pages, comments, files, versions and the trash name their writer: a person, or the agent or program that wrote for them.
+- **[servers] Count the open comments of a page:** `hoody notes comments list --count` returns only the total. `hoody notes comments create` takes `--idempotency-key`, so a comment sent again after a lost answer stands there once.
+- **[servers] A browser of your own.** `hoody browser start --exclusive` and `hoody browser launch --exclusive` only start a new browser. When one already runs at that address, the answer is 409 `INSTANCE_EXISTS`, and nothing is started or changed.
+- **[servers] The runs of one schedule:** `hoody curl jobs list --schedule-id <id>` lists only the jobs that this schedule made, and every job of a schedule names it in `schedule_id`.
+- **[servers] A link to one single file.** `hoody proxy aliases create --program file-link` makes an address that shows one file and nothing else, always in its newest version. It takes `--file-path` and `--file-id`; the list of aliases says in `file_links` whether your server can do it. In the same list, `servers` says how many aliases each server has and may have.
+- **[servers] How many Bot links a server has:** the list of Bot links says in `servers` how many each of your servers has and may have.
+- **[servers] Change, end or run a timer of the agent.** `client.agent.timers.update` gives a repeating timer other times, `timers.delete` ends a reminder or watch, and `timers.run` wakes its chat once, now. `timers.get` also says when it runs next, and whether it is over or paused.
+- **[servers] A Bot knows your time of day.** `hoody agent bots messages send --time-zone Europe/Berlin` tells the Bot which zone "at 8" means, also in later messages.
+- **[servers] Another author for one commit.** `hoody agent github commits create` takes `--author-name` and `--author-email`, always together. The settings of the repository stay as they are.
+- **[servers] What a yes means, in one sentence.** A question of a Bot or a chat carries `plain`: what happens if you say yes, written by the program from the step itself, never by a model. When the program does not know a step completely, it says so instead.
+- **[servers] `client.agent.bots.markSeen`** says up to which row you have seen a Bot's log, so its report no longer counts as unseen.
+- **[servers] A restart that brings newer Hoody programs shows.** The numbers of a computer (`computers.stats`) have `hoody_programs` with the running version, the one its server has, and `update_ready`.
+- **[servers] The price list of dedicated servers shows your account's discount.** When one applies, `sale` gives the percent off and the original prices; the prices beside it are already the reduced ones. `hoody servers rent` never charges more than the total you confirm with `--max-charge-cents`, also when the discount has ended in the meantime.
+- **[servers] The countries of the Free plan** are public at `GET /api/v1/public/free-plan-countries`. When your account cannot get the Free plan because of its country, `free_ineligibility_detail` is `country`. This list is about the Free plan only.
+- **`hoody version`** prints the same as `hoody --version`.
+- `hoody completion` lists the new commands and flags of 1.0.11.
+- **Four more ready-made Bots.** `software-watch` tells you when a program you use has a new version. `update-keeper` says which updates would break your project. `move-my-project` runs your repository on a Hoody computer. `app-from-a-sentence` makes a small app from one sentence, for example a form with a list of what people entered.
+- **New pages in the Hub:** Browsers shows the browsers that run on your computers, where you can watch one, take over and give it back. Plans has a page of its own. All tools lists everything the Hub can do, and you can pin what you use most to the menu. `hoody hub` in the terminal has Plans too. Feed, Browsers, Boards, All tools and the text of a single note open in your browser.
+- **Run a program from the Hub.** One window starts an app, a GitHub project, a Docker image or a command on one of your computers.
+- **`@` in a message of the Hub** names a computer, a file, a note, a running program or a terminal, and the agent gets its exact place with your words.
+- **Find one of many computers.** With a longer list of computers, the menu of the Hub in a web browser has a search that takes a name, an ID or a link.
+
+### Changed
+
+- **The Hub has a new look and a new menu.** The menu is ordered by what you work with: AI & Bots, Computers, Apps, Browsers, Files, Notes, Email, Web addresses. The page Home is gone. The Hub opens with the overview of AI & Bots, or with Plans while you have no server, and old links to Home lead there too. In a web browser you choose among ten looks under Look in the account menu. Objects is the one you see if you never chose; a look you chose before stays.
+- **The Hub asks again when a price changes while you confirm.** Nothing is charged at a price you have not seen.
+- **Opening an app from the ready list is quicker,** because only that list is asked for it, no longer every source.
+- **`client.notes.comments.create` has a new order of arguments. This can stop a program.** The options for this call, such as `idempotencyKey`, `signal` and `timeoutMs`, now come right after the comment. A computer named in the old place is refused with a message that says so; `signal`, `timeoutMs` or `headers` in the old last place are not noticed, so look for them.
+- **[servers] Notes refuses `content` beside `attributes` when a page is made. This can stop a script.** Notes left it out without a word before, and the page was empty. It now answers 400. Send the text as `markdown`.
+- **Adding Hoody AI credits from the wallet is not available yet.** `hoody wallet credits transfer` says that it is coming soon and sends nothing. Your balance stays as it is.
+- **[servers] A chat that a command opens keeps your choice to be asked before every file change.** `hoody` and the SDK tell the agent from which of its chats they were called. A page in a browser never sends this.
+- **The skills for AI agents say first where the work happens:** on your Hoody computer, not on your laptop, and that `.env` files and keys are never copied there unless you ask for it.
+
+### Fixed
+
+- **`hoody kits list` in a pipe or a file prints a plain table,** without row numbers or extra quotes. Fixes [#10](https://github.com/HoodyNetwork/hoody-sdk/issues/10).
+- **`hoody config get` with a mistyped key says that the key is unknown** and suggests the likely spelling when there is one. Fixes [#11](https://github.com/HoodyNetwork/hoody-sdk/issues/11).
+- **`hoody use my-box` with a name that is not a realm also shows the command that chooses a computer.** Fixes [#12](https://github.com/HoodyNetwork/hoody-sdk/issues/12).
+- **`hoody config get <key>` follows `-o json` and `-o yaml` for a single value.** Without `-o` it prints the bare value as before. Secrets stay masked. Fixes [#13](https://github.com/HoodyNetwork/hoody-sdk/issues/13).
+- **`hoody desktop open --url` and `hoody open desktop --url` add `desktop_env` to the address only when you pass `--desktop-env`.** Fixes [#14](https://github.com/HoodyNetwork/hoody-sdk/issues/14).
+- **The first setup counts all your computers.** With more computers than fit on one page of the list, it named only those of the first page.
+- **[servers] A VM says when its server has no room.** `hoody vm delete` and changing a CD of a VM can answer 507, and `hoody vm force adopt` can answer 500.
+
 ## [1.0.10] — 2026-12-28
 
 1.0.10 makes the CLI safer in scripts: many commands that failed and still ended with 0 now say so with their exit code, three more commands no longer delete or replace everything unasked, and `--non-interactive` is no longer a yes. An empty computer, project, server or realm ID, a list of them with an empty entry, or an empty key is refused before anything is sent. `hoody share` no longer damages or deletes a file on your machine when a transfer breaks off. Notes gets a trash, search and moving pages. No command, flag or SDK method is removed. The first entries under "Changed" are the ones that can stop a script; each names what to add. Entries marked **[servers]** come with the update of our servers, whatever SDK version you use. When such an entry is about a program inside a computer, such as Notes or the agent, a running computer gets it at its next restart after that update.
