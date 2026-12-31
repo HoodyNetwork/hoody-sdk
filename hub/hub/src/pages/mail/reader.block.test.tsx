@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { answers, api, reply } from '@core';
 import { MB_MAIN, MB_WORK } from './fixtures';
+import { listed, mailMenu } from './list.testkit';
 import { dataOf, parseMessage } from './logic';
 import page from './page';
 import { routes } from './routes';
@@ -27,19 +28,11 @@ afterEach(() => cleanup());
 const msg = async (mb: string, mid: string) => parseMessage(dataOf(await api(routes.message, { params: { id: mb, mid } })));
 const titles = () => log.toasts.map((x) => x.title);
 const pause = (ms: number) => new Promise((res) => setTimeout(res, ms));
-// The open email's header, found by its Reply button, or by its subject: the person's own mail (from one of their
-// addresses) has no Reply once their addresses are read.
-async function readerMenu(user: ReturnType<typeof userEvent.setup>, subject?: string): Promise<void> {
+/** The opened email's "..." menu, once the email is read; `subject`: once this email is the one shown. */
+async function readerMenu(subject?: string): Promise<void> {
   if (subject !== undefined) await screen.findByRole('heading', { name: subject }, WAIT);
-  // The pane's own header: the nearest one outside the conversation (each email has its own inside it). Its menu shows
-  // once the open email is read.
-  const more = await waitFor(async () => {
-    const list = await screen.findByRole('list', { name: strings['reader.thread'] }, WAIT);
-    let head: Element | undefined;
-    for (let p = list.parentElement; p && !head; p = p.parentElement) head = [...p.querySelectorAll('header')].find((h) => !list.contains(h));
-    return within(head as HTMLElement).getAllByRole('button', { name: /more|actions|⋯/i })[0]!;
-  }, WAIT);
-  await user.click(more);
+  await screen.findAllByRole('button', { name: strings['reader.forward'] }, WAIT);
+  await mailMenu();
 }
 async function footerButton(name: string): Promise<HTMLElement> {
   return (await screen.findAllByRole('button', { name }, WAIT)).at(-1)!;
@@ -48,7 +41,7 @@ async function go(r: Awaited<ReturnType<typeof renderPage>>, href: string): Prom
   await act(async () => { await r.router.navigate({ href } as never); });
 }
 async function reportDialog(user: ReturnType<typeof userEvent.setup>, subject?: string): Promise<HTMLElement> {
-  await readerMenu(user, subject);
+  await readerMenu(subject);
   await user.click(await screen.findByRole('menuitem', { name: strings['reader.report'] }, WAIT));
   return (await screen.findByText(strings['report.body'], undefined, WAIT)).closest('[role="alertdialog"], [role="dialog"]') as HTMLElement;
 }
@@ -81,7 +74,7 @@ describe('"Also block" keeps the Block rules', () => {
     const user = userEvent.setup();
     const m = detail(row('m0001', 0, 1, { thread_id: 't0001', from: '', from_name: null }));
     await renderPage(page, { path: `/mail?group=0&sel=${MB_MAIN}/m0001`, rules: [reply(routes.message, () => answers.ok({ data: m }), { when: (q) => midOf(q.path) === 'm0001' })] });
-    await readerMenu(user);
+    await readerMenu();
     await screen.findByRole('menuitem', { name: strings['reader.eml'] }, WAIT);
     await pause(200);
     expect(screen.queryByRole('menuitem', { name: strings['reader.blockSender'] })).toBeNull();
@@ -93,7 +86,7 @@ describe('a conversation\'s Move to Inbox', () => {
   /** t0001 (m0002, then m0001) moved to Archive, its reader open there. */
   async function archived(rules: ReturnType<typeof reply>[]) {
     const r = await renderPage(page, { path: '/mail', rules });
-    await screen.findAllByRole('row', undefined, WAIT);
+    await listed();
     for (const mid of ['m0001', 'm0002']) await api(routes.messageSet, { params: { id: MB_MAIN, mid }, body: { folder: 'archive' } as never });
     await go(r, `/mail?box=archive&sel=${MB_MAIN}%2Ft0001`);
     return r;
@@ -134,7 +127,7 @@ describe('Block from Spam', () => {
       path: `/mail?group=0&box=spam&sel=${MB_MAIN}/m0018`,
       rules: [reply(routes.messageSet, () => answers.ok({}), { when: (q) => { if ((q.body as { folder?: string } | undefined)?.folder) moves.push(q.body); return false; } })],
     });
-    await readerMenu(user);
+    await readerMenu();
     await user.click(await screen.findByRole('menuitem', { name: strings['reader.blockSender'] }, WAIT));
     await waitFor(() => expect(titles()).toContain(strings['reader.blocked'].replace('{{who}}', 'reports@lab.example.test')), WAIT);
     expect(moves).toEqual([]);
@@ -187,8 +180,8 @@ describe('Report in Trash, and what a report says', () => {
   it('a Trash email offers no Report', async () => {
     const user = userEvent.setup();
     await renderPage(page, { path: `/mail?group=0&box=trash&sel=${MB_MAIN}/m0014` });
-    await readerMenu(user);
-    await screen.findByRole('menuitem', { name: strings['reader.purge'] }, WAIT);
+    await readerMenu();
+    await screen.findByRole('menuitem', { name: `${strings['reader.purge']}…` }, WAIT);
     expect(screen.queryByRole('menuitem', { name: strings['reader.report'] })).toBeNull();
   });
 

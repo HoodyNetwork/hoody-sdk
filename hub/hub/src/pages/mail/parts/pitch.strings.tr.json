@@ -1,0 +1,17 @@
+{
+  "title": "Buradan yanıt da verin",
+  "why": "Sunucu olmadan posta kutunuz alır. Sunucuyla gönderir de.",
+  "list": "Bir e-posta ve yanıtı",
+  "one": "Mia: API webhook’ları destekliyor mu?",
+  "one.line": "Alındı",
+  "one.at": "9:12",
+  "two": "Siz: Evet, şöyle eklenir",
+  "two.line": "Gönderildi",
+  "two.at": "9:20",
+  "subject": "API webhook’ları destekliyor mu?",
+  "question": "Bir derlemenin ne zaman bittiğini bilmek istiyorum. API sunucuma haber verebilir mi?",
+  "you": "Siz",
+  "answer": "Evet. Adresinizi Webhook’lar bölümüne ekleyin; biten her derleme oraya bir istek gönderir.",
+  "tile.domain": "you@your-domain adresinde e-posta için ücretli plan gerekir",
+  "tile.forward": "Başka adreslere kopya için ücretli plan gerekir"
+}

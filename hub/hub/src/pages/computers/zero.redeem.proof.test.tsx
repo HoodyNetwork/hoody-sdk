@@ -55,6 +55,32 @@ describe('computers: what proves a held invite redeem', () => {
     expect(screen.queryByText(strings['held.redeemUnclear'])).toBeNull();
   }, 40000);
 
+  // The page stays loaded, out of sight, as it is left (shell/recentPages.ts).
+  it('a code typed and not sent is gone after leaving the page, and coming back sends nothing', async () => {
+    const { router } = await renderPage(page, { state: 'empty', path: '/computers', rules });
+    const field = await screen.findByRole('textbox', { name: strings['zero.invite.label'] }, { timeout: 8000 });
+    await userEvent.type(field, 'AAA111');
+    expect(field).toHaveValue('AAA111');
+    router.history.push('/nowhere');
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: strings['zero.invite.label'] })).toBeNull(), { timeout: 8000 });
+    router.history.push('/computers');
+    expect(await screen.findByRole('textbox', { name: strings['zero.invite.label'] }, { timeout: 8000 })).toHaveValue('');
+    expect(heldChanges('invite.redeem')).toHaveLength(0);
+  }, 40000);
+
+  it('a code whose answer was lost stays held after leaving the page and coming back, with no field to send another', async () => {
+    const { router } = await renderPage(page, { state: 'empty', path: '/computers', rules });
+    await userEvent.type(await screen.findByLabelText(strings['zero.invite.label'], {}, { timeout: 8000 }), 'AAA111');
+    await userEvent.click(screen.getByRole('button', { name: strings['zero.invite.go'] }));
+    await screen.findByText(strings['held.redeemUnclear'], {}, { timeout: 8000 });
+    router.history.push('/nowhere');
+    await waitFor(() => expect(screen.queryByRole('button', { name: strings['held.dismiss'] })).toBeNull(), { timeout: 8000 });
+    router.history.push('/computers');
+    expect(await screen.findByRole('button', { name: strings['held.dismiss'] }, { timeout: 8000 })).toBeInTheDocument();
+    expect(screen.queryByLabelText(strings['zero.invite.label'])).toBeNull();
+    expect(heldChanges('invite.redeem')).toHaveLength(1);
+  }, 40000);
+
   it('the warned Stop tracking frees it', async () => {
     await heldRedeem();
     await userEvent.click(screen.getByRole('button', { name: strings['held.dismiss'] }));

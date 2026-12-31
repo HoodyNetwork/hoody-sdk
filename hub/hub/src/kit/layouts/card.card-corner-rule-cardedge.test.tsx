@@ -109,12 +109,19 @@ describe('each card frames itself in --card-edge, its former border colour', () 
   const FRAME = '.panel,\n.settingsSection,\n.settingsSummaryCard,\n.wizardSummary';
   it('the layouts cards are one frame rule on the card body fill', () => {
     const body = rule(lay, FRAME);
-    expect(decl(body, 'background')).toBe('var(--card-body)');
+    expect(decl(body, 'background')).toBe('var(--panel-surface, var(--card-body))');
+    expect(decl(body, '--panel-surface'), 'a card in a card never takes the outer one\'s ground').toBe('initial');
     expect(decl(body, 'border-radius')).toBe('var(--r-card)');
-    // No card restates the frame: its own rule sets no edge colour, border or fill.
+    const defaults = rule(read('kit/tokens.css'), ':root');
+    for (const [name, card] of Object.entries({ '--form-line': '--hx-panel-line', '--form-fill': '--card-body', '--form-pad': '--pad-card' }))
+      expect(decl(defaults, name), name).toBe(`var(${card})`);
+    const form = rule(lay, '.settingsSection');
+    expect(decl(form, '--card-edge')).toBe('var(--card-frame, var(--form-line))');
+    expect(decl(form, 'background')).toBe('var(--form-fill)');
+    expect(decl(form, 'padding')).toBe('var(--form-pad)');
     for (const sel of ['.panel', '.settingsSection', '.settingsSummaryCard', '.wizardSummary']) {
       const own = rule(lay, sel);
-      for (const prop of ['--card-edge', 'border', 'border-color', 'background']) expect(decl(own, prop), `${sel} ${prop}`).toBeUndefined();
+      for (const prop of sel === '.settingsSection' ? ['border', 'border-color'] : ['--card-edge', 'border', 'border-color', 'background']) expect(decl(own, prop), `${sel} ${prop}`).toBeUndefined();
     }
     expect(lay).not.toMatch(/(?:^|})\s*\.widget\s*\{/);
   });
@@ -130,11 +137,14 @@ describe('each card frames itself in --card-edge, its former border colour', () 
     expect(decl(body, '--card-edge')).toBe(colour);
     expect(decl(body, 'border') ?? decl(body, 'border-color')).toMatch(/var\(--card-edge\)$/);
   });
-  it("no stylesheet of the Hub sets --card-frame, so Hoody's own looks draw the frame in --hx-panel-line", () => {
-    // Only a person's own look may set it (kit/theme/look).
+  it("no look of the Hub but Tonal sets --card-frame, so the others draw the frame in --hx-panel-line", () => {
+    // A person's own look may set it (kit/theme/look), and Tonal, which tells a card by its tone (kit/skins.css).
     const sheets = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'));
     expect(sheets.length).toBeGreaterThan(50);
-    expect(sheets.filter((f) => /--card-frame\s*:/.test(read(f)))).toEqual([]);
+    expect(sheets.filter((f) => f !== join('kit', 'skins.css') && /--card-frame\s*:/.test(read(f)))).toEqual([]);
+    const setBy = [...read(join('kit', 'skins.css')).matchAll(/([^{}]+)\{[^{}]*--card-frame\s*:/g)].map((m) => m[1]!.replace(/\/\*[\s\S]*?\*\//g, '').trim());
+    expect(setBy.length).toBeGreaterThan(0);
+    for (const selector of setBy) expect(selector).toBe(':root[data-hx-look][data-hx-theme][data-hx-skin="tonal"]');
   });
   it('a headless Widget keeps its natural height with the edge as a child (no :only-child)', () => {
     expect(decl(rule(lay, '.widget:not(:has(> .widgetHead)) > .widgetBody'), 'max-height')).toBe('none');

@@ -1,0 +1,19 @@
+{
+  "choose": "Pilih beberapa",
+  "choose.not": "Jangan pilih ini",
+  "choose.range": "Tahan Shift untuk memilih rentang",
+  "choose.named": "Pilih {{name}}",
+  "bar": "Komputer terpilih",
+  "chosen": "{{count}} terpilih",
+  "snapshot": "Buat snapshot masing-masing",
+  "restart": "Mulai ulang {{count}}",
+  "start": "Nyalakan {{count}}",
+  "stop": "Matikan {{count}}",
+  "none.run": "Tidak ada yang berjalan",
+  "lost": "Menu ini gagal dimuat",
+  "lost.body": "Periksa koneksi, lalu tekan lagi.",
+  "lost.reload": "Muat ulang halaman",
+  "realm": "Tambah ke ranah",
+  "more": "Lainnya untuk komputer terpilih",
+  "clear": "Kosongkan pilihan"
+}

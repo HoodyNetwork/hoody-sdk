@@ -85,6 +85,8 @@ describe('board tile menu: Open in Tunnels', () => {
     let atNav: string | null | undefined;
     const off = r.router.history.subscribe(() => { if (r.router.history.location.pathname === '/tunnels' && atNav === undefined) atNav = rememberedComputerId(); });
     await user.click(screen.getByRole('button', { name: 'Tile menu' }));
+    // The Board's menu opens short: the links are behind "More".
+    await user.click(await screen.findByRole('menuitem', { name: 'More' }));
     await screen.findByRole('menuitem', { name: /Open in Tunnels/ });
     expect(computerLinks()).toEqual(['Open in Programs', 'Open in Computers', 'Open in Logs', 'Open in Tunnels']);
     await user.click(screen.getByRole('menuitem', { name: /Open in Tunnels/ }));

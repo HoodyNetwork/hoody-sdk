@@ -29,7 +29,7 @@ describe('computers zero state: loading, and a held create without the create pe
 
   it('once the setup read answers, the placeholder goes', async () => {
     mock.held = false;
-    await renderPage(page, { state: 'emptyNone', realm: R1 });
+    await renderPage(page, { state: 'emptyClaimed', realm: R1 });
     await screen.findByText(strings['zero.empty.title'], undefined, { timeout: 8000 });
     expect(document.querySelector('.zeroWrap [data-skeleton]')).toBeNull();
   }, 30000);

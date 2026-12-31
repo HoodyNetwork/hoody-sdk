@@ -10,15 +10,15 @@
  Vault                 │      │ Approve testgroup?                                 Esc × │mands and      [How to fix]
                        │      │ ──────────────────────────────────────────────────────── │
 On atlas ▾             │      │ Everyone in the group can read the Bot's replies there.  │                [Approve] ⋯
- Programs              │      │                                                          │
- Schedules             │      │                                [Cancel]   Approve group  │rivate chat with the Bot.
- Scripts               │      └──────────────────────────────────────────────────────────┘read this group.
- Logs                  │                             │      · Sees only commands and replies to it while privacy is
- Tunnels               │                             │        on (unless the Bot is an admin of this group).
- Notes                 │                             │
- AI    Waiting for you │                             │     Support chat                                             ⋯
- VMs                   │                             │     ● Approved · Home chat · Group
-                       │                             │      · Sees only commands and replies to it while privacy is
+ Programs & apps       │      │                                                          │
+ Schedules             │      │ • Whoever can write to this Bot can ask it for things on │rivate chat with the Bot.
+ Scripts               │      │ your computer. Its helpers can read your files and saved │read this group.
+ Logs                  │      │ chats and run commands, often without asking you. Don't  │es to it while privacy is
+ Tunnels               │      │ open it to strangers if they shouldn't see what is       │in of this group).
+ Notes                 │      │ there.                                                   │
+ AI    Waiting for you │      │                                                          │                          ⋯
+ VMs                   │      │                                [Cancel]   Approve group  │
+                       │      └──────────────────────────────────────────────────────────┘es to it while privacy is
                        │                             │        on (unless the Bot is an admin of this group).
                        │                             │
                        │                             │     Ana                                                      ⋯

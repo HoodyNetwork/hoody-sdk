@@ -1,0 +1,17 @@
+{
+  "title": "Catatan bersama Anda dan agen Anda",
+  "why": "Tulis di sini, dan agen di komputer Anda bisa membaca dan menambahinya.",
+  "list": "Tiga catatan",
+  "one": "Rencana versi 2",
+  "one.line": "Agen menambahkan hal yang belum selesai",
+  "two": "Cara kami melakukan deploy",
+  "two.line": "Agen Anda membacanya sebelum mulai",
+  "three": "Ide",
+  "three.line": "Ditulis oleh Anda",
+  "point.search": "Cari di semua proyek",
+  "point.import": "Impor dari GitHub",
+  "point.docs": "Tulis dokumentasi",
+  "added": "Ditambahkan oleh agen",
+  "point.large": "Uji impor dengan file besar",
+  "point.errors": "Jelaskan apa yang harus dilakukan jika impor gagal"
+}

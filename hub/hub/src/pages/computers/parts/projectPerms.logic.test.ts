@@ -143,8 +143,8 @@ describe('project access rules logic', () => {
 
   it("summaryOf for a project: no own-rules lead, no project or hooks line; addresses off says the project's words", () => {
     const ip = doc({ groups: { 'hub-my-ip': { type: 'ip', range: '203.0.113.7/32' } }, permissions: { 'hub-my-ip': { '*': true } }, default: 'deny', hooks: { t: [{}] } });
-    expect(summaryOf(ip, 'yes', 'project').map((l) => l.key)).toEqual(['sum.only']);
-    expect(summaryOf(ip, 'yes').map((l) => l.key)).toEqual(['sum.ownLead', 'sum.only', 'sum.projectToo', 'sum.hooks']);
+    expect(summaryOf(ip, 'yes', 'project').map((l) => l.key)).toEqual(['sum.rulesFor']);
+    expect(summaryOf(ip, 'yes').map((l) => l.key)).toEqual(['sum.ownLead', 'sum.rulesFor','sum.projectToo', 'sum.hooks']);
     expect(summaryOf(doc({ groups: {}, permissions: {}, default: 'allow', enable_proxy: false }), 'no', 'project').map((l) => l.key)).toEqual(['sum.offProject']);
     expect(summaryOf(doc({ groups: {}, permissions: {}, default: 'allow', enable_proxy: false }), 'no').map((l) => l.key)).toEqual(['sum.off']);
   });

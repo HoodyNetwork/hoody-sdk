@@ -1,0 +1,34 @@
+/* Beside an open Bot there is no room for both: the mark shortens first, down to its first word, and only then the name. A name cut to
+   three letters names no Bot; the mark's dot and first word still say what is new, and a press on it says what the report is about. */
+.named {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.name {
+  flex: 0 1 auto;
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark {
+  display: flex;
+  flex: 0 1000 auto;
+  min-inline-size: 5ch;
+}
+
+.mark > * {
+  min-inline-size: 0;
+}
+
+/* The word's box ends at its base line: cut at the side only, so the tail of a "p" below it stays whole. */
+.mark [data-hx-word],
+.mark button {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}

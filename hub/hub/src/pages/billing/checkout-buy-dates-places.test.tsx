@@ -1,21 +1,26 @@
 // Vitest: Buy a plan says one date and one place all the way through. The date it is paid until is the API's own
 // paid_through, before and after the press, by the same format; the place carries its country in the Hub's language, its
 // city as the API gives it. The footer's "tick the box first" leads to the box.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { installLanguage } from '@kit/lang';
 import { attemptChange, attemptQuote } from './checkout-live';
 import { resetUnknownCheckouts } from './data';
 import { day } from './logic';
+import { PAY, findPaid, lineOf, findPriced } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import { placeName, placeParts, planRegions } from './plans-regions';
 import strings from './strings.en.json';
 
+// The first window of a file loads its parts: 8 s were measured on a test computer, later ones 1 to 2 s.
+vi.setConfig({ testTimeout: 60000 });
+
 const openBuy = async () => {
   resetUnknownCheckouts();
   await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
-  const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByRole('button', { name: /^Buy Plus/ }, { timeout: 20000 });
+  const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+  await findPriced(dialog, PAY.buy);
   return dialog;
 };
 
@@ -38,20 +43,21 @@ describe('Buy a plan: the date it is paid until', () => {
   it('the sample purchase: the renewal date of the price is the date of the receipt', async () => {
     const dialog = await openBuy();
     const [from, to] = strings['co.renewsFromWallet'].split('{{date}}');
-    const said = within(dialog).getByRole('group', { name: 'You pay now' }).textContent!;
+    const said = lineOf(dialog, order.then)!.textContent!;
     const date = said.split(from!)[1]!.split(to!.split('{{')[0]!)[0]!;
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    await userEvent.click(within(dialog).getByRole('button', { name: /^Buy Plus/ }));
-    const done = await within(dialog).findByRole('group', { name: 'Done' }, { timeout: 20000 });
-    expect(done).toHaveTextContent(strings['co.paidUntil'].replace('{{date}}', date));
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    await userEvent.click(within(dialog).getByRole('button', { name: PAY.buy }));
+    await findPaid('$10.00');
+    expect(lineOf(dialog, order['done.until'])).toHaveTextContent(date);
   });
 });
 
 describe('Buy a plan: the footer line leads to the agreement', () => {
   it('a press focuses the box and ticks nothing; ticked, the line is gone', async () => {
     const dialog = await openBuy();
-    await userEvent.click(within(dialog).getByRole('button', { name: strings.consent }));
     const box = within(dialog).getByRole('checkbox');
+    await userEvent.click(box); // it opens ticked
+    await userEvent.click(within(dialog).getByRole('button', { name: strings.consent }));
     await waitFor(() => expect(box).toHaveFocus());
     expect(box).not.toBeChecked();
     await userEvent.click(box);

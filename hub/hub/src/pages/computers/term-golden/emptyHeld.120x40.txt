@@ -10,7 +10,7 @@
  Vault                 │
                        │  The hold ends on Jan 2, 2030, 3:04 PM.
 On this computer       │
- Programs              │   Get a shared plan  [Go to Home] [↻ Check again]
+ Programs & apps       │   Get a shared plan  [Go to Home] [↻ Check again]
  Schedules             │
  Scripts               │  Prefer a paid server?
  Logs                  │

@@ -3,10 +3,10 @@
 // link and the program's text are never shown or kept.
 import { beforeEach, describe, expect, it } from 'vitest';
 /* eslint-disable no-restricted-globals -- the test reads browser storage to prove the link is never kept, and copies the hold across a reload */
-import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { cleanup, screen, userEvent, waitFor, within } from '@app/testing';
 import { exists, resetFiles } from '../fixtures';
 import page from '../page';
-import ps from '../places/strings.en.json';
+import { MORE, closeLink, openTab, renderPage, rowFor, rowsNow, seeTransfers } from '../transfers/testing';
 import { heldLinks, resetLinksForTest, setBusyWaitsForTest } from './data';
 import { linkSends } from './fixtures';
 import ls from './link.strings.en.json';
@@ -36,26 +36,20 @@ const press = async (d: HTMLElement) => {
   await waitFor(() => expect(b).toBeEnabled());
   await userEvent.click(b);
 };
-const p = { name: 'big file.iso', folder: 'tmp', computer: 'atlas' };
+/** Pressed, taken, and the window closed. */
+const sendIt = async (d: HTMLElement) => { await press(d); await closeLink(d); };
+const p ={ name: 'big file.iso', folder: 'tmp', computer: 'atlas' };
 const n = (key: string, count: number) => fill(key, { count: String(count) });
 /** The folder's one notice for the link downloads reads `words`. */
 const notice = (words: string) => screen.findByText(words, {}, { timeout: 8000 });
 /** Its See Transfers opens Transfers, where each download is a row. */
-const toTransfers = async () => {
-  await userEvent.click(await screen.findByRole('button', { name: ls['notice.open'] }, { timeout: 8000 }));
-  await screen.findByRole('heading', { level: 1, name: xs.title });
-};
-/** The Transfers row of the download ("big file.iso → tmp"). */
-async function rowOf(timeout = 8000): Promise<HTMLElement> {
-  const row = (await screen.findByText('big file.iso → tmp', {}, { timeout })).closest('[role="row"], tr');
-  if (!row) throw new Error('no row');
-  return row as HTMLElement;
-}
+const toTransfers = seeTransfers;
+const rowOf = (timeout = 8000): Promise<HTMLElement> => rowFor(p.name, timeout);
 /** The row's state reads `state`, within the time a record read takes. */
 const rowSays = async (state: string) => waitFor(async () => expect(within(await rowOf(1000)).getByText(state)).toBeInTheDocument(), { timeout: 8000 });
 /** A row action from its menu. */
 const fromMenu = async (row: HTMLElement, name: string | RegExp) => {
-  await userEvent.click(within(row).getByRole('button', { name: /More actions|Row actions/ }));
+  await userEvent.click(within(row).getByRole('button', { name: MORE }));
   await userEvent.click(await screen.findByRole('menuitem', { name }));
 };
 const noSecret = () => {
@@ -78,7 +72,9 @@ describe('Download from link: the dialog', () => {
 
   it('the name defaults to the link\'s last part until edited; a bad name or a link to a computer cannot be sent', async () => {
     const d = await open();
-    expect(within(d).getByText(ls['field.linkHint'])).toBeInTheDocument();
+    expect(within(d).getByText(fill(ls.lede, p))).toBeInTheDocument();
+    // The window opens with the keyboard in the link.
+    await waitFor(() => expect(within(d).getByLabelText(ls['field.link'])).toHaveFocus());
     await paste(d);
     const name = within(d).getByLabelText(ls['field.name']) as HTMLInputElement;
     expect(name.value).toBe('big file.iso');
@@ -109,7 +105,7 @@ describe('Download from link: sending', () => {
   it('accepted: one send with a fresh id, the hold freed, the line follows it to done and the file is in the folder', async () => {
     const d = await open();
     await paste(d);
-    await press(d);
+    await sendIt(d);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(linkSends).toHaveLength(1);
     expect(linkSends[0]).toMatch(/^[0-9a-f-]{36}$/);
@@ -126,13 +122,13 @@ describe('Download from link: sending', () => {
   it('ended: the notice can be dismissed in the folder, which clears it from Transfers too; one that needs you cannot', async () => {
     const d = await open();
     await paste(d);
-    await press(d);
+    await sendIt(d);
     const ended = await notice(n(ls['notice.ended_one'], 1));
     await userEvent.click(within(ended.closest('[role="status"]') as HTMLElement).getByRole('button', { name: ks['action.close'] }));
     await waitFor(() => expect(screen.queryByRole('button', { name: ls['notice.open'] })).toBeNull());
-    await userEvent.click(within(screen.getByRole('navigation', { name: ps.list })).getByRole('link', { name: new RegExp(`^${xs['tab.transfers']}`) }));
+    await openTab('transfers');
     await screen.findByText(xs['empty.body'], {}, { timeout: 8000 });
-    expect(screen.queryByText('big file.iso → tmp')).toBeNull();
+    expect(rowsNow(p.name)).toEqual([]);
   });
 
   it('a busy folder (409 FILE_PATH_BUSY) started nothing: the dialog says so and no hold stays', async () => {
@@ -147,7 +143,7 @@ describe('Download from link: sending', () => {
   it('a busy computer (429): the same id is sent again after waits, then accepted', async () => {
     const d = await open('/tmp', 'linkBusy');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     await toTransfers();
     await rowSays(xs['state.done']);
     expect(linkSends).toHaveLength(3);
@@ -158,7 +154,7 @@ describe('Download from link: sending', () => {
   it('a computer busy past every wait: the line says nothing was started, the same id each time, no hold stays', async () => {
     const d = await open('/tmp', 'linkBusyAlways');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     expect(await notice(n(ls['notice.attention_one'], 1))).toBeInTheDocument();
     await toTransfers();
     await rowSays(xs['state.notSent']);
@@ -171,16 +167,17 @@ describe('Download from link: sending', () => {
   it('a download that fails on the computer says so in fixed words, never the program\'s text', async () => {
     const d = await open('/tmp', 'linkFails');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     await toTransfers();
     await rowSays(xs['state.failed']);
+    await rowSays(xs['detail.failed'].replace('{{computer}}', 'atlas'));
     noSecret();
   });
 
   it('a running download shows its progress and can be cancelled', async () => {
     const d = await open('/tmp', 'linkRunning');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     // A running download is news, not a warning: the notice is a status.
     expect((await notice(n(ls['notice.running_one'], 1))).closest('[role="status"]')).not.toBeNull();
     await toTransfers();
@@ -194,7 +191,7 @@ describe('Download from link: a lost answer', () => {
   it('recorded: it may have been accepted, the hold keeps no link, Check again reads by id and follows it', async () => {
     const d = await open('/tmp', 'linkLost');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     // One that may have been accepted needs you: the notice warns, and only Transfers answers it (no dismiss here).
     const warn = (await notice(n(ls['notice.attention_one'], 1))).closest('[role="alert"]') as HTMLElement;
@@ -214,7 +211,7 @@ describe('Download from link: a lost answer', () => {
   it('not recorded, this tab has the link: Check again sends the same id once more', async () => {
     const d = await open('/tmp', 'linkLostNone');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     await toTransfers();
     await rowSays(xs['state.unknown']);
     await userEvent.click(within(await rowOf()).getByRole('button', { name: /check again/i }));
@@ -228,7 +225,7 @@ describe('Download from link: a lost answer', () => {
   it('after a reload (no link in memory): Check again only reads and says so; Stop tracking is warned and frees it', async () => {
     const d = await open('/tmp', 'linkLostNone');
     await paste(d);
-    await press(d);
+    await sendIt(d);
     expect(await notice(n(ls['notice.attention_one'], 1))).toBeInTheDocument();
     await waitFor(() => expect(heldLinks()[0]?.hold.inFlight).toBeFalsy());
     // A reload: the tab's memory is gone, the hold is in browser storage.
@@ -249,7 +246,7 @@ describe('Download from link: a lost answer', () => {
     expect(within(w).getByText(fill(ls.stopBody, p))).toBeInTheDocument();
     await userEvent.click(within(w).getByRole('button', { name: ls.stop }));
     await waitFor(() => expect(heldLinks()).toEqual([]));
-    await waitFor(() => expect(screen.queryByText('big file.iso → tmp')).toBeNull());
+    await waitFor(() => expect(rowsNow(p.name)).toEqual([]));
   });
 });
 

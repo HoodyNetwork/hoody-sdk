@@ -22,7 +22,7 @@ async function allowAgain(): Promise<void> {
 }
 
 const raw = (defaultFixtures.states.many.schedules as { data: RawSchedules }).data;
-// A read without a3 ('sync-photos') proves its delete.
+// A read without a3 ('sync-assets') proves its delete.
 const gone = { ...raw, cron: { ...raw.cron, items: raw.cron.items.filter((e) => e.id !== 'a3') } } as RawSchedules;
 
 const w = vi.hoisted(() => ({
@@ -68,7 +68,7 @@ vi.mock('./data', async (orig) => {
   };
 });
 
-async function pressDelete(sel = 'cron%3Auser%2Fa3', ask: string | RegExp = 'Delete sync-photos?'): Promise<void> {
+async function pressDelete(sel = 'cron%3Auser%2Fa3', ask: string | RegExp = 'Delete sync-assets?'): Promise<void> {
   const data = (await import('./data')) as unknown as { __schedules: { data: RawSchedules } };
   data.__schedules.data = raw;
   await renderPage(page, { path: `/schedules?sel=${sel}` });
@@ -322,7 +322,7 @@ describe('schedules: a proof is only about the send it read', () => {
     data.__schedules.data = raw;
     await renderPage(page, { path: '/schedules?sel=cron%3Auser%2Fa3' });
     // The inspector's switch (the table row's switch sits under the row's own press handling).
-    await userEvent.click((await screen.findAllByRole('switch', { name: 'Pause sync-photos' })).at(-1) as HTMLElement);
+    await userEvent.click((await screen.findAllByRole('switch', { name: 'Pause sync-assets' })).at(-1) as HTMLElement);
     await waitFor(() => expect([...opsStore.snapshot().values()].some((o) => o.act === 'pause' && o.earlier)).toBe(true));
     await screen.findAllByText((t) => t.includes(strings['op.earlierShared']));
     expect(screen.queryAllByText((t) => t.includes(strings['op.earlier']))).toHaveLength(0);

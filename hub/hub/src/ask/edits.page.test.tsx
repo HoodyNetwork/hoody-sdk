@@ -3,7 +3,7 @@
 // Edits; a turn run on the page (live) adds its file. The edits stay in memory: no storage holds a change or a write's content,
 // and the page never shows a write's content.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@kit/agent/approver-live', () => ({
   approvers: () => ({
@@ -25,7 +25,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import AiTab from '../pages/ai/tab';
 import { chatRules } from '../pages/ai/parts/fixtures.chats';
 import kc from '@kit/agent/Conversation.strings.en.json';
-import det from '@kit/agent/DetailsPanel.strings.en.json';
+import side from '@kit/chat/side/side.strings.en.json';
 
 const atlas = fixtureWorld.computers[0]!;
 const HANDLE = `atlas.${atlas.id.slice(-4)}`;
@@ -52,6 +52,8 @@ const SECOND: Beat[] = [
 ];
 
 let w: World | null = null;
+// Wide enough for the talk and the panel side by side: in a narrow window the panel stands in the talk's place.
+beforeEach(() => { vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1300); });
 afterEach(() => { cleanup(); provideActiveConversations(null); queryClient.clear(); w?.dispose(); w = null; vi.restoreAllMocks(); });
 
 async function chatWorld() {
@@ -112,13 +114,10 @@ function stored(): string {
   return out.join('\n');
 }
 
-/** A file's row on Edits. The transcript can name the same path too (a closed steps row previews its step), so the row is found
- *  among the matches, never by the only match on the page. */
-function editRow(path: string): HTMLElement {
-  const row = screen.getAllByText(path).map((e) => e.closest<HTMLElement>('[data-edit-row]')).find((r) => r !== null);
-  if (!row) throw new Error(`no Edits row for ${path}`);
-  return row;
-}
+/** The head of a file on Changes, beside the chat. The transcript can name the same file too, so it is looked for in the panel only. */
+const changed = (file: string) => within(screen.getByRole('tabpanel', { name: side['tab.changes'] })).getByRole('button', { name: (n) => n.includes(file) && !n.startsWith(side['remark.open']) });
+/** The file with its lines. */
+const fileOf = (file: string) => changed(file).closest('section') as HTMLElement;
 
 describe('chat edits in Details on the real engine', () => {
   it('read from the transcript: the count, Show edits to Details on Edits, each change; a live turn adds its file; nothing stored', async () => {
@@ -127,20 +126,20 @@ describe('chat edits in Details on the real engine', () => {
     const review = await screen.findByRole('button', { name: kc['result.reviewName'].replace('{{files}}', kc['result.files'].replace('{{n}}', '2')) });
     expect(screen.getByText(kc['result.files'].replace('{{n}}', '2'))).toBeInTheDocument();
     fireEvent.click(review);
-    await waitFor(() => expect(screen.getByRole('tab', { name: det['det.tab.edits'] }).getAttribute('aria-selected')).toBe('true'));
-    const cart = editRow('/home/ada/shop/cart.ts');
-    fireEvent.click(within(cart).getByRole('button', { name: det['det.editShow'] }));
-    expect(cart.textContent).toContain(OLD);
-    expect(cart.textContent).toContain(NEW);
-    const notes = editRow('/home/ada/shop/NOTES.md');
-    expect(within(notes).getByText(det['det.verb.written'])).toBeInTheDocument();
-    expect(within(notes).queryByRole('button', { name: det['det.editShow'] })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('tab', { name: new RegExp(`^${side['tab.changes']}`) }).getAttribute('aria-selected')).toBe('true'));
+    // A short change is open by itself.
+    expect(changed('cart.ts')).toHaveAttribute('aria-expanded', 'true');
+    expect(fileOf('cart.ts').textContent).toContain(OLD);
+    expect(fileOf('cart.ts').textContent).toContain(NEW);
+    // A file written whole says so and has no lines to open.
+    expect(within(fileOf('NOTES.md')).getByText(side['changes.written'])).toBeInTheDocument();
+    expect(changed('NOTES.md')).not.toHaveAttribute('aria-expanded');
 
     // A turn on the page: its delete comes in live.
     fireEvent.change(screen.getByRole('textbox', { name: kc['agent.composer'] }), { target: { value: 'and drop old.ts' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
     await act(async () => { await w!.flush(3000); });
-    await waitFor(() => expect(editRow('/home/ada/shop/old.ts')).toBeInTheDocument());
+    await waitFor(() => expect(changed('old.ts')).toBeInTheDocument());
     // Saved history holds the finished turn, so its one-file line is drawn once.
     expect(screen.getAllByText(kc['result.file'])).toHaveLength(1);
 

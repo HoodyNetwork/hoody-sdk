@@ -20,5 +20,5 @@
   "serversFailed": "Gagal memuat daftar server",
   "items_other": "{{count}} entri",
   "more_other": "dan {{count}} lainnya",
-  "peak": "{{lane}} · {{pct}}%"
+  "peak": "{{lane}} · {{pct}}% terpakai"
 }

@@ -9,8 +9,9 @@ import messageStrings from '@kit/data/MessageRows.strings.en.json';
 import strings from './strings.en.json';
 
 /** The Inbox's "Mark all read (26)" in the list's toolbar: with this number, or with any. */
-export const markAllName = (n?: number): string | RegExp =>
-  n === undefined ? /^Mark all read \(/ : messageStrings['messages.markAll'].replace('{{n}}', String(n));
+export const markAllName = (n?: number): RegExp =>
+  // It names the whole Inbox where notices that need the person stand apart, over the list.
+  new RegExp(`^(?:Mark all read|${strings.readAllInbox}) \\(${n === undefined ? '' : `${n}\\)$`}`);
 /** The same button while a search, a filter or the newest-only list hides some unread notices. */
 export const markInboxName = (n: number): string => messageStrings['messages.markAllOf'].replace('{{label}}', strings.readAllInbox).replace('{{n}}', String(n));
 
@@ -20,6 +21,14 @@ export async function pressMarkAll(n?: number): Promise<void> {
   await userEvent.click(await screen.findByRole('button', { name: markAllName(n) }, T));
   await sayYesToAll();
 }
+/** The server notice that is open: one that waits opens under its row, a resolved one in a window. */
+export const openTalk = () =>
+  waitFor(() => {
+    const at = screen.queryByRole('dialog') ?? document.querySelector('li button[aria-expanded="true"]')?.closest('li');
+    if (!at) throw new Error('no server notice is open');
+    return at;
+  }, { timeout: 10000 });
+export { onAPhone } from '@app/testing.phone';
 /** Yes to the question Mark all read asks. */
 export async function sayYesToAll(): Promise<void> {
   const ask = await screen.findByRole('alertdialog', { name: strings['readAllAsk.title'] }, { timeout: 10000 });
@@ -92,8 +101,8 @@ export function inboxTestkit(kitStrings: KitWords) {
     await selectRows();
     for (const id of ids) await userEvent.click(within(await rowOf(id)).getByRole('checkbox', { name: kitStrings['table.selectRow'] }));
   }
-  /** The bulk bar's Mark read (the inspector's button has the same name). */
-  const bulkReadButtons = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('[role="region"]'));
+  /** The bulk bar's Mark read (the inspector's button and those of "Needs you" have the same name). */
+  const bulkReadButtons = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'));
   async function bulkReadButton() {
     await waitFor(() => expect(bulkReadButtons().length).toBe(1));
     return bulkReadButtons()[0] as HTMLElement;

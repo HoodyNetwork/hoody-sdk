@@ -66,12 +66,12 @@ async function tabTo(p: PageSession, name: RegExp, max = 120, back = false): Pro
 }
 async function step(p: PageSession, key: string, mods?: Record<string, boolean>): Promise<void> { await p.keys.press(key, mods as never); await p.settle(); }
 
-test('schedules: Show the command hands the focus to Hide and shows it', async () => {
+test('schedules: Show the command (here an agent loop\'s prompt) hands the focus to Hide and shows it', async () => {
   const p = await open('schedules', 80, 24);
   const seen: Seen[] = [];
   await step(p, 'enter');
   seen.push(look(p, 'open', 80, 24));
-  const at = await tabTo(p, /^Show the (command|request)$/);
+  const at = await tabTo(p, /^Show the (command|request|prompt)$/);
   seen.push(look(p, `tab-to-show(${at})`, 80, 24));
   await step(p, 'enter');
   seen.push(look(p, 'enter', 80, 24));
@@ -172,18 +172,19 @@ test('vault: s on an encrypted value puts the focus in the Password field', asyn
   const seen: Seen[] = [];
   await step(p, 'enter');
   seen.push(look(p, 'open', 80, 24));
-  for (let i = 0; i < 5; i++) await step(p, 'tab');
-  seen.push(look(p, 'tab5', 80, 24));
+  // What is opened has the focus on its way back, and the value is a few stops from there.
+  const at = await tabTo(p, /^Value$/, 5);
+  seen.push(look(p, `tab-to-value(${at})`, 80, 24));
   await step(p, 's');
   seen.push(look(p, 's', 80, 24));
   const last = seen[seen.length - 1]!;
-  const ok = last.editor && last.shown && /Password/i.test(last.name);
+  const ok = seen[0]!.focused && seen[0]!.shown && at && last.editor && last.shown && /Password/i.test(last.name);
   report('vault-password-row', seen, ok ? 'PASS' : 'FAIL');
   expect(ok).toBe(true);
 });
 
 test('billing: after the Buy button the focus is on the first action of the finished step', async () => {
-  const p = await open('billing', 80, 24);
+  const p = await open('billing', 80, 24, undefined, '/billing?view=plans');
   const seen: Seen[] = [];
   const at = await tabTo(p, /^Choose Plus$/, 30);
   seen.push(look(p, `tab-to-choose(${at})`, 80, 24));
@@ -203,44 +204,55 @@ test('billing: after the Buy button the focus is on the first action of the fini
   expect(ok).toBe(true);
 });
 
-test('realms: Enter in the Name field moves the focus into step 2', async () => {
+// New realm is one window (pages/realms/parts/NewRealm.tsx): no second step any more, so the walk goes on into its list of computers.
+test('realms: Enter on a refused name stays in the Name field, and the list of computers opens with the focus in it', async () => {
   const p = await open('realms', 80, 24);
   const seen: Seen[] = [];
-  let at = false;
-  for (let i = 0; i < 14 && !at; i++) { await step(p, 'tab'); at = keyed(p)?.editor === true; }
-  seen.push(look(p, `tab-to-name(${at})`, 80, 24));
-  await p.keys.type('Lab Two');
+  const at = await tabTo(p, /^New realm$/, 14);
   await step(p, 'enter');
-  seen.push(look(p, 'enter', 80, 24));
-  const last = seen[seen.length - 1]!;
-  // Into the new step (the web's wizard focus target), not onto the footer: the step's own first stop. The step strip
-  // marks the current step with ▌ ("▌2 Computers").
-  const into = at && /▌2 /.test(p.frame) && last.focused && last.shown && /Select row/.test(last.name);
-  report('realms-wizard-step', seen, into ? 'PASS' : 'FAIL');
-  expect(into).toBe(true);
-  // j then moves in the step's list (before, j and Space did nothing: the focus was nowhere).
-  const before = last.name;
-  await step(p, 'j');
-  seen.push(look(p, 'j', 80, 24));
-  const moved = seen[seen.length - 1]!;
-  expect(moved.focused && moved.shown && /Select row/.test(moved.name) && moved.name !== before).toBe(true);
+  seen.push(look(p, `new-realm(${at})`, 80, 24));
+  // A word the Hub keeps for itself: nothing is made, and the person goes on typing.
+  await p.keys.type('all');
+  await step(p, 'enter');
+  seen.push(look(p, 'refused', 80, 24));
+  const named1 = at && seen.every((x) => x.layer && x.focused && x.shown && x.editor && /^Name/.test(x.name));
+  const from = await tabTo(p, /^Empty for now/, 14);
+  await step(p, 'down');
+  seen.push(look(p, `with-computers(${from})`, 80, 24));
+  const field = await tabTo(p, /Computers$/, 6);
+  seen.push(look(p, `tab-to-list(${field})`, 80, 24));
+  await step(p, 'enter');
+  seen.push(look(p, 'list', 80, 24));
+  // The list's search field, named by what it searches in.
+  const search = seen[seen.length - 1]!;
+  // On to a computer: Space picks it, and the focus stays on it.
+  const row = await tabTo(p, /^atlas/, 8);
+  seen.push(look(p, `tab-to-atlas(${row})`, 80, 24));
+  await step(p, 'space');
+  seen.push(look(p, 'space', 80, 24));
+  const picked = seen[seen.length - 1]!;
+  const ok = named1 && from && field && row && seen.every((x) => x.focused && x.shown) && search.layer && search.editor && /^Name, place, server/.test(search.name)
+    && picked.layer && /^atlas/.test(picked.name) && /\[x\] +(\S+ +)?atlas/.test(p.frame);
+  report('realms-new-realm', seen, ok ? 'PASS' : `FAIL\n${p.frame}`);
+  expect(ok).toBe(true);
 });
 
 test('ai: a chat waiting for an approval opens with the focus on the card itself, on neither of its answers', async () => {
   const p = await open('ai', 80, 24);
   const seen: Seen[] = [];
   const fr = p.frame.split('\n');
-  const row = fr.findIndex((l) => l.includes('Fix the failing checkout'));
+  // The sample chat that waits for an answer; the others in the list have no card.
+  const row = fr.findIndex((l) => l.includes('Deploy the staging site'));
   seen.push(look(p, `row@${row}`, 80, 24));
-  if (row >= 0) await p.click(fr[row]!.indexOf('Fix') + 1, row);
+  if (row >= 0) await p.click(fr[row]!.indexOf('Deploy') + 1, row);
   await p.settle();
   seen.push(look(p, 'click', 80, 24));
   await step(p, 'enter');
   await p.releaseHeld();
   seen.push(look(p, 'opened', 80, 24));
   const last = seen[seen.length - 1]!;
-  report('ai-approval-card', seen, last.focused && /needs your approval/.test(last.name) ? 'PASS' : 'FAIL');
-  expect(last.focused && /needs your approval/.test(last.name)).toBe(true);
+  report('ai-approval-card', seen, last.focused && /^Your agent needs your approval$/.test(last.name) ? 'PASS' : 'FAIL');
+  expect(last.focused && /^Your agent needs your approval$/.test(last.name)).toBe(true);
 });
 
 test('computers: the server detail drawer opens with the focus on screen', async () => {
@@ -298,20 +310,21 @@ test('shell: F6 reaches the open Ask pane after Esc left it', async () => {
 test('billing: Left and Right go on along the view strip when the next view is drawn by another layout', async () => {
   const p = await open('billing', 80, 24);
   const seen: Seen[] = [];
-  const at = await tabTo(p, /^Plans/);
-  seen.push(look(p, `tab-to-plans(${at})`, 80, 24));
+  // The strip is one stop of Tab, on the open view: Wallet & usage, then Plans, Bare metal and Documents.
+  const at = await tabTo(p, /^Wallet & usage/);
+  seen.push(look(p, `tab-to-wallet(${at})`, 80, 24));
   await step(p, 'right');
   seen.push(look(p, 'right1', 80, 24));
   await step(p, 'right');
   seen.push(look(p, 'right2', 80, 24));
   await step(p, 'left');
   seen.push(look(p, 'left', 80, 24));
-  const ok = seen.every((x) => x.focused && x.shown) && /^Bare metal/.test(seen[1]!.name) && /^Wallet/.test(seen[2]!.name) && /^Bare metal/.test(seen[3]!.name);
+  const ok = seen.every((x) => x.focused && x.shown) && /^Plans/.test(seen[1]!.name) && /^Bare metal/.test(seen[2]!.name) && /^Plans/.test(seen[3]!.name);
   report('billing-view-strip', seen, ok ? 'PASS' : 'FAIL');
   expect(ok).toBe(true);
 });
 
-test('notifications: Right keeps the focus on the view strip from Inbox to Notices and on', async () => {
+test('notifications: Right keeps the focus on the view strip from Inbox to Server notices and on', async () => {
   const p = await open('notifications', 80, 24);
   const seen: Seen[] = [];
   const at = await tabTo(p, /^Inbox/, 40, true);
@@ -320,7 +333,7 @@ test('notifications: Right keeps the focus on the view strip from Inbox to Notic
   seen.push(look(p, 'right1', 80, 24));
   await step(p, 'right');
   seen.push(look(p, 'right2', 80, 24));
-  const ok = seen.every((x) => x.focused && x.shown) && /^Notices/.test(seen[1]!.name) && /^Get notified/.test(seen[2]!.name);
+  const ok = seen.every((x) => x.focused && x.shown) && /^Server notices/.test(seen[1]!.name) && /^Get notified/.test(seen[2]!.name);
   report('notifications-view-strip', seen, ok ? 'PASS' : 'FAIL');
   expect(ok).toBe(true);
 });
@@ -333,8 +346,8 @@ test('home: the control that replaces a pressed one takes the focus (What is Hoo
   await step(p, 'enter');
   seen.push(look(p, 'enter', 80, 24));
   const last = seen[seen.length - 1]!;
-  // The control drawn in its place (the welcome panel's next action), by name.
-  const ok = at && last.focused && last.shown && /^Customize/.test(last.name);
+  // The pressed control is gone from the page's head; the head's first one has the focus, by name.
+  const ok = at && last.focused && last.shown && /^New Bot/.test(last.name);
   report('home-what-is', seen, ok ? 'PASS' : 'FAIL');
   expect(ok).toBe(true);
 });

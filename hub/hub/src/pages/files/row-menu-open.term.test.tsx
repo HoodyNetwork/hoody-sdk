@@ -44,9 +44,9 @@ async function files(): Promise<PageSession> {
 
 test('Open with… opens its drawer on the folder', async () => {
   s = await files();
-  const frame = await pick(s, 'Open with…', 'Open “bin” with');
+  const frame = await pick(s, 'Open with…', 'Open “my-api” with');
   clean(s);
-  expect(frame).toContain('Open “bin” with');
+  expect(frame).toContain('Open “my-api” with');
   expect(frame).toContain('Open terminal here');
 }, 240_000);
 
@@ -54,7 +54,7 @@ test('Open an app here… opens the launcher, list and all', async () => {
   s = await files();
   const frame = await pick(s, 'Open an app here…', 'Find an app');
   clean(s);
-  expect(frame).toContain('Open an app in “bin”');
+  expect(frame).toContain('Open an app in “my-api”');
   expect(frame).toContain('Find an app');
 }, 240_000);
 

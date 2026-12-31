@@ -9,8 +9,8 @@
  Demo                  │  Your script is written.
  Vault                 │  Counts the past week's new sign-ups and sends you the total.
                        │  ▸ See the code
-On atlas ▾             │  [Build again]
- Programs              │
+On atlas ▾             │  Model [Hoody Free ▾]
+ Programs & apps       │  [Build again]
  Schedules             │
 ▌Scripts               │
  Logs                  │

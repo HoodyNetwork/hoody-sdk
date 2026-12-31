@@ -1,0 +1,5 @@
+{
+  "reading": "Lendo a pasta",
+  "failed": "Esta pasta não pode ser lida",
+  "all": "Todos os {{count}} itens"
+}

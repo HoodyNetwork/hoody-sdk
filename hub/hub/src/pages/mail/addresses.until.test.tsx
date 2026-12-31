@@ -51,7 +51,7 @@ describe('the last day of a throwaway', () => {
       await userEvent.click(within(d).getAllByRole('button').find((b) => (b.textContent ?? '').includes(strings['addr.never']))!);
       await userEvent.click(await screen.findByRole('option', { name: strings['addr.days_other'].replace('{{count}}', days) }, WAIT));
     }
-    const create = within(d).getByRole('button', { name: strings['addr.create'] });
+    const create = within(d).getByRole('button', { name: strings['addr.createThrowaway'] });
     await waitFor(() => expect(create).toBeEnabled(), WAIT);
     await userEvent.click(create);
     await within(d).findByText(strings['addr.made'], undefined, WAIT);

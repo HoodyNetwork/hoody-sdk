@@ -1,8 +1,8 @@
 {
-  "bots_other": "あなたのBot（{{bots}}）が質問し、あなたが回答を押すと、下書きが届きます。",
+  "bots_other": "あなたのBot（{{bots}}）が質問し、あなたが回答を押すと、Botが作業を進めます。",
   "nobody": "小さな質問が表示され、あなたが回答を押すと、下書きが届きます。",
-  "short_other": "Bot（{{bots}}）の質問に答えると下書きが届きます。",
-  "many_other": "{{count}}個のBotの質問に答えると下書きが届きます。",
+  "short_other": "Bot（{{bots}}）の質問に答えると作業を進めます。",
+  "many_other": "{{count}}つのBotの質問に答えると作業を進めます。",
   "shortNobody": "回答すると下書きが届きます。",
   "more_other": "ほか{{count}}個"
 }

@@ -12,6 +12,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { storageRules, type HeldFixture, type StorageFixture } from './fixtures';
 import { StorageTab, type StorageComputer } from './StorageTab';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const routed = (node: ReactElement) => <RouterProvider router={createRouter({ routeTree: createRootRoute({ component: () => node }), history: createMemoryHistory({ initialEntries: ['/'] }) })} />;
@@ -43,7 +44,7 @@ describe('the Storage tab holds its explanations where they apply', () => {
     mount();
     const sec = await drawn('storage');
     expect(await within(sec).findByRole('heading', { name: strings['backends.title'] })).toBeInTheDocument();
-    expect(within(sec).getByText(strings.lede)).toBeInTheDocument();
+    expect(within(sec).getByText(interpolate(strings.lede, { name: strings['computer.this'] }))).toBeInTheDocument();
   });
 
   it('the Connect drawer says where keys go', async () => {
@@ -51,7 +52,11 @@ describe('the Storage tab holds its explanations where they apply', () => {
     mount();
     await screen.findByText('deploy on SFTP server');
     await userEvent.click(screen.getByRole('button', { name: strings.add }));
-    expect(within(await screen.findByRole('dialog')).getByText(strings.where)).toBeInTheDocument();
+    const form = await screen.findByRole('dialog');
+    await userEvent.click(within(form).getByRole('button', { name: 'MEGA' }));
+    // Said in the step where the keys are typed, once nothing is missing any more (until then the footer names what is).
+    for (const box of [strings['f.user'], strings['f.pass']]) await userEvent.type(await within(form).findByLabelText(new RegExp(`^${box}`)), 'x');
+    expect(await within(form).findByText(/^Stored only on .+, never in the Hub\.$/)).toBeInTheDocument();
   });
 
   it('without the right to change the computer, Add gives the reason', async () => {

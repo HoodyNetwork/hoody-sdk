@@ -7,10 +7,10 @@
    To change them, update the computer.
  ──────────────────────────────────────────────────────────────────────────────
    Script ↑                       Status              Address
- ▌ Daily digest  Read-only        —                   /daily-digest           ⋯
+ ▌ Build status  Read-only        —                   /builds/:id             ⋯
+   Look up one build by its id.
+   Daily digest  Read-only        —                   /daily-digest           ⋯
    Writes a summary of the day.
-   Order status  Read-only        —                   /orders/:id             ⋯
-   Look up one order by its id.
    Weather lookup  Read-only      —                   /weather                ⋯
    Current weather for a city.
 

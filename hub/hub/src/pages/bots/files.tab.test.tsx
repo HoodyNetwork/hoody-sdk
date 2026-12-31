@@ -30,7 +30,7 @@ describe('what the agent answers today', () => {
     const c = await card(SHARED);
     expect(c.getByText(say(w['made.sharedOnly'], { bot: 'Chief' }))).toBeInTheDocument();
     const said = [...new Set(names(c))].filter((n) => n?.includes('.'));
-    expect(said).toEqual(['spring-numbers.png', 'spring-sale.html', 'banner.png', 'sale-texts.md', 'prices.csv', 'licences.txt', 'photos-sorted.zip']);
+    expect(said).toEqual(['signup-numbers.png', 'start-page.html', 'banner.png', 'release-notes.md', 'prices.csv', 'licences.txt', 'screens-sorted.zip']);
   });
 
   it('offers no way to a folder or an address the agent did not name', async () => {
@@ -50,9 +50,9 @@ describe('what the agent answers today', () => {
   it('shows what the person sent, and the folders of the sessions', async () => {
     await open('shared');
     const sent = await card(w['sent.title']);
-    expect(sent.getByRole('button', { name: 'Open floor-plan.png' })).toBeInTheDocument();
+    expect(sent.getByRole('button', { name: 'Open app-parts.png' })).toBeInTheDocument();
     const folders = await card(w['folders.title']);
-    expect(folders.getByRole('link', { name: say(w['folders.openOne'], { path: '/srv/app/public' }) })).toBeInTheDocument();
+    expect(folders.getByRole('link', { name: say(w['folders.openOne'], { path: '/srv/my-app/public' }) })).toBeInTheDocument();
   });
 
   it('a picture opens large on the page and closes again', async () => {
@@ -72,6 +72,8 @@ describe('the other states', () => {
     const user = userEvent.setup();
     await open('sharedNone');
     expect(await screen.findByText(say(w['first.title'], { bot: 'Chief' }))).toBeInTheDocument();
+    // Who may send files stands in the card's own head, never loose above it.
+    expect(screen.getByRole('button', { name: /accepts? files from you/i }).closest('section')).toContainElement(screen.getByRole('button', { name: w['first.go'] }));
     await user.click(screen.getByRole('button', { name: w['first.go'] }));
     await waitFor(() => expect(screen.getByRole('textbox', { name: /message/i })).toHaveValue(w['first.words']));
   });
@@ -88,12 +90,12 @@ describe('the other states', () => {
     const user = userEvent.setup();
     await open('sharedMany');
     const c = await card(SHARED);
-    const count = () => c.queryAllByText(/^(shoe-green|texts|prices|shop-words|plan)-\d\d\.\w+$/).length;
+    const count = () => c.queryAllByText(/^(start-page|notes|prices|app-words|diagram)-\d\d\.\w+$/).length;
     expect(count()).toBe(20);
     await user.click(c.getByText(/show more/i));
     await waitFor(() => expect(count()).toBe(40));
     await user.click(c.getByPlaceholderText(w['made.search']));
-    await user.paste('plan-01');
+    await user.paste('diagram-01');
     await waitFor(() => expect(count()).toBe(1));
   });
 
@@ -145,7 +147,7 @@ describe('the other states', () => {
   it('a task of the address that no file here came from filters nothing, and its id is not shown', async () => {
     const { router } = await open('sharedMany', '&tab=files&ftask=sess-of-another-bot');
     const c = await card(SHARED);
-    expect(c.queryAllByText(/^(shoe-green|texts|prices|shop-words|plan)-\d\d\.\w+$/)).toHaveLength(20);
+    expect(c.queryAllByText(/^(start-page|notes|prices|app-words|diagram)-\d\d\.\w+$/)).toHaveLength(20);
     expect(screen.queryByText(w['made.noMatch'])).toBeNull();
     expect(screen.queryByText(/sess-of-another-bot/)).toBeNull();
     await waitFor(() => expect(router.state.location.href).not.toContain('ftask'));
@@ -189,15 +191,15 @@ describe('by task', () => {
     const user = userEvent.setup();
     await open('shared');
     await user.click(await screen.findByRole('switch', { name: w.byTask }));
-    expect(await screen.findByRole('heading', { name: 'Build the spring sale page' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Build the start page' })).toBeInTheDocument();
     // What the Bot shared itself, without a task, stands under the conversation.
-    expect(screen.getByRole('list', { name: w['tasks.chat'] })).toHaveTextContent('spring-numbers.png');
+    expect(screen.getByRole('list', { name: w['tasks.chat'] })).toHaveTextContent('signup-numbers.png');
     await user.click(screen.getByRole('tab', { name: 'Link and keys' }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Build the spring sale page' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Build the start page' })).toBeNull());
     await user.click(screen.getByRole('tab', { name: w.tab }));
-    expect(await screen.findByRole('heading', { name: 'Build the spring sale page' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Build the start page' })).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: w.byTask }));
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Build the spring sale page' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Build the start page' })).toBeNull());
   });
 });
 

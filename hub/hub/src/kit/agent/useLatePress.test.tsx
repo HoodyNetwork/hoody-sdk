@@ -127,13 +127,18 @@ describe('a press right after an approval\'s card', () => {
     expect(hit).toEqual(['down start', 'start']);
   });
 
-  it('counts where a card went that nobody could see yet: a page that loads can build it twice', () => {
+  it.each([
+    ['counts where a card went that nobody could see yet: a page that loads can build it twice', 0, ['down start', 'start']],
+    ['counts where a card stood for 50 ms', 50, ['down start', 'start']],
+    ['counts for nothing where a card stood for 200 ms', 200, []],
+  ])('%s', (_what, stood, heard) => {
     const v = render(<Page card="a" />);
     v.getByTestId('a').getBoundingClientRect = at(100, 600);
+    later(stood);
     v.rerender(<Page card="b" />);
     fireEvent.pointerDown(v.getByText('start'), { clientX: 50, clientY: 580 });
     fireEvent.click(v.getByText('start'), { clientX: 50, clientY: 580, detail: 1 });
-    expect(hit).toEqual(['down start', 'start']);
+    expect(hit).toEqual(heard);
   });
 
   it('counts at once in the next card: a field or a choice there takes the first tap', () => {

@@ -10,7 +10,7 @@
  Vault                 │    not confirmed yet. The computer reported: not enough free
                        │    disk.
 On atlas ▾             │  Disk                                                                   [Make the disk bigger]
- Programs              │    64 GB
+ Programs & apps       │    64 GB
  Schedules             │
  Scripts               │  Disc drives
  Logs                  │  Drive 1                                                                                   [⋯]

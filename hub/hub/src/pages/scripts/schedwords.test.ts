@@ -3,7 +3,7 @@
 // shown as written.
 import { makeT } from '@kit';
 import { describe, expect, it } from 'vitest';
-import { cronOf, schedText } from './parts/schedWords';
+import { cronOf, saysHour, schedText } from './parts/schedWords';
 import strings from './strings.en.json';
 
 const t = makeT(strings);
@@ -31,5 +31,10 @@ describe('schedText', () => {
     expect(schedText(t, '')).toBeNull();
     expect(schedText(t, undefined)).toBeNull();
     expect(cronOf(' 0  8 * * * ')).toBe('0 8 * * *');
+  });
+
+  it('knows which words already say the hour, so the next run is not told twice', () => {
+    for (const c of ['0 8 * * *', '5 9 * * 1-5', '0 8 * * 1', '0 6 15 * *']) expect(saysHour(c), c).toBe(true);
+    for (const c of ['*/15 * * * *', '30 * * * *', '*/7 * * * *', '']) expect(saysHour(c), c).toBe(false);
   });
 });

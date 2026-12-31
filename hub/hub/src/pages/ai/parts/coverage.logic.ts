@@ -1,6 +1,6 @@
 // The chat lists' one coverage judge: whether what a list shows is PROVABLY all there is.
-// The Hub never claims a definite "No chats": coverage only decides whether the generic "Some chats may not be shown"
-// notice is hidden. Anything not proven is not complete.
+// The chat lists never claim a definite "No chats": coverage only decides whether the generic "Some chats may not be shown"
+// notice is hidden. Anything not proven is not complete. Only the menu says "No chats yet", and only by wholeNow.
 //
 // - Every source read has ONE state for its read as it is NOW: pending (no answer of now: a read in flight, a refresh
 //   of an earlier answer included; a read paused offline; an answer kept from another key while this one loads), complete,
@@ -35,6 +35,13 @@ export function coverage(sources: readonly Source[]): boolean {
  *  notice while its reads run. */
 export function settled(sources: readonly Source[]): boolean {
   return sources.some((s) => s.kind === 'network') || sources.every((s) => s.state !== 'pending');
+}
+
+/** Whether every read answered whole, for the menu's "No chats yet" and for leaving out a stop that has nothing to stop; undefined
+ *  while one of them is out. Under all realms there is no change feed, so its source stays open for good and says nothing here. */
+export function wholeNow(sources: readonly Source[]): boolean | undefined {
+  const reads = sources.filter((s) => s.kind !== 'feed' || s.state !== 'pending');
+  return settled(reads) ? coverage(reads) : undefined;
 }
 
 /** The query flags readState reads (a TanStack query result has them all). */

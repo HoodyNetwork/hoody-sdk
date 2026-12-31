@@ -7,17 +7,10 @@ import userEvent from "@testing-library/user-event";
 import { renderPage, screen, waitFor, within } from "@app/testing";
 import page from "./page";
 import strings from "./strings.en.json";
-import { pickInsp } from "./testInsp";
+import { openKey, pickInsp } from "./testInsp";
 
 const select = async (name: RegExp) => {
-  await waitFor(
-    async () => {
-      const row = screen.getByRole("row", { name });
-      if (row.getAttribute("aria-selected") !== "true") await userEvent.click(row);
-      expect(screen.getByRole("row", { name })).toHaveAttribute("aria-selected", "true");
-    },
-    { timeout: 10000, interval: 300 },
-  );
+  await openKey(name);
   await pickInsp(strings["act.copy"]);
   return screen.findByRole("dialog");
 };

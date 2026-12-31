@@ -56,7 +56,10 @@ describe('tile header: which computer', () => {
     expect(stripe(b)?.style.getPropertyValue('--board-computer')).toBe('#F59E0B');
     const mark = a.querySelector<HTMLElement>('[data-computer-color]');
     expect(mark?.style.getPropertyValue('--computer')).toBe('#3B82F6');
-    expect(mark?.nextElementSibling?.textContent).toBe('atlas');
+    // The mark says nothing itself; the name comes after it, in the same place.
+    const place = mark?.closest('[class*="labelComputer"]');
+    expect(place?.textContent).toBe('atlas');
+    expect(mark!.compareDocumentPosition(within(place as HTMLElement).getByText('atlas')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(b.querySelector('[data-computer-color]')?.getAttribute('data-computer-color')).toBe('#F59E0B');
     // One realm: no realm chip.
     expect(within(a).queryByRole('button', { name: /Acme/ })).toBeNull();

@@ -1,7 +1,8 @@
 // Vitest: the words of a new conversation tile, kept by tile and computer, and what was written after Send.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { bump } from '@core/ctx';
 import { boot } from '@core/test/env';
-import { keepWords, typedElsewhere, wordsOf, wordsSince } from './newConvKeep';
+import { forgetWords, keepWords, typedElsewhere, wordsOf, wordsSince } from './newConvKeep';
 
 beforeEach(() => { boot(); });
 
@@ -21,6 +22,22 @@ describe('the words of a tile', () => {
     keepWords('t3', 'a', { draft: 'hello', sent: 'hello' });
     expect(typedElsewhere('t3', 'b')).toBe(false);
     keepWords('t3', 'a', { draft: '', sent: null });
+  });
+
+  it('are found again after a reload, but not the ones a start took, and none after a sign-out', () => {
+    keepWords('t4', 'a', { draft: 'hello', sent: null });
+    keepWords('t5', 'a', { draft: 'gone', sent: 'gone' });
+    keepWords('t6', 'a', { draft: 'first\nand more', sent: 'first' });
+    // A session put aside and a late answer leave the box as it is.
+    bump('suspended');
+    bump('late');
+    expect(wordsOf('t6', 'a')).toEqual({ draft: 'first\nand more', sent: 'first' });
+    forgetWords();
+    expect(wordsOf('t4', 'a')).toEqual({ draft: 'hello', sent: null });
+    expect(wordsOf('t5', 'a').draft).toBe('');
+    expect(wordsOf('t6', 'a').draft).toBe('and more');
+    bump('logout');
+    expect(wordsOf('t4', 'a').draft).toBe('');
   });
 
   it('a tile without an id keeps nothing', () => {

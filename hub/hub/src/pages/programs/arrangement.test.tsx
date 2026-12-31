@@ -1,5 +1,5 @@
 // Vitest: the Running tab's blocks follow the theme's arrangement. FULL (no
-// theme) draws the questions, the program's body (At a glance) and its footer actions; a theme that leaves one out gets
+// theme) draws the questions, the program's body (its ports among it) and its footer actions; a theme that leaves one out gets
 // none of it, while what may have gone through, the problem line and the dialogs are not blocks and always draw.
 import { afterEach, describe, expect, it } from 'vitest';
 import { arrangementTestSeam } from '@kit';
@@ -33,7 +33,7 @@ describe('programs: the theme arrangement (T-A)', () => {
   it('FULL: the Running tab has its questions; an open program its body and its footer actions', async () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
     const p = await pane();
-    expect(await within(p).findByText(strings['detail.glance'], {}, { timeout: 8000 })).toBeInTheDocument();
+    expect(await within(p).findByRole('list', { name: 'Ports of web' }, { timeout: 8000 })).toBeInTheDocument();
     expect(within(p).getByRole('button', { name: new RegExp(`^${strings['action.stop']}`) })).toBeInTheDocument();
   }, 30000);
 
@@ -49,7 +49,7 @@ describe('programs: the theme arrangement (T-A)', () => {
     await renderPage(page, { state: 'many', path: '/programs?sel=prog%3A1' });
     const p = await pane();
     expect(await within(p).findByRole('heading', { name: 'web' }, { timeout: 8000 })).toBeInTheDocument();
-    expect(within(p).queryByText(strings['detail.glance'])).toBeNull();
+    expect(within(p).queryByRole('list', { name: 'Ports of web' })).toBeNull();
     expect(within(p).queryByRole('button', { name: new RegExp(`^${strings['action.stop']}`) })).toBeNull();
   }, 30000);
 });

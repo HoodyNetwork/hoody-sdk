@@ -63,8 +63,8 @@ const BRANCHES = [
 type FixtureWorktree = { path: string; branch: string; detached: boolean; bare: boolean; locked: boolean };
 /** The main folder (listed first, as the agent does) and one linked worktree on try-port. */
 export const WORKTREES: readonly FixtureWorktree[] = [
-  { path: '/home/ada/shop', branch: 'main', detached: false, bare: false, locked: false },
-  { path: '/home/ada/shop-try', branch: 'try-port', detached: false, bare: false, locked: false },
+  { path: '/home/ada/my-app', branch: 'main', detached: false, bare: false, locked: false },
+  { path: '/home/ada/my-app-try', branch: 'try-port', detached: false, bare: false, locked: false },
 ];
 
 const ACCOUNT_STATUS: Record<AccountFailure, number> = {
@@ -145,7 +145,7 @@ export function repoRules(o: RepoOpts = {}): FixtureRule[] {
       const list = o.worktrees ? o.worktrees() : WORKTREES;
       return list === 'fail' ? answers.pending5xx() : readFail() ?? fail() ?? answers.ok({ status: 'ok', worktrees: list });
     }),
-    reply(repoRoutes.identity, (r) => { seen(r); return fail() ?? answers.ok({ status: 'ok', owner: 'ada', repo: 'shop', full_name: 'ada/shop' }); }),
+    reply(repoRoutes.identity, (r) => { seen(r); return fail() ?? answers.ok({ status: 'ok', owner: 'ada', repo: 'my-app', full_name: 'ada/my-app' }); }),
   ];
 }
 

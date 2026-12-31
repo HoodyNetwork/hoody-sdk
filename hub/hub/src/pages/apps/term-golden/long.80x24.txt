@@ -1,8 +1,10 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
- Programs                              [Use with your agent]   + Launch an app
- Apps on atlas: programs you open only when you need them.
-  Running programs   Apps   Ports & aliases
- ───────────────────━━━━━━─────────────────────────────────────────────────────
+ Programs & apps
+ [Use with your agent]  [Keep a program running]   + Open an app
+ Apps open when you need them. Programs stay on in the background.
+ On atlas
+  Background programs   Apps   Ports & aliases
+ ──────────────────────━━━━━━──────────────────────────────────────────────────
  / Search opened apps   Filters ▾                          68 apps  [↻ Refresh]
    Name                              State                 Action
  ▌   JupyterLab                      ● Ready               [Open]            ⋯█
@@ -18,7 +20,5 @@
      btop                            ✗ Error               [Open again]      ⋯░
      Installed                                                                ░
      sqlite-web                      ● Check needed        [Check again]     ⋯░
-     pkgx                                                                     ░
-     Open WebUI                      ✗ Port in use         [See open apps]   ⋯░
  1–50 of 68 ‹ ›
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

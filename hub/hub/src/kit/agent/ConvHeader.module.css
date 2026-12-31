@@ -95,17 +95,17 @@
 .realm:has(> .realmName) { display: flex; white-space: pre; }
 .realmName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-/* The computer's state (not the chat's): running, stopped, on its way up, or needing attention. Always round. */
+/* The computer's state (not the chat's): running, stopped, on its way up, or needing attention. The Hub's one set of
+   signs; a round corner would cut them. */
 .dot {
   flex: none;
-  inline-size: var(--gap-dot);
-  block-size: var(--gap-dot);
-  border-radius: var(--r-live);
-  background: var(--hx-muted-fill);
+  inline-size: 8px;
+  block-size: 8px;
+  background: var(--sign-off);
 }
-.dot[data-state='running'] { background: var(--hx-ok); }
-.dot[data-state='starting'] { background: var(--hx-warn-fill); }
-.dot[data-state='attention'] { background: var(--hx-danger-fill); }
+.dot[data-state='running'] { background: var(--sign-works); }
+.dot[data-state='starting'] { background: var(--sign-soon); }
+.dot[data-state='attention'] { background: var(--sign-failed); }
 
 .srOnly {
   position: absolute;

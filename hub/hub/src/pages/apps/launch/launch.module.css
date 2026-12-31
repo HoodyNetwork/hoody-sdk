@@ -76,9 +76,6 @@
 
 /* Launch an app's subtitle: which computer (its colour mark, then one or two plain sentences), wrapping at any width. */
 .subtitle {
-  display: flex;
-  align-items: baseline;
-  gap: var(--sp-2);
   margin: 0;
   color: var(--hx-muted);
   font: var(--t-small);
@@ -193,6 +190,21 @@
   max-width: 40ch;
 }
 
+/* One app that is opening, in its own tile: its logo and name stay where they are while the lines under them change. */
+.one {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  width: 100%;
+  max-width: 40ch;
+}
+
+.one > :first-child,
+.one > .title,
+.oneActs {
+  align-self: center;
+}
+
 /* The loader: the large spinner, the step as its title, the wait lines and Show, centred. */
 .loader {
   text-align: center;
@@ -200,7 +212,7 @@
 
 .title {
   font: var(--t-title);
-  color: var(--hx-ink);
+  color: var(--hx-title);
 }
 
 .wait {
@@ -210,6 +222,79 @@
 
 .elapsed {
   font-variant-numeric: tabular-nums;
+}
+
+/* An app that starts: one block in the middle, at a fixed height, so that opening the output under it moves nothing. */
+.start {
+  container-type: size;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* The free part above it: a share of the tile's height. It never gives way, or the card would move when the output opens. */
+.start::before {
+  flex: 0 0 clamp(0px, 16cqh, 10rem);
+  content: '';
+}
+
+.startCard {
+  flex: none;
+  inline-size: min(100%, 46rem);
+}
+
+.startWords {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+}
+
+.startHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.startHead > p {
+  margin: 0;
+}
+
+.startTime {
+  margin-inline-start: auto;
+}
+
+.startNote {
+  min-block-size: 2lh;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.startActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-actions);
+}
+
+.startStop {
+  margin-inline-start: auto;
+}
+
+.startOutput {
+  margin-inline: 1px;
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The app is there: it takes the tile, and its output waits in a bar at the foot. */
+.arrived,
+.arrivedApp {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
 }
 
 /* A coding agent: its mark, its name and maker, and Open on one line, then its answer to Open and, when it is not
@@ -256,6 +341,24 @@
 .sources > [role='group'] {
   padding: 0;
   border-block-end: 0;
+}
+
+/* An app as a button on an empty Board: its logo, its name, then how it stands. */
+.boardApp {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.boardState {
+  color: var(--hx-muted-text);
+  font: var(--t-small);
+}
+
+/* The line's room while the apps are read. */
+.boardWait {
+  flex: 1 1 0;
+  min-inline-size: 0;
 }
 
 /* From GitHub in a host's own column: the pane starts and ends on the column's edges (the host pads it). */

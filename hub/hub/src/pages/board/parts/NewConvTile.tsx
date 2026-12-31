@@ -3,7 +3,7 @@
 //
 // Contract, in plain words:
 //   - The start is the kit's starter of the tile's computer and realm (useStarter, kind 'board'): the computer's General agent
-//     on the free Hoody model, Default approvals, the home folder. Options, files, other agents and models stay in AI.
+//     on the chosen model, Default approvals, the home folder. Options, files and other agents stay in AI.
 //   - The unknown-outcome rule, as New chat's: Send goes once; while the start is waiting or on its way the words stay and Send waits. `notSent`
 //     (the agent made nothing) keeps the words with Send it now. A lost answer is `unknown`: never shown as made or as not
 //     sent; Check again only reads (it never starts the chat again), Stop tracking frees Send and says where the chat shows
@@ -17,9 +17,14 @@
 //   - The body owns its keys (ChatTileRoot, as a conversation tile's); it is the tile's FrameHandle (focus() puts focus in the
 //     box). Text only: no files. The box's placeholder names the computer.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { providers, useCore } from '@core';
-import { CONV_MAX, Composer, TextButton, attemptTarget, composerCount, composerPlain, takeBackToDraft, useStarter, type ComposerNote, type StartAt } from '@kit';
+import { useCore } from '@core';
+import { CONV_MAX, TextButton, attemptTarget, composerCount, composerPlain, takeBackToDraft, StartModel, ThinkLevel, useStartModel, useStarter, type ComposerNote, type StartAt } from '@kit';
 import { idTail } from '../../ai/links';
+import { useSentOn } from '../../ai/parts/useSentOn';
+import { StartModelPick } from '@kit/agent/StartModel';
+import { askOwnWords } from '@kit/ask';
+import { MessageBox } from '@kit/chat';
+import { beside } from '@kit/chat/before/before.pure';
 import type { BoardComputer } from '../computers';
 import { NAME_MAX, type ConvRef } from '../model/boards';
 import { ChatTileRoot } from './ConvTile';
@@ -28,8 +33,8 @@ import { keepWords, typedElsewhere, wordsOf, wordsSince } from './newConvKeep';
 import { useT } from './text';
 import s from './ConvTile.module.css';
 
-/** What a Board start asks for: the computer's General agent on the free Hoody model, Default approvals, the home folder. */
-export const BOARD_START = { agent: 'general', model: providers.FREE, strict: false } as const;
+/** What a Board start asks for: the computer's General agent on the chosen model, Default approvals, the home folder. */
+export const BOARD_START = { agent: 'general', strict: false } as const;
 
 /** A tile name from the first message: spaces collapsed, control characters dropped, at most NAME_MAX characters (cut with
  *  "…", never inside a surrogate pair); '' when nothing is left. */
@@ -45,6 +50,7 @@ export function chatName(text: string): string {
 }
 
 export interface NewConvTileProps {
+  modelWindow?: [boolean, (open: boolean) => void] | undefined;
   /** The tile's computer (tileInfo found it by the reference's handle). */
   computer: BoardComputer;
   /** The realm the chat starts in ('global' or a 24-hex id). */
@@ -55,7 +61,7 @@ export interface NewConvTileProps {
   tile: string;
 }
 
-export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function NewConvTile({ computer, realm, onOpened, tile }, ref) {
+export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function NewConvTile({ modelWindow, computer, realm, onOpened, tile }, ref) {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -114,6 +120,20 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   }), []);
 
   const busy = phase.k === 'waiting' || phase.k === 'starting' || phase.k === 'unknown';
+  const model = useStartModel(at, { place: 'board', busy });
+  // A model picked inside the kit can close the drawer itself. A link only opens
+  // the list, never a pending Send or a sign-in step.
+  const previous = useRef({ address: false, open: false });
+  useEffect(() => {
+    if (!modelWindow) return;
+    const [address, setAddress] = modelWindow;
+    const { isOpen: open, onOpenChange } = model.controls.list;
+    const last = previous.current;
+    previous.current = { address, open };
+    if (address !== last.address) {
+      if (address !== open) onOpenChange(address);
+    } else if (open !== last.open && open !== address) setAddress(open);
+  }, [modelWindow, model.controls.list]);
   const plain = composerPlain(draft);
   const sendWhy = !starter ? t('newConv.unavailable')
     : !state.door.ok ? state.door.why || t('newConv.unavailable')
@@ -121,10 +141,16 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
   const canSend = sendWhy === '' && plain.trim() !== '' && composerCount(plain) <= CONV_MAX;
   const send = () => {
     if (!starter || !canSend) return;
-    setNote('none');
-    if (starter.start(plain, BOARD_START)) keep(draft, plain);
-    else setNote('refused');
+    model.request((choice) => {
+      setNote('none');
+      // The choice may first wait for a sign-in or a list: what was typed on since the press stays.
+      if (starter.start(plain, { ...BOARD_START, ...choice.opts })) keep(now.current, plain);
+      else setNote('refused');
+    });
   };
+  const clock = useSentOn({ project: computer.project_id, computer: computer.id, server, realm }, {
+    words: draft, isFree: sendWhy === '', put: (raw, standing) => setDraft(beside(standing, askOwnWords(raw))), send,
+  });
   const vars = { computer: computer.name };
   const notes: ComposerNote[] = [];
   if (phase.k === 'waiting') notes.push({ key: 'start', text: t('newConv.waiting', vars), status: true, busy: true });
@@ -155,7 +181,8 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
     <ChatTileRoot ref={root} kind="new">
       <div className={s.view} />
       <div className={s.composer}>
-        <Composer
+        <MessageBox
+          flush
           draft={draft}
           setDraft={setDraft}
           inputRef={inputRef}
@@ -163,14 +190,18 @@ export const NewConvTile = forwardRef<FrameHandle, NewConvTileProps>(function Ne
           max={CONV_MAX}
           canSend={canSend}
           onSend={send}
-          sendWhy={sendWhy}
+          sendWhy={sendWhy || (plain.trim() === '' ? t('newConv.empty') : '')}
           sendQuiet={sendWhy !== ''}
           notes={notes}
           attachments={NO_ATT}
           onRemoveAttachment={noop}
           flash={false}
           onTyping={noop}
+          before={clock}
+          model={<StartModelPick field={model.controls.field} size="toolbar" levelBeside />}
+          think={<ThinkLevel {...model.controls.think} />}
         />
+        <StartModel inBox state={model.controls} />
       </div>
     </ChatTileRoot>
   );

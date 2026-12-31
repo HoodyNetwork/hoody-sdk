@@ -29,7 +29,7 @@ const PROGRAMS: ProgramChoice[] = [
   { id: 'sshd', name: 'sshd', group: 'System' },
 ];
 
-function Proj({ rows, start, seen, status }: { rows: ProjectChoice[] | undefined; start?: string; seen?: string[]; status?: { error?: unknown; onRetry?: () => void } }) {
+function Proj({ rows, start, seen, status }: { rows: ProjectChoice[] | undefined; start?: string; seen?: string[]; status?: { error: unknown; onRetry?: () => void } }) {
   const [v, setV] = useState(start);
   return (
     <ProjectPicker
@@ -128,7 +128,7 @@ interface Kind {
   label: string;
   t: typeof projStrings;
   rows: { id: string; name: string; disabledReason?: string }[];
-  make: (p: { rows: { id: string; name: string; disabledReason?: string }[] | undefined; value?: string; onChange: (id: string) => void; status?: { error?: unknown; onRetry?: () => void }; isDisabled?: boolean }) => ReactNode;
+  make: (p: { rows: { id: string; name: string; disabledReason?: string }[] | undefined; value?: string; onChange: (id: string) => void; status?: { error: unknown; onRetry?: () => void }; isDisabled?: boolean }) => ReactNode;
 }
 const KINDS: Kind[] = [
   {

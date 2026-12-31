@@ -7,21 +7,29 @@
 //     none, and the words take no Tab stop for it.
 //   - It stays while the pointer is on the words or in the card, or the focus is in them. Only one stands, and a pointer
 //     passing over other words never takes away the card of what has the focus.
-//   - It covers neither its words nor a control near them, and stays inside the box that scrolls them (hoverPlace.ts).
+//   - It covers neither its words nor a control near them, and stays inside the box that scrolls them (hoverPlace.ts). With
+//     `over` it covers its words and their three dots alone not, and has the whole window. In a side panel (`data-card-panel`) it
+//     stands beside the panel's line, on either side, before it covers the lines under it.
 //   - It goes at the first scroll, Escape or press, when its words move or go, and when it grows and finds no place any more.
 //     Until the pointer or the focus comes again it stays away. An open card takes its Escape for itself, also in a dialog or a
 //     menu: the next one is theirs.
-// `card` is called only while the card is open; null: the words have none now, and are the same elements all the while. HoverCardBody is the one look of a card: a name, its state, a line of what it
-// is for and a few facts. It holds nothing to press.
-import { type PointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+// `card` is called only while the card is open; null: the words have none now, and are the same elements all the while. HoverCardBody is the one look of a card: a head with the
+// thing's own sign, its name and its state, then a line of what it is for and a few facts, each with its sign. Only a fact that
+// names something with a page of its own is pressed (`href`): for the pointer alone, as the whole card; the keyboard has that way on the page.
+// kit/thing's card, which has places to go to, takes the same head and facts (HoverCard.module.css).
+import { type MouseEvent, type PointerEvent, type ReactElement, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getInteractionModality } from 'react-aria/private/interactions/useFocusVisible';
 import { createPortal } from 'react-dom';
+import { Link } from '../controls/Link';
+import { hubFrame } from '../hubFrame';
+import { PixelSign, type PixelSignName } from '../PixelSign';
 import { type Box, around, common, placeCard } from './hoverPlace';
 import { useCloseOnContextEnd } from './shared';
+import corner from './cutCorner.module.css';
 import s from './HoverCard.module.css';
 
 /** The pointer or the focus rests this long before a card opens. */
-const REST_MS = 500;
+const REST_MS = 400;
 /** A card waits this long after the pointer left: time enough to cross the gap into it. */
 const LEAVE_MS = 250;
 /** A tremble of the hand is no move. */
@@ -38,19 +46,38 @@ const seen = (c: Element): boolean => {
   return holder?.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
 };
 
+/** Something of the words is drawn: a narrow list leaves them out, and then there is no place to put a card at. */
+const drawn = (words: Element): boolean => (getComputedStyle(words).display !== 'contents' ? words.checkVisibility?.() !== false
+  : [...words.childNodes].some((part) => (part instanceof Element ? drawn(part) : !!part.textContent?.trim() && seen(words))));
+
+/** The control the words are a part of: the one around them (a link, a button, a table's row that opens), else the one laid over the whole tile they stand in (`data-front`). */
+const controlAround = (words: Element | null): Element | null =>
+  words?.parentElement?.closest(`${CONTROLS}, tr[tabindex]`) ?? words?.closest(':has(> [data-front])')?.querySelector(':scope > [data-front]') ?? null;
+
 export interface HoverCardProps {
   /** The card, a HoverCardBody. Called only while it is open. null: there is none now; what is certain can still come or go. */
-  card: (() => ReactNode) | null;
+  card: ((end: () => void) => ReactNode) | null;
   /** The words, or one link or button. */
   children: ReactNode;
   /** The id of a text that says the same facts: the link or button is described by it, from the start and not only while the
    *  card stands. */
   describedBy?: string;
+  /** The card may stand over the controls near its words: the name of a thing in a list full of links (kit/thing). */
+  over?: boolean;
+  /** The words are a part of a link or a button (a mailbox in the row of an email, the name on a tile): its keyboard focus opens the card, it is the one
+   *  that `describedBy` describes, and a press in the card is no press on it. */
+  within?: boolean;
+  /** Under the words first, and beside them only where that has no room (hoverPlace.ts). */
+  under?: boolean;
 }
 
 /** The one card that stands, and whether the focus holds it. */
 interface Standing { end: () => void; held: () => boolean }
 const stage: { now: Standing | null } = { now: null };
+/** Those whose card stands or is about to. */
+const coming = new Set<Standing>();
+/** Sends away the card that stands and any that is about to come: a menu opens in its place. */
+export const endHoverCard = (): void => { for (const x of [...coming]) x.end(); };
 
 /** The box of the words: each part by its own box, so a text only a screen reader gets (it stands inside a part, clipped to
  *  nothing) does not count. */
@@ -65,7 +92,8 @@ const boxOf = (el: Element): Box => {
 };
 /** The part of the page the words scroll in, as it is on screen: nothing outside it is ever covered. */
 function areaOf(words: Element): { area: Box; scroller: Element } {
-  const page: Box = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  const { left, right } = hubFrame();
+  const page: Box = { left, top: 0, right, bottom: window.innerHeight };
   let box = words.parentElement;
   while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
   const seen = box ? common(page, box.getBoundingClientRect()) : page;
@@ -73,18 +101,22 @@ function areaOf(words: Element): { area: Box; scroller: Element } {
 }
 
 /** Facts about what the words name, on hover and on keyboard focus. */
-export function HoverCard({ card, children, describedBy }: HoverCardProps) {
+export function HoverCard({ card, children, describedBy, over = false, within = false, under = false }: HoverCardProps) {
   const words = useRef<HTMLSpanElement>(null);
   const [phase, setPhase] = useState<'away' | 'rests' | 'open'>('away');
   const pop = useRef<HTMLDivElement>(null);
   const at = useRef<{ x: number; y: number } | null>(null);
+  /** Where the pointer was last seen on the words: a leave is told from there. */
+  const last = useRef<{ x: number; y: number } | null>(null);
   const resting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** It went by itself or was sent away: this visit opens nothing more. */
   const done = useRef(false);
   /** The focus in the words came by the keyboard. A press focuses its button too, and holds no card. */
   const keyed = useRef(false);
-  const held = () => keyed.current && words.current?.contains(document.activeElement) === true;
+  /** What takes the focus: the words with their link, or the link they are a part of. */
+  const holder = (): Element | null => (within ? controlAround(words.current) : words.current);
+  const held = () => keyed.current && holder()?.contains(document.activeElement) === true;
   const me = useRef<Standing>({ end: () => end(), held });
 
   const end = (visitOver = false) => {
@@ -97,7 +129,7 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
   const open = () => {
     const el = words.current;
     // Drawn again meanwhile, or the page moved under a pointer that lies still: nobody rests here any more.
-    if (!el?.isConnected || !(held() || el.matches(':hover'))) return end();
+    if (!el?.isConnected || !(held() || el.matches(':hover')) || !drawn(el)) return end();
     if (stage.now && stage.now !== me.current) {
       if (stage.now.held() && !held()) return end();
       stage.now.end();
@@ -118,6 +150,13 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
     else if (held()) rest();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `end`, `held` and `rest` act on refs alone
   }, [has]);
+
+  useEffect(() => {
+    const own = me.current;
+    if (phase === 'away') return;
+    coming.add(own);
+    return () => { coming.delete(own); };
+  }, [phase]);
 
   // Waiting or open, the first scroll, press or Escape ends it.
   useEffect(() => {
@@ -153,19 +192,34 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
     const box = pop.current;
     if (phase !== 'open' || !el || !box) return;
     const thing = boxOf(el);
+    // The three dots right behind a name (kit/thing) belong to it: the card stands past them.
+    const dots = el.nextElementSibling?.matches('[data-thing-dots]') ? el.nextElementSibling.getBoundingClientRect() : null;
+    const own = dots && dots.width > 0 ? around(thing, dots) : thing;
+    // In a list marked `data-card-beside` (figures in rows) the card stands beside the whole list, never over its next row.
+    const list = el.closest('[data-card-beside]')?.getBoundingClientRect();
+    const whole = list ? { ...own, left: Math.min(own.left, list.left), right: Math.max(own.right, list.right) } : own;
     let size = '';
     const put = (): boolean => {
       const now = { width: box.offsetWidth, height: box.offsetHeight };
       if (size === `${now.width} ${now.height}`) return true;
       size = `${now.width} ${now.height}`;
-      const { area, scroller } = areaOf(el);
-      const near = [...scroller.querySelectorAll(CONTROLS)].filter((c) => !el.contains(c) && seen(c)).map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+      const { area: inside, scroller } = areaOf(el);
+      // A table's box is as low as its rows: a card that may stand over them has the window to stand in.
+      const hub = hubFrame();
+      const area = over ? { left: hub.left + EDGE, top: EDGE, right: hub.right - EDGE, bottom: window.innerHeight - EDGE } : inside;
+      const near = over ? [] : [...scroller.querySelectorAll(CONTROLS)].filter((c) => !el.contains(c) && seen(c)).map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
       // The page's direction, not the words' own: a Latin name in an Arabic page still stands at the right.
-      const place = placeCard(thing, now, area, near, getComputedStyle(scroller).direction === 'rtl');
+      const place = placeCard(whole, now, area, near, getComputedStyle(scroller).direction === 'rtl', under, el.closest('[data-card-panel]') !== null);
       box.style.visibility = place ? 'visible' : 'hidden';
       if (!place) { end(); return false; }
       box.style.left = `${place.left}px`;
       box.style.top = `${place.top}px`;
+      // Which side the thing is on, and where on that edge: the step that points at it stands there (tipStyle.css).
+      const side = place.left >= whole.right ? 'right' : place.left + now.width <= whole.left ? 'left' : place.top >= whole.bottom ? 'bottom' : 'top';
+      const on = (from: number, to: number, start: number, length: number) => Math.round(Math.max(18, Math.min((from + to) / 2 - start, length - 18)));
+      const across = on(thing.left, thing.right, place.left, now.width), down = on(thing.top, thing.bottom, place.top, now.height);
+      box.dataset.placement = side;
+      box.style.setProperty('--trigger-anchor-point', side === 'right' ? `0px ${down}px` : side === 'left' ? `${now.width}px ${down}px` : `${across}px ${side === 'top' ? now.height : 0}px`);
       return true;
     };
     if (!put()) return;
@@ -182,9 +236,17 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
   // Written on the control itself: a link that hides a computer's address takes no attribute from its caller. After every
   // commit, since the control's own may have come since; taken off again with the text it names.
   const wrote = useRef<string | undefined>(undefined);
+  const wroteOn = useRef<Element | null | undefined>(undefined);
+  // The control around the words outlives them (a row without its mailbox): it is not described by a text that is gone.
+  useLayoutEffect(() => () => {
+    const ids = wroteOn.current?.getAttribute('aria-describedby')?.split(' ').filter((id) => id && id !== wrote.current) ?? [];
+    if (ids.length > 0) wroteOn.current?.setAttribute('aria-describedby', ids.join(' '));
+    else wroteOn.current?.removeAttribute('aria-describedby');
+  }, []);
   useLayoutEffect(() => {
     if (!describedBy && !wrote.current) return;
-    const control = words.current?.querySelector(CONTROLS);
+    const control = within ? holder() : words.current?.querySelector(CONTROLS);
+    wroteOn.current = control;
     const had = control?.getAttribute('aria-describedby')?.split(' ').filter(Boolean) ?? [];
     const ids = [...had.filter((id) => id !== wrote.current && id !== describedBy), ...(describedBy ? [describedBy] : [])];
     wrote.current = describedBy;
@@ -198,6 +260,8 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
     clearTimeout(resting.current);
     clearTimeout(leaving.current);
     if (stage.now === me.current) stage.now = null;
+    // Left with its card open: the page comes back without it.
+    setPhase('away');
   }, []);
 
   // A new visit of the pointer, also where the focus still rests on a control whose card was sent away. Back in time, the card
@@ -208,6 +272,7 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
   };
   const onPointerMove = (e: PointerEvent) => {
     clearTimeout(leaving.current);
+    last.current = { x: e.clientX, y: e.clientY };
     if (!has || e.pointerType === 'touch' || e.buttons !== 0 || done.current || phase === 'open') return;
     // The page scrolled under a pointer that lies still: nobody pointed here.
     if (e.isTrusted && e.movementX === 0 && e.movementY === 0) return;
@@ -215,10 +280,20 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
     at.current = { x: e.clientX, y: e.clientY };
     rest();
   };
-  const onPointerLeave = () => {
+  /** Beside a list (`data-card-beside`) the card stands over what is read next: it waits only for a pointer on its way to it. */
+  const goesOn = (e: PointerEvent): boolean => {
+    if (!words.current?.closest('[data-card-beside]')) return true;
+    const box = pop.current?.getBoundingClientRect();
+    const from = last.current;
+    if (!box || !from || e.currentTarget !== words.current) return false;
+    // Measured by hand: a leave carries no movement of its own in every browser.
+    const towards = box.left >= from.x ? e.clientX - from.x : box.right <= from.x ? from.x - e.clientX : 0;
+    return towards > 0 && towards * 2 >= Math.abs(e.clientY - from.y);
+  };
+  const onPointerLeave = (e: PointerEvent) => {
     at.current = null;
     if (held()) return;
-    if (phase === 'open') leaving.current = setTimeout(() => end(true), LEAVE_MS);
+    if (phase === 'open' && goesOn(e)) leaving.current = setTimeout(() => end(true), LEAVE_MS);
     else end(true);
   };
   const onFocus = () => {
@@ -229,26 +304,47 @@ export function HoverCard({ card, children, describedBy }: HoverCardProps) {
     keyed.current = false;
     if (phase !== 'open' || !(words.current?.matches(':hover') || pop.current?.matches(':hover'))) end(true);
   };
+  // The focus of what the words are a part of never comes by the words themselves.
+  const focus = useRef({ onFocus, onBlur });
+  useLayoutEffect(() => { focus.current = { onFocus, onBlur }; });
+  useEffect(() => {
+    const el = within ? controlAround(words.current) : null;
+    if (!el) return;
+    const came = () => focus.current.onFocus();
+    const went = () => focus.current.onBlur();
+    el.addEventListener('focus', came);
+    el.addEventListener('blur', went);
+    return () => { el.removeEventListener('focus', came); el.removeEventListener('blur', went); };
+  }, [within]);
 
   return (
     <>
       <span ref={words} className={s.words} onPointerEnter={onPointerEnter} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave} onFocus={onFocus} onBlur={onBlur}>{children}</span>
       {phase === 'open' && card && createPortal(
         // The mark of a layer of its own: a press in the card is no press outside the drawer its words stand in.
-        <div ref={pop} className={s.pop} aria-hidden="true" data-hover-card="" data-react-aria-top-layer="true" onPointerEnter={() => clearTimeout(leaving.current)} onPointerLeave={onPointerLeave}>{card()}</div>,
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- nothing is pressed here: the row the words are a part of must not hear a press on the card
+        <div ref={pop} className={`${s.pop} ${corner.cut}`} aria-hidden="true" data-hover-card="" data-react-aria-top-layer="true" {...(within ? { onClick: (e: MouseEvent) => e.stopPropagation() } : {})} onPointerEnter={() => clearTimeout(leaving.current)} onPointerLeave={onPointerLeave}><div className={s.frame}><div className={s.inside}>{card(() => end())}</div></div></div>,
         document.body,
       )}
     </>
   );
 }
 
-/** One fact: its name, small, and what is known. */
-export interface HoverFact { label: string; value: ReactNode; note?: string }
+/** A sign of the Hub by its name, or the thing's own (a computer in its colour, a maker's mark). */
+export type HoverSign = PixelSignName | ReactElement;
+/** One fact: its sign, its name, small, and what is known. `isAddress`: read letter by letter, left to right in every language. */
+export interface HoverFact { label: string; value: ReactNode; note?: string; sign?: HoverSign | undefined; isAddress?: boolean | undefined; /** The exact form of the value, under the pointer only. */ hint?: string | undefined; /** The page of what `value` names (kit/pick usePagesOf): a link to it. */ href?: string | undefined; /** The page of what `note` names. */ noteHref?: string | undefined }
+/** Its state in the usual words, with the usual dot. */
+export interface HoverState { tone: 'on' | 'wait' | 'bad' | 'off' | 'soon' | 'unsure'; label: string }
 
 export interface HoverCardBodyProps {
   /** The object's name, a date, an address in words: the first line. */
   title: string;
-  /** Its state, at the end of the first line. */
+  /** What it is, before its name: 32 px. */
+  sign?: HoverSign | undefined;
+  /** Its state, under its name. */
+  state?: HoverState | undefined;
+  /** Its state as a pill, where the page draws it as one. */
   status?: ReactNode;
   /** One quiet line under the title: what it is for. Two lines at most are drawn. */
   about?: string;
@@ -258,30 +354,46 @@ export interface HoverCardBodyProps {
   facts?: readonly (HoverFact | null)[];
 }
 
+const signed = (sign: HoverSign | undefined, size: number): ReactNode => (typeof sign === 'string' ? <PixelSign name={sign} size={size} /> : sign);
+
+/** Words of a card that lead to the page of what they name; the card goes with the press. */
+const Way = ({ href, children }: { href: string | undefined; children: ReactNode }) => (href ? <Link variant="nav" href={href} excludeFromTabOrder onPress={endHoverCard}>{children}</Link> : children);
+
+/** The facts of a card: sign, name and value, each in one column. */
+export function HoverFacts({ facts }: { facts: readonly HoverFact[] }) {
+  if (facts.length === 0) return null;
+  const signs = facts.some((f) => f.sign);
+  return (
+    <dl className={s.facts} data-signs={signs || undefined}>
+      {facts.map((f) => (
+        <div key={f.label} className={s.fact}>
+          <dt className={s.label}>{signs && <span className={s.small}>{signed(f.sign, 16)}</span>}<span>{f.label}</span></dt>
+          <dd className={s.value}>
+            <bdi title={f.hint} {...(f.isAddress ? { dir: 'ltr' as const, className: s.address } : {})}><Way href={f.href}>{f.value}</Way></bdi>
+            {f.note && <span className={s.note}><bdi><Way href={f.noteHref}>{f.note}</Way></bdi></span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /** The one look of a hover card. */
-export function HoverCardBody({ title, status, about, now, facts = [] }: HoverCardBodyProps) {
+export function HoverCardBody({ title, sign, state, status, about, now, facts = [] }: HoverCardBodyProps) {
   const known = facts.filter((f): f is HoverFact => f !== null);
   return (
     <>
       <div className={s.head}>
-        <p className={s.title}><bdi>{title}</bdi></p>
-        {status}
+        {sign && <span className={s.sign}>{signed(sign, 28)}</span>}
+        <div className={s.who}>
+          <p className={s.title}><bdi>{title}</bdi></p>
+          {state && <p className={s.state}><span className={s.dot} data-tone={state.tone} />{state.label}</p>}
+          {status}
+        </div>
       </div>
       {about && <p className={s.about} dir="auto">{about}</p>}
       {now && <p className={s.now}>{now}</p>}
-      {known.length > 0 && (
-        <dl className={s.facts}>
-          {known.map((f) => (
-            <div key={f.label} className={s.fact}>
-              <dt className={s.label}>{f.label}</dt>
-              <dd className={s.value}>
-                <bdi>{f.value}</bdi>
-                {f.note && <span className={s.note}><bdi>{f.note}</bdi></span>}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <HoverFacts facts={known} />
     </>
   );
 }

@@ -39,8 +39,10 @@ export function FirstUseState({ icon, title, body, action, learn, hint, size = '
 }
 
 export interface NoMatchStateProps {
-  /** Clears search and filters. The only action: nothing is wrong, the filters are too narrow. */
+  /** Clears search and filters: nothing is wrong, the filters are too narrow. The only action without `further`. */
   onClear: () => void;
+  /** The way on where the same words can find more (deeper folders): the main action, with Clear filters as text beside it. */
+  further?: { readonly label: string; readonly onPress: () => void };
   /** Override the title ("No bots match "atlas""). */
   title?: string;
   /** Choose the component size for the available space. */
@@ -50,17 +52,18 @@ export interface NoMatchStateProps {
 }
 
 /** Data exists but the search or filters hide all of it. Shown in place of the table body. */
-export function NoMatchState({ onClear, title, size = 'sm', className }: NoMatchStateProps) {
+export function NoMatchState({ onClear, further, title, size = 'sm', className }: NoMatchStateProps) {
   const t = useStrings(stateStrings);
-  const action =
-    size === 'compact' ? (
-      <TextButton onPress={onClear}>{t('recipe.noMatch.clear')}</TextButton>
-    ) : (
-      <Button icon="x" onPress={onClear}>
-        {t('recipe.noMatch.clear')}
-      </Button>
-    );
-  return <EmptyState icon="filter" title={title ?? t('recipe.noMatch.title')} body={t('recipe.noMatch.body')} action={action} size={size} className={className} />;
+  const clear = <TextButton onPress={onClear}>{t('recipe.noMatch.clear')}</TextButton>;
+  const action = further ? (
+    // The label holds the words searched for, of any length: it stays inside the state and wraps.
+    <Button literal shrink wrap icon="search" onPress={further.onPress}>{further.label}</Button>
+  ) : size === 'compact' ? clear : (
+    <Button icon="x" onPress={onClear}>
+      {t('recipe.noMatch.clear')}
+    </Button>
+  );
+  return <EmptyState icon="filter" title={title ?? t('recipe.noMatch.title')} body={t('recipe.noMatch.body')} action={action} secondary={further ? clear : undefined} size={size} className={className} />;
 }
 
 export interface NoAccessStateProps {

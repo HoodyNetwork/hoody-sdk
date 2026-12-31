@@ -1,5 +1,9 @@
 {
   "sent.you": "أنت",
+  "sent.bot": "Bot الخاص بك",
+  "sent.through": "عبر {{bot}}",
+  "sent.chat": "دردشة أخرى",
+  "sent.system": "Hoody",
   "sent.agent": "وكيل",
   "sent.atSent": "الإرسال: {{when}}",
   "sent.atAnswered": "الإجابة: {{when}}",

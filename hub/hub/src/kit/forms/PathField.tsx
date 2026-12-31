@@ -9,14 +9,16 @@ import { ButtonContext, ComboBox, ComboBoxStateContext, FieldError, Input, Label
 import { IconButton, cx } from '../controls/Button';
 import { SrOnly } from '../data/Display';
 import { hasRtl } from '../data/latinDir';
-import { Icon } from '../icons';
 import { FileChooser } from '../pickers/FileChooser';
 import { chooserFolderOf, type ChooserPlace, type ChooserReads } from '../pickers/fileChooser';
 import { useStrings } from '../strings';
+import { saysTheSame } from './described';
 import b from './fieldBox.module.css';
 import f from './fields.module.css';
 import { fieldWidthClass, type FieldChrome, type FieldWidth } from './fields';
 import { useFieldLock } from './lock';
+import { MenuFrame, menuPopoverClass } from '../overlays/Menu';
+import { MenuSign } from '../overlays/MenuSign';
 import m from './more.module.css';
 import { isComposing, isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
@@ -231,22 +233,22 @@ export function PathField({ label, description, errorMessage, className, value, 
           </div>}
         </div>
         {/* The root is read with the field (the prefix is drawn only): "Paths are inside ~." after any description. */}
-        <Text slot="description" className={description ? f.description : undefined}>
-          {description}
+        <Text slot="description" className={description && !saysTheSame(description, errorMessage) ? f.description : undefined}>
+          {saysTheSame(description, errorMessage) ? null : description}
           {/* Said with the prefix only: a typed absolute path is not inside the root, and is not said to be. */}
           {rootLabel !== null && !value.startsWith('/') && <SrOnly>{t('path.inside', { root: rootLabel })}</SrOnly>}
         </Text>
         <FieldError className={f.error}>{errorMessage}</FieldError>
-        <Popover className={m.popover}>
-          <ListBox className={m.listbox} renderEmptyState={() => <div className={m.empty}>{typeOnly ? t(whole ? 'path.typeSlash' : 'path.typeOnly') : note}</div>}>
+        <Popover className={cx(menuPopoverClass, m.comboPop)}><MenuFrame>
+          <ListBox className={cx(m.listbox, m.comboList)} renderEmptyState={() => <div className={m.empty}>{typeOnly ? t(whole ? 'path.typeSlash' : 'path.typeOnly') : note}</div>}>
             {(e: PathEntry) => (
               <ListBoxItem id={e.name} textValue={listDir === null ? e.name : (abs ? '/' : '') + pathJoin(listDir, e)} className={m.option}>
-                <Icon name={e.dir ? 'files' : 'file'} size="sm" />
+                <MenuSign icon={e.dir ? 'files' : 'file'} />
                 <span className={s.name}>{e.dir ? `${e.name}/` : e.name}</span>
               </ListBoxItem>
             )}
           </ListBox>
-        </Popover>
+        </MenuFrame></Popover>
       </ComboBox>
       {browse !== null && canBrowse && (
         <FileChooser

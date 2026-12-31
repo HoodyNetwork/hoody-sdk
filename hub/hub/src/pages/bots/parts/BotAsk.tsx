@@ -12,7 +12,7 @@
 //     button of it. Focus anywhere else is left alone.
 //   - A second tap never presses what the first one brought under the finger: the card sees to that itself (kit useLatePress).
 import { refreshWaitingBot, useCore } from '@core';
-import { Button, DecidedLine, ErrorState, focusCard, GateDraftKey, GateDrafts, keepDrafts, LinkButton, Panel, Row, Skeleton, Stack, useGateArm, useStrings, type DecidedView, type GateDraftStore } from '@kit';
+import { Button, DecidedLine, ErrorState, focusCard, GateDraftKey, GateDrafts, keepDrafts, Link, Panel, Row, Skeleton, Stack, useGateArm, useStrings, type DecidedView, type GateDraftStore } from '@kit';
 import { useCallback, useEffect, useRef, useState, type FocusEvent } from 'react';
 import { useBotView, useComputers, useDecideGate, useGateWhole, type Gate } from '../data';
 import { links } from '../links';
@@ -191,7 +191,7 @@ function Asks({ asks, words }: BotAskProps) {
         <Panel>
           <div ref={line} role="status" tabIndex={-1}>{/* reason: holds the conversation's own decided line, said once in the card's place */}
             {decided.bot && <strong>{decided.bot}</strong>}
-            {decided.kind === 'once' || decided.kind === 'deny' ? <Decision kind={decided.kind} /> : <DecidedLine d={{ kind: decided.kind, tool: '', text: '' }} />}
+            {decided.kind === 'once' || decided.kind === 'deny' ? <Decision kind={decided.kind} botKey={keyOf(shown)} /> : <DecidedLine d={{ kind: decided.kind, tool: '', text: '' }} />}
           </div>
         </Panel>
       ) : (
@@ -199,7 +199,7 @@ function Asks({ asks, words }: BotAskProps) {
       )}
       <Row wrap gap={2}>
         {goOn && <Button ref={toNext} literal variant="secondary" size="toolbar" onPress={() => setAt(next)}>{words.next}</Button>}
-        <LinkButton literal variant="ghost" size="sm" href={links.item(keyOf(shown))}>{words.open}</LinkButton>
+        <Link variant="nav" href={links.item(keyOf(shown))}>{words.open}</Link>
       </Row>
     </Stack></div></DraftStore>
   );

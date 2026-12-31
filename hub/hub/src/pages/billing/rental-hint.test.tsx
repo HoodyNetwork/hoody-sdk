@@ -1,7 +1,7 @@
 // A rental extended by hand with too little in the wallet: "Add $34.99" alone reads as if paying in were enough, and a
 // server that ends is deleted after its hold. So the row also says that funds alone don't extend it, or how it comes off hold,
 // also in a list that holds plans (the line over that list speaks of the plans' auto-renew only).
-import { act, renderPage, screen, waitFor, within } from '@app/testing';
+import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { makeT } from '@kit';
 import { describe, expect, it } from 'vitest';
 import { inventory, rentalServers } from './inventory';
@@ -38,16 +38,17 @@ describe('the sentence of a rental that is extended by hand', () => {
     expect(hint(ended, 100_000)).toBe(strings['servers.fundsAlone']);
   });
 
-  it('stands in the row on the page when the list holds plans too', async () => {
-    const { queryClient } = await renderPage(page, { path: '/billing?view=wallet' });
+  it('stands under the row on the page when the list holds plans too', async () => {
+    const { queryClient } = await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
     const list = await screen.findByRole('region', { name: strings['subs.heading'] }, { timeout: 15_000 });
-    const row = () => within(list).getAllByRole('row').find((r) => r.textContent?.includes('Tokyo Workshop'))!;
-    await waitFor(() => expect(row()).toBeDefined(), { timeout: 15_000 });
+    await userEvent.click(await within(list).findByRole('button', { name: 'Tokyo Workshop' }, { timeout: 15_000 }));
+    const row = () => within(list).getByRole('button', { name: 'Tokyo Workshop' }).closest('li')!.nextElementSibling;
     const wallets = queryClient.getQueryCache().getAll().filter((q) => typeof (q.state.data as { general?: unknown } | undefined)?.general === 'string');
     expect(wallets.length).toBeGreaterThan(0);
     await act(async () => { for (const q of wallets) queryClient.setQueryData(q.queryKey, { ...(q.state.data as object), general: '0.01' }); });
     await waitFor(() => expect(row()).toHaveTextContent(`${add} ${strings['servers.manualRow']}`), { timeout: 15_000 });
-    expect(list).toHaveTextContent(strings['servers.planHint']);
-    expect(list).not.toHaveTextContent(strings['servers.manualHint']);
+    // Nothing about auto-renew at a server that has none.
+    expect(list).not.toHaveTextContent(strings['servers.planHint']);
+    expect(list).not.toHaveTextContent(strings['servers.renewHint']);
   }, 45_000);
 });

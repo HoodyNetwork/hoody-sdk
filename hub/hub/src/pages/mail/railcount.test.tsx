@@ -1,10 +1,12 @@
-// The unread number beside each inbox in the Email rail goes with the left menu's: after Mark all read it is gone at once,
-// without the mailboxes being read again.
+// The unread number at Email in the Hub's menu: after Mark all read it is gone at once, without the mailboxes being read
+// again.
 import { afterEach, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, fixtureWorld, mailSummaryRoute, reply, WORLD_NOW } from '@core';
 import messages from '@kit/data/MessageRows.strings.en.json';
 import { MB_MAIN } from './fixtures';
+import { menuItem } from './list.testkit';
+import useMailNavCount from './navCount';
 import page from './page';
 import { routes } from './routes';
 
@@ -26,10 +28,20 @@ const rules = [
   reply(mailSummaryRoute, () => ok({ mailboxes: [{ id: MB_MAIN, address: 'ada@hoody.email', unread: unread() }], unread_total: unread().inbox, sending_state: 'ok', forwarding_paused: false, domains_failing: 0 })),
 ];
 
-it('Mark all read takes the number beside the inbox away', async () => {
-  await renderPage(page, { path: `/mail?group=0&mb=${MB_MAIN}`, rules });
-  expect(await screen.findByRole('link', { name: /ada@hoody\.email.*2/ }, WAIT)).toBeInTheDocument();
-  await userEvent.click(await screen.findByRole('button', { name: messages['messages.markAll'].replace('{{n}}', '2') }, WAIT));
+/** The page with the menu's own number beside it (navCount.ts, what the Hub's menu shows at Email). */
+const beside = {
+  ...page,
+  load: async () => {
+    const { default: View } = await page.load();
+    const Both = () => <><output data-testid="menu-count">{useMailNavCount()?.total}</output><View /></>;
+    return { default: Both };
+  },
+};
+
+it('Mark all read takes the number beside Email in the menu away', async () => {
+  await renderPage(beside, { path: `/mail?group=0&mb=${MB_MAIN}`, rules });
+  await waitFor(() => expect(screen.getByTestId('menu-count')).toHaveTextContent(/^2$/), WAIT);
+  await userEvent.click(await menuItem(messages['messages.markAll'].replace('{{n}}', '2')));
   await waitFor(() => expect(st.read).toBe(true), WAIT);
-  await waitFor(() => expect(screen.getByRole('link', { name: /ada@hoody\.email/ })).toHaveAccessibleName('ada@hoody.email'), WAIT);
+  await waitFor(() => expect(screen.getByTestId('menu-count')).toHaveTextContent(/^0$/), WAIT);
 });

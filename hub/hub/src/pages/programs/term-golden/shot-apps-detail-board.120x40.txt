@@ -1,5 +1,5 @@
- ▐━┓ HOODY HUB            Programs                               ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  ‹ Programs  Esc
+ ▐━┓ HOODY HUB            Programs & apps                        ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ Home                  │  ‹ Programs & apps  Esc
  Computers             │  htop  ● Ready                                                                             [⋯]
  Files                 │  Terminal ·  1 hour ago
  Bots                  │
@@ -10,7 +10,7 @@
  Vault                 │  Board                                                                         [Put on Board]
                        │  Shows it as a tile on your Board.
 On atlas ▾             │
-▌Programs              │
+▌Programs & apps       │
  Schedules             │
  Scripts               │  ── Stop or remove ───────────────────────────────────────────────────────────────────────────
  Logs                  │

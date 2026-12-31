@@ -9,7 +9,7 @@
                                │─────────────────────────────────────────────│
                                │  ↻  Restart the conversation                │
                                │  ×  Clear the conversation                  │
-                        Can you│     Delete the archive                      │
+                          Can y│     Delete the archive                      │
                                │─────────────────────────────────────────────│
  Chief 19 days ago [Copy]      │     Delete this Bot…                        │
  I opened a task to read the de└─────────────────────────────────────────────┘
@@ -19,6 +19,6 @@
  ┌───────────────────────────────────────────────────────────────────────────┐
  │ Message the Bot                                                           │
  └───────────────────────────────────────────────────────────────────────────┘
-                                    Write a message first.  [⇗ Talk]  [Send ↵]
+ [+]                                Write a message first.  [⇗ Talk]  [Send ↵]
 
  Page shortcuts paused

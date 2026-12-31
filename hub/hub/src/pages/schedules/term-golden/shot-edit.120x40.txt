@@ -10,7 +10,7 @@
  Vault                 │ │ Unchanged
                        │ Leave empty to keep the current command.
 On atlas ▾             │ ──────────────────────────────────────────────────────────────────────────────────────────
- Programs              │ When
+ Programs & apps       │ When
 ▌Schedules             │
  Scripts               │ Runs                                                                      Time
  Logs                  │ │ Every day ▾                                                             │ 02:00
@@ -18,7 +18,7 @@ On atlas ▾             │ ─────────────────
  Notes                 │ Next runs
  AI    Waiting for you │ Times are in the computer's time zone.
  VMs                   │
-                       │ Every day at 02:00
+                       │ Every day at 02:00 UTC+8
                        │ in 9 hours  02:00
                        │ in 2 days   Oct 25, 02:00
                        │ in 3 days   Oct 26, 02:00

@@ -1,0 +1,116 @@
+/* What the two sizes of a computer's card share. The card is a quiet plate; its colour is only the square it has in the left menu. */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  font: var(--t-small);
+  background: var(--hx-card);
+  border-radius: var(--r-card);
+  box-shadow: 0 0 0 1px var(--hx-line), var(--sh-surface);
+}
+
+.card:hover { box-shadow: 0 0 0 1px var(--hx-line-strong), var(--sh-surface); }
+.card[data-picked] { box-shadow: 0 0 0 2px var(--hx-selected-bar); }
+
+.front {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.front:focus-visible { outline: var(--bw-2) solid var(--hx-focus); outline-offset: 2px; }
+
+/* A press anywhere goes to the card; only what can be pressed by itself takes its own. */
+.card > :not(.front) { position: relative; pointer-events: none; }
+.card > :not(.front) :is(a, button, label, input, [role='slider']) { pointer-events: auto; }
+
+/* ── The name ── */
+.head {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 28px;
+}
+
+.name {
+  display: -webkit-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  font: var(--card-name, var(--t-heading));
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3; /* the end of a name is what tells two alike apart */
+}
+
+.nameLink { color: inherit; }
+.arrow { display: grid; flex: none; margin-inline-start: calc(-1 * var(--sp-1)); color: var(--hx-muted-text); }
+.card:hover .arrow { color: var(--hx-ink); }
+.corner { display: flex; flex: none; align-items: center; margin-block: calc(-1 * var(--sp-1)); margin-inline: auto calc(-1 * var(--sp-2)); }
+
+/* ── Its state and its power ── */
+.state,
+.power {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-3);
+  align-items: center;
+  min-block-size: 20px;
+  color: var(--hx-muted-text);
+}
+
+.state > :first-child { color: var(--hx-ink); }
+.place { min-inline-size: 0; }
+.load { display: inline-flex; gap: var(--sp-2); align-items: center; }
+.over { position: relative; }
+.over:empty { display: none; }
+
+/* ── The ways into it ── */
+.ways { display: flex; gap: var(--sp-1); align-items: center; min-inline-size: 0; }
+
+.ways .way {
+  display: inline-flex;
+  gap: var(--sp-1);
+  align-items: center;
+  justify-content: center;
+  min-block-size: max(32px, var(--touch-min));
+  padding-inline: var(--sp-2);
+  color: var(--hx-ink);
+  font: var(--t-small);
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: var(--r-1);
+}
+
+.ways .way:hover { background: var(--hx-hover); }
+
+/* ── One thing on it ── */
+.rows { margin: 0; padding: 0; }
+.rest { margin-inline-start: calc(var(--sp-6) + var(--sp-1)); }
+
+.run { min-inline-size: 0; list-style: none; }
+
+.runLine,
+.runLink {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: max(var(--run-h, 32px), var(--touch-min));
+  color: var(--hx-ink);
+  text-decoration: none;
+}
+
+.runLink { margin-inline: calc(-1 * var(--sp-2)); padding-inline: var(--sp-2); border-radius: var(--r-1); }
+.runLink:hover { background: var(--hx-hover); }
+.sign { display: grid; flex: none; place-items: center; inline-size: 20px; color: var(--hx-muted-text); }
+.runName { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kind { flex: none; color: var(--hx-muted-text); }
+.answer { flex: none; margin-inline-start: auto; color: var(--hx-link); font-weight: var(--fw-medium); }
+.runState { display: inline-flex; flex: none; gap: var(--sp-1); align-items: center; margin-inline-start: auto; }

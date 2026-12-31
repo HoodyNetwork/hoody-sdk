@@ -80,7 +80,7 @@
   "detail.title": "컴퓨터",
   "detail.banner": "컴퓨터 2대가 다시 시작을 기다리고 있어요. 이 알림은 두 창 위에 계속 표시돼요.",
   "detail.pickTitle": "렐름 선택",
-  "detail.pickBody": "이 컴퓨터들은 하나의 렐름(컴퓨터 묶음)에 속해요. 렐름 메뉴에서 렐름을 선택하면 컴퓨터 목록이 표시돼요.",
+  "detail.pickBody": "이 컴퓨터들은 하나의 렐름에 속해요. 렐름 메뉴에서 렐름을 선택하면 컴퓨터 목록이 표시돼요.",
   "detail.facts": "세부 정보",
   "detail.server": "서버",
   "detail.project": "프로젝트",

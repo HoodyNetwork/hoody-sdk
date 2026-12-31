@@ -42,10 +42,16 @@ function expectSealed(raw: string): void {
 }
 
 /** The strip's or the empty slot's Add a program (the chips row's + has the same name and comes after them). */
-const openAdd = (page: Page) => page.getByRole('button', { name: strings['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+const openAdd = (page: Page) => page.getByRole('button', { name: strings['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+
+/** Another computer, in the field at the top of Add a tile. */
+async function onCedar(page: Page) {
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(strings['picker.on']) }).first().click(); // reason: the field stands before every card
+  await page.getByRole('option', { name: /cedar/ }).click();
+}
 
 async function addProgram(page: Page, program: RegExp, session?: RegExp) {
-  await page.getByRole('row', { name: /^atlas/ }).click();
+  // It opens on the current computer, atlas.
   await page.getByRole('row', { name: program }).click();
   if (session) await page.getByRole('row', { name: session }).click();
 }
@@ -67,7 +73,7 @@ async function twoTiles(page: Page) {
 test('a first visit shows Main with one primary Add a program', async ({ page }) => {
   await gotoHub(page, '/board');
   await expect(page.getByRole('tab', { name: /Main/ })).toBeVisible();
-  await expect(page.getByText(strings['empty.first'])).toBeVisible();
+  await expect(page.getByRole('heading', { name: strings['start.title'] })).toBeVisible();
   expect(await stored(page)).toBeNull();
 });
 
@@ -110,7 +116,7 @@ test('x closes the active tile and u puts it back', async ({ page }) => {
 test('a stopped computer shows its card with Start, never a frame', async ({ page }) => {
   await gotoHub(page, '/board');
   await openAdd(page);
-  await page.getByRole('row', { name: /^cedar/ }).click();
+  await onCedar(page);
   await page.getByRole('row', { name: /^Terminal/ }).click();
   await page.getByRole('row', { name: /^terminal-1/ }).click();
   await expect(page.getByRole('heading', { name: 'cedar is stopped' })).toBeVisible();
@@ -121,7 +127,7 @@ test('a stopped computer shows its card with Start, never a frame', async ({ pag
 test('Start with an unknown outcome says it may have gone through and offers Check again, never Start', async ({ page }) => {
   await gotoHub(page, '/board', { state: 'powerUnknown' });
   await openAdd(page);
-  await page.getByRole('row', { name: /^cedar/ }).click();
+  await onCedar(page);
   await page.getByRole('row', { name: /^Terminal/ }).click();
   await page.getByRole('row', { name: /^terminal-1/ }).click();
   await page.getByRole('button', { name: strings['tile.start'] }).click();

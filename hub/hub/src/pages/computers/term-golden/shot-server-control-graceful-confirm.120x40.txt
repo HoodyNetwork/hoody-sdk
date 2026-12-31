@@ -10,7 +10,7 @@
  Vault                 │ ── Ab│ ! Reboot Swift Otter?                              Esc × │────────────────────────────█
                        │ Plan │ ──────────────────────────────────────────────────────── │                            █
 On atlas ▾             │ Place│ Your running computers on Swift Otter are stopped        │                            █
- Programs              │ Statu│ cleanly, then the server restarts. They are offline      │                            █
+ Programs & apps       │ Statu│ cleanly, then the server restarts. They are offline      │                            █
  Schedules             │ Kind │ meanwhile, usually for several minutes.                  │                            █
  Scripts               │ Hardw│                                                          │                            █
  Logs                  │ Techn│ • 3 of your computers are on this server.                │                  n12 [copy]█

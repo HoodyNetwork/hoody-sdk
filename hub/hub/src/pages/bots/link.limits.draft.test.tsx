@@ -42,7 +42,7 @@ async function show() {
     render(<CoreQueryProvider><RouterProvider router={router} /></CoreQueryProvider>);
     await router.load();
   });
-  const field = (await screen.findByLabelText(strings['linkSet.lim.key_rpm'])) as HTMLInputElement;
+  const field = (await screen.findByRole('textbox', { name: strings['linkSet.lim.key_rpm'] })) as HTMLInputElement;
   await waitFor(() => expect(field.value).toBe('60'));
   return field;
 }
@@ -59,9 +59,9 @@ describe('Link settings draft', () => {
     await userEvent.clear(field);
     await userEvent.type(field, '45');
     await press('same read again');
-    expect((screen.getByLabelText(strings['linkSet.lim.key_rpm']) as HTMLInputElement).value).toBe('45');
+    expect((screen.getByRole('textbox', { name: strings['linkSet.lim.key_rpm'] }) as HTMLInputElement).value).toBe('45');
     await press('another link');
-    await waitFor(() => expect((screen.getByLabelText(strings['linkSet.lim.key_rpm']) as HTMLInputElement).value).toBe('30'));
+    await waitFor(() => expect((screen.getByRole('textbox', { name: strings['linkSet.lim.key_rpm'] }) as HTMLInputElement).value).toBe('30'));
   });
 
   it('closing with an unsaved edit asks first', async () => {
@@ -78,8 +78,8 @@ describe('Link settings draft', () => {
     await userEvent.type(field, '45');
     // Another operator turned CORS off and lowered the Bot limit meanwhile.
     await press('changed elsewhere');
-    expect((screen.getByLabelText(strings['linkSet.lim.key_rpm']) as HTMLInputElement).value).toBe('45');
-    await waitFor(() => expect((screen.getByLabelText(strings['linkSet.lim.bot_rpm']) as HTMLInputElement).value).toBe('90'));
+    expect((screen.getByRole('textbox', { name: strings['linkSet.lim.key_rpm'] }) as HTMLInputElement).value).toBe('45');
+    await waitFor(() => expect((screen.getByRole('textbox', { name: strings['linkSet.lim.bot_rpm'] }) as HTMLInputElement).value).toBe('90'));
     await userEvent.click(screen.getByRole('button', { name: strings['ui.save'] }));
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
     // CORS untouched: not sent (so never turned back on); the limits all four, the untouched ones as last read.
@@ -96,7 +96,7 @@ describe('Link settings draft', () => {
 // Fields are compared by value, an edited field keeps the value its edit started from, and
 // a read that changed that same field is a conflict the person settles before anything is sent.
 describe('Link settings: a fresh change to a field being edited', () => {
-  const keyRpm = () => screen.getByLabelText(strings['linkSet.lim.key_rpm']) as HTMLInputElement;
+  const keyRpm = () => screen.getByRole('textbox', { name: strings['linkSet.lim.key_rpm'] }) as HTMLInputElement;
   const save = () => screen.getByRole('button', { name: strings['ui.save'] });
   const conflictText = strings['linkSet.conflict'].replace('{{name}}', strings['linkSet.lim.key_rpm']).replace('{{value}}', '20');
 

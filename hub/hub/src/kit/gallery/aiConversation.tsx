@@ -9,6 +9,7 @@
 // `pics=1` (the chat opens with a message that carries stored pictures and the step list ends with a step that made two, all read from a fixed
 // StepPictureHost: one loads, the others cannot be read).
 // `limit=busy|used` (the last turn met its model's limit, a busy minute or a used-up plan, with Continue on Hoody under it; use `gates=0`).
+// `review=failed` (the review of the last reply broke off with nothing reported; use `gates=0`).
 // The header status (running, needs, paused) follows `paused` and `gates`; it is not a parameter.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { agent, buildPortUrl } from '@core';
@@ -24,6 +25,7 @@ import { can, type Action, type CapFacts } from '../agent/capability';
 import type { ActiveSource, ConvBlock, ConvSnapshot, GateEntry, StepView } from '../agent/source';
 import type { DetailsTab } from '../agent/DetailsPanel';
 import { ReviewReports } from '../agent/ReviewReports';
+import { ReviewDoors, type ReviewDoorsValue } from '../agent/reviewDoors';
 import { UsageTab, type UsageTurn } from '../agent/Usage';
 import { createUsageStore } from '../agent/useUsage';
 import { Button } from '../controls/Button';
@@ -32,7 +34,7 @@ import { useSearchParam } from '../nav';
 import { useStrings } from '../strings';
 import limitTurn from './aiConversation.limit.json';
 import strings from './aiConversation.strings.en.json';
-
+const SAMPLE_TITLE = 'Fix the failing sign-up tests';
 const FACTS: CapFacts = {
   mode: 'active', backend: 'native', reach: 'ok', state: 'running', daemonPaused: false, approval: 'default', firstTurnStarted: true,
   turn: true, gate: 'confirm', gateBlocked: false, decisionPending: false, queued: false, children: false, shells: false, unsettledSends: 0,
@@ -51,19 +53,19 @@ const USED_UP: RateLimitReading = {
 };
 const gateAt = (n: number): GateEntry => ({
   key: `g${n}`, ref: { id: `g${n}`, generation: 1 },
-  gate: { kind: 'confirm', risk: 'exec', tool: 'bash', params: { command: `git push origin feature/cart-${n}` }, offerSession: true },
+  gate: { kind: 'confirm', risk: 'high', tool: 'bash', params: { command: `git push origin feature/timing-${n}` }, offerSession: true },
   helper: false, addressing: false, held: null, decision: null,
 });
 const blocksOf = (n: number, done = false, t0 = 1000): ConvBlock[] => Array.from({ length: n }, (_, i): ConvBlock => (
-  i % 2 === 0 ? { k: 'user', key: `u${i}`, text: `Please keep going with step ${i + 1} of the checkout fix.`, at: t0 + i }
-    : { k: 'reply', key: `r${i}`, text: `Step ${i} done: the cart total now rounds half up and the tests for it pass.`, at: t0 + i, ...(done ? { streaming: false, final: true, cost: null } : {}) } as ConvBlock
+  i % 2 === 0 ? { k: 'user', key: `u${i}`, text: `Please keep going with step ${i + 1} of the timing fix.`, at: t0 + i }
+    : { k: 'reply', key: `r${i}`, text: `Step ${i} done: the response time now rounds half up and the tests for it pass.`, at: t0 + i, ...(done ? { streaming: false, final: true, cost: null } : {}) } as ConvBlock
 ));
 /** The `steps=n` list: commands, a note, a file read and one failed row, as a long turn shows them. Sample commands: not translated. */
 const stepRowsOf = (n: number): StepView[] => Array.from({ length: n }, (_, i) => (
-    i % 7 === 3 ? { id: `s${i}`, state: 'ok' as const, kind: 'note' as const, verb: 'Note', summary: `part-${i}.ts rounds the cart total twice; the second time it truncates.` }
-      : i % 7 === 5 ? { id: `s${i}`, state: 'ok' as const, verb: 'Read file', summary: `/home/ada/projects/shop/src/checkout/cart/part-${i}.ts`, time: '1 s' }
-        : i % 11 === 9 ? { id: `s${i}`, state: 'failed' as const, verb: 'Run', summary: `$ npm test -- --run src/checkout/cart/part-${i}.test.ts`, time: '8 s', note: 'This step failed: 2 tests failed' }
-          : { id: `s${i}`, state: 'ok' as const, verb: 'Run', summary: `$ rg -n roundHalfUp src/checkout/cart/part-${i}.ts && npm run lint -- --max-warnings 0 src/checkout`, time: '2 s' }
+    i % 7 === 3 ? { id: `s${i}`, state: 'ok' as const, kind: 'note' as const, verb: 'Note', summary: `part-${i}.ts rounds the response time twice; the second time it truncates.` }
+      : i % 7 === 5 ? { id: `s${i}`, state: 'ok' as const, verb: 'Read file', summary: `/home/ada/projects/my-app/src/metrics/time/part-${i}.ts`, time: '1 s' }
+        : i % 11 === 9 ? { id: `s${i}`, state: 'failed' as const, verb: 'Run', summary: `$ npm test -- --run src/metrics/time/part-${i}.test.ts`, time: '8 s', note: 'This step failed: 2 tests failed' }
+          : { id: `s${i}`, state: 'ok' as const, verb: 'Run', summary: `$ rg -n roundHalfUp src/metrics/time/part-${i}.ts && npm run lint -- --max-warnings 0 src/metrics`, time: '2 s' }
 ));
 /** The label counts steps only: the agent's own words between them (kind `note`) are not steps. */
 const stepsOf = (n: number): ConvBlock => {
@@ -119,21 +121,21 @@ const at = (c: string, protocol: string, n: number | string): string => buildPor
 const linksReply = (): ConvBlock => ({
   k: 'reply', key: 'links', at: 9000,
   text: [
-    `The shop runs at ${at(ATLAS, 'http', 3000)}/orders and its logs are in ${at(ATLAS, 'terminal', 3)}.`,
+    `My app runs at ${at(ATLAS, 'http', 3000)}/requests and its logs are in ${at(ATLAS, 'terminal', 3)}.`,
     '',
-    `I left [the checkout notes](${at(ATLAS, 'notes', 1)}) and the build script \`${at(ATLAS, 'exec', 1)}/build/run\`.`,
+    `I left [the timing notes](${at(ATLAS, 'notes', 1)}) and the build script \`${at(ATLAS, 'exec', 1)}/build/run\`.`,
     '',
     `The old copy on ${at(GAMMA, 'terminal', 1)} is off; the review box is ${at('0d0d0d0d0d0d0d0d0d0d0d0d', 'http', 8080)}.`,
     '',
     'The dev server prints http://localhost:5173/admin when it starts.',
     '',
-    'Its config is /etc/nginx/sites-enabled/shop.conf and the failing line is `/srv/shop/src/checkout/payment.ts:42:7`.',
+    'Its config is /etc/nginx/sites-enabled/my-app.conf and the failing line is `/srv/my-app/src/metrics/response.ts:42:7`.',
   ].join('\n'),
 } as ConvBlock);
 /** The `list=1` reply: numbered lists that start at one, two, three and four digits. Sample text: not translated. */
 const listReply = (): ConvBlock => ({
   k: 'reply', key: 'list', at: 9001,
-  text: [5, 57, 157, 1570].map((n) => [`The files from number ${n}:`, '', `${n}. src/checkout/cart.ts rounds the total twice`, `${n + 1}. src/checkout/tax.ts reads the old rate`].join('\n')).join('\n\n'),
+  text: [5, 57, 157, 1570].map((n) => [`The files from number ${n}:`, '', `${n}. src/metrics/time.ts rounds the time twice`, `${n + 1}. src/metrics/unit.ts reads the old unit`].join('\n')).join('\n\n'),
 } as ConvBlock);
 const LINK_HOST: LinkHostValue = {
   realm: 'global',
@@ -175,8 +177,23 @@ const REVIEW_REPORTS = {
   ],
 };
 
+/** The `review=failed` turn: the review of the last reply broke off before it reported anything. */
+const REVIEW_FAILED = {
+  session_id: 's1',
+  reports: [{ turn_id: 'turn_9', task_id: 'task_A9', state: 'done', round: 1, answer: 'final', status: 'incomplete', reason: 'auto_review_failed', cause: 'rate_limit',
+    counts: { open: 0, fixed: 0, rebutted: 0, not_agreed: 0, unverified: 0, withheld: 0 },
+    reviewer: 'Hoody Free', spent: { usd: 0, tokens: 1089079, wall_ms: 169000 }, ended_at: '2026-01-05T10:20:00Z' }],
+};
+/** Its two buttons; a press here opens nothing. */
+const REVIEW_DOORS: ReviewDoorsValue = { turnId: 'turn_9', again: () => {}, settings: () => {}, other: () => {} };
+const Doors = ReviewDoors.Provider;
+/** Drawn an hour before the model is back, whenever that is. */
+const HOUR = 3_600_000;
+const reviewFailed = (): ConvBlock[] => (agent.parseAutoReviewReports({ ...REVIEW_FAILED, reports: REVIEW_FAILED.reports.map((r) => ({ ...r, retry_at: new Date(Date.now() + HOUR).toISOString() })) }, 's1') ?? []).map((review) => ({ k: 'review', key: 'review-failed', review }));
+
 export function GalleryAiConversation() {
   const t = useStrings(strings);
+  const [review0] = useSearchParam('review');
   const [details0] = useSearchParam('details');
   const [tab0] = useSearchParam('tab');
   const [gates0] = useSearchParam('gates');
@@ -224,12 +241,12 @@ export function GalleryAiConversation() {
   }), [paused]);
   const snap = useMemo<ConvSnapshot>(() => ({
     facts: FACTS,
-    title: t('title'),
-    blocks: [...(asked ? askedTurn(t('askTitle'), t('askReply')) : []), ...(pics ? [picsUser(t('picsMessage'))] : []), ...(steps === null ? blocksOf(turns) : withSteps(blocksOf(turns, true, started), steps, pics ? t('picsSummary') : null)), ...(links ? [linksReply()] : []), ...(list0 === '1' ? [listReply()] : []), ...(limit0 ? LIMIT_TURN : [])],
+    title: SAMPLE_TITLE,
+    blocks: [...(asked ? askedTurn(t('askTitle'), t('askReply')) : []), ...(pics ? [picsUser('Make the sign-up banner look like this draft, not like the old one.')] : []), ...(steps === null ? blocksOf(turns) : withSteps(blocksOf(turns, true, started), steps, pics ? 'A blue and white sign-up banner' : null)), ...(links ? [linksReply()] : []), ...(list0 === '1' ? [listReply()] : []), ...(limit0 ? LIMIT_TURN : []), ...(review0 === 'failed' ? reviewFailed() : [])],
     gates: Array.from({ length: gates }, (_, i) => gateAt(i + 1)),
-    meta: { computer: 'atlas', realm: 'Work', folder: '~/projects/shop', agent: 'General', model: 'Hoody Free', status: paused ? 'paused' : gates > 0 ? 'needs' : 'running' },
-    edits: Array.from({ length: edits }, (_, i) => ({ id: `e${i}`, path: `src/checkout/cart/part-${i}.ts`, verb: i % 3 === 0 ? 'created' as const : 'edited' as const, meta: '+12 -3' })),
-  }), [gates, paused, turns, edits, links, list0, asked, steps, started, pics, limit0, t]);
+    meta: { computer: 'atlas', realm: 'Work', folder: '~/projects/my-app', agent: 'General', model: 'Hoody Free', status: paused ? 'paused' : gates > 0 ? 'needs' : 'running' },
+    edits: Array.from({ length: edits }, (_, i) => ({ id: `e${i}`, path: `src/metrics/time/part-${i}.ts`, verb: i % 3 === 0 ? 'created' as const : 'edited' as const, meta: '+12 -3' })),
+  }), [gates, paused, turns, edits, links, list0, asked, steps, started, pics, limit0, review0, t]);
   const source = useMemo<ActiveSource>(() => {
     return {
       reviewReports: async () => ({ ok: true, reports: agent.parseAutoReviewReports(REVIEW_REPORTS, 's1') ?? [] }),
@@ -246,10 +263,11 @@ export function GalleryAiConversation() {
       {/* links=1: a fixed host (the list as a fixture); otherwise the hosts' own ChatLinkHost, which reads nothing while no reply shows a link on a computer. */}
       <Host links={links}>
       <StepPictureHost value={pics ? PIC_READER : null}>
+      <Doors value={REVIEW_DOORS}>
       <ConversationView
         source={source}
         limitOffer={limit0 ? <ContinueOnHoody use={CONTINUE} reading={limit0 === 'used' ? USED_UP : null} /> : undefined}
-        pane={<nav aria-label={t('pane')}><p>{t('paneItem')}</p></nav>}
+        pane={<nav aria-label={t('pane')}><p>{SAMPLE_TITLE}</p></nav>}
         detailsOpen={open}
         onDetails={setOpen}
         onBack={() => {}}
@@ -266,6 +284,7 @@ export function GalleryAiConversation() {
           />
         )}
       />
+      </Doors>
       </StepPictureHost>
       </Host>
       </div>

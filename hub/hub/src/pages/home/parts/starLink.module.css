@@ -1,0 +1,4 @@
+/* The link to the SDK's repository with its number of stars (StarLink.tsx). */
+.star { display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.star > svg { flex: none; }
+.room { visibility: hidden; white-space: pre; }

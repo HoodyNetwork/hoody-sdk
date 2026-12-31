@@ -65,8 +65,8 @@ describe('Extend rental: pressed without a connection', { timeout: 60_000 }, () 
     await wait(300);
     expect(within(d).getByText(ext['ext.readFailed'])).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: ext['ext.confirm'] })).toBeInTheDocument();
-    // Two ways out carry that name (the corner and the footer): either closes it.
-    await userEvent.click(within(d).getAllByRole('button', { name: ext['ext.close'] })[0]!);
+    // Beside the button that charges the way out is Cancel.
+    await userEvent.click(within(d).getByRole('button', { name: ext['ext.cancel'] }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: NAME })).toBeNull(), T);
     await connection('online');
     await wait(1000);

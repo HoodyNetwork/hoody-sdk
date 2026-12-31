@@ -1,0 +1,9 @@
+{
+  "anyone": "Siapa pun yang memiliki link ini dapat membukanya.",
+  "some": "Hanya orang yang diizinkan oleh aturan aksesnya yang dapat membukanya.",
+  "own": "Aturan aksesnya menentukan siapa yang dapat membukanya.",
+  "nobody": "Tidak ada yang dapat membukanya, komputer ini privat.",
+  "unknown": "Saat ini tidak dapat dipastikan siapa yang dapat membukanya. Aturan akses mungkin menghalangi orang.",
+  "reading": "Memeriksa siapa yang dapat membukanya...",
+  "general": "Siapa pun yang memiliki link dapat membukanya, kecuali aturan akses melarangnya."
+}

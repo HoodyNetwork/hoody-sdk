@@ -51,7 +51,7 @@ export function DevToolsDialog({ target, onClose }: { target: DevToolsTarget | n
   const body = r === null ? t('devtools.reading') : r === 'down' ? t('devtools.down', vars) : r === 'failed' ? t('devtools.failed') : r === 'none' ? t('devtools.none', vars) : t('devtools.body');
   return (
     <Dialog
-      overlayId="board-devtools"
+      overlayId="board-devtools" sign="web"
       isOpen
       onOpenChange={(o) => { if (!o) onClose(); }}
       title={t('devtools.title', vars)}

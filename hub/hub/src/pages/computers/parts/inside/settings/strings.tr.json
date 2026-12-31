@@ -1,0 +1,11 @@
+{
+  "has": "Sahip oldukları",
+  "made": "Oluşturulurken seçildi.",
+  "colour.pick": "{{name}} rengini {{colour}} yap",
+  "colour.other": "Başka bir renk",
+  "name.save": "Kaydet",
+  "name.cancel": "İptal",
+  "up.tip": "Şu zamandan beri çalışıyor",
+  "up.for": "{{duration}} süredir",
+  "up.about": "Ne kadar süredir çalışıyor"
+}

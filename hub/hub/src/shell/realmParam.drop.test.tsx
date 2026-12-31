@@ -2,6 +2,7 @@
 // when it drops it, never by writing back the address it read. A page that changed the address meanwhile keeps its
 // change: the Board drops an Add link at once (its replace to /board), and the realm cleanup must not put the link back
 // (taken again as a new entry, a second tile); a param another hook set after the shell read the address stays.
+import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserHistory, createHashHistory, createMemoryHistory, RouterProvider, useBlocker, useRouter } from '@tanstack/react-router';
 import { act, cleanup, render } from '@testing-library/react';
@@ -290,9 +291,10 @@ describe('the realm cleanup beside a navigation started in the same commit', () 
     // A guard that lets every move go, a task later (as a confirm answered at once would).
     router.history.block({ blockerFn: () => new Promise<boolean>((x) => setTimeout(() => x(false), 0)), enableBeforeUnload: false });
     // Something moves the page on as the switch ends: the cleanup that follows the switch finds the router idle, with
-    // the move still waiting on the guard.
-    ctl.switchTo = () => {
-      void router.navigate({ href: `/other?open_realm=${ID}&tab=new#new` } as never);
+    // the move still waiting on the guard. Only the link's own switch moves the page on: Back brings the realm of the
+    // place before with a switch of its own.
+    ctl.switchTo = (id) => {
+      if (id === ID) void router.navigate({ href: `/other?open_realm=${ID}&tab=new#new` } as never);
       return Promise.resolve(true);
     };
     await reach(router, `/hop?open_realm=${ID}`);

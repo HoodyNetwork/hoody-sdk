@@ -1,24 +1,24 @@
  ▐━┓ HOODY HUB                                      ◆ Personal ▾  Computers not loaded ▾  [A]  Ctrl+K commands · ? keys
  Home                  │  Logs                                                                    [Use with your agent]
- Computers             │  6 changes.
- Files                 │
- Bots                  │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
- Email                 │  │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
- Domains               │                                                                     [□ off] Live [Refresh] [⋯]
- Board                 │  !  Some of these logs could not be read. The rows below are only the       Try again  Details
- Demo                  │     changes made to this computer.
- Vault                 │     The server had a problem. Try again in a moment.
-                       │
-On this computer       │    Time     Result   From    What happened                                 Visitor
- Programs              │    ── Today ──
- Schedules             │  ▌ 08:35:00          Changes Computer started
- Scripts               │    06:25:00          Changes Computer renamed
-▌Logs                  │    04:15:00          Changes Realm assigned
- Tunnels               │    02:05:00          Changes SSH key replaced
- Notes                 │    ── Yesterday ──
- AI    Waiting for you │    23:55:00          Changes Computer stopped
- VMs                   │    21:45:00          Changes Program started
-                       │
+ Computers             │  What happened on this computer, newest first.
+ Files                 │  6 changes.
+ Bots                  │
+ Email                 │  (•) Everything  ( ) Visits  ( ) Bots  ( ) Changes  ( ) Scripts  ( ) Programs [More ▾]
+ Domains               │  │ Computer · Not loaded ▾ Result ▾  When: 1 hour │ / Search
+ Board                 │                                                                     [□ off] Live [Refresh] [⋯]
+ Demo                  │  !  Some of these logs could not be read. The rows below are only the       Try again  Details
+ Vault                 │     changes made to this computer.
+                       │     The server had a problem. Try again in a moment.
+On this computer       │
+ Programs & apps       │    Time     Result   From    What happened                                 Visitor
+ Schedules             │    ── Today ──
+ Scripts               │  ▌ 08:35:00          Changes Computer started
+▌Logs                  │    06:25:00          Changes Computer renamed
+ Tunnels               │    04:15:00          Changes Realm assigned
+ Notes                 │    02:05:00          Changes SSH key replaced
+ AI    Waiting for you │    ── Yesterday ──
+ VMs                   │    23:55:00          Changes Computer stopped
+                       │    21:45:00          Changes Program started
                        │
                        │
                        │

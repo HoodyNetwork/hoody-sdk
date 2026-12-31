@@ -15,9 +15,9 @@ it('no ticket open: New ticket is the primary', async () => {
   expect(variantOf(strings['action.new'])).toBe('primary');
 });
 
-it('a ticket open: Send is the only primary, New ticket is quiet', async () => {
+it('a ticket open: Send is the only primary; New ticket is one step back, on the list', async () => {
   await renderPage(page, { path: `/support?sel=${String(T_OPEN.id)}` });
   await screen.findByRole('textbox', { name: strings['reply.label'] }, T);
   expect(variantOf(strings['action.send'])).toBe('primary');
-  expect(variantOf(strings['action.new'])).not.toBe('primary');
+  expect(screen.queryByRole('button', { name: strings['action.new'] })).toBeNull();
 });

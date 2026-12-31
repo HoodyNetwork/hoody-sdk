@@ -6,7 +6,7 @@
 // keeps it, for this tab, until a status read shows the sent block or the person lets it go) both block every
 // further send for the program until settled.
 import { useChangesVersion, useCurrentComputer } from '@core';
-import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, OutcomeBanner, Row, RowNote, Stack, StatusPill, SubSection, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
+import { AnatomySection, Band, Button, CodeBlock, ConfirmDialog, Disclosure, Facts, IdChip, OutcomeBanner, Row, RowNote, Stack, StatusPill, TextButton, Verdict, VerdictMark, useStopQuestion, useStrings, type StringKey } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { stateTest, type Row as ProgramRow } from '../logic';
 import { opsStore, useOps } from '../parts/ops';
@@ -32,7 +32,7 @@ type Asked = { hold: string } | { seq: number };
 /** `onRestart` is the program's own whole Restart (the page's press path; a sent press answers with its outcome);
  *  `restartHeld` is true while its actions wait (a send of it held, or a sandbox change still out), as for the
  *  header's Restart. */
-export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: ProgramRow; onRestart?: () => void | Promise<string | undefined>; restartHeld?: boolean }) {
+export function SandboxPanel({ computer = '', row, initialWindow, onRestart, restartHeld = false }: { computer?: string; row: ProgramRow; initialWindow?: string; onRestart?: () => void | Promise<string | undefined>; restartHeld?: boolean }) {
   const t = useStrings(strings);
   const target = useCurrentComputer();
   const part = usePart();
@@ -50,11 +50,19 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   const [askRestart, setAskRestart] = useState(false);
   const at = `${part}|${row.key}`;
   const shown = getNote(at);
+  const previous = useRef(at);
   // A switch of account, realm, computer or program closes the editor and any warning (opened for another one).
   useEffect(() => {
+    if (previous.current === at) return;
+    previous.current = at;
     setOpen(false);
     setAskRestart(false);
   }, [at]);
+  // Wait for this program’s policy before opening the requested editor. A held action consumes
+  // the request too, so settling it later cannot bring up a drawer unexpectedly.
+  const [landing] = useState(initialWindow);
+  const [removeOnOpen, setRemoveOnOpen] = useState(false);
+  const requested = useRef(landing === 'sandbox' || landing === 'sandbox-remove' ? at : null);
   // The program runs now (never a system program: view only). A save that settles while it runs says so once, in
   // its note, decided then: whether a later start or restart has picked the policy up is not something this page
   // can tell, so the note never claims either way afterwards. Restart now is offered only while a restart is
@@ -87,14 +95,26 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
   // hold by its token, else this tab's unclear note by its number. Another one in its place, or none, closes it.
   const stopFor = hold?.hold !== undefined ? `hold:${hold.hold}` : unclear ? `seq:${unclear.seq}` : undefined;
   const stop = useStopQuestion(stopFor === undefined ? undefined : `${at}\n${stopFor}`, saved && stopFor !== undefined);
+  const lifeBusy = lifecycleBusy(target, ops.get(opKey(part, row.key)), row.key, row.id) ||
+    removeBusy(removes.get(opKey(part, row.key))) || editBusy(edits.get(opKey(part, row.key)));
+  const blocked = !!hold || !!unclear || lifeBusy;
+  useEffect(() => {
+    if (!requested.current) return;
+    if (requested.current === at && saved && row.scope !== 'system' && target && !blocked) {
+      if (status.isPending && !status.data) return;
+      if (status.data) {
+        setRemoveOnOpen(landing === 'sandbox-remove' && !!status.data.configured);
+        setOpen(true);
+      }
+    }
+    requested.current = null;
+  }, [at, saved, row.scope, target, blocked, status.data, status.isPending, landing]);
+  const [restartAsk] = useState(landing === 'sandbox-restart' && shown?.outcome.kind === 'saved' && shown.wasRunning && !shown.reapply && canRestartNow && !restartHeld);
+  useEffect(() => {
+    if (restartAsk) setAskRestart(true);
+  }, [restartAsk]);
   if (!saved) return null;
   const name = row.name || t('sb.title');
-  // A start, stop, restart or boot change of this program still waiting: no sandbox change is sent meanwhile.
-  // A removal of this program being sent or not yet known holds the sandbox the same way (parts/remove.ts; `removes`, read above).
-  const lifeBusy = lifecycleBusy(target, ops.get(opKey(part, row.key)), row.key, row.id) || removeBusy(removes.get(opKey(part, row.key))) ||
-    // So does an edit of it (parts/edit.ts): its save can restart the program.
-    editBusy(edits.get(opKey(part, row.key)));
-  const blocked = !!hold || !!unclear || lifeBusy;
   // The same, read live (not from this render): a send checks it again after its fresh read.
   const blockedNow = () =>
     !!sandboxHold(row.id, target) || getNote(at)?.outcome.kind === 'unclear' || lifecycleBusy(target, opsStore.get(opKey(part, row.key)), row.key, row.id) ||
@@ -206,12 +226,13 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
       id="sandbox"
       title={t('sb.title')}
       description={t('sb.desc')}
-      {...(!system && st ? { actions: { secondary: [{ id: 'sb-edit', label: st.configured ? t('sb.edit') : t('sb.add'), opens: 'dialog' as const, onPress: () => setOpen(true), ...(canEdit ? {} : { disabledReason: t('sb.editOff') }) }] as const } } : {})}
+      {...(!system && st ? { actions: { secondary: [{ id: 'sb-edit', label: st.configured ? t('sb.edit') : t('sb.add'), opens: 'dialog' as const, onPress: () => { setRemoveOnOpen(false); setOpen(true); }, ...(canEdit ? {} : { disabledReason: t('sb.editOff') }) }] as const } } : {})}
     >
       <Stack gap={3}>
         {/* The outcome and the busy line come first, right under Edit: below a long policy a phone never shows them. */}
         {lifeBusy && !system && <p>{t('sb.lifeBusy')}</p>}
         <SaveNote
+          askDismiss={landing === 'sandbox-dismiss'}
           shown={shown}
           hold={hold}
           checking={checking}
@@ -240,7 +261,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
             <StatusBody status={st} row={row} host={host.data ?? null} />
           </>
         )}
-        <ConfirmDialog overlayId="programs-sandbox-dismiss" confirmIcon="x"
+        <ConfirmDialog sign="shield" overlayId="programs-sandbox-dismiss" confirmIcon="x"
           isOpen={stop.open}
           onOpenChange={(o) => !o && stop.close()}
           title={t('sb.out.dismissT')}
@@ -251,7 +272,7 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
         />
         {/* Restart now always asks first (a restart interrupts what the program is doing), and sends only while its
             actions are free, as the header's Restart. */}
-        <ConfirmDialog overlayId="programs-sandbox-restart" confirmIcon="reload"
+        <ConfirmDialog sign="shield" overlayId="programs-sandbox-restart" confirmIcon="reload"
           isOpen={askRestart && canRestartNow}
           onOpenChange={(o) => !o && setAskRestart(false)}
           title={t('sb.restartAskT', { name })}
@@ -272,11 +293,13 @@ export function SandboxPanel({ row, onRestart, restartHeld = false }: { row: Pro
       </Stack>
       {open && target && st && (
         <SandboxEditor
+          askRemoveOnOpen={removeOnOpen}
           isOpen
           onOpenChange={setOpen}
           name={name}
           id={row.id}
           target={target}
+          computer={computer}
           stored={st.configured}
           enabled={row.enabled}
           host={host.data ?? null}
@@ -305,22 +328,23 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
   const system = row.scope === 'system';
   const off = !row.enabled && !!c;
 
-  // The saved limits under the editor's own part names, as ruled rows like At a glance above, each in a few words; the
-  // whole sentence of a shortened one stands in the fold below. A policy that sets no limit keeps its one sentence.
+  // The saved limits under the editor's own part names, as ruled rows like At a glance above, each in a few plain words;
+  // whole sentences and all that a programmer asks for stand in the folds below. A policy that sets no limit keeps its
+  // one sentence.
   const groups = c ? blockGroups(t, c) : [];
   const shortened = groups.filter((g) => longLines(g).length > 0);
   const configured = !c ? (
-    t('sb.configured.none')
+    <p>{t('sb.configured.noneLong')}</p>
   ) : status.rev === null && !restricts(c) ? (
-    t('sb.configured.inactive')
+    <p>{t('sb.configured.inactive')}</p>
   ) : groups.length === 0 ? (
-    t('sb.w.nothing')
+    <p>{t('sb.w.nothing')}</p>
   ) : (
     <Facts
       layout="spec"
       columns={1}
       label={t('sb.row.configured')}
-      items={groups.map((g) => ({ label: t(g.name), value: <ul className={css.rules}>{g.brief.map((line) => <li key={line}><Line>{line}</Line></li>)}</ul> }))}
+      items={groups.map((g) => ({ label: t(g.name), value: g.name === 'sb.ed.network' && g.said.length > 1 ? <ul className={css.short}>{g.said.map((line) => <li key={line}><Line>{line}</Line></li>)}</ul> : g.said.join(', ') }))}
     />
   );
   // The policy's id is a value to copy, never read out whole: the kit id chip, masked, with its copy button.
@@ -381,17 +405,8 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
           </Disclosure>
         </Stack>
       )}
-      <SubSection title={t('sb.row.configured')}>{configured}</SubSection>
-      <Facts
-        layout="spec"
-        columns={1}
-        label={t('sb.title')}
-        items={[
-          { label: t('sb.row.effective'), value: effective },
-          { label: t('sb.row.live'), value: live },
-          { label: t('sb.row.process'), value: t('sb.process.short') },
-        ]}
-      />
+      {configured}
+      {status.firewall === 'draining' && <RowNote>{live}</RowNote>}
       {/* The whole sentence of each shortened rule, and why the running program is not reported. */}
       <Stack gap={0}>
       <Disclosure title={t('sb.full')}>
@@ -405,25 +420,34 @@ function StatusBody({ status, row, host }: { status: SandboxStatus; row: Program
           ]}
         />
       </Disclosure>
-      {(status.effective || status.live.tablePresent || status.live.rules.length > 0) && (
+      {/* What the computer uses now. Where that is not what was saved, a plain sentence above already says so. */}
         <Disclosure title={t('sb.tech')}>
           <Stack gap={2}>
+            <Facts
+              layout="spec"
+              columns={1}
+              label={t('sb.tech')}
+              items={[
+                { label: t('sb.row.effective'), value: effective },
+                ...(status.firewall === 'draining' ? [] : [{ label: t('sb.row.live'), value: live }]),
+              ]}
+            />
             {status.effective && status.effective.bwrap.length > 0 && <CodeBlock label={t('sb.tech.launch')} code={status.effective.bwrap.join('\n')} wrap lang="plain" // reason: the launcher's arguments one per line, not a command to run
             />}
             {status.effective && status.effective.scope.length > 0 && <CodeBlock label={t('sb.tech.limits')} code={status.effective.scope.join('\n')} wrap lang="plain" // reason: resource limit settings, data not code
             />}
-            {!status.live.tablePresent && <Line>{t('sb.tech.noTable')}</Line>}
+            {status.effective && !status.live.tablePresent && <Line>{t('sb.tech.noTable')}</Line>}
             {status.live.chain && <Line>{t('sb.tech.chain', { chain: status.live.chain })}</Line>}
             {status.live.rules.length > 0 && <CodeBlock label={t('sb.tech.rules')} code={JSON.stringify(status.live.rules, null, 2)} wrap lang="json" />}
           </Stack>
         </Disclosure>
-      )}
       </Stack>
     </Stack>
   );
 }
 
 interface SaveNoteProps {
+  askDismiss?: boolean;
   shown: Shown | null;
   hold: ReturnType<typeof sandboxHold>;
   checking: boolean;
@@ -438,8 +462,11 @@ interface SaveNoteProps {
 }
 
 /** The outcome of the last save, where the person sees the policy (unknown-outcome words for "may have gone through"). */
-function SaveNote({ shown, hold, checking, busy, onCheck, onDismiss, onClear, onReapply, name, onRestart, restartHeld }: SaveNoteProps) {
+function SaveNote({ askDismiss, shown, hold, checking, busy, onCheck, onDismiss, onClear, onReapply, name, onRestart, restartHeld }: SaveNoteProps) {
   const t = useStrings(strings);
+  // Capture just the attempt already shown on entry. A later hold cannot inherit the request.
+  const [ask] = useState(() => askDismiss && (hold ? hold.own : shown?.outcome.kind === 'unclear') ? onDismiss : null);
+  useEffect(() => { ask?.(); }, [ask]);
   if (hold && !hold.own) return <OutcomeBanner kind="pending" title={t('sb.out.unknownT')} body={t('sb.out.elsewhere')} />;
   const unknownBody = (note?: Shown['note']) => (note ? t(`sb.out.${note}` as Key) : t('sb.out.unknown'));
   if (hold) {

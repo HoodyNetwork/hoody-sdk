@@ -1,22 +1,22 @@
  ≡  ▐━┓ HOODY  AI   ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Give an agent a task on this computer, or chat with a model.
   New chat
  ▌  Chats ●     Agents     Automations     Knowledge     Settings
  / Search               Filters ▾
  5 chats  (•) This computer  ( ) All computers  [↻ Refresh]
- ▾ Needs you · 1
-       Deploy the staging site                                                ⋯
-       last month
- ▾ Today · 2
-       Fix the failing checkout tests                                         ⋯
-       2 minutes ago
-      Review the release notes                                                ⋯
-      3 hours ago ·  Claude
- ▾ Yesterday · 1
-      Answer the support ticket                                               ⋯
-      yesterday ·  Bot support-desk
- ▾ Older · 1
-      Plan the backup job                                                     ⋯
-      last month
+ ▾ Needs you · 1                                                              █
+       Deploy the staging site                                               ⋯█
+       last month                                                             █
+ ▾ Today · 2                                                                  █
+       Fix the failing sign-up tests                                         ⋯█
+       2 minutes ago                                                          █
+      Review the release notes                                               ⋯█
+      3 hours ago ·  Claude                                                   █
+ ▾ Yesterday · 1                                                              █
+      Answer the support ticket                                              ⋯█
+      yesterday ·  Bot support-desk                                           █
+ ▾ Older · 1                                                                  █
+      Plan the backup job                                                    ⋯░
 ────────────────────────────────────────────────────────────────────────────────
  atlas · Personal                                                 [AI settings]
  1 needs you

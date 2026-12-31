@@ -10,7 +10,7 @@
  Vault                 │  ▾ Today · 4                                                                                 █
                        │  ▌•   Hoody is on X                                      6 minutes ago   [Follow @Hoody_AI] ⋯█
 On atlas ▾             │        From Hoody   Follow @Hoody_AI for new releases, fresh server stock and soft-launch    █
- Programs              │       deals: https://x.com/Hoody_AI.                                                         █
+ Programs & apps       │       deals: https://x.com/Hoody_AI.                                                         █
  Schedules             │                                                                                              █
  Scripts               │   •   The Hoody SDK is open source                       30 minutes ago   [Hoody on GitHub] ⋯█
  Logs                  │        From Hoody   The SDK, the hoody command and the Hub are open source. Read the code,   █

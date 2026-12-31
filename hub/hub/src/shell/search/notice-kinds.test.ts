@@ -21,6 +21,12 @@ it.each(kinds)('the search finds the notice "%s" first, and opens its list', (ki
   expect(search(prepared, label)[0]).toMatchObject({ page: 'notifications', kind: 'setting', label, to: '/learn?section=kinds' });
 });
 
+it.each(kinds)('the search finds the notice "%s" by the short name the browser shows', (kind) => {
+  const label = strings[`h.item.${kind}`];
+  const found = search(prepared, strings[`h.name.${kind}`]);
+  expect(found.filter((e) => e.page === 'notifications' && e.to === '/learn?section=kinds').map((e) => e.label)).toContain(label);
+});
+
 /** The labels the reader finds on a page whose only section draws one KindLines with these rows. */
 const read = (rows: string) => {
   const files: Record<string, string> = {

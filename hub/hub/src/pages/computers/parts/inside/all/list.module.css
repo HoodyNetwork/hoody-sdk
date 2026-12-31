@@ -1,0 +1,43 @@
+/* The computers as a list: one calm table over the full width, hairlines only. */
+.reader { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.list { --group-indent: 0px; min-inline-size: 0; }
+
+.list table > tbody > tr[data-row-id] > td { block-size: 44px; padding-block: 0; border-color: color-mix(in srgb, var(--hx-ink) 9%, transparent); }
+.list table > tbody > tr:not([data-row-id]) > td { padding-block: var(--sp-4) var(--sp-2); background: none; border-color: color-mix(in srgb, var(--hx-ink) 20%, var(--hx-bg)); }
+
+.name { display: flex; gap: 10px; align-items: center; min-inline-size: 0; }
+.name strong { font-weight: var(--fw-semibold); }
+.name > :not(strong) { flex: none; }
+.lock { margin-inline: calc(-1 * var(--sp-2)); }
+.name[data-off] strong { color: var(--hx-muted-text); }
+/* Two marks (in use, the default, a new version). The name keeps some room, what then has none goes to a second line. */
+.name[data-two] { flex-wrap: wrap; row-gap: 0; padding-block: var(--sp-2); }
+.name[data-two] > strong { flex: 1 1 72px; max-inline-size: max-content; }
+
+/* A VM stands under its computer's name, one step in. */
+.vm { display: flex; gap: var(--sp-2); align-items: center; min-inline-size: 0; padding-inline-start: 22px; }
+.vm > svg { flex: none; }
+
+.state { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+/* The same signs as a computer's own state: a dash for one that is off, three dots while a change goes on. */
+.offSign { flex: none; inline-size: 8px; block-size: 8px; background: var(--sign-off); }
+.offSign[data-sign='soon'] { background: var(--sign-soon); }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cell { display: flex; align-items: center; min-inline-size: 0; }
+.cellLink { display: inline-flex; gap: var(--sp-3); align-items: center; min-inline-size: 0; max-inline-size: 100%; color: var(--hx-ink); text-decoration: none; }
+.cellLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.program { display: inline-flex; gap: 6px; align-items: center; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quiet,
+.nothing { flex: none; color: var(--hx-muted-text); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wait { display: inline-block; inline-size: 56px; block-size: 8px; background: color-mix(in srgb, var(--hx-ink) 8%, transparent); }
+.facts { display: inline-flex; gap: var(--sp-3); white-space: nowrap; }
+.usage { display: inline-flex; gap: var(--sp-3); align-items: center; }
+.usage > span { display: inline-flex; gap: 6px; align-items: center; }
+
+/* A group's own facts, beside its name and at the end of its row. */
+.about { display: inline-flex; flex-wrap: wrap; gap: var(--sp-half) var(--sp-4); align-items: center; color: var(--hx-muted-text); font: var(--t-small); }
+.about > * { display: inline-flex; align-items: center; }
+.about ul { display: inline-flex; gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.groupEnd { display: inline-flex; gap: var(--sp-4); align-items: center; color: var(--hx-muted-text); font: var(--t-small); white-space: nowrap; }

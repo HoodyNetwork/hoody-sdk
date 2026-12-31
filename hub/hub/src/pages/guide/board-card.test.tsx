@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 // hidden: no destination at all; classic: served only by the classic Hub (the production fallback for a page not
@@ -33,19 +34,22 @@ describe('guide Board card and recipe', () => {
     expect(href(within(card).getByRole('link', { name: strings['action.open'] }))).toBe('/board');
   });
 
-  it('the first recipe puts Agent and Browser side by side on a Board, and its link opens the Board', async () => {
-    await renderPage(page, { path: '/guide#try' });
-    const tryIt = await region(strings['try.title']);
-    const body = within(tryIt).getByText(strings['recipe.1.board']);
-    expect(href(within(body.parentElement as HTMLElement).getByRole('link', { name: strings['try.action'] }))).toBe('/board');
+  it('the browser aim puts Agent and Browser side by side on a Board, and its button opens the Board', async () => {
+    await renderPage(page, { path: '/guide?do=browser' });
+    const aim = await region(strings['aim.browser']);
+    const step = within(aim).getByText(strings['recipe.1.board']).closest('li') as HTMLElement;
+    expect(href(within(step).getByRole('link', { name: strings['tool.board.name'] }))).toBe('/board');
   });
 
-  it('without a served Board: no Board card, and the first recipe keeps its browser-only text', async () => {
+  it('without a served Board: no Board card, and the browser aim keeps its browser-only text', async () => {
     hidden.add('board');
-    await renderPage(page, { path: '/guide#try' });
-    const tryIt = await region(strings['try.title']);
-    expect(within(tryIt).getByText(strings['recipe.1.body'])).toBeInTheDocument();
-    expect(within(tryIt).queryByText(strings['recipe.1.board'])).toBeNull();
+    await renderPage(page, { path: '/guide?do=browser' });
+    const aim = await region(strings['aim.browser']);
+    expect(within(aim).getByText(strings['recipe.1.body'])).toBeInTheDocument();
+    expect(within(aim).queryByText(strings['recipe.1.board'])).toBeNull();
+    expect(within(aim).queryByRole('link', { name: strings['tool.board.name'] })).toBeNull();
+    document.body.innerHTML = '';
+    await renderPage(page, { path: '/guide#tools' });
     expect(within(await region(strings['tools.title'])).queryByText(strings['tool.board'])).toBeNull();
   });
 });
@@ -54,22 +58,22 @@ describe('guide way back to the Welcome', () => {
   it('links "What is Hoody?", the same words Home uses, to the Home welcome', async () => {
     expect(strings['welcome.again']).toBe('What is Hoody?');
     await renderPage(page);
-    const ask = await region(strings['ask.title']);
-    expect(href(within(ask).getByRole('link', { name: strings['welcome.again'] }))).toBe('/home?intro=1');
+    await region(strings['aims.title']);
+    expect(href(screen.getByRole('link', { name: strings['welcome.again'] }))).toBe('/overview?intro=1');
   });
 
   it('draws no welcome link when Home is not served', async () => {
     hidden.add('home');
     await renderPage(page);
-    const ask = await region(strings['ask.title']);
-    expect(within(ask).queryByRole('link', { name: strings['welcome.again'] })).toBeNull();
+    await region(strings['aims.title']);
+    expect(screen.queryByRole('link', { name: strings['welcome.again'] })).toBeNull();
   });
 
   it('draws no welcome action when only the classic Home serves it (it would open the plain Home, not the Welcome)', async () => {
     classic.add('home');
     await renderPage(page);
-    const ask = await region(strings['ask.title']);
-    expect(within(ask).queryByText(strings['welcome.again'])).toBeNull();
+    await region(strings['aims.title']);
+    expect(screen.queryByText(strings['welcome.again'])).toBeNull();
   });
 });
 
@@ -87,10 +91,10 @@ describe('guide door picker', () => {
   });
 });
 
-describe('guide facts rail while loading', () => {
-  it('shows a placeholder while the facts load, never an empty rail', async () => {
-    await renderPage(page, { state: 'loading' });
-    const rail = await screen.findByRole('complementary', { name: strings['rail.title'] });
-    expect(rail.querySelector('[class*="skeleton" i], [aria-busy="true"], [role="status"]')).not.toBeNull();
+describe('guide "On this computer" while loading', () => {
+  it('shows a placeholder while the facts load, never an empty area', async () => {
+    await renderPage(page, { state: 'loading', path: '/guide#lookup' });
+    const here = await region(interpolate(strings['rail.title'], { name: strings['computer.this'] }));
+    expect(here.querySelector('[class*="skeleton" i], [aria-busy="true"], [role="status"]')).not.toBeNull();
   });
 });

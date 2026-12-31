@@ -1,0 +1,7 @@
+/* The band takes its colours from its own tone's class; twice the class, so these stand whichever file comes first. */
+.update.update {
+  --nt-fill: var(--lit);
+  --nt-line: var(--lit-edge);
+}
+
+.update strong { font-weight: var(--fw-semibold); }

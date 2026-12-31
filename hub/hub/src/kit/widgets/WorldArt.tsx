@@ -9,7 +9,7 @@
 // Under reduced motion and in performance mode it is a still picture (three rings at rest, the dots lit by distance,
 // the first tile lit).
 import { useMemo, type ReactNode } from 'react';
-import { HUB_MARK_PARTS } from '../hubMark.pure';
+import { HOODY_H_PARTS, HOODY_H_SIDE } from '../hubMark.pure';
 import { worldPath } from './worldDots';
 import s from './WorldArt.module.css';
 
@@ -49,15 +49,15 @@ const SEEK: readonly (readonly (readonly [number, number])[])[] = [
   [[59, 11], [79, 10], [66, 19], [70, 7], [78, 16], [62, 19]],
 ];
 
-/** The Hub mark (kit/hubMark.pure.ts, a 16-unit square) in a box of `side` map units, its square inset by 1/24 of the
- *  side on every edge, so it paints where the 24-grid icon's 22-unit square did. */
+/** Hoody's H (kit/hubMark.pure.ts, a 28-unit square) in a box of `side` map units, its square inset by 1/24 of the
+ *  side on every edge. */
 function Mark({ x, y, side }: { x: number; y: number; side: number }) {
   const inset = side / 24;
-  const scale = (side - 2 * inset) / 16;
+  const scale = (side - 2 * inset) / HOODY_H_SIDE;
   return (
     <g transform={`translate(${x + inset} ${y + inset}) scale(${scale})`}>
-      <rect className={s.plate} x="0" y="0" width="16" height="16" />
-      {HUB_MARK_PARTS.map((d) => (
+      <rect className={s.plate} x="0" y="0" width={HOODY_H_SIDE} height={HOODY_H_SIDE} />
+      {HOODY_H_PARTS.map((d) => (
         <path key={d} className={s.cut} d={d} />
       ))}
     </g>

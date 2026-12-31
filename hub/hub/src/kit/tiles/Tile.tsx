@@ -29,7 +29,7 @@ import { Meter, Sparkline, WidgetList, WidgetRow } from '../widgets/Widgets';
 import { shownOf } from './example.read';
 import { Missing } from './Missing';
 import { ownOf, pageOf, toChoose, type Body, type Cell, type ComputerLine, type DrawnRow, type TileSources } from './tile.read';
-import { buttonLines, cellTime, changeWords, flaggedWords, footWords, lateWords, levelWords, namesWords, rowNeed, shareWords, STATE_TONE, STATE_WORD, stateSays, todayOf, troubleWords, useTileStrings, type OnTileAct, type RowNeed, type TileT } from './tile.words';
+import { buttonLines, cellTime, changeWords, flaggedWords, footWords, lateWords, levelWords, namesWords, rowNeed, shareWords, STATE_TONE, STATE_WORD, stateSays, todayOf, troubleWords, useTileStrings, valueForm, type OnTileAct, type RowNeed, type TileT } from './tile.words';
 import { isLined, LineTitle, TileTitle, Waiting } from './Waiting';
 import s from './Tile.module.css';
 
@@ -86,7 +86,7 @@ function Figure({ v, form, look }: { v: number; form: FigureForm; look?: boolean
   const aloud = useAloud();
   if (look) return <span className={s.flagged}><Icon name="warn" size="sm" className={s.look} /><span className={SR_ONLY}>{t(STATE_WORD.look)}</span><Figure v={v} form={form} /></span>;
   const apart = form.as === 'number' && form.unit !== '';
-  const shown = figure(v, apart ? { as: 'number', unit: '' } : form);
+  const shown = figure(v, apart ? { ...form, unit: '' } : form);
   const full = aloud(figureInFull(v, form));
   return (
     <span className={s.figure} title={full} style={roomFor(shown)}>
@@ -124,7 +124,7 @@ function NumberBody({ body, title }: { body: Extract<Body, { b: 'number' }>; tit
   const wide = isWide(size);
   return (
     <div className={s.number}>
-      <Figure v={body.v} form={body.form} look={body.look} />
+      <Figure v={body.v} form={valueForm(body)} look={body.look} />
       {body.names && <span className={s.says}>{namesWords(t, body.names, NAMES_MOST)}</span>}
       <Change body={body} />
       {line.length > 1 && <span className={cx(s.trend, wide && s.trendWide)}><Sparkline points={line} near label={t('line', { title })} className={s.spark} /></span>}
@@ -134,7 +134,7 @@ function NumberBody({ body, title }: { body: Extract<Body, { b: 'number' }>; tit
 
 function Bar({ body, title }: { body: Extract<Body, { b: 'meter' }>; title: string }) {
   const t = useTileStrings();
-  return <Meter value={body.pct} tone={body.tone} size="fill" label={t('meter.label', { title, value: figureInFull(body.v, body.form), most: figureInFull(body.most, body.form) })} words={levelWords(t, body)} className={s.bar} />;
+  return <Meter value={body.pct} tone={body.tone} size="fill" label={t('meter.label', { title, value: figureInFull(body.v, valueForm(body)), most: figureInFull(body.most, body.form) })} words={levelWords(t, body)} className={s.bar} />;
 }
 
 /** `whole`: the full length is not said elsewhere in the tile, so it stands here ("of 8 GB · 83.8%, high"). */
@@ -155,7 +155,7 @@ function MeterBody({ body, title }: { body: Extract<Body, { b: 'meter' }>; title
   return (
     <div className={s.meter}>
       <div className={s.level}>
-        <Figure v={body.v} form={body.form} />
+        <Figure v={body.v} form={valueForm(body)} />
         {body.form.as !== 'percent' && <span className={s.of}>{t('meter.of', { most: figureInFull(body.most, body.form) })}</span>}
       </div>
       <Bar body={body} title={title} />
@@ -179,8 +179,8 @@ function LineBody({ body, title, label, mark, strip, page, onAct, waitsFor }: { 
         <LineTitle title={title} page={strip ? null : page} />
         {mark}
         <div className={s.lineValue}>
-          {body.b === 'number' && <><Figure v={body.v} form={body.form} look={body.look} />{body.names && <span className={s.says}>{namesWords(t, body.names, NAMES_IN_ROW)}</span>}<Change body={body} /></>}
-          {body.b === 'meter' && <Figure v={body.v} form={body.form} />}
+          {body.b === 'number' && <><Figure v={body.v} form={valueForm(body)} look={body.look} />{body.names && <span className={s.says}>{namesWords(t, body.names, NAMES_IN_ROW)}</span>}<Change body={body} /></>}
+          {body.b === 'meter' && <Figure v={body.v} form={valueForm(body)} />}
           {body.b === 'state' && <StateBody body={body} />}
           {body.b === 'note' && <p className={s.note}>{body.text}</p>}
           {body.b === 'buttons' && <ButtonsBody body={body} onAct={onAct} waitsFor={waitsFor} />}
@@ -442,7 +442,7 @@ function BodyOf({ body, title, asTable, plot, needs, onAct, waitsFor }: { body: 
 function withoutVerdict(t: TileT, body: Body): Body {
   const cell = (c: Cell): Cell => (c.as === 'state' ? { as: 'state', word: stateSays(t, c.tone, c), tone: null } : c.as === 'figure' ? { as: 'figure', v: c.v, form: c.form } : c);
   switch (body.b) {
-    case 'number': return { b: 'number', v: body.v, form: body.form, ...(body.change ? { change: { by: body.change.by, good: null } } : {}), ...(body.line ? { line: body.line } : {}) };
+    case 'number': return { b: 'number', v: body.v, form: body.form, ...(body.atLeast ? { atLeast: true } : {}), ...(body.change ? { change: { by: body.change.by, good: null } } : {}), ...(body.line ? { line: body.line } : {}) };
     case 'meter': return { ...body, tone: 'neutral' };
     case 'state': return { ...body, word: stateSays(t, body.tone, body), tone: null };
     case 'table': return { ...body, rows: body.rows.map((r) => r.map(cell)) };
@@ -480,7 +480,7 @@ export function Tile({ tile, sources, onAct: act, canAsk = false, shape, waitsFo
   // In a preview nothing leads away from what is looked at.
   const page = onAct ? pageOf(tile, sources) : null;
   return (
-    <Widget className={s.card} title={line || (draw.s === 'loading' && isLined(tile, shape)) ? undefined : <TileTitle title={tile.title} page={page} />} actions={line ? undefined : mark} menu={menu.length ? menu : undefined} flush={body?.b === 'frame'}>
+    <Widget className={cx(s.card, example && s.sample)} title={line || (draw.s === 'loading' && isLined(tile, shape)) ? undefined : <TileTitle title={tile.title} page={page} />} actions={line ? undefined : mark} menu={menu.length ? menu : undefined} flush={body?.b === 'frame'}>
       <InExample.Provider value={example}>
       <div className={s.tile} data-kit="tile" data-kind={body?.b} data-example={example ? '' : undefined}>
         {draw.s === 'loading' && <Waiting tile={tile} shape={shape} wide={isWide(size)} plot={plot} />}

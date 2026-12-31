@@ -14,7 +14,7 @@ const picker = (page: Page) => page.getByRole('dialog', { name: S['picker.title'
 /** Add (the strip's when shown, else the welcome's own; the chips row's + comes after both): opens the picker on the
  *  empty slot. */
 async function openAdd(page: Page) {
-  await page.getByRole('button', { name: S['board.addProgram'] }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
+  await page.getByRole('button', { name: S['board.addProgram'], exact: true }).first().click(); // reason: the chips row's + (a phone, or a paged Board) has the same name, after the strip's or the empty slot's own
   await expect(picker(page)).toBeVisible();
   return picker(page);
 }
@@ -68,7 +68,7 @@ for (const [label, size] of [
         await expect(slot.locator('[data-picking]')).toHaveCount(0);
         await expect(own).toBeVisible();
         // Focus goes back to the Add that opened it: the welcome's own on an empty Board, the bar's on a split one.
-        if (split) await expect(page.getByRole('button', { name: S['board.addProgram'] }).first()).toBeFocused(); // reason: the strip's Add comes before the slot's own of the same name
+        if (split) await expect(page.getByRole('button', { name: S['board.addProgram'], exact: true }).first()).toBeFocused(); // reason: the strip's Add comes before the slot's own of the same name
         else await expect(own).toBeFocused();
         // No key cap inside the slot's Add: N is in its tooltip only.
         await expect(own.locator('kbd')).toHaveCount(0);

@@ -66,7 +66,7 @@ export default [
   { name: 'senders', realm: 'all', path: '/senders', waitForText: 'spam.example.test' },
   { name: 'senders-mailbox', path: '/senders', waitForText: 'No blocked senders' },
   { name: 'fwd-paused', state: 'fwdPaused', path: '/forwarding', waitForText: 'bounced' },
-  { name: 'usage-near', state: 'usageNear', path: '/usage', waitForText: 'Sending today' },
+  { name: 'usage-near', state: 'usageNear', path: '/usage', waitForText: 'Close to a limit' },
   { name: 'mailbox-settings', path: '/addresses/7b0000000000000000000001', waitForText: 'Name and signature' },
   // An auto-reply changed somewhere else: Save shows the newer one first, with the notice above the form's buttons.
   { name: 'mailbox-changed-elsewhere', state: 'autoReplyMoved', path: '/addresses/7b0000000000000000000001?section=autoreply', scrolled: true, act: [{ fill: 'Subject', text: 'On leave' }, { click: 'role=button[name="Save"s]' }, { waitFor: 'text=changed somewhere else' }] },

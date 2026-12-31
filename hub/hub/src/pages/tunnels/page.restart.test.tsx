@@ -20,7 +20,7 @@ const rules: FixtureRule[] = [
   reply(routes.bindings, () => answers.ok({ bindings: [{ port: 3000, kind: 'http', mode: 'expose', sessionId: world.session, bindId: 1 }] })),
   reply(routes.disconnect, () => (world.deletes++, answers.ok({ ok: true }))),
 ];
-const shows = (id: string) => document.querySelector(`tr[data-row-id^="${id}~"]`) !== null;
+const shows = (id: string) => document.querySelector(`[data-row-id^="${id}~"]`) !== null;
 const overviewAgain = () => act(async () => {
   await queryClient.refetchQueries();
 });
@@ -50,11 +50,9 @@ describe('tunnels: a stop and a restart while the page is open', () => {
 
   it('a Disconnect confirm open when the program stops closes and sends nothing', async () => {
     await renderPage(page, { rules });
-    const tb = await screen.findByRole('table', { name: strings.title });
+    const tb = await screen.findByRole('group', { name: strings.title });
     await waitFor(() => expect(shows(OLD)).toBe(true), { timeout: 10000 });
-    const row = within(tb).getAllByRole('row').find((r) => r.textContent?.includes('3000') && within(r).queryByRole('button', { name: /actions|more/i }));
-    expect(row).toBeTruthy();
-    await userEvent.click(within(row!).getByRole('button', { name: /actions|more/i }));
+    await userEvent.click(within(tb).getByRole('button', { name: /^Actions for/ }));
     await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(`^${strings['disc.menu']}`) }));
     await screen.findByRole('alertdialog', { name: strings['disc.title'] });
     world.status = 'stopped';

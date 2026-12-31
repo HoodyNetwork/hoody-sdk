@@ -14,6 +14,8 @@ import page from './page';
 import strings from './strings.en.json';
 import './testWaits';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 const GHOST = 'h-second-row';
 const ghostFreed: string[] = [];
 vi.mock('./data', async (orig) => {

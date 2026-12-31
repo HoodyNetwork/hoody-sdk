@@ -3,14 +3,28 @@
 // or starts where the panel came by itself to say so (tour.test.tsx).
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { answers, fixtureWorld, reply } from '@core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import './testWaits';
 import { containersRoute } from './data';
 import page from './page';
 import strings from './strings.en.json';
 
+vi.mock('./door', () => ({ withoutServer: () => false })); // the setup itself, behind the closed door (door.ts)
+
 const panel = () => document.querySelector('[aria-labelledby="home-welcome-lead"]') as HTMLElement | null;
 const picture = () => panel()!.querySelector('[data-intro-picture]') as HTMLElement;
+/** Home's own picture, cut out; it comes a moment after the page. */
+const shot = async () => {
+  await waitFor(() => expect(picture().querySelectorAll('img')).toHaveLength(1), { timeout: 5000 });
+  expect(picture().querySelector('[data-drawing]')).toBeNull();
+  return picture().querySelector('img')!;
+};
+
+/** The way back once it is hidden: "What is Hoody?" in the menu of the head. */
+const wayBack = async () => {
+  await userEvent.click(await waitFor(() => { const b = document.querySelector<HTMLElement>('[data-head-menu] button'); expect(b).not.toBeNull(); return b!; }));
+  return screen.findByRole('menuitem', { name: strings['intro.reopen'] });
+};
 
 describe('Home: the Welcome panel and its drawing', () => {
   it('one running computer: the eyebrow, the line, Open, the tour, Hide, and one drawing that is a picture only', async () => {
@@ -22,7 +36,7 @@ describe('Home: the Welcome panel and its drawing', () => {
     expect(screen.getByRole('button', { name: strings['intro.hideLabel'] })).toBeTruthy();
     expect(p.querySelectorAll('[data-intro-picture]')).toHaveLength(1);
     expect(picture().getAttribute('aria-hidden')).toBe('true');
-    expect(picture().querySelectorAll('svg')).toHaveLength(1);
+    expect(await shot()).toHaveAttribute('alt', '');
     expect(picture().textContent).toBe('');
     // A picture: nothing in it takes focus.
     expect(picture().querySelector('a, button, [tabindex]')).toBeNull();
@@ -33,10 +47,10 @@ describe('Home: the Welcome panel and its drawing', () => {
     for (const state of ['newAccount', 'many', 'emptyRealm']) {
       const view = await renderPage(page, { state, path: '/home?intro=1' });
       await screen.findByText(strings['intro.lead'], undefined, { timeout: 10000 });
-      drawn.push(picture().innerHTML);
+      drawn.push((await shot()).getAttribute('src')!);
       view.unmount();
     }
-    expect(drawn[0]!.length).toBeGreaterThan(500);
+    expect(drawn[0]).toBeTruthy();
     expect(new Set(drawn).size).toBe(1);
   });
 
@@ -44,6 +58,21 @@ describe('Home: the Welcome panel and its drawing', () => {
     await renderPage(page, { state: 'newAccount', path: '/home?intro=1' });
     const hide = await screen.findByRole('button', { name: strings['intro.hideLabel'] }, { timeout: 10000 });
     await userEvent.click(hide);
+    await waitFor(() => expect(panel()).toBeNull());
+  });
+
+  it('asked for by its address, the panel stands above the ask field and takes nothing away', async () => {
+    await renderPage(page, { state: 'newAccount', path: '/home?intro=1' });
+    await screen.findByRole('button', { name: strings['intro.hideLabel'] }, { timeout: 10000 });
+    // (The page alone: without the frame nobody tells it the computers, so whether there is a Bot is not known.)
+    const ask = await screen.findByRole('textbox', { name: strings['to.hintAny'] });
+    expect(panel()!.compareDocumentPosition(ask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Escape closes the panel that was asked for', async () => {
+    await renderPage(page, { state: 'newAccount', path: '/home?intro=1' });
+    await screen.findByRole('button', { name: strings['intro.hideLabel'] }, { timeout: 10000 });
+    await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(panel()).toBeNull());
   });
 });
@@ -82,22 +111,24 @@ describe('Home: the Welcome panel follows the computer', () => {
   it('no computer on the account (setup): the panel shows the drawing under the setup panel, no Open', async () => {
     await renderPage(page, { state: 'invite', realm: 'all', path: '/home?intro=1' });
     await screen.findByRole('button', { name: strings['intro.hideLabel'] }, { timeout: 10000 });
-    expect(picture().querySelector('[data-drawing]')).not.toBeNull();
+    await shot();
     expect(screen.queryByRole('link', { name: /^Open/ })).toBeNull();
     // How Hoody fits together still sits under it.
     expect(document.getElementById('home-fits-setup')).not.toBeNull();
     // Hide closes it, and "What is Hoody?" opens it again.
     await userEvent.click(screen.getByRole('button', { name: strings['intro.hideLabel'] }));
     await waitFor(() => expect(panel()).toBeNull());
-    expect(screen.getAllByRole('button', { name: strings['intro.reopen'] }).length).toBeGreaterThan(0);
+    await userEvent.click(await wayBack());
+    await waitFor(() => expect(panel()).not.toBeNull());
   });
   it('first-run setup without ?intro=1: the panel shows by itself; Hide closes it and "What is Hoody?" stays', async () => {
-    await renderPage(page, { state: 'invite', realm: 'all', path: '/home' });
+    // Its own address: "/" and the former /home lead somebody without a server on to the plans.
+    await renderPage(page, { state: 'invite', realm: 'all', path: '/overview' });
     await screen.findByRole('button', { name: strings['intro.hideLabel'] }, { timeout: 10000 });
-    expect(picture().querySelector('[data-drawing]')).not.toBeNull();
+    await shot();
     await userEvent.click(screen.getByRole('button', { name: strings['intro.hideLabel'] }));
     await waitFor(() => expect(panel()).toBeNull());
-    expect(screen.getAllByRole('button', { name: strings['intro.reopen'] }).length).toBeGreaterThan(0);
+    expect(await wayBack()).toBeInTheDocument();
   });
 
   for (const path of ['/home', '/home?intro=1'])

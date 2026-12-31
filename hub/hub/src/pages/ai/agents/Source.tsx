@@ -7,6 +7,7 @@
 //   - If the answer to a save is lost it MAY have been saved: no second send, and "Check what is saved" reads the file back.
 //   - The text is saved exactly as typed, so `tools: none` (or any line the person didn't touch) is kept as it was read.
 //   - Reset and Delete say "Resume to ..." while agents are paused, and send nothing until they are resumed.
+import { ActionLink } from '../auto/actionLink';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Band, Button, CodeEditor, ConfirmDialog, DangerConfirm, Disclosure, EmptyState, ErrorState, LeaveGuard, SettingGroup, SettingRow, Skeleton, TextButton, diffRows, useStrings,
@@ -15,11 +16,15 @@ import {
 import { createDangerStore, type DangerKind, type DangerStore, type DangerView } from './danger';
 import { createSourceStore, type SourceStore, type SourceView } from './source';
 import { agentSourceApi, type SourceApi } from './sourceApi';
-import { agent } from '@core';
+import { agent, type Target } from '@core';
+import { liveTarget } from '../liveTarget';
+import aiStrings from '../strings.en.json';
 import strings from './Source.strings.en.json';
 import s from './Source.module.css';
 
 export interface AgentSourceProps {
+  target?: Target | null;
+  dangerWindow?: { kind: DangerKind | null; choose: (kind: DangerKind | null) => void };
   /** The agent's name (its file's stem). */
   name: string;
   /** The agent's list row says Hoody owns it (`product-owned (read-only)`): it reads as its runtime definition and refuses
@@ -72,9 +77,13 @@ function refusedText(t: T, r: NonNullable<SourceView['refusal']>): string {
   return t('refused.generic', { code: r.code || String(r.status) });
 }
 
-export function AgentSource({ name, productOwned, computer, paused, realm, onDeleted, onReset, api: given, hideDanger, leaveRef, onHeldChange, hostGuard, alsoLost, peerBusy = false, folded = false }: AgentSourceProps) {
+export function AgentSource({ dangerWindow, name, productOwned, computer, target, paused, realm, onDeleted, onReset, api: given, hideDanger, leaveRef, onHeldChange, hostGuard, alsoLost, peerBusy = false, folded = false }: AgentSourceProps) {
   const t = useStrings(strings);
-  const api = useMemo(() => given ?? agentSourceApi(name, realm ? { realm } : {}), [given, name, realm]);
+  const ta = useStrings(aiStrings);
+  const deleteEffect = t('danger.delete.consequence1', { computer: computer.trim() || ta('name.computer') });
+  // The editor is keyed by computer. A routing update must keep its draft and pending changes.
+  const [bound] = useState(() => target && liveTarget(target));
+  const api = useMemo(() => given ?? agentSourceApi(name, { ...(bound ? { target: bound } : {}), ...(realm ? { realm } : {}) }), [given, name, realm, bound]);
   // Save and Reset / Delete are one family of writes: while either is running or its outcome is unknown, the other is not
   // offered and its store does not send (each store asks the other's view).
   const peers = useRef<{ source?: SourceStore; danger?: DangerStore }>({});
@@ -99,7 +108,8 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
   const [reloadAsk, setReloadAsk] = useState(false);
   const [forgetAsk, setForgetAsk] = useState(false);
   const [abandonAsk, setAbandonAsk] = useState(false);
-  const [dangerAsk, setDangerAsk] = useState<DangerKind | null>(null);
+  const [localDanger, setLocalDanger] = useState<DangerKind | null>(null);
+  const setDangerAsk = dangerWindow?.choose ?? setLocalDanger;
   const [unfolded, setUnfolded] = useState(!folded);
   // A product agent's display name (core's AGENT_LABELS), else its name.
   const label = agent.AGENT_LABELS[name];
@@ -140,7 +150,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
   const leaveParts = (
     <>
       <LeaveGuard active={guardActive && !hostGuard} onBlock={(proceed, reset) => setLeave({ proceed, reset })} />
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-source-leave"
         isOpen={leave !== null}
         onOpenChange={(o) => { if (!o && leave) { leave.reset(); setLeave(null); } }}
@@ -172,6 +182,9 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
   }
 
   const locked = productOwned || view.save === 'unsure' || view.save === 'conflict' || view.refreshing || dangerBusy || peerBusy;
+  const dangerAsk = dangerWindow
+    ? (!hideDanger && !productOwned && !dangerBusy && !paused && !saveBusy ? dangerWindow.kind : null)
+    : localDanger;
   const canSave = !locked && view.dirty && !view.tooBig && view.save !== 'saving';
   const theirs = view.theirs;
   const dropAsk = () => (view.dirty ? setReloadAsk(true) : void source.reload());
@@ -240,6 +253,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
             readOnly={locked}
             onSave={() => { if (canSave) void source.save(); }}
             rows={24}
+            lang="markdown"
             tools={(
               <Button size="sm" variant="primary" onPress={() => void source.save()} isDisabled={!canSave}>
                 {view.save === 'saving' ? t('saving') : t('save')}
@@ -259,6 +273,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
           t={t}
           name={name}
           computer={computer}
+          deleteEffect={deleteEffect}
           paused={paused}
           dv={dv}
           saveBusy={saveBusy}
@@ -268,7 +283,12 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         />
       )}
 
-      <ConfirmDialog
+      {dangerWindow && <ActionLink prefix="source-" review={(what) => {
+        if (what === 'forget' && dv.phase === 'unsure' && !dv.reading && !hideDanger && !productOwned) setForgetAsk(true);
+        if (what === 'reload' && view.save === 'conflict' && view.dirty && !view.reading) setReloadAsk(true);
+        if (what === 'stop' && view.save === 'unsure' && !view.reading) setAbandonAsk(true);
+      }} />}
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-source-reload"
         isOpen={reloadAsk}
         onOpenChange={setReloadAsk}
@@ -278,7 +298,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         tone="danger"
         onConfirm={() => { setReloadAsk(false); void source.reload(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-source-abandon"
         isOpen={abandonAsk}
         onOpenChange={setAbandonAsk}
@@ -288,7 +308,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         tone="danger"
         onConfirm={() => { setAbandonAsk(false); source.abandon(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-source-forget"
         isOpen={forgetAsk}
         onOpenChange={setForgetAsk}
@@ -298,7 +318,7 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         tone="danger"
         onConfirm={() => { setForgetAsk(false); danger.forget(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-source-reset"
         isOpen={dangerAsk === 'reset'}
         onOpenChange={(o) => { if (!o) setDangerAsk(null); }}
@@ -308,14 +328,14 @@ export function AgentSource({ name, productOwned, computer, paused, realm, onDel
         tone="danger"
         onConfirm={() => { setDangerAsk(null); void danger.run('reset', view.revision); }}
       />
-      <DangerConfirm
+      <DangerConfirm sign="ai"
         overlayId="ai-agent-source-delete"
         isOpen={dangerAsk === 'delete'}
         onOpenChange={(o) => { if (!o) setDangerAsk(null); }}
         title={t('danger.delete.confirmTitle', { name })}
         body={t('danger.delete.confirmBody', { name })}
         confirmText={name}
-        consequences={[t('danger.delete.consequence1'), t('danger.delete.consequence2')]}
+        consequences={[deleteEffect, t('danger.delete.consequence2')]}
         confirmLabel={t('danger.delete.confirm')}
         onConfirm={() => { setDangerAsk(null); void danger.run('delete', view.revision); }}
       />
@@ -356,6 +376,7 @@ interface DangerRowProps {
   t: T;
   name: string;
   computer: string;
+  deleteEffect: string;
   paused: boolean;
   dv: DangerView;
   saveBusy: boolean;
@@ -364,7 +385,7 @@ interface DangerRowProps {
   onForget: () => void;
 }
 
-function DangerRow({ t, name, computer, paused, dv, saveBusy, onAsk, onCheck, onForget }: DangerRowProps) {
+function DangerRow({ t, name, computer, deleteEffect, paused, dv, saveBusy, onAsk, onCheck, onForget }: DangerRowProps) {
   const busy = dv.phase === 'running' || dv.phase === 'unsure';
   const off = busy || paused || saveBusy;
   // What the read-back of an unknown outcome saw: never a verdict on the run (only `gone` after a delete settles it).
@@ -415,7 +436,7 @@ function DangerRow({ t, name, computer, paused, dv, saveBusy, onAsk, onCheck, on
         />
         <SettingRow
           label={t('danger.delete.label')}
-          help={t('danger.delete.consequence1')}
+          help={deleteEffect}
           tone="danger"
           outcome={del.outcome}
           // noDetails: the store keeps only the phase and the agent's code; the sentence says what it means.

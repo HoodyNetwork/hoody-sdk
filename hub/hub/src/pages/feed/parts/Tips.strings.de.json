@@ -6,5 +6,5 @@
   "things": "Alles, was aus deinen Antworten entstanden ist",
   "tone": "Wie deine Bots ihre Fragen formulieren.",
   "workOf": "Aufträge für deine Bots",
-  "work": "Diese Regel endet mit deinem letzten Feed. Bots außerhalb eines Feeds antworten anderen Personen weiterhin mit dem, was sie wissen."
+  "work": "Ein Bot im Feed antwortet niemandem außer dir. Bots ohne Feed antworten Gästen weiterhin. Das endet, wenn du deinen letzten Feed löschst oder Feeds deaktivierst."
 }

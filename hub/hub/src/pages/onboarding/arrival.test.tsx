@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 import { fireEvent, renderPage, screen, waitFor } from '@app/testing';
 import { domainOption, mailAvailable } from './data';
-import { plansRule, PLANS } from './fixtures.links';
+import { OFFER } from './fixtures.links';
 import { links as ai } from '../ai/links';
-import { links as guide } from '../guide/links';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -26,19 +25,17 @@ it('distinguishes managing a domain from being allowed to buy another', () => {
   expect(domainOption({})).toBeNull();
 });
 
-it('reads the price, preserves the selected topics through plan comparison and returns focus', async () => {
-  const alt = { ...PLANS[0], price_cents_per_month: 735, billing_terms: [] };
-  await renderPage(page, { state: 'waiting', realm: 'all', rules: [plansRule([alt])] });
-  await screen.findByText(strings['offer.from'].replace('{{price}}', '$7.35'), undefined, { timeout: 10000 });
+it('on the list: the servers, the email line and only what can be finished without a server; the topics turn their pages beside it', async () => {
+  await renderPage(page, { state: 'waiting', realm: 'all' });
+  await screen.findByRole('button', { name: OFFER.plus }, { timeout: 10000 });
   expect(screen.getByText(strings['wait.email'])).toBeTruthy();
-  expect(screen.getByRole('link', { name: strings['do.aiGuide'] }).getAttribute('href')).toContain(guide.door('ai'));
-  const skip = () => screen.getByRole('button', { name: strings['plans.hero'] });
+  expect(screen.getByRole('link', { name: strings['do.mail'] })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: strings['do.aiGuide'] })).toBeNull();
+  // The star is the page's one highlighted button.
+  await waitFor(() => expect(document.querySelector('[data-star-button] a')).not.toBeNull(), { timeout: 8000 });
+  const lit = document.querySelectorAll('a[data-variant="primary"], button[data-variant="primary"]');
+  expect([...lit].map((e) => !!e.closest('[data-star-button]'))).toEqual([true]);
   fireEvent.click(screen.getByRole('button', { name: strings['tour.more'] }));
-  fireEvent.click(skip());
-  const back = screen.getByRole('button', { name: strings['plans.back'] });
-  await waitFor(() => expect(document.activeElement).toBe(back));
-  fireEvent.click(back);
-  await waitFor(() => expect(document.activeElement).toBe(skip()));
   expect(screen.getByRole('button', { name: strings['tour.previous'] })).toBeTruthy();
 });
 

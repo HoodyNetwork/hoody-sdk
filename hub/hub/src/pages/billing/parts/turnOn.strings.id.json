@@ -1,0 +1,17 @@
+{
+  "now": "{{name}}: {{price}} diambil dari dompet Anda dalam sekitar satu menit.",
+  "nowUnread": "{{name}}: {{price}} diambil dari dompet Anda dalam sekitar satu menit, jika saldonya mencukupi.",
+  "nowDue": "{{name}} jatuh tempo sekarang sebesar {{price}}, dibayar dari dompet Anda.",
+  "nowShort": "Saldo dompet Anda kurang {{amount}}. Pembayaran diproses segera setelah dananya tersedia.",
+  "nowMonth": "{{name}} berbiaya {{price}} untuk seluruh masa sewanya, sedangkan saldo dompet Anda kurang dari itu. Jadi, satu bulan dibayar sekarang sebesar {{month}}, lalu diperpanjang setiap bulan setelahnya.",
+  "keepTerm": "Untuk mempertahankan masa sewa yang lebih panjang, tambahkan {{amount}} dulu.",
+  "othersShort": "Saldo dompet Anda kurang {{amount}} untuk semua yang jatuh tempo sekarang, sehingga pembayaran lain mungkin diproses lebih dulu.",
+  "later": "{{name}}: tidak ada biaya yang ditagih sebelum {{date}}. Setelah itu, dompet Anda membayar {{rate}} sampai Anda menonaktifkannya.",
+  "laterNoDate": "{{name}}: dompet Anda membayar {{rate}} setiap kali masa berbayar berakhir, sampai Anda menonaktifkannya.",
+  "laterShort": "Saldo dompet Anda kurang {{amount}} untuk pembayaran itu. Tambahkan sebelum waktunya.",
+  "after": "Setelah itu, dompet Anda membayar {{rate}} sampai Anda menonaktifkannya.",
+  "neverCard": "Kami tidak pernah menagih kartu Anda.",
+  "noPrice": "Kami tidak dapat membaca biaya {{name}}, jadi perpanjangan otomatis tetap nonaktif untuk saat ini. Tidak ada yang ditagih.",
+  "payNow": "Aktifkan, bayar {{price}} sekarang",
+  "on": "Aktifkan"
+}

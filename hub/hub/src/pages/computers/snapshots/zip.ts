@@ -26,9 +26,6 @@ export function zipName(path: string): string {
   return (path.split('/').pop() || 'folder') + '.zip';
 }
 
-/** Where the folder picker opens: the top of the computer, not a home folder. */
-export const BROWSE_START = '/';
-
 /** Folders offered before any is typed (an ordinary computer has them). */
 export const START_FOLDERS = ['/root', '/home', '/etc'] as const;
 

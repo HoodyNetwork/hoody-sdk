@@ -8,10 +8,12 @@
 .stroke {
   fill: none;
   stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: square;
-  stroke-linejoin: miter;
+  stroke-width: var(--icon-line);
+  stroke-linecap: var(--icon-cap);
+  stroke-linejoin: var(--icon-join);
 }
+
+.stroke.sm { stroke-width: var(--icon-line-sm); }
 
 .filled {
   fill: currentcolor;
@@ -36,6 +38,26 @@
 .lg {
   width: var(--icon-lg);
   height: var(--icon-lg);
+}
+
+/* A sign is drawn on whole pixels at 16 and 24 px: in a place of 14 or 20 px it stands over the edge. The margin has no weight, so a
+   place that keeps its icon off the words still does. */
+.sharp.sm {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+:where(.sharp.sm) {
+  margin: calc((var(--icon-sm) - var(--icon-md)) / 2);
+}
+
+.sharp.lg {
+  width: var(--sp-6);
+  height: var(--sp-6);
+}
+
+:where(.sharp.lg) {
+  margin: calc((var(--icon-lg) - var(--sp-6)) / 2);
 }
 
 /* tone: the colours page Icons set. Colour only; omitted, the icon keeps currentcolor. */

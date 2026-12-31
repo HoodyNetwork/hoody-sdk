@@ -19,7 +19,7 @@ const said = async (state: string, cap: boolean | null | undefined): Promise<boo
   W.cap = cap;
   await renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(CHIEF)}&tab=link` });
   await screen.findByText(strings['keys.new']);
-  await screen.findAllByText('website widget');
+  await screen.findAllByText('my-app chat');
   const there = screen.queryByText(words['chat.agentOld'], { exact: false }) !== null;
   cleanup();
   return there;

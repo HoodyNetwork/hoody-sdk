@@ -6,6 +6,7 @@ import { VM_DETAIL_SLOTS } from './data';
 import { FX, requestLog } from './fixtures';
 import { POLL_FAST_MS, POLL_SLOW_MS } from './logic';
 import page from './page';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 10000 };
@@ -25,7 +26,8 @@ describe('the list', () => {
     expect(within(table).getAllByText(strings['state.createFailed']).length).toBe(1);
     // The computer's facts come from their own read, which may answer after the list: wait for them.
     expect(await screen.findByText(strings['host.server.bare'], undefined, WAIT)).toBeInTheDocument();
-    expect(await screen.findByText(say('host.budget', { used: 3, max: 16 }), undefined, WAIT)).toBeInTheDocument();
+    // The name, its number and its limit stand in one row.
+    expect((await screen.findByText(strings['host.running'], undefined, WAIT)).closest('li')).toHaveTextContent(say('host.budget', { used: 3, max: 16 }));
     // The KVM fact, read once the facts show; the table's Screen column uses the same word.
     expect(screen.getAllByText(strings['host.kvm.on']).length).toBeGreaterThan(0);
     expect(asked('caps')).toBeGreaterThan(0);
@@ -67,7 +69,8 @@ describe('the list', () => {
   it('no computer picked: the shared "pick a computer" state, nothing asked', async () => {
     await renderPage(page, { computer: false });
     await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: strings.title })).toBeInTheDocument(), WAIT);
-    expect(screen.queryByText(strings['host.title'])).toBeNull();
+    expect(screen.queryByText(interpolate(strings['host.title'], { name: strings['computer.thisStart'] }))).toBeNull();
+    expect(document.querySelector('#vms-computer')).toBeNull();
     await new Promise((r) => setTimeout(r, 400));
     expect(requestLog).toEqual([]);
   });
@@ -83,13 +86,15 @@ describe('the list', () => {
 
   it('KVM off: the list still loads and the switch row itself says nothing can start, with no second KVM fact', async () => {
     await renderPage(page, { state: 'kvm-off' });
-    const kvm = await screen.findByRole('switch', { name: strings['kvm.switch'] }, WAIT);
+    const switchName = interpolate(strings['kvm.switch'], { name: 'atlas' });
+    const kvm = await screen.findByRole('switch', { name: switchName }, WAIT);
     expect(kvm).not.toBeChecked();
     // The consequence is the switch's own description, not a loose line under the card.
     expect(kvm).toHaveAccessibleDescription(strings['host.note.kvmOff']);
     // Nothing repeats the switch.
     // (The read-only KVM row says the switch's own words, so the switch's label is the only line with them.)
-    expect(screen.getAllByText(strings['host.kvm'])).toHaveLength(1);
+    // The computer's name in it is an element of its own: the innermost element that holds the whole sentence counts.
+    expect(screen.getAllByText((_, el) => el?.textContent === switchName && ![...el.children].some((c) => c.textContent === switchName))).toHaveLength(1);
     expect(within(document.querySelector('#vms-computer') as HTMLElement).queryByText(strings['host.kvm.off'])).toBeNull();
     expect(await screen.findByText('win11', undefined, WAIT)).toBeInTheDocument();
   });

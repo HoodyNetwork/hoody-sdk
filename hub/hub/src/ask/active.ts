@@ -20,7 +20,7 @@ import { createShellJobStops, type JobAttemptView, type ShellJobStops, type Shel
 import { fixtureModeActive, hostEnv, providers, type Target } from '@core';
 import type { ActiveSource, Answer, AskRetryConfirmation, DraftFile, ConvRef, ConvSnapshot, Decision, Draft, ForkOutcome, ForkRowView, GateRef, PendingRef, SendOutcome, TakeBack, WithdrawOutcome } from '@kit/agent/source';
 import * as A from './attach';
-import { objectUrl } from './objectUrl';
+import { objectUrl, revoke } from './objectUrl';
 import * as C from './conv';
 import { shellJobsIO, type ShellJobsIO } from './data';
 import { targetOf, type AskEngine, type CardView, type Slot, type Snapshot, type StartOutcome } from './engine';
@@ -134,6 +134,37 @@ function textPart(id: string, f: { name: string; text: string; from?: string }):
   if (bytes > A.TXT_BYTES) return { ok: false, why: { key: 'ask.attTextBig', name, size: bytes } };
   const from = typeof f.from === 'string' ? A.originToken(f.from) : '';
   return { ok: true, att: { id, kind: 'text', name, text: f.text, bytes, lines: f.text.replace(/\n$/, '').split('\n').length, ...(from ? { from } : {}) } };
+}
+
+/** A draft's images and text files as the engine's parts, in that order; null: an image that is none, so nothing was made to let go. */
+function partsOf(d: Pick<Draft, 'images' | 'files'>, deps: Pick<ActiveDeps, 'decode' | 'url'>): A.Prepared[] | null {
+  const list: A.Prepared[] = [];
+  let n = 0;
+  // Every image is decoded before any gets an address: a bad one refuses the send with nothing made to let go.
+  const decoded = (d.images ?? []).map((im) => ({ name: im.name, bytes: deps.decode(im.data) }));
+  if (decoded.some((x) => !x.bytes)) return null;
+  for (const { name, bytes } of decoded) {
+    if (!bytes) continue;
+    // The engine's own copy gets its own address: the composer lets its thumbnail go when the send is taken, the sent row keeps this one.
+    list.push(A.prepare(`i${Date.now().toString(36)}${n++}`, name, bytes, () => deps.url?.(bytes, A.sniff(bytes) ?? 'application/octet-stream') ?? ''));
+  }
+  // A text file the host already read as text stays text, its text exactly as given: it is never re-encoded and prepared again
+  // (that would sniff it anew, so a text beginning "BM" after its BOM could turn into an image, and strip a second BOM). Only what
+  // a send needs is judged here: a string, not blank, within the per-file size; the count and the message size are A.admit's, as for
+  // a picked file.
+  for (const f of d.files ?? []) list.push(textPart(`t${Date.now().toString(36)}${n++}`, f));
+  return list;
+}
+
+/** The files of a start as its first message carries them; null when one of them, or all of them with the text, cannot go. */
+export function startCarry(text: string, o: Pick<StartOpts, 'images' | 'files'>): Pick<C.UserMsg, 'imgs' | 'files'> | null {
+  const list = partsOf(o, { decode, url: objectUrl });
+  if (!list) return null;
+  const own = list.flatMap((p) => (p.ok ? [p.att] : []));
+  if (own.length === list.length && A.admit([], own, text).refused.length === 0 && A.sendBlock(text, own, 'create') === null)
+    return { imgs: own.filter((x): x is A.Img => x.kind === 'image'), files: own.filter((x): x is A.TextFile => x.kind === 'text') };
+  for (const x of own) if (x.kind === 'image') revoke(x.url);
+  return null;
 }
 
 /** The journal's entries for this chat that nothing in the snapshot shows yet and that a Check can answer: a send is shown by its
@@ -275,6 +306,7 @@ export function engineActive(handle: { current(): AskEngine; release(): void; co
       // A chat the computer put to sleep holds nothing a lease would keep (no turn, no parked gate) and cannot get one until it is
       // awake: the person's message wakes it first (engine wakeThen), so the missing lease does not hold the send back.
       attachment: lease?.phase === 'held' || e.getSnapshot().dormant,
+      ...(lease?.phase === 'gone' ? { attachmentGone: true as const } : {}),
       approver,
     };
     return r;
@@ -329,21 +361,8 @@ export function engineActive(handle: { current(): AskEngine; release(): void; co
    *  text. `own` is told the ids this call may have put in the draft BEFORE the engine is asked to attach them, so a throw can be
    *  undone. */
   const attachParts = (e: AskEngine, d: Draft, own: (ids: string[]) => void): { ids: string[] } | SendOutcome => {
-    const list: A.Prepared[] = [];
-    let n = 0;
-    // Every image is decoded before any gets an address: a bad one refuses the send with nothing made to let go.
-    const decoded = (d.images ?? []).map((im) => ({ name: im.name, bytes: deps.decode(im.data) }));
-    if (decoded.some((x) => !x.bytes)) return refused('bad_image');
-    for (const { name, bytes } of decoded) {
-      if (!bytes) continue;
-      // The engine's own copy gets its own address: the composer lets its thumbnail go when the send is taken, the sent row keeps this one.
-      list.push(A.prepare(`i${Date.now().toString(36)}${n++}`, name, bytes, () => deps.url?.(bytes, A.sniff(bytes) ?? 'application/octet-stream') ?? ''));
-    }
-    // A text file the host already read as text stays text, its text exactly as given: it is never re-encoded and prepared again
-    // (that would sniff it anew, so a text beginning "BM" after its BOM could turn into an image, and strip a second BOM). Only what
-    // a send needs is judged here: a string, not blank, within the per-file size; the count and the message size are engine.attach's
-    // (A.admit), as for a picked file.
-    for (const f of d.files ?? []) list.push(textPart(`t${Date.now().toString(36)}${n++}`, f));
+    const list = partsOf(d, deps);
+    if (!list) return refused('bad_image');
     const mine = list.flatMap((p) => (p.ok ? [p.att.id] : []));
     own(mine);
     const before = new Set(e.getSnapshot().att.items.map((x) => x.id));
@@ -826,9 +845,28 @@ export function engineActive(handle: { current(): AskEngine; release(): void; co
   };
 
   let lastDraft: readonly DraftFile[] = [];
+  let leaveChat: (() => void) | undefined;
   const active = activateSource({ read, ops, readiness, onReadiness, unsettled });
   return {
     ...active,
+    showChat(onCleared) {
+      if (released) return () => {};
+      leaveChat?.();
+      let leave = eng().showChat(onCleared);
+      const off = handle.onSwap?.(() => {
+        if (leaveChat !== close) return;
+        leave();
+        leave = eng().showChat(onCleared);
+      });
+      const close = () => {
+        if (leaveChat !== close) return;
+        leaveChat = undefined;
+        off?.();
+        leave();
+      };
+      leaveChat = close;
+      return close;
+    },
     // Offered only once the agent names it: without the name every press would end at "your agent is too old".
     get continueOnHoody() { return L.capOn(eng().getSnapshot().version, ON_HOODY_CAP) ? active.continueOnHoody : undefined; },
     get keepsLevel() { return L.capOn(eng().getSnapshot().version, providers.CAPS.sessionEffort); },
@@ -892,6 +930,7 @@ export function engineActive(handle: { current(): AskEngine; release(): void; co
     release() {
       if (released) return;
       released = true;
+      leaveChat?.();
       jobs?.stop();
       jobs = null;
       hold?.h.close();
@@ -1189,17 +1228,20 @@ function startIn(p: Place, text: string, o: StartOpts): boolean {
     ...(o.cwd !== undefined ? { cwd: o.cwd } : {}),
     strict: o.strict,
     helperGates: true,
-    ...(o.autoReview === true ? { autoReview: true as const } : {}),
+    ...(o.autoReview === true ? { autoReview: true as const, ...(o.reviewer !== undefined ? { reviewer: o.reviewer } : {}) } : {}),
   };
   // A choice the create body refuses sends nothing.
   if (!L.createBody(p.slot.realm, p.slot.computer, opts)) return false;
+  // Files that cannot go with this text send nothing either.
+  const carry = o.images?.length || o.files?.length ? startCarry(text.trim(), o) : undefined;
+  if (carry === null) return false;
   const r: Run = { eng: e, off: () => undefined, uid: null, k1: null, watched: true, unknown: false, checking: false, released: false, from: typeof o.from === 'string' ? o.from : '' };
   // The start's own subscription: it outlives the page's hold on the place.
   r.off = e.subscribe(() => refresh(p));
   p.run = r;
   p.phase = Object.freeze({ k: 'waiting' }) as StartPhase;
   publishIn(p, e);
-  e.queueStart(text, (out, row) => told(p, r, out, row), opts, o.askFirst === true);
+  e.queueStart(text, (out, row) => told(p, r, out, row), opts, o.askFirst === true, undefined, carry);
   if (p.run === r) refresh(p);
   return true;
 }

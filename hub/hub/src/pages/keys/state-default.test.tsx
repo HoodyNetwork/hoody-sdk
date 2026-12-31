@@ -7,6 +7,8 @@ import { renderPage, screen, waitFor } from "@app/testing";
 import userEvent from "@testing-library/user-event";
 import page from "./page";
 import strings from "./strings.en.json";
+import { closeKey, findInspPane, railLine } from "./testInsp";
+import { narrowWindow } from "./testNarrow";
 import { keys } from "./fixtures";
 
 const row = (name: string) => screen.queryByRole("row", { name: new RegExp(name) });
@@ -47,6 +49,12 @@ describe("keys: the State filter starts on Active", () => {
   it("never hides a key opened by a link", async () => {
     const paused = keys.find((k) => k.alias === "laptop-cli")!;
     await renderPage(page, { path: `/keys?sel=${paused.prefix}.${paused.id.slice(-6)}` });
+    // The opened key, and its line in the short list beside it.
+    const pane = await findInspPane(10000);
+    await waitFor(() => expect(pane.querySelector("h2")?.textContent).toMatch(/laptop-cli/), { timeout: 10000 });
+    expect(railLine(/laptop-cli/)).toBeInTheDocument();
+    // Closed, the whole list still has it: no State filter was set behind the person's back.
+    await closeKey();
     await listed("laptop-cli");
     expect(screen.queryByRole("button", { name: `Clear ${strings["filter.state"]}` })).toBeNull();
   });
@@ -64,8 +72,13 @@ describe("keys: the State filter starts on Active", () => {
 
 describe("keys: tab names", () => {
   it('the SSH tab reads "SSH keys", plural like "API keys"', async () => {
-    await renderPage(page);
-    expect(await screen.findByRole("tab", { name: /^SSH keys$/ })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /^API keys/ })).toBeInTheDocument();
+    const wide = narrowWindow();
+    try {
+      await renderPage(page);
+      expect(await screen.findByRole("tab", { name: /^SSH keys$/ })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /^API keys/ })).toBeInTheDocument();
+    } finally {
+      wide();
+    }
   });
 });

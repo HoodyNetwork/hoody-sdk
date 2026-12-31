@@ -140,16 +140,16 @@ describe('the default look keeps its square line, byte for byte', () => {
   });
   it('the last row of a rounded frame rounds its end cells inside the border, so its focus ring follows the corner', () => {
     const css = read('kit/data/DataTable.module.css');
-    const last = '.framed:not(:global([data-flush] *), :has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td';
-    expect(css).toContain(`${last}:first-child {\n  border-end-start-radius: max(0px, var(--r-card) - var(--bw));`);
-    expect(css).toContain(`${last}:last-child {\n  border-end-end-radius: max(0px, var(--r-card) - var(--bw));`);
+    const last = '.framed:not(:global([data-flush] *), .withFooter) .table:not(.cards, .icons) .tr:last-child > td';
+    expect(css).toContain(`${last}:first-child {\n  border-end-start-radius: max(0px, var(--table-end-radius, var(--r-card)) - var(--bw));`);
+    expect(css).toContain(`${last}:last-child {\n  border-end-end-radius: max(0px, var(--table-end-radius, var(--r-card)) - var(--bw));`);
     // A cut corner keeps its slant: no radius beside a table cut.
-    expect(css).toContain('.framed[data-table-cut]:not(:global([data-flush] *), :has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:last-child {\n  border-end-end-radius: max(0px, var(--r-card) - var(--bw) - var(--table-cut) * 1000);');
+    expect(css).toContain('.framed[data-table-cut]:not(:global([data-flush] *), .withFooter) .table:not(.cards, .icons) .tr:last-child > td:last-child {\n  border-end-end-radius: max(0px, var(--table-end-radius, var(--r-card)) - var(--bw) - var(--table-cut) * 1000);');
   });
   it("a table that ends a card's flush body, framed or bare, rounds its last row with the card's corner; one with more under it does not", () => {
     const css = read('kit/data/DataTable.module.css');
     for (const [cell, side] of [['first', 'start'], ['last', 'end']]) {
-      const sel = (lead: string) => `:global([data-flush]) > ${lead}.wrap:last-child:not(:has(> .footer)) .table:not(.cards, .icons) .tr:last-child > td:${cell}-child`;
+      const sel = (lead: string) => `:global([data-flush]) > ${lead}.wrap:last-child:not(.withFooter) .table:not(.cards, .icons) .tr:last-child > td:${cell}-child`;
       expect(css).toContain(`${sel('')},\n${sel(':last-child > ')} {\n  border-end-${side}-radius: var(--flush-end-r, 0);`);
     }
     // Only a flush body that ends a card carries the card's inner corner (0 in a square look); every other flush body

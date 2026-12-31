@@ -1,6 +1,7 @@
  ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
  Bots                                                     [Use with your agent]
- Answer requests, follow tasks and choose who can reach your Bots.
+ Bots control Agents. Write to a Bot, and its agents do the work on your
+ computer.
  !  atlas: This sign-in can't use Bot links.  Open computer  Try again  Details
     Ask whoever gave you its access key for
     “Bot links”. If the key is yours, leave
@@ -8,7 +9,6 @@
     account, then run hoody hub again.
  · No Bot lists available
    The Hub couldn’t check any of the running computers for Bots.
-
 
 
 

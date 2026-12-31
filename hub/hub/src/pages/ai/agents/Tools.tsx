@@ -29,17 +29,20 @@
 //   - `folded` (the agent's page): the section is its one line until the person opens the list of ticks under it. The list
 //     is open while ticks are unsaved or a save is out or not confirmed, whatever the person pressed; notes on a save and the
 //     band on moved tools stand outside the fold.
+import { ActionLink } from '../auto/actionLink';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { portal as createPortal } from '../parts/portal';
 import {
   ActionBar, Band, Button, Checkbox, ConfirmDialog, Disclosure, EmptyState, ComputerReads, ErrorState, Facts, FormFooter, IconButton, LeaveGuard, Outcome, Popover, SearchField,
-  SegmentedControl, Skeleton, SubSection, Tag, TextButton, Why, useStrings, type ActionSpec,
+  SegmentedControl, Skeleton, Tag, TextButton, Why, byLocale, useStrings, type ActionSpec,
 } from '@kit';
+import { Part as SubSection } from '../place/Place';
 import { hostEnv, refusal } from '@core';
+import { usePickRealm } from '@app/PickRealm';
 import { useAgents } from './data';
 import type { AgentRow } from './logic';
 import {
-  GROUP_IDS, changedChat, changesOf, countsOf, groupsOf, identityOf, othersOf, reachOf, rowShows, sameTools, saveCountOf, saveOf, tickedOf, wouldChange,
+  GROUP_IDS, changedChat, changesOf, countsOf, groupsOf, identityOf, mayOf, othersOf, reachOf, rowShows, sameTools, saveCountOf, saveOf, tickedOf, wouldChange,
   type CatalogTool, type Filter, type GroupId, type ToolGroup, type ToolLine, type ToolsIdentity,
 } from './tools';
 import { useCatalogue, useFreshRow, useToolsAt, useToolsSave, type ToolsAt } from './toolsData';
@@ -50,6 +53,10 @@ import agentStrings from './strings.en.json';
 import strings from './Tools.strings.en.json';
 import nameStrings from './toolNames.strings.en.json';
 import s from './Tools.module.css';
+
+/** What it can do, as a list in the reader's language. Made at the first use. */
+let listFmt: (() => Intl.ListFormat) | undefined;
+const listed = (words: readonly string[]): string => (listFmt ??= byLocale((l) => new Intl.ListFormat(l, { type: 'conjunction' })))().format(words);
 
 export interface AgentToolsProps {
   /** The agent's name (its file's stem). */
@@ -91,7 +98,8 @@ const NAMED = 5;
 export function AgentTools(p: AgentToolsProps) {
   const t = useStrings(strings);
   const at = useToolsAt();
-  if (at === null) return <p className={s.note}>{t('noRealm')}</p>;
+  const pick = usePickRealm();
+  if (at === null) return <><p className={s.note}>{pick?.body ?? t('noRealm')}</p>{pick?.way}</>;
   // One editor per computer, realm and agent: another of them starts a new one (no draft, note or answer carries over).
   return <Editor key={`${at.target.container.id}\u0000${at.realm}\u0000${p.name}`} {...p} at={at} />;
 }
@@ -100,7 +108,8 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   const t = useStrings(strings);
   const ta = useStrings(agentStrings);
   const tn = useStrings(nameStrings);
-  const { byId } = pageFaq(useStrings(aiStrings));
+  const ai = useStrings(aiStrings);
+  const { byId } = pageFaq(ai);
   // In the editor's realm, as its save (under All realms the context's is 'all', which GET /agents refuses unsent).
   const read = useAgents(true, at.realm);
   const cat = useCatalogue(true);
@@ -187,7 +196,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   const leaveUi = (active: boolean) => (
     <>
       <LeaveGuard active={active && !hostGuard} onBlock={(go, stay) => setLeave({ go, stay })} />
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-tools-leave"
         isOpen={leave !== null}
         onOpenChange={(o) => { if (!o) { leave?.stay(); setLeave(null); } }}
@@ -212,10 +221,12 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   }
   if (read.rows === undefined || catalogue === undefined) {
     return (
-      <div aria-busy="true" aria-label={t('loading')}>
-        {leaveUi(draftHeld)}
-        <Skeleton rows={6} />
-      </div>
+      <SubSection title={t('title')}>
+        <div aria-busy="true" aria-label={t('loading')}>
+          {leaveUi(draftHeld)}
+          <Skeleton rows={6} />
+        </div>
+      </SubSection>
     );
   }
   if (!row) {
@@ -334,8 +345,17 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
   const barShown = !owned && !held && (dirty || sending || run.busy);
   bar.current = barShown;
   // The section's line: how far the tools reach, and with no list on an agent that is not Hoody's, what that means.
-  const reach = t(reachKey, { computer });
-  const lead = !owned && base.tools === null ? t('lead', { reach, note: t(base.strict ? 'base.default' : 'base.every') }) : reach;
+  // A role with a list says what that list lets it do, and what the computer adds to it.
+  const may = row.tools !== null && row.tools.length > 0 ? mayOf(row, catalogue) : null;
+  const can = may ? [...may.does.map((d) => t(`may.${d}`)), ...(may.more > 0 ? [t(may.does.length ? 'may.more' : 'may.tools', { count: may.more })] : [])] : [];
+  const gets = may ? [...(may.added ? [t('gets.workflows')] : []), ...(may.skills !== 'none' ? [t(`gets.skills.${may.skills}`)] : []), ...(may.servers !== 'none' ? [t(`gets.servers.${may.servers}`)] : [])] : [];
+  const reach = !may ? t(reachKey, { computer })
+    : can.length === 0 && may.added ? t('may.addedOnly', { what: listed(gets), computer })
+    : [
+        can.length === 0 ? t('may.nothing', { computer }) : t(reachKey === 'reach.read' ? 'may.only' : 'may', { can: listed(can), computer }),
+        gets.length === 0 ? '' : t(may.added ? 'may.added' : 'may.gets', { what: listed(gets) }),
+      ].filter(Boolean).join(' ');
+  const lead = !owned && row.tools === null ? t('lead', { reach, note: t(row.strict ?'base.default' : 'base.every') }) : reach;
   // A group's title (label, on/total, changed) and its line (what is in it, how many only read; Not tools here has its note).
   const groupTitle = (g: ToolGroup) => {
     const count = t('group.count', { on: g.on, total: g.total });
@@ -422,7 +442,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
             onExpandedChange={(open) => fold(g.id, open)}
           >
             <div className={s.group}>
-              {g.id === 'other' && <p className={s.note}>{t('group.otherNote')}</p>}
+              {g.id === 'other' && <p className={s.note}>{t('group.otherNote', { computer: computer.trim() || ai('name.computer') })}</p>}
               {!owned && (
                 <ActionBar
                   size="sm"
@@ -484,7 +504,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
             ? <TextButton onPress={() => { setDraft(null); setNote(null); }}>{t('load')}</TextButton>
             : onShowSource ? <TextButton onPress={onShowSource}>{t('chat.reset')}</TextButton> : undefined}
         >
-          {moved ? t('changedBand') : `${t('chat.changed')} ${t('chat.line', { line: reach })}`}
+          {moved ? t('changedBand') : `${t('chat.changed')} ${t('chat.line', { line: t(reachKey, { computer }) })}`}
         </Band>
       )}
       {folded ? (
@@ -562,7 +582,11 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
           toastOnLeave={false}
         />,
       )}
-      <ConfirmDialog
+      {hostGuard && <ActionLink prefix="tools-" review={(what) => {
+        if (what === 'every' && dirty && save.confirm && !moved && !locked) setAsked('every');
+        if (what === 'stop' && held && !run.elsewhere) setAsked('stop');
+      }} />}
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-tools-every"
         isOpen={asked === 'every'}
         onOpenChange={(o) => { if (!o) setAsked(null); }}
@@ -571,7 +595,7 @@ function Editor({ name, computer, onShowSource, leaveRef, onHeldChange, staleSho
         confirmLabel={t('every.confirm')}
         onConfirm={() => { setAsked(null); void send(); }}
       />
-      <ConfirmDialog
+      <ConfirmDialog sign="ai"
         overlayId="ai-agent-tools-stop"
         isOpen={asked === 'stop'}
         onOpenChange={(o) => { if (!o) setAsked(null); }}

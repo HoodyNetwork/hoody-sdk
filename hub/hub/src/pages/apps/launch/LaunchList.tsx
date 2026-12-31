@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 import strings from '../strings.en.json';
 import { agentById } from '../agents';
 import { appIcon } from '../categories';
+import { AppLogo } from '../shelf/AppLogo';
+import { markOf } from '../shelf/things';
 import type { LauncherCards } from './AppLauncher';
 import type { LaunchPick, PickHost } from './pick';
 import l from './launch.module.css';
@@ -14,10 +16,13 @@ export function AppMark({ name, id, agent }: { name: string; id?: string | undef
   return <Icon name={agentById(agent)?.mark ?? appIcon(id, name) ?? 'programs'} size="lg" tone="ink" />;
 }
 
-/** The same mark on a host's tile; the host's letter stands for an app no icon fits. */
+/** The mark on a host's tile: the app's own logo as on the shelf, else the same icon as above, else the one calm
+ *  sign of the apps without a logo (the terminal has the host's letter). */
 export function cardMark(cards: LauncherCards, name: string, id?: string, agent?: string): ReactNode {
+  if (markOf(agent, id, name)) return <AppLogo names={[agent, id, name]} size={24} />;
   const icon = agentById(agent)?.mark ?? appIcon(id, name);
-  return icon ? cards.mark(icon) : cards.letter(name);
+  if (icon) return cards.mark(icon);
+  return hostEnv().browserPage === true ? <AppLogo names={[name]} size={24} /> : cards.letter(name);
 }
 
 /** The rail normally reveals its dots on hover. This picker keeps them visible alongside the
@@ -29,7 +34,7 @@ export function LaunchEnd({ name, items, children }: { name: string; items: read
     <span className={l.endCell}>
       {children}
       <span className={l.menu} data-launch-menu="">
-        <ActionMenu label={t('act.menu', { name })} items={items} plain />
+        <ActionMenu label={t('act.menu', { name })} about={{ name, sign: 'apps' }} items={items} plain />
       </span>
     </span>
   );

@@ -1,7 +1,7 @@
 // Vitest: From GitHub in the launcher's Find pane (GitHubPane over run.ts). The address is parsed strictly and the
 // warning names the repository and the computer before anything is sent; Start makes one run; its steps and gate
 // show in place; the result offers Put on Board (the Board's own add link) and Open in a new tab; a lost answer is
-// "May have started" with Check; an agent that doesn't answer points to Programs and a new computer; the run is held
+// "May have started" with Check; an agent that gives no answer has Try again, one known not to run points to a new computer; the run is held
 // in core's real held changes, so after a reload it is unknown with Check and Dismiss and a new run is refused. The
 // agent IO is scripted (github/testing.ts) in place of @ask/io's liveIO.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import type { PageManifest } from '@kit';
 import { act, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import approverStrings from '@kit/agent/Approver.strings.en.json';
+import instead from '@kit/agent/ModelInstead.strings.en.json';
 import { GATE_ARM } from '@kit/agent/gateArm';
 import { useState } from 'react';
 import type { scripted as Scripted } from './github/testing';
@@ -73,6 +74,7 @@ vi.mock('@kit', async (orig) => {
 
 const { heldAttempts, resetAttempts } = await import('@core/attempts');
 const { fixtureWorld } = await import('@core');
+const { choseModel } = await import('@kit/pickers/lastModel');
 const { promptFor } = await import('./github');
 const { newChangeStoreTabForTests } = await import('@core/change-store');
 const { admitOn, heldHandle } = await import('./github/held');
@@ -103,6 +105,9 @@ function Pane() {
   const a = useApps({ target: on, nav: { select: () => undefined } });
   return <GitHubPane a={a} target={on} />;
 }
+/** The proxy says twice that nothing answers where the agent should be, and how long the second asking may take. */
+const nobody = () => ({ health: [{ err: { status: 502, code: 'BACKEND_UNREACHABLE' } }, { err: { status: 502, code: 'BACKEND_UNREACHABLE' } }] });
+const TWICE = { timeout: 5_000 };
 async function open(over: Parameters<typeof scripted>[0] = {}, state?: string) {
   // The session answers for this computer (the scripted default names another, 'c1').
   S.io = scripted({ create: [{ ok: { session_id: 's1', started: { realm_selector: 'global', computer_id: CID, owner_fingerprint: 'fp' } } }], ...over });
@@ -152,10 +157,20 @@ beforeEach(() => {
 });
 
 describe('the address and the warning', () => {
+  it.each(['claude-code/sonnet', 'antigravity/gemini'])('%s, chosen last elsewhere, can\'t install: Hoody Free stands in and the page says so', async (model) => {
+    const io = await open();
+    act(() => choseModel(model, '', 'My model'));
+    await ready('github.com/octo/demo');
+    expect(await screen.findByText(instead.cant.replace('{{model}}', 'My model').replace('{{free}}', 'Hoody Free'), { exact: false })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Hoody Free .*Model$/ })).toBeVisible();
+    expect(io.calls).toHaveLength(0);
+    expect(S.made).toHaveLength(0);
+  });
   it('a valid address shows the warning with the repo and the computer, and nothing is sent before Start', async () => {
     const io = await open();
     await ready('https://github.com/octo/demo');
     expect(screen.getByText(fill('gh.warning', { repo: 'octo/demo', computer: 'devbox' }))).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Hoody Free .*Model$/ })).toBeTruthy();
     expect(S.made).toHaveLength(0);
     expect(io.calls).toHaveLength(0);
     expect(screen.getByRole('button', { name: fill('gh.start') }).hasAttribute('disabled') || screen.getByRole('button', { name: fill('gh.start') }).getAttribute('aria-disabled') === 'true').toBe(false);
@@ -255,12 +270,43 @@ describe('a run', () => {
     expect(await screen.findByText(fill('gh.end.cancelled', { computer: 'devbox' }))).toBeTruthy();
   });
 
-  it('an agent that doesn\'t answer points to Programs and a new computer', async () => {
-    await open({ health: [{ err: { status: 0 } }] });
+  it('no answer from the agent: said as that, and Try again starts the one install', async () => {
+    const io = await open({ health: [{ err: { status: 0 } }] });
+    const u = await ready('github.com/octo/demo');
+    await u.click(screen.getByRole('button', { name: fill('gh.start') }));
+    expect(await screen.findByText(fill('gh.blockNotSent', { reason: fill('gh.block.noAnswer', { computer: 'devbox' }) }))).toBeTruthy();
+    expect(screen.queryByText(/isn't running/)).toBeNull();
+    expect(screen.queryByRole('button', { name: fill('gh.newComputer') })).toBeNull();
+    expect(io.of('create')).toHaveLength(0);
+    await u.dblClick(screen.getByRole('button', { name: fill('gh.tryAgain') }));
+    await waitFor(() => expect(io.of('create')).toHaveLength(1));
+    await waitFor(() => expect(io.open()).toBe(true));
+    expect(io.of('create')).toHaveLength(1);
+    expect(io.of('health')).toHaveLength(2);
+  });
+
+  it('the answer to the install itself is lost: never "Nothing was sent" or Try again; Check asks for the same install', async () => {
+    const io = await open({ create: [{ err: { status: 0 } }, { ok: { session_id: 's1', started: { realm_selector: 'global', computer_id: CID, owner_fingerprint: 'fp' } } }] });
+    const u = await ready('github.com/octo/demo');
+    await u.click(screen.getByRole('button', { name: fill('gh.start') }));
+    expect(await screen.findByText(fill('gh.unknown.create'))).toBeTruthy();
+    expect(screen.queryByText(/Nothing was sent/)).toBeNull();
+    expect(screen.queryByText(fill('gh.block.noAnswer', { computer: 'devbox' }))).toBeNull();
+    expect(screen.queryByRole('button', { name: fill('gh.tryAgain') })).toBeNull();
+    expect(screen.queryByRole('button', { name: fill('gh.start') })).toBeNull();
+    await u.click(screen.getByRole('button', { name: /check/i }));
+    await waitFor(() => expect(io.of('turn')).toHaveLength(1));
+    const [a, b, ...more] = io.of('create');
+    expect(b!.args[1]).toBe(a!.args[1]);
+    expect(more).toHaveLength(0);
+  });
+
+  it('an agent known not to run points to Programs and a new computer', async () => {
+    await open(nobody());
     const u = await ready('github.com/octo/demo');
     await u.click(screen.getByRole('button', { name: fill('gh.start') }));
     // On Ready: the check's sentence in the caution's place, and that nothing was sent.
-    expect(await screen.findByText(fill('gh.blockNotSent', { reason: fill('gh.block.unreachable', { computer: 'devbox' }) }))).toBeTruthy();
+    expect(await screen.findByText(fill('gh.blockNotSent', { reason: fill('gh.block.unreachable', { computer: 'devbox' }) }), {}, TWICE)).toBeTruthy();
     expect(screen.getByRole('button', { name: fill('gh.newComputer') })).toBeTruthy();
     await u.click(screen.getByRole('button', { name: fill('gh.openPrograms') }));
     await waitFor(() => expect(S.router?.state.location.pathname).toBe('/programs'));
@@ -277,10 +323,10 @@ describe('a run', () => {
   });
 
   it('New computer opens the Computers page\'s create form', async () => {
-    await open({ health: [{ err: { status: 0 } }] });
+    await open(nobody());
     const u = await ready('github.com/octo/demo');
     await u.click(screen.getByRole('button', { name: fill('gh.start') }));
-    await u.click(await screen.findByRole('button', { name: fill('gh.newComputer') }));
+    await u.click(await screen.findByRole('button', { name: fill('gh.newComputer') }, TWICE));
     await waitFor(() => expect(S.router?.state.location.href).toContain('new=1'));
   });
 });
@@ -335,6 +381,39 @@ describe('the unknown-outcome rule across a reload (core\'s held change)', () =>
     await waitFor(() => expect(mine()).toHaveLength(0));
   });
 
+  it('a run that was checked and has ended is not "unconfirmed", though its card still stands: no answer is said as that, with Try again', async () => {
+    const first = await open();
+    const u1 = await ready('github.com/octo/demo');
+    await u1.click(screen.getByRole('button', { name: fill('gh.start') }));
+    await waitFor(() => expect(first.open()).toBe(true));
+    await waitFor(() => expect((mine()[0]?.meta as { step?: string } | undefined)?.step).toBe('running'));
+    await reload({ health: [{ err: { status: 0 } }], receipt: [{ ok: { turn_id: 't1', state: 'completed' } }], transcript: [{ ok: { messages: [{ role: 'assistant', blocks: [{ kind: 'text', text: 'RESULT {"kind":"web","port":3000}' }] }] } }] });
+    await userEvent.click(await screen.findByRole('button', { name: /check/i }));
+    expect(await screen.findByText(fill('gh.result.web', { repo: 'octo/demo', port: 3000 }))).toBeTruthy();
+    await waitFor(() => expect(mine()).toHaveLength(0));
+    const u = await ready('github.com/octo/other');
+    await u.click(screen.getByRole('button', { name: fill('gh.start') }));
+    expect(await screen.findByText(fill('gh.blockNotSent', { reason: fill('gh.block.noAnswer', { computer: 'devbox' }) }))).toBeTruthy();
+    expect(screen.getByRole('button', { name: fill('gh.tryAgain') })).toBeTruthy();
+  });
+
+  it('back on the page while the install is still on its way from here: never "Nothing was sent" or Try again', async () => {
+    await open({ create: ['hold'] });
+    const u1 = await ready('github.com/octo/demo');
+    await u1.click(screen.getByRole('button', { name: fill('gh.start') }));
+    await waitFor(() => expect(mine()).toHaveLength(1));
+    act(() => mounted?.(null));
+    const io = scripted({ health: [{ err: { status: 0 } }] });
+    S.io = io;
+    await act(async () => mounted?.(1));
+    const u = await ready('github.com/octo/demo');
+    await u.click(screen.getByRole('button', { name: fill('gh.start') }));
+    expect(await screen.findByText(fill('gh.block.held', { computer: 'devbox' }))).toBeTruthy();
+    expect(screen.queryByText(/Nothing was sent/)).toBeNull();
+    expect(screen.queryByRole('button', { name: fill('gh.tryAgain') })).toBeNull();
+    expect(io.of('create')).toHaveLength(0);
+  });
+
   it('(c) pressing Start again while a hold is open is refused: nothing is created', async () => {
     await open({ create: ['hold'] });
     const u1 = await ready('github.com/octo/demo');
@@ -344,9 +423,26 @@ describe('the unknown-outcome rule across a reload (core\'s held change)', () =>
     expect(await screen.findByText(fill('gh.unknown.create'))).toBeTruthy();
     const u = await ready('github.com/octo/other');
     await u.click(screen.getByRole('button', { name: fill('gh.start') }));
-    expect(await screen.findByText(fill('gh.blockNotSent', { reason: fill('gh.block.held', { computer: 'devbox' }) }))).toBeTruthy();
+    expect(await screen.findByText(fill('gh.block.held', { computer: 'devbox' }))).toBeTruthy();
+    expect(screen.queryByText(/Nothing was sent/)).toBeNull();
     expect(io.of('create')).toHaveLength(0);
     expect(mine()).toHaveLength(1);
+  });
+
+  it('(c) the same while the agent gives no answer: the open run and its Check, never "Nothing was sent" or Try again', async () => {
+    await open({ create: ['hold'] });
+    const u1 = await ready('github.com/octo/demo');
+    await u1.click(screen.getByRole('button', { name: fill('gh.start') }));
+    await waitFor(() => expect(mine()).toHaveLength(1));
+    const io = await reload({ health: [{ err: { status: 0 } }] });
+    expect(await screen.findByText(fill('gh.unknown.create'))).toBeTruthy();
+    const u = await ready('github.com/octo/demo');
+    await u.click(screen.getByRole('button', { name: fill('gh.start') }));
+    expect(await screen.findByText(fill('gh.block.held', { computer: 'devbox' }))).toBeTruthy();
+    expect(screen.queryByText(/Nothing was sent/)).toBeNull();
+    expect(screen.queryByRole('button', { name: fill('gh.tryAgain') })).toBeNull();
+    expect(screen.getByRole('button', { name: /check/i })).toBeTruthy();
+    expect(io.of('create')).toHaveLength(0);
   });
 
   it('right after a reload the warned Dismiss is refused with why and when (the create may still be sending); Check stays; once the stamp is stale it frees the hold', async () => {
@@ -565,7 +661,7 @@ describe('the library under the one box', () => {
     await waitFor(() => expect(document.activeElement?.closest('[role="row"]')?.textContent).toContain(p.name));
   });
 
-  it('a pasted address is one card in place of the library ("?", not in the library); Enter opens Ready with focus on Start, Escape goes back to the card', async () => {
+  it('a pasted address is one card in place of the library (the calm sign, no logo of a maker; not in the library); Enter opens Ready with focus on Start, Escape goes back to the card', async () => {
     const io = await open();
     await grid(fill('gh.lib.startHere'));
     const u = await type('https://github.com/octo/demo');
@@ -573,7 +669,9 @@ describe('the library under the one box', () => {
     const g = await grid(fill('gh.addressCard'));
     expect(cards(g)).toHaveLength(1);
     expect(within(g).getByText(fill('gh.notInLibrary'))).toBeTruthy();
-    expect(within(g).getByText('?')).toBeTruthy();
+    expect(g.querySelector('svg[width="36"]')).not.toBeNull();
+    expect(g.querySelector('img')).toBeNull();
+    expect(within(g).queryByText('?')).toBeNull();
     expect(screen.queryByRole('button', { name: fill('gh.start') })).toBeNull();
     await u.keyboard('{Enter}');
     const start = await screen.findByRole('button', { name: fill('gh.start') });

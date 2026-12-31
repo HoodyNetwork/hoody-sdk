@@ -1,0 +1,19 @@
+{
+  "title": "Encarga una tarea y responde cuando te pregunten",
+  "why": "Un agente avanza paso a paso y vuelve cuando te necesita.",
+  "list": "Tres tareas",
+  "one": "Migrar la app a React 19",
+  "one.line": "Dos formularios fallan. ¿Los reescribo?",
+  "two": "Agregar inicio de sesión con GitHub",
+  "two.line": "Paso 3 de 5",
+  "three": "Acelerar la carga de la página de inicio",
+  "three.line": "De 4,1 a 1,6 segundos",
+  "waits": "Te espera",
+  "works": "En curso",
+  "done": "Listo",
+  "step.list": "Encontrar lo que rompe la versión nueva",
+  "step.safe": "Actualizar todo lo demás",
+  "step.tests": "Ejecutar las pruebas en un navegador real",
+  "answer.go": "Reescribirlos",
+  "answer.leave": "Dejarlos así"
+}

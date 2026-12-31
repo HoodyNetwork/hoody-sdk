@@ -7,6 +7,7 @@ import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { projectRulesSends, resetAccess } from './fixtures';
 import page from './page';
 import type * as Runner from './parts/runner';
+import { openPerms } from './projects.testing';
 import strings from './strings.en.json';
 
 vi.mock('./parts/runner', async (orig) => {
@@ -29,10 +30,7 @@ beforeEach(() => resetAccess());
 describe('Projects: a project-rules Save whose hold went before a render', () => {
   it('pending with no hold left shows exactly the neutral line: no saved, no refusal', async () => {
     await renderPage(page, { path: '/computers/projects', state: 'rulesChange' });
-    const row = (await screen.findByText(first.name, { selector: 'strong' }, SLOW)).closest('[data-row-id]') as HTMLElement;
-    await userEvent.click(within(row).getByRole('button', { name: 'Row actions' }));
-    await userEvent.click(within(await screen.findByRole('menu')).getByRole('menuitem', { name: new RegExp(strings['pp.open']) }));
-    const d = await screen.findByRole('dialog', { name: fill('pp.title', { name: first.name }) }, SLOW);
+    const d = await openPerms(first.name);
     await userEvent.click(within(d).getByRole('tab', { name: strings['pp.tab.rules'] }));
     await userEvent.click(within(await within(d).findByRole('radiogroup', { name: strings['pp.rules.choice'] }, SLOW)).getByRole('radio', { name: new RegExp(strings['pp.rules.c.private']) }));
     await userEvent.click(within(d).getByRole('button', { name: strings['pp.rules.save'] }));

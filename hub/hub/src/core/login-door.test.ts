@@ -11,6 +11,7 @@ import { doorAt, doorNeeded, openReady, watchProgramLinks } from './login-door';
 import './power';
 import { accountPref } from './prefs';
 import { defineQuery, queryClient } from './query';
+import { shutOut } from './shut-out';
 import { boot, calls, onFetch, PROXY, R1, tick, type Call, type Reply } from './test/env';
 
 const P = 'a'.repeat(24), C = 'b'.repeat(24), D = 'd'.repeat(24);
@@ -236,6 +237,16 @@ describe('a program\'s page in a frame', () => {
     expect(hand).toHaveBeenCalledTimes(4);
     expect(await openReady(address('files-1'))).toBe('open');
     expect(hand).toHaveBeenCalledTimes(4);
+  });
+  it('access rules that keep the Hub out, with a login or without one: the frame is not opened on a bare refusal, and the reason is noted', async () => {
+    noteRuleRows([{ id: C, has_proxy_permissions: true }]);
+    onFetch(() => ({ status: 403, body: {}, headers: { 'x-hoody-error-code': 'ACCESS_DENIED' } }));
+    expect(await openReady(address('terminal-1'))).toBe('shut');
+    expect(hand).not.toHaveBeenCalled();
+    expect(shutOut(C)).not.toBeNull();
+    // A program that refuses for itself has its own page to say so.
+    onFetch(() => ({ status: 403, body: { error: 'forbidden' } }));
+    expect(await openReady(address('files-1'))).toBe('open');
   });
   it('no answer at all: the page opens and says so itself', async () => {
     noteRuleRows([{ id: C, has_proxy_permissions: true }]);

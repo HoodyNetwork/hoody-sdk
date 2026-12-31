@@ -3,9 +3,10 @@
 // (its project's people); its realms; a reminder that the firewall is a separate gate, with one step to it; and how
 // access works. The tab is always listed; a session that may not read access rules is told so instead of a failed read.
 import { useCan } from '@core';
-import { AnatomySection, Band, Link, useStrings, Verdict, Why } from '@kit';
+import { AnatomySection, Band, Link, ShutOutCheck, useStrings, Verdict, Why } from '@kit';
+import { subjectOf, targetOf } from '../data';
 import { pageFaq } from '../faq';
-import { access as accessOf } from '../logic';
+import { access as accessOf, bucket } from '../logic';
 import pageStrings from '../strings.en.json';
 import type { Computer, Project } from '../types';
 import { AccessPanel, listedWord } from './AccessDrawer';
@@ -28,8 +29,11 @@ export function Permissions({ c, projects, onRealms }: {
   // it nothing is sent.
   const canAccess = useCan('resources.proxy_aliases');
   // Both traffic gates first (who may open the addresses, then the firewall), then who manages the computer.
+  const subject = subjectOf(c);
   return (
     <TabColumn>
+      {/* The rules below, as far as they keep this very Hub out: the same words as everywhere, with the way on. */}
+      {bucket(c.status) === 'running' && subject.server ? <ShutOutCheck target={targetOf(subject)} onRules /> : null}
       {canAccess ? (
         <AccessPanel key={c.id} c={c} />
       ) : (

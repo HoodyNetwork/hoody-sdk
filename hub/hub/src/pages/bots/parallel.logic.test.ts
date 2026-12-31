@@ -174,6 +174,13 @@ describe('a save that may have gone through', () => {
     expect(proves(raw({ parallel_helpers: 'off', uid: 'u-other' }))).toBeUndefined();
     expect(proves(raw({ parallel_helpers: 'off', max_parallel_helpers: null }))).toBeUndefined();
   });
+  it('a save of the settings for programs is proved by the values it sent, and by no others', () => {
+    const programs = IDENTITIES.saveSettings!({ botKey: KEY, uid: 'u-chief', revision: 6, patch: { wait_seconds: 45, realtime_max_items: 300 } });
+    const reads = (r: Record<string, unknown>) => PROVES.saveSettings!(programs, [[viewAnswer(raw(r))]]);
+    expect(reads({ wait_seconds: 45, realtime_items: { max: 300, used: 2 } })).toBe('applied');
+    expect(reads({ wait_seconds: 30, realtime_items: { max: 300, used: 2 } })).toBeUndefined();
+    expect(reads({ wait_seconds: 45 })).toBeUndefined();
+  });
   it('a Runs on save that also sent the pair is not proved by Runs on alone', () => {
     const both = IDENTITIES.saveSettings!({ botKey: KEY, uid: 'u-chief', revision: 6, patch: { backend: 'acp', parallel_helpers: 'off' } });
     expect(PROVES.saveSettings!(both, [[viewAnswer(raw({ backend: 'acp' }))]])).toBeUndefined();

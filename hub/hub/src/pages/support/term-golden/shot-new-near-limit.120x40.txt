@@ -10,7 +10,7 @@
  Vault                 │   999 of 1,000 tickets kept. Old closed tickets are removed over time.
                        │   ⓘ
 On atlas ▾             │
- Programs              │
+ Programs & apps       │
  Schedules             │ Category * (required)
  Scripts               │ ┃ Choose… ▾
  Logs                  │

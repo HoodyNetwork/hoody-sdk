@@ -14,8 +14,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--sp-1);
-  padding: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
   border: var(--bw) solid var(--hx-line);
+  border-radius: var(--r-tile);
   align-self: flex-end;
   inline-size: fit-content;
   max-inline-size: min(88%, 72ch);
@@ -27,8 +28,14 @@
 
 .staff {
   align-self: flex-start;
-  border-inline-start: var(--sp-1) solid var(--hx-ink);
   background: var(--hx-card);
+}
+
+/* A reply of yours that isn't confirmed (Attempt.tsx): it stands where your messages stand, outside their list. */
+.held {
+  margin-block-start: var(--sp-2);
+  margin-inline-start: auto;
+  border-style: dashed;
 }
 
 .messageHead {
@@ -40,9 +47,6 @@
 }
 
 .author {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--sp-2);
   font: var(--t-body-strong);
 }
 

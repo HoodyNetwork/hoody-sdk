@@ -1,14 +1,16 @@
 // The real ProvidersApi: every call is one declared route sent
 // through core's api() (admission, realm rules, change outcomes, secret scrubbing). Never rejects: an answer is
-// {ok, body} or {ok:false, err} with a normalised Outcome. Reads are always fresh (core keeps no cache here);
-// a change is sent once.
+// {ok, body} or {ok:false, err} with a normalised Outcome.
+// A change is sent once.
 import { api, outcomeOf } from '../api';
-import type { Ctx, Target } from '../ctx';
+import { capture, type Ctx, type Target } from '../ctx';
 import type { CallInput, Route } from '../routes';
 import { GONE, type ProvidersApi } from './api';
-import { catalogue as buildCatalogue, obj, probeSet } from './catalogue';
-import { providerRoutes as routes } from './routes';
-import type { AuthBody, Catalogue, Outcome, Settled } from './types';
+import { obj } from './catalogue';
+import { readCatalogue, type CatalogueReader } from './read';
+import { catalogueAnswered, changingModels, invalidateModels, modelReadFloor, sharedCatalogue, sharedModels, sharedReady } from './shared';
+import { nestedModel, providerRoutes as routes } from './routes';
+import type { Outcome, Settled } from './types';
 
 function normalise(e: unknown, change: boolean): Outcome {
   const x = (e && typeof e === 'object' ? e : {}) as Record<string, unknown>;
@@ -51,7 +53,7 @@ export async function call<R>(route: Route<R, never> | Route, input: CallInput<n
 
 /** `target`: the computer every call of this Api goes to (default: the context's at each call). `bound`: a context
  *  every call is sent under (core's api() sends nothing once it is dead) and an abort signal for every call. */
-export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: AbortSignal } = {}): ProvidersApi & Required<Pick<ProvidersApi, 'models'>> {
+export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: AbortSignal } = {}): ProvidersApi & CatalogueReader {
   const on = (input: CallInput): CallInput => ({
     ...input,
     ...(target ? { target } : {}),
@@ -59,55 +61,89 @@ export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: Abort
     ...(bound.signal ? { signal: bound.signal } : {}),
   });
   const read = (route: Route, input: CallInput = {}) => call(route, on(input), false);
+  const context = (): Ctx => bound.ctx ? (target ? { ...bound.ctx, target } : bound.ctx) : capture(target);
   const write = (route: Route, input: CallInput = {}) => call(route, on(input), true);
-  return {
-    version: () => read(routes.version),
-    providers: () => read(routes.providers),
-    provider: (pid) => read(routes.provider, { params: { pid } }),
-    auth: (pid) => read(routes.auth, { params: { pid } }),
-    models: (query = {}) => read(routes.models, query.ready ? { query: { ready: true } } : {}),
-    catalogue: async (wanted = []) => {
-      const [p, m, r] = await Promise.all([read(routes.providers), read(routes.models), read(routes.models, { query: { ready: true } })]);
-      if (!p.ok) return p as Settled<Catalogue>;
-      if (!m.ok) return m as Settled<Catalogue>;
-      const base = buildCatalogue({ providers: p.body, models: m.body, ready: r.ok ? r.body : undefined });
-      // An agent that reports provider status proves a model ready only through the ready list: without it the
-      // catalogue would read every model of a ready provider as ready, so the read fails instead.
-      if (base.am1 && !r.ok) return r as Settled<Catalogue>;
-      // An agent without provider status: probe at most 11 providers, the ones the page names first (probeSet).
-      // The probes change the provider line only, never a model's readiness.
-      const auth: Record<string, AuthBody> = {};
-      if (!base.am1) {
-        const ids = probeSet(base, wanted);
-        await Promise.all(ids.map(async (id) => {
-          const a = await read(routes.auth, { params: { pid: id } });
-          if (a.ok && obj(a.body)) auth[id] = a.body as AuthBody;
-        }));
-      }
-      return { ok: true, body: buildCatalogue({ providers: p.body, models: m.body, ready: r.ok ? r.body : undefined, auth }) };
+  const change = (route: Route, input: CallInput) => changingModels(context(), () => write(route, input));
+  const jobResult = async (route: Route, input: CallInput, cancel = false) => {
+    const ctx = context();
+    const result = await (cancel ? write : read)(route, input);
+    if (!result.ok) invalidateModels(ctx);
+    else if (obj(result.body) && result.body.state === 'complete') invalidateModels(ctx, route === routes.oauthPoll || route === routes.oauthCancel);
+    return result;
+  };
+  const readerFor = (get: typeof read): CatalogueReader => ({
+    providers: () => get(routes.providers),
+    auth: (pid) => get(routes.auth, { params: { pid } }),
+    models: (query = {}) => {
+      if (!query.ready || query.provider || bound.signal?.aborted) return get(routes.models, { query });
+      const ctx = context();
+      return sharedReady(ctx, () => call(routes.models, { target, ctx, query })) ?? get(routes.models, { query });
     },
-    oauthPoll: (job) => read(routes.oauthPoll, { params: { job } }),
-    pkcePoll: (pid, job) => read(routes.pkcePoll, { params: { pid, job } }),
+    model: (spec) => {
+      const parts = spec.split('/');
+      const [provider, second, third] = parts;
+      if (parts.length > 3 && spec.length <= 265) {
+        const { route, params } = nestedModel(parts);
+        return get(route, { params });
+      }
+      if (!provider || !second || parts.length > 3) return Promise.resolve({ ok: false, err: GONE });
+      return third === undefined
+        ? get(routes.modelOfTwo, { params: { provider, model: second } })
+        : get(routes.modelOfThree, { params: { provider, maker: second, model: third } });
+    },
+  });
+  const reader: CatalogueReader = {
+    ...readerFor(read),
+    shared: async (wanted, floor) => {
+      const ctx = context();
+      const stale = { state: 'failed', err: GONE } as const;
+      if (bound.signal?.aborted) return stale;
+      // Cancelling one reader must not cancel the other readers' requests.
+      const part = await sharedCatalogue(ctx, floor, (answered) => {
+        const api = readerFor((route, input) => call(route, { ...input, target, ctx }));
+        return readCatalogue({
+          ...api,
+          providers: () => api.providers().finally(answered),
+          models: (q, fresh) => q?.ready ? api.models(q) : sharedModels(ctx, q?.provider ?? '', () => api.models(q), fresh),
+        }, wanted);
+      });
+      return bound.signal?.aborted ? stale : part;
+    },
+    answered: () => catalogueAnswered(context()),
+  };
+  return {
+    ...reader,
+    version: () => read(routes.version),
+    provider: (pid) => read(routes.provider, { params: { pid } }),
+    catalogue: async (wanted = [], fresh = false) => {
+      const part = await readCatalogue(reader, wanted, fresh ? modelReadFloor() : 0);
+      if (part.state !== 'ok') return { ok: false, err: part.state === 'failed' ? part.err : GONE };
+      const snap = part.value;
+      if (snap.ready === 'failed') return { ok: false, err: snap.readyErr ?? GONE };
+      return { ok: true, body: snap.cat };
+    },
+    oauthPoll: (job) => jobResult(routes.oauthPoll, { params: { job } }),
+    pkcePoll: (pid, job) => jobResult(routes.pkcePoll, { params: { pid, job } }),
 
     keyPut: async (pid, body) => {
-      const r = await write(routes.keyPut, { params: { pid }, body });
+      const r = await change(routes.keyPut, { params: { pid }, body });
       body.api_key = '';
       return r;
     },
-    keyDelete: (pid) => write(routes.keyDelete, { params: { pid } }),
+    keyDelete: (pid) => change(routes.keyDelete, { params: { pid } }),
     authTest: (pid) => write(routes.authTest, { params: { pid } }),
-    authDefault: (which) => write(routes.authDefault, { params: { pid: 'openai' }, body: { default: which } }),
+    authDefault: (which) => change(routes.authDefault, { params: { pid: 'openai' }, body: { default: which } }),
     oauthStart: (_another, idem) => write(routes.oauthStart, { body: { method: 'device_code' }, idem }),
-    oauthCancel: (job) => write(routes.oauthCancel, { params: { job } }),
-    signOut: (pid) => write(routes.signOut, { params: { pid } }),
+    oauthCancel: (job) => jobResult(routes.oauthCancel, { params: { job } }, true),
+    signOut: (pid) => change(routes.signOut, { params: { pid } }),
     pkceStart: (pid, idem) => write(routes.pkceStart, { params: { pid }, body: {}, idem }),
     pkceCode: async (pid, job, body) => {
       try {
-        return await write(routes.pkceCode, { params: { pid, job }, body });
+        return await change(routes.pkceCode, { params: { pid, job }, body });
       } finally {
         body.code = '';
       }
     },
-    pkceCancel: (pid, job) => write(routes.pkceCancel, { params: { pid, job } }),
+    pkceCancel: (pid, job) => jobResult(routes.pkceCancel, { params: { pid, job } }, true),
   };
 }

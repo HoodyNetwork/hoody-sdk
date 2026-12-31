@@ -6,6 +6,9 @@ import { render, screen as rtl } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
+import must from './getserver/strings.en.json';
+import { MORE, PAY, lineOf, findPriced } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import { TermField } from './parts/TermField';
 import { TERM_RADIO_MAX, TERM_SEGMENTS_MAX } from './parts/termPicker';
@@ -58,52 +61,52 @@ describe('TermField looks', () => {
 });
 
 const BUY = '/billing?checkout=buy&plan=fam-plus&term=12';
+/** The tiles "How long"; a tile's name goes on with its price. */
+const termsOf = (dialog: HTMLElement) => within(dialog).getByRole('radiogroup', { name: order.term });
+const termOf = (dialog: HTMLElement, key: 'term.yearly' | 'term.monthly') => within(termsOf(dialog)).getByRole('radio', { name: new RegExp(`^${strings[key]}`) });
 
 describe('Buy a plan: the term row in the drawer', () => {
-  it('sits above the money it changes, and What you get comes after the money', async () => {
+  it('sits above the money it changes, under what you get', async () => {
     resetUnknownCheckouts();
     await renderPage(page, { state: 'plans-terms', path: BUY });
-    const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByLabelText('Price and wallet', undefined, { timeout: 20000 });
-    const terms = within(dialog).getByRole('radiogroup', { name: strings['buy.termLabel'] });
-    const summary = within(dialog).getByLabelText('Price and wallet');
-    const facts = within(dialog).getByRole('button', { name: strings['co.whatYouGet'] });
-    expect(terms.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(summary.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(within(terms).getByRole('radio', { name: strings['term.yearly'] })).toHaveAttribute('aria-checked', 'true');
-  });
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+    const total = await within(dialog).findByText(order.today, undefined, { timeout: 20000 });
+    const facts = within(dialog).getByRole('button', { name: MORE });
+    expect(termsOf(dialog).compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(facts.compareDocumentPosition(termsOf(dialog)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Each term says its own price and what it saves.
+    expect(termOf(dialog, 'term.yearly')).toBeChecked();
+    expect(termOf(dialog, 'term.yearly').closest('label')).toHaveTextContent(/\$100\.00 .*free/);
+  }, 60000);
 
   it('a refused term: the pick moves to a term still sold, the refused one stays off, the Band is a warning', async () => {
     resetUnknownCheckouts();
     await renderPage(page, { state: 'checkout-term-refused', path: BUY });
-    const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: /^Buy / }, { timeout: 20000 });
-    await within(dialog).findByLabelText('Price and wallet', undefined, { timeout: 20000 });
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    // Ticking the box swaps the reasoned (closed) Confirm for the live one: read it again.
-    const confirm = within(dialog).getByRole('button', { name: /^Buy / });
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+    await within(dialog).findByText(order.today, undefined, { timeout: 20000 });
+    expect(within(dialog).getByRole('checkbox')).toBeChecked();
+    const confirm = within(dialog).getByRole('button', { name: PAY.buy });
     expect(confirm).not.toHaveAttribute('aria-disabled', 'true');
     await userEvent.click(confirm);
     const gone = await within(dialog).findByText(strings['buy.termGone'], undefined, { timeout: 20000 });
     expect(gone.closest('[data-band="notice"]')?.querySelector('[data-tone="warn"], [data-band-tone="warn"], [class*="warn"]')).not.toBeNull();
-    const terms = within(dialog).getByRole('radiogroup', { name: strings['buy.termLabel'] });
-    const yearly = within(terms).getByRole('radio', { name: strings['term.yearly'] });
+    const yearly = termOf(dialog, 'term.yearly');
     expect(yearly).toBeDisabled();
-    expect(yearly).toHaveAttribute('aria-checked', 'false');
-    expect(within(terms).getByRole('radio', { name: strings['term.monthly'] })).toHaveAttribute('aria-checked', 'true');
+    expect(yearly).not.toBeChecked();
+    expect(yearly.closest('label')).toHaveTextContent(strings['buy.termNoLonger']);
+    expect(termOf(dialog, 'term.monthly')).toBeChecked();
   }, 60000);
 });
 
-describe('Upgrade: what to know before paying sits inside the summary card', () => {
-  it('the fall back, the downtime and the one-way warning sit inside the upgrade summary card', async () => {
+describe('Upgrade: what to know before paying stands among the lines of the order', () => {
+  it('the fall back to monthly, the stop and that there is no way back are each said before the consent', async () => {
     resetUnknownCheckouts();
     await renderPage(page, { state: 'checkout-upgrade-fallback', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: strings['up.confirm'] }, { timeout: 20000 });
-    const card = within(dialog).getByRole('group', { name: strings['up.to'] });
-    expect(card.textContent).toContain(strings['up.downtime'].replace('{{server}}', 'Swift Otter'));
-    expect(card.textContent).toContain(strings['up.oneWay'].replace('{{server}}', 'Swift Otter'));
-    expect(card.textContent).toMatch(/monthly/i);
-    expect(dialog.querySelectorAll('[data-notice="warn"]')).toHaveLength(0);
+    await findPriced(dialog, PAY.upgrade);
+    expect(lineOf(dialog, order.then)).toHaveTextContent(/doesn't offer yearly billing.*renews monthly \(\$25\.00/);
+    expect(lineOf(dialog, order.ready)).toHaveTextContent(order['ready.up']);
+    expect(lineOf(dialog, must['must.back'])).toHaveTextContent(must['must.back.text']);
+    expect(lineOf(dialog, order.then)!.compareDocumentPosition(within(dialog).getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

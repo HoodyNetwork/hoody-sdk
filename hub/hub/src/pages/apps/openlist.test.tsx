@@ -3,7 +3,10 @@
 // rows) the action sits on line 2 beside Opens in, so a row's recovery (Open display, Check again…) is in the row and not
 // only in its inspector; a table (1440 px) keeps it in the Action column.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { screen, userEvent, waitFor, within, renderPage as renderAny } from '@app/testing';
+import { onMany } from './launch/renderMany';
+
+const renderPage = onMany(renderAny);
 import { fixtureStore } from '@app/fixtures';
 import { harness } from './launch/harness';
 import { ops } from './parts/ops';

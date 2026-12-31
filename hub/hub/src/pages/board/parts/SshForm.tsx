@@ -5,8 +5,12 @@
 //   - Fields: the computer ssh runs from (running computers only), host, user and port (22). The computer is the one
 //     the person picks; else the one the picker's step 2 chose (by id, `fromId`); else the prefill's (by handle, found once the list has it; a handle naming no running
 //     computer selects none, and Connect asks for one); else the first. A picked computer that stops is not
-//     replaced by another: the form says the chosen computer is gone, and Connect asks again. No password or key field: ssh asks inside the tile, and the Hub never sees either.
-//   - One plain line says the host's key is not checked yet.
+//     replaced by another: the form says the chosen computer is gone, and Connect asks again.
+//   - Sign in with a password or a private key typed here, or a key on that computer (SshSignIn). What is typed goes out once, in the
+//     body of the create, only to a terminal that knows it (sshAs), and is wiped when the connection stands; Connect waits a moment for ssh to be let in, and a refusal is said here
+//     with the field still filled. sshEnds closes such a terminal once its ssh has ended.
+//   - The server's key is asked for first (sshHostKey): known goes on, a new or another one is shown and the next press says yes to it.
+//     Where that cannot be done one quiet line under the host says so.
 //   - Connect checks the fields as core would (sshConnect sshProblems) and names the wrong one; then connectSsh. A
 //     started session becomes the pick (onPick: a terminal tile on that number with its ssh {host, user, port},
 //     named user@host, cut to the name limit). ssh that ended at once is said so (Connect comes back). A refusal or a send that never left shows why and gives Connect back. An unknown outcome locks
@@ -31,16 +35,24 @@
 //   - With no running computer the form says so (Back stays): reading while the first read is out; the read failed,
 //     with Try again, when the last read failed (what it holds may be old); none is running only from a read that answered,
 //     and then a chosen computer (picked, or the link's) is named gone rather than left unsaid.
-import { Band, Button, ComputerPicker, ErrorState, Notice, Outcome, PickerField, FormSection, Row, TextField, showToast, useComputerChoice, useHiddenNow, usePendingToast, type OutcomeLike } from '@kit';
+import { ComputerPick, PickField } from '../../../kit/pick';
+import { Band, Button, Code, ErrorState, FreePlanAvailability, Notice, Outcome, FormSection, NumberTextField, Row, TextField, isOwnEnter, showToast, useComputerChoice, useHiddenNow, usePendingToast, useStrings, type OutcomeLike } from '@kit';
 import { computerState } from '@core';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { createContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { findByHandle, type BoardComputer } from '../computers';
 import { NAME_MAX, type Tile } from '../model/boards';
 import { sshLabel, sshOf, sshProblems, type Ssh } from '../sshRules';
-import { checkSsh, connectSsh, retrySsh, type SshResult } from './sshConnect';
+import { checkSsh, connectSsh, retrySsh, runningSsh, type SshHow, type SshResult } from './sshConnect';
+import { useSshAs } from './sshAs';
+import { signedIn, watchSecret } from './sshEnds';
+import { checkHostKey, trustHostKey, type HostKey } from './sshHostKey';
+import { secretOf, type SignWay } from './sshSecret';
+import { SshSignIn } from './SshSignIn';
+import signStrings from './sshSign.strings.en.json';
 import { useReportDirty, type OnDirty } from './formDirty';
 import { useFormFocus } from './formFocus';
 import { useT } from './text';
+import windowStrings from '../quick/strings.en.json';
 import s from './board.module.css';
 
 /** A Connect over SSH link's values (links.ts parseConnectSsh): the computer by its handle. */
@@ -65,6 +77,41 @@ export interface SshFormProps {
   mayFocus?: () => boolean;
   /** Told while the fields hold more than they opened with (PickerProps.onDirty). */
   onDirty?: OnDirty;
+  /** In a window of its own (quick/Host.tsx), where no tile comes of it: the server first and the computer after it. */
+  own?: SshOwn;
+  /** That window's own field, under the others; it locks with them (SshLocked). */
+  children?: ReactNode;
+}
+/** The form's fields are locked: told in the same render, or the field below would be the one still open and take the focus. */
+export const SshLocked = createContext(false);
+const SshLockedProvider = SshLocked.Provider;
+/** `sent`: the request is out and its answer unknown, so there is nothing typed to lose. */
+export interface SshFoot {
+  readonly ready: boolean;
+  readonly busy: boolean;
+  readonly locked: boolean;
+  readonly sent: boolean;
+  /** The form shows a key the server was not known by: the next press says yes to it. */
+  readonly trust: boolean;
+}
+export interface SshOwn {
+  /** How the kept one signs in; a new one begins with the password. */
+  readonly sign?: SignWay;
+  /** How it signs in now: what the window keeps of it. */
+  readonly way: { current: SignWay };
+  /** The window's own foot holds the buttons: what they do now, and how they stand (`ready`: there is a form to send). */
+  readonly send: { current: (() => void) | null };
+  readonly onFoot: (foot: SshFoot) => void;
+  /** The window's own field (the form's children) is wrong and says so itself: nothing is sent. */
+  readonly blocked: boolean;
+  /** Connects by itself, once, as soon as the computer is there; meanwhile a line stands in the place of the fields. */
+  readonly start: boolean;
+  /** A connection to it that still runs is the answer, no second one is made. */
+  readonly reuse: boolean;
+  /** An unknown connection turned out to run after the window was closed. */
+  readonly onLate: (computer: BoardComputer, n: number, ssh: Ssh) => void;
+  /** Stores what was filled in and connects to nothing; any listed computer will do then. */
+  readonly save?: (ssh: Ssh, computerId: string) => void;
 }
 
 const nameOf = (label: string) => (label.length <= NAME_MAX ? label : label.slice(0, NAME_MAX - 1) + '…');
@@ -79,23 +126,39 @@ const attempts = new Map<string, number>();
 // Creates still unanswered, by the same key: a later Connect joins the answer instead of sending another.
 const inflight = new Map<string, { readonly run: Promise<SshResult>; readonly n: number | undefined }>();
 const attemptKey = (c: BoardComputer, ssh: Ssh) => c.id + '\n' + ssh.host + '\n' + ssh.user + '\n' + ssh.port;
+// Whether the last connection to it went as the computer's own user: noted on its tile (Ssh.own), for the next one from there.
+const wentOwn = new Set<string>();
 /** Tests: forget every kept attempt. */
-export function resetSshAttempts(): void { attempts.clear(); inflight.clear(); }
+export function resetSshAttempts(): void { attempts.clear(); inflight.clear(); wentOwn.clear(); }
 
-export function SshForm({ computers, failed, complete = true, onRetry, prefill, fromId, taken, onPick, onBack, mayFocus, onDirty }: SshFormProps) {
+/** The computers as the kit's picker shows them. */
+function useChoices(computers: readonly BoardComputer[]) {
+  const choice = useComputerChoice();
+  return { rows: computers.map((c) => choice(c)) };
+}
+
+export function SshForm({ computers, failed, complete = true, onRetry, prefill, fromId, taken, onPick, onBack, mayFocus, onDirty, own: mine, children }: SshFormProps) {
   const t = useT();
+  const tw = useStrings(windowStrings);
+  const ts = useStrings(signStrings);
   // The first control takes the focus when the form opens (as `mayFocus` allows), and again when the control holding it
   // goes away (formFocus.ts).
   const focus = useFormFocus(mayFocus);
-  const running = (computers ?? []).filter((c) => computerState(c.status) === 'running');
-  const choice = useComputerChoice();
+  const running = (computers ?? []).filter((c) => mine?.save !== undefined || computerState(c.status) === 'running');
+  const { rows } = useChoices(running);
   const [computerId, setComputerId] = useState<string | undefined>(undefined);
   const [host, setHost] = useState(prefill?.host ?? '');
   const [user, setUser] = useState(prefill?.user ?? '');
   const [port, setPort] = useState(prefill?.port ?? '22');
   // What it opened with: the link may be let go of while the form shows.
   const [first] = useState({ host, user, port });
-  useReportDirty(host !== first.host || user !== first.user || port !== first.port, onDirty);
+  const moved = mine?.save !== undefined && computerId !== undefined && computerId !== fromId;
+  // What was typed to sign in: here and nowhere else, gone when the form goes, when it has started and when the account changes.
+  const [way, setWay] = useState<SignWay>(mine?.sign ?? 'password');
+  const [password, setPassword] = useState('');
+  const [secretKey, setSecretKey] = useState('');
+  const [firstWay] = useState(way);
+  useReportDirty(host !== first.host || user !== first.user || port !== first.port || moved || password !== '' || secretKey !== '' || (mine?.save !== undefined && way !== firstWay), onDirty);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<OutcomeLike | undefined>(undefined);
@@ -125,53 +188,146 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
   // The computer picked in the form, or the one it was opened for (a link's, or the one chosen at the picker's step), is
   // not among the running ones: say it is gone, and select none rather than another (Connect asks for a choice).
   const gone = computer === null && (computerId !== undefined || fromId !== undefined || fromLink);
+  // The window's connections run as the computer's own user where its terminal can; the Board's go as before.
+  // Change lists every computer: one that does not run is not asked.
+  const as = useSshAs(computer && computerState(computer.status) === 'running' ? computer : null);
+  const able = as.known ? as.own : null;
   const problems = sshProblems({ host, user, port });
   const unknown = outcome?.kind === 'pending';
   const locked = unknown && !retry;
+  // The server's key was read and nobody has said yes to it so far: it stands over the button until the next press.
+  const [asked, setAsked] = useState<{ ak: string; key: HostKey; print: string; changed: boolean } | null>(null);
+  /** The key each server of this form is held to, by attemptKey: known on that computer, or said yes to here. */
+  const pins = useRef(new Map<string, HostKey>());
+  const typed = sshOf({ host, user, port });
+  const trust = asked && typed && computer && asked.ak === attemptKey(computer, typed) ? asked : null;
+  /** The server (attemptKey) whose key could not be told: what was typed to sign in stayed here, and the form says so. */
+  const [untold, setUntold] = useState<string | null>(null);
+  const unsure = untold !== null && way !== 'computer' && !busy && typed && computer && untold === attemptKey(computer, typed) ? sshLabel(typed.user, typed.host, typed.port) : null;
 
   // A started session becomes the pick, which may close the form at once: its unknown outcome is settled first, so no
   // sticky notice opens as it goes (usePendingToast's settled, read before any effect could run).
   const done = (c: BoardComputer, n: number, ssh: Ssh) => {
     settledToast.current();
-    onPick({ project: c.project_id, computer: c.id, program: 'terminal', session: n, ssh, name: nameOf(sshLabel(ssh.user, ssh.host, ssh.port)) });
+    setPassword('');
+    setSecretKey('');
+    const own = !mine && wentOwn.has(attemptKey(c, ssh));
+    onPick({ project: c.project_id, computer: c.id, program: 'terminal', session: n, ssh: own ? { ...ssh, own } : ssh, name: nameOf(sshLabel(ssh.user, ssh.host, ssh.port)) });
   };
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setTried(true);
-    const ssh = sshOf({ host, user, port });
-    if (!ssh || !computer || busy || locked) return;
+  // Held from the press on: a second press before the next render joins nothing and picks nothing.
+  const going = useRef(false);
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault();
+    setTried(!alone);
+    const ssh = typed;
+    if (!ssh || !computer || busy || going.current || locked || mine?.blocked) return;
+    if (mine?.save) { mine.save(ssh, computer.id); return; }
+    going.current = true;
     setBusy(true);
-    setRetry(false);
-    setOutcome(undefined);
+    setUntold(null);
     const ak = attemptKey(computer, ssh);
-    const own = pending.current && attemptKey(pending.current.computer, pending.current.ssh) === ak ? pending.current.n : undefined;
     let op = inflight.get(ak);
     if (!op) {
-      const again = attempts.get(ak) ?? own;
-      // The bookkeeping runs once per create, kept even when the form has gone: a second try that did not go
-      // through settles nothing about the first.
-      const run = (again === undefined ? connectSsh(computer, taken(computer.id), ssh) : retrySsh(computer, again, ssh)).then((x) => {
-        if ('pending' in x) attempts.set(ak, x.pending);
-        else if (!('error' in x)) attempts.delete(ak);
-        return x;
-      });
-      const entry = { run, n: again };
-      const drop = () => { if (inflight.get(ak) === entry) inflight.delete(ak); };
-      run.then(drop, drop);
-      inflight.set(ak, entry);
-      op = entry;
-    }
+      const ready = await prepare(computer, ssh, ak);
+      // Nothing goes out: the form says what is missing or asks. What the person had seen of an earlier try stays.
+      if (ready === null || (!live.current && !hiddenNow())) { going.current = false; setBusy(false); return; }
+      setRetry(false);
+      setOutcome(undefined);
+      setAsked(null);
+      // Another form may have asked for the same one meanwhile.
+      op = inflight.get(ak);
+      if (!op) {
+        const mineNow = pending.current && attemptKey(pending.current.computer, pending.current.ssh) === ak ? pending.current.n : undefined;
+        const again = attempts.get(ak) ?? mineNow;
+        // A second try as root takes nothing back: the first one may be the one that runs.
+        if (ready.own) wentOwn.add(ak); else if (again === undefined) wentOwn.delete(ak);
+        // The bookkeeping runs once per create, kept even when the form has gone: a second try that did not go
+        // through settles nothing about the first.
+        const run = (again === undefined ? connectSsh(computer, taken(computer.id), ssh, ready) : retrySsh(computer, again, ssh, ready)).then(async (x): Promise<SshResult> => {
+          if ('pending' in x) attempts.set(ak, x.pending);
+          else if (!('error' in x)) attempts.delete(ak);
+          if (!ready.secret) return x;
+          // The terminal holds what was typed for as long as it is there: from here on somebody looks after it.
+          const n = 'session' in x ? x.session : 'pending' in x ? x.pending : 'ended' in x ? x.ended : null;
+          if ('session' in x && !(await signedIn(computer, x.session, ssh))) return { refused: x.session };
+          if (n !== null) watchSecret(computer, n, ssh);
+          return x;
+        });
+        const entry = { run, n: again };
+        const drop = () => { if (inflight.get(ak) === entry) inflight.delete(ak); };
+        run.then(drop, drop);
+        inflight.set(ak, entry);
+        op = entry;
+      }
+    } else { setRetry(false); setOutcome(undefined); }
     const again = op.n;
-    const r: SshResult = await op.run;
+    const r: SshResult = await op.run.finally(() => { going.current = false; });
     if (live.current) settle(r, computer, ssh, again);
     else if (hiddenNow()) late.current.push(() => settle(r, computer, ssh, again));
   };
+  // What goes along with the connection; null: nothing may be sent yet. It waits for what the computer's terminal can do: what is
+  // typed here never goes to one that does not know it, nor before the server's key is known or was said yes to.
+  const prepare = async (c: BoardComputer, ssh: Ssh, ak: string): Promise<SshHow | null> => {
+    const can = await as.ask();
+    const using: SignWay = can ? way : 'computer';
+    const own = can && (mine !== undefined || using !== 'computer');
+    if (!own) return { reuse: mine?.reuse ?? false };
+    // One that runs already needs no password and no question.
+    if (mine?.reuse && (await runningSsh(c, ssh))) return { reuse: true, own };
+    const secret = secretOf(using, password, secretKey);
+    if (using !== 'computer' && !secret) return null;
+    let key = pins.current.get(ak) ?? null;
+    if (key === null && trust) {
+      key = trust.key;
+      await trustHostKey(c, ssh, key);
+    } else if (key === null) {
+      const seen = await checkHostKey(c, ssh);
+      if (seen.s === 'new' || seen.s === 'changed') {
+        setAsked({ ak, key: seen.key, print: seen.print, changed: seen.s === 'changed' });
+        return null;
+      }
+      key = seen.s === 'known' ? seen.key : null;
+    }
+    // No key to hold the connection to (no answer, a jump, a kind the terminal cannot hold to): ssh alone would take any server not
+    // seen before, and hand it what was typed.
+    if (secret && key === null) {
+      setUntold(ak);
+      return null;
+    }
+    if (key !== null) pins.current.set(ak, key);
+    return { reuse: mine?.reuse ?? false, own, ...(secret ? { secret } : {}), ...(key !== null ? { hostKey: key } : {}) };
+  };
+  const [alone, setAlone] = useState(mine?.start === true);
+  const ready = running.length > 0 && !alone;
+  const trusting = trust !== null;
+  useLayoutEffect(() => { if (mine) mine.way.current = able === false && !mine.save ? 'computer' : way; });
+  useLayoutEffect(() => { if (mine) mine.send.current = () => { void submit(); }; });
+  useLayoutEffect(() => {
+    mine?.onFoot({ ready, busy, locked, sent: unknown, trust: trusting });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, busy, locked, unknown, trusting]);
+  // The question about the server's key and what came of it stand at the form's end, the button below them always in sight: neither is
+  // answered or missed unread.
+  const told = useRef<HTMLDivElement>(null);
+  const print = busy ? undefined : trust?.print;
+  useEffect(() => { if (print !== undefined || unsure !== null || outcome) told.current?.scrollIntoView?.({ block: 'nearest' }); }, [print, unsure, outcome]);
+  const begun = useRef(false);
+  const begins = mine?.start === true && computers !== null;
+  useEffect(() => {
+    // Once, with the computer it was asked for: one that starts to run later waits for a press.
+    if (!begins || begun.current) return;
+    begun.current = true;
+    if (computer) void submit().finally(() => { setAlone(false); });
+    else setAlone(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [begins]);
   const settle = (r: SshResult, computer: BoardComputer, ssh: Ssh, again: number | undefined) => {
     // Settled (started, ended at once, someone else's): this form no longer holds that number.
-    if ('session' in r || 'ended' in r || 'taken' in r) pending.current = null;
+    if ('session' in r || 'ended' in r || 'taken' in r || 'refused' in r) pending.current = null;
     setBusy(false);
     const name = sshLabel(ssh.user, ssh.host, ssh.port);
     if ('session' in r) { done(computer, r.session, ssh); return; }
+    if ('refused' in r) { setOutcome({ kind: 'failed', message: ts(way === 'key' ? 'refused.key' : 'refused', { name }) }); return; }
     if ('pending' in r) {
       pending.current = { computer, n: r.pending, ssh };
       setOutcome({ kind: 'pending', message: t('ssh.unknown', { name }) });
@@ -203,6 +359,7 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
     // lands on return. After the form went away for good: settled, nothing to show here.
     if (live.current) checked(p, r);
     else if (hiddenNow()) late.current.push(() => checked(p, r));
+    else if (r === 'started' && held && mine) mine.onLate(p.computer, p.n, p.ssh);
     else if (r === 'started' && held) showToast({ title: t('ssh.startedNotAdded', { name: sshLabel(p.ssh.user, p.ssh.host, p.ssh.port), computer: p.computer.name, n: p.n }), tone: 'info' });
     return r !== 'absent';
   };
@@ -226,44 +383,72 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
   // running computers went, or a computer stopping while the form is open).
   const outcomeLine = outcome && <Outcome outcome={outcome} variant="block" {...(unknown ? { onCheck: check } : {})} />;
 
+  if (mine && alone && (running.length > 0 || !failed)) return <Notice>{tw('looking', { to: sshLabel(first.user, first.host, Number(first.port)) })}</Notice>;
   if (!running.length) {
     return (
       <div className={s.pickerForm}>
         {failed ? (
           <ErrorState title={t('picker.failed')} onRetry={onRetry} size="sm" />
         ) : (
-          <Notice>{computers === null ? t('ssh.reading') : !complete ? t('ssh.partial') : gone ? t('ssh.goneNone') : t('ssh.noComputer')}</Notice>
+          <Notice>{computers === null ? t('ssh.reading') : !complete ? t('ssh.partial') : gone ? t('ssh.goneNone') : t(computers.length ? 'ssh.noComputer' : 'ssh.noneYet')}</Notice>
         )}
+        {!failed && complete && !gone && computers?.length === 0 && <FreePlanAvailability compact />}
         {outcomeLine}
-        <div className={s.pickerFormActions}>
+        {!mine && <div className={s.pickerFormActions}>
           <Button variant="ghost" onPress={onBack}>{t('picker.backStep')}</Button>
-        </div>
+        </div>}
       </div>
     );
   }
   const err = (field: 'host' | 'user' | 'port') => (tried && problems[field] ? t('ssh.' + field + '.' + problems[field]) : undefined);
   const lock = busy || unknown;
+  // Said once it is known that this connection goes out without the check.
+  const unchecked = !mine?.save && able !== null && !(able && (mine !== undefined || way !== 'computer'));
+  // The window's foot stands outside the form: with no submit button in it, Enter in one of its fields would send nothing. (The
+  // computer picker's own list is drawn elsewhere on the page, and its keys are its own.)
+  const enter = (e: KeyboardEvent<HTMLFormElement>) => {
+    if (!isOwnEnter(e) || e.defaultPrevented || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!(e.target instanceof HTMLInputElement) || !e.currentTarget.contains(e.target)) return;
+    e.preventDefault();
+    void submit();
+  };
+  // The kit's computer picker: running computers only, as before.
+  const from = (
+    <PickField label={mine ? tw('through') : t('ssh.from')} description={gone ? t('ssh.fromGone') : tw('through.help')} errorMessage={tried && !computer ? t('ssh.fromPick') : undefined}>
+      {(f) => <ComputerPick {...f} computers={rows} value={computer?.id} onChange={setComputerId} placeholder={t('ssh.fromPick')} isDisabled={lock} />}
+    </PickField>
+  );
   return (
-    <form className={s.pickerForm} onSubmit={(e) => { void submit(e); }} noValidate ref={focus.ref} onFocus={focus.onFocus} onBlur={focus.onBlur}>
-      {/* The kit's computer picker: running computers only, as before. */}
-      <PickerField label={t('ssh.from')} description={gone ? t('ssh.fromGone') : t('ssh.originHelp')} errorMessage={tried && !computer ? t('ssh.fromPick') : undefined}>
-        <ComputerPicker label={t('ssh.from')} computers={running.map((c) => choice(c))} value={computer?.id} onChange={setComputerId} placeholder={t('ssh.fromPick')} isDisabled={lock} />
-      </PickerField>
-      <FormSection title={t('ssh.destination')}>
-        {/* The host key caveat is about the Host field: an attached Band under it, which the field takes as its description. */}
-        <Band tone="warn" /* noDetails: a standing caveat about the host key, no rejection to show */ attach={<TextField label={t('ssh.host')} placeholder={t('ssh.hostPlaceholder')} value={host} onChange={setHost} mono errorMessage={err('host')} isDisabled={lock} />}>
-          {t('ssh.hostKey')}
-        </Band>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Enter in its own fields, as a form does by itself
+    <form className={s.pickerForm} onSubmit={(e) => { void submit(e); }} onKeyDown={mine && !lock ? enter : undefined} noValidate ref={focus.ref} onFocus={focus.onFocus} onBlur={focus.onBlur}>
+      {!mine && from}
+      <FormSection title={mine ? tw('server') : t('ssh.destination')}>
+        <TextField label={t('ssh.host')} placeholder={t('ssh.hostPlaceholder')} {...(unchecked ? { description: ts('unchecked') } : {})} value={host} onChange={setHost} mono errorMessage={err('host')} isDisabled={lock} />
         <Row gap={3} align="start" wrap>
           <TextField label={t('ssh.user')} value={user} onChange={setUser} mono errorMessage={err('user')} isDisabled={lock} />
-          <TextField label={t('ssh.port')} value={port} onChange={setPort} inputMode="numeric" mono errorMessage={err('port')} isDisabled={lock} />
+          <NumberTextField label={t('ssh.port')} minValue={1} maxValue={65535} value={port} onChange={setPort} errorMessage={err('port')} isDisabled={lock} />
         </Row>
+        <SshSignIn way={way} onWay={(w) => { setWay(w); setTried(false); }} password={password} onPassword={setPassword} secretKey={secretKey} onKey={setSecretKey} tried={tried} able={mine?.save ? true : able} only={mine?.save !== undefined} asRoot={!mine} isDisabled={lock} />
       </FormSection>
-      {outcomeLine}
-      <div className={s.pickerFormActions}>
+      {mine && from}
+      <SshLockedProvider value={lock}>{children}</SshLockedProvider>
+      {trust && !busy && (
+        <div ref={told}>
+          <Band size="table" tone={trust.changed ? 'warn' : 'neutral'} /* noDetails: a question, no rejection */>
+            {ts(trust.changed ? 'trust.changed' : 'trust.new')} <Code>{trust.print}</Code>
+          </Band>
+        </div>
+      )}
+      {unsure !== null && (
+        <div ref={told}>
+          <Band size="table" tone="warn" /* noDetails: nothing was sent, so there is no rejection to show */>{ts('trust.none', { name: unsure })}</Band>
+        </div>
+      )}
+      {outcomeLine && <div ref={(trust && !busy) || unsure !== null ? undefined : told}>{outcomeLine}</div>}
+      {!mine && <div className={s.pickerFormActions}>
         <Button variant="ghost" onPress={onBack} isDisabled={busy}>{t('picker.backStep')}</Button>
-        <Button variant="primary" type="submit" icon="terminal" busy={busy} isDisabled={locked}>{t('ssh.connect')}</Button>
-      </div>
+        <Button variant="primary" type="submit" icon="terminal" busy={busy} isDisabled={locked}>{trusting ? ts('trust') : t('ssh.connect')}</Button>
+      </div>}
     </form>
   );
 }

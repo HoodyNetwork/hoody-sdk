@@ -56,8 +56,8 @@ const say = (f: HTMLIFrameElement | undefined, data: unknown, source: unknown = 
   act(() => { window.dispatchEvent(new MessageEvent('message', { data, source: source as Window })); });
 };
 const found = (faults: unknown): unknown => ({ isBare: false, faults, gap: null, sizes: null });
-const YARD = 'in the yard behind the bakery';
-const SECOND = 'ring twice';
+const YARD = 'https://my-app.example/releases/2';
+const SECOND = 'instructions for updating';
 
 /** The sample's slip, with what goes out for it. `answer`: instead of the engine. */
 async function open(state: string, answer?: (req: FixtureRequest) => ReturnType<typeof answers.ok> | ReturnType<typeof answers.lost>, more: FixtureRule[] = []) {
@@ -86,6 +86,17 @@ async function watched(until: () => boolean): Promise<string> {
 }
 
 describe('the frame', () => {
+  test.each([0, 50])('the lower edge fades by the measured page overflow of %i pixels', async (overflow) => {
+    await open('outPage');
+    const edge = (): HTMLElement | null | undefined => now().querySelector('[data-real] img[data-feed-page]')?.parentElement;
+    const measuring = (): HTMLIFrameElement | null | undefined => edge()?.querySelector<HTMLIFrameElement>('[data-feed-measure]');
+    await expect.poll(() => measuring() instanceof HTMLIFrameElement, SOON).toBe(true);
+    const frame = measuring()!;
+    const high = parseFloat(frame.style.blockSize);
+    say(frame, { isBare: false, wide: parseFloat(frame.style.inlineSize), high: high + overflow });
+    expect(measuring()).toBeNull();
+    expect(edge()?.getAttribute('data-cut')).toBe(overflow ? 'below' : null);
+  });
   test('may run a script and nothing else, and only ours: by a word that is new each time, from a file of its own', () => {
     const text = measuredText('<p>x', 'https://hub.example/assets/measure.js', 'word-1');
     expect(text).toMatch(/^<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; [^"]*; script-src 'nonce-word-1'">/);
@@ -137,20 +148,20 @@ describe('the frame', () => {
 describe('a finished sheet with faults', () => {
   test('goes back before anybody has seen it as finished, and comes when it is right', async () => {
     const { sent } = await open('cardGoesBack');
-    const FAULTS = ['"in the yard" runs 210 px over the right edge of the sheet.'];
+    const FAULTS = ['"full list of changes" runs 210 px over the right edge of the sheet.'];
     const before = watched(() => sent.length > 0);
     await expect.poll(() => over(SECOND) !== undefined, SOON).toBe(true);
     say(over(SECOND), found(FAULTS));
     const between = watched(() => over(YARD) !== undefined && over(SECOND) === undefined);
     const words = (await before) + (await between);
     expect(sent).toEqual([{ path: '/cards/c56/files/7/0/measured', body: { sum: 'sum_slip_2', faults: FAULTS } }]);
-    expect(words).not.toContain('Your flyer is ready.');
+    expect(words).not.toContain('Your summary is ready.');
     expect(words).not.toContain('Finished:');
     // Still the card with what is being made, and the line says the same.
-    expect(words).toContain('Your flyer');
+    expect(words).toContain('Your summary');
     expect(line()).toContain('is making');
     say(over(YARD), found([]));
-    await expect.poll(title, SOON).toBe('Your flyer is ready.');
+    await expect.poll(title, SOON).toBe('Your summary is ready.');
     expect(sent[1]).toEqual({ path: '/cards/c57/files/7/0/measured', body: { sum: 'sum_slip_3', faults: [] } });
     // What was found is for the agent alone.
     expect(document.body.textContent).not.toContain('runs 210 px');
@@ -159,7 +170,7 @@ describe('a finished sheet with faults', () => {
     const { sent, unmount } = await open('cardGoesBack');
     await expect.poll(() => over(SECOND) !== undefined, SOON).toBe(true);
     const from = Date.now();
-    await expect.poll(title, { timeout: 3500 }).toBe('Your flyer is ready.');
+    await expect.poll(title, { timeout: 3500 }).toBe('Your summary is ready.');
     expect(Date.now() - from).toBeGreaterThan(1500);
     say(over(SECOND), found(['late']));
     await wait(300);
@@ -167,7 +178,7 @@ describe('a finished sheet with faults', () => {
     // Left and opened again.
     unmount();
     const again = await open('cardGoesBack');
-    await expect.poll(title, SOON).toBe('Your flyer is ready.');
+    await expect.poll(title, SOON).toBe('Your summary is ready.');
     await wait(500);
     expect([again.sent, over(SECOND)]).toEqual([[], undefined]);
   }, 40_000);
@@ -175,7 +186,7 @@ describe('a finished sheet with faults', () => {
     const { sent } = await open('cardGoesBack', undefined, [reply(routes.file, () => new Promise(() => undefined))]);
     await expect.poll(() => engineOf('cardGoesBack')!.feeds[0]!.cards.some((c) => c.id === 'c56'), SOON).toBe(true);
     const from = Date.now();
-    await expect.poll(title, { timeout: 5000 }).toBe('Your flyer is ready.');
+    await expect.poll(title, { timeout: 5000 }).toBe('Your summary is ready.');
     expect(Date.now() - from).toBeGreaterThan(1500);
     expect(sent).toEqual([]);
   }, 30_000);
@@ -183,14 +194,14 @@ describe('a finished sheet with faults', () => {
     const { sent } = await open('cardGoesBack');
     await expect.poll(() => over(SECOND) !== undefined, SOON).toBe(true);
     say(over(SECOND), found(null));
-    await expect.poll(title, SOON).toBe('Your flyer is ready.');
+    await expect.poll(title, SOON).toBe('Your summary is ready.');
     expect(sent).toEqual([]);
   }, 30_000);
   test('its answer is lost: the thing comes, and nothing is sent once more', async () => {
     const { sent } = await open('cardGoesBack', () => answers.lost());
     await expect.poll(() => over(SECOND) !== undefined, SOON).toBe(true);
     say(over(SECOND), found(['x']));
-    await expect.poll(title, SOON).toBe('Your flyer is ready.');
+    await expect.poll(title, SOON).toBe('Your summary is ready.');
     await wait(500);
     expect(sent).toHaveLength(1);
   }, 40_000);
@@ -224,13 +235,13 @@ describe('a finished sheet with faults', () => {
     expect(line()).toContain('is making');
   }, 30_000);
   test('Home does not call it finished either', async () => {
-    const card = { id: 'c1', feed: 'f1', bot: 'b', kind: 'outcome', state: 'waiting', title: 'Your flyer is ready.', can: ['good'], outcomes: [outcome(7, true)] };
+    const card = { id: 'c1', feed: 'f1', bot: 'b', kind: 'outcome', state: 'waiting', title: 'Your summary is ready.', can: ['good'], outcomes: [outcome(7, true)] };
     const Rows = () => <><h1>Home</h1><FeedRows /></>;
     await renderPage({ ...page, load: () => Promise.resolve({ default: Rows }) }, {
       state: 'cardChanged', path: '/feed', rules: [reply(routes.cards, () => answers.ok({ revision: 1, feed: (engineOf('cardChanged')!.list() as { feeds: Wire[] }).feeds[0], cards: [card], withdrawn: [], for_you: [] }))],
     });
     const row = await screen.findByRole('link', { name: /has something for you/ }, SOON);
-    expect(row).not.toHaveTextContent('Your flyer is ready.');
+    expect(row).not.toHaveTextContent('Your summary is ready.');
     expect(within(row).getByText('Look at it')).toBeInTheDocument();
   }, 30_000);
 });
@@ -351,25 +362,25 @@ const zooms = (): number[] => [...document.querySelectorAll('[data-feed-stop="0"
 describe('the gap of a question', () => {
   test('is found where nobody says how far down it is, and the sheet comes closer to it', async () => {
     await open('cardFillAlone');
-    await expect.poll(() => over('Guarantee on repairs') !== undefined, SOON).toBe(true);
-    const f = over('Guarantee on repairs')!;
+    await expect.poll(() => over('Time left on API v1') !== undefined, SOON).toBe(true);
+    const f = over('Time left on API v1')!;
     expect(lies()).toBe(matrix(whole(size)));
-    expect(JSON.parse(/data-words="([^"]*)"/.exec(textOf(f))![1]!.replace(/&quot;/g, '"'))).toEqual(['30 days', '3 months', 'No guarantee']);
+    expect(JSON.parse(/data-words="([^"]*)"/.exec(textOf(f))![1]!.replace(/&quot;/g, '"'))).toEqual(['30 days', '3 months', 'Until May 31']);
     say(f, { isBare: false, faults: null, gap: 0.5, sizes: [0.6, 0.45, 0.3] });
     await expect.poll(lies, SOON).toBe(matrix(closer(size, 0.5)));
     // Each answer is loaded behind it as large as it fits, and nothing is asked twice.
     await expect.poll(zooms, SOON).toEqual([0.6, 0.45, 0.3]);
-    expect(over('Guarantee on repairs')).toBeUndefined();
+    expect(over('Time left on API v1')).toBeUndefined();
   }, 30_000);
   test('nobody could say: it stays whole, and the answers are as large as they were', async () => {
     await open('cardFillAlone');
-    await expect.poll(() => over('Guarantee on repairs') !== undefined, SOON).toBe(true);
-    say(over('Guarantee on repairs'), { isBare: false, faults: null, gap: null, sizes: null });
+    await expect.poll(() => over('Time left on API v1') !== undefined, SOON).toBe(true);
+    say(over('Time left on API v1'), { isBare: false, faults: null, gap: null, sizes: null });
     await expect.poll(zooms, SOON).toEqual([4.2 / 7, 4.2 / 8, 4.2 / 12]);
     expect(lies()).toBe(matrix(whole(size)));
   }, 30_000);
   test('words are written as large as was measured', () => {
-    expect(zoomOf(written(notice, { answer: 'No guarantee', size: 0.77 }))).toBe(0.77);
+    expect(zoomOf(written(notice, { answer: 'Until May 31', size: 0.77 }))).toBe(0.77);
   });
 });
 
@@ -413,7 +424,7 @@ describe('the Hub in one file', () => {
     await expect.poll(() => sheet()?.tagName, SOON).toBe('IMG');
     const src = decodeURIComponent(sheet()!.getAttribute('src')!);
     expect(src).toMatch(/^data:image\/svg\+xml;charset=utf-8,<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="794" height="1123"><foreignObject/);
-    expect(src).toContain('Old bicycles repaired');
+    expect(src).toContain('Shared task lists');
     expect([frames(), sent]).toEqual([[], []]);
     expect(mayGoBack(cardOf(card('c1', outcome(1, true)))!)).toBe(false);
   }, 30_000);
@@ -422,7 +433,7 @@ describe('the Hub in one file', () => {
     const { sent } = await open('cardGoesBack');
     await expect.poll(() => engineOf('cardGoesBack')!.feeds[0]!.cards.some((c) => c.id === 'c56'), SOON).toBe(true);
     // Sooner than the two seconds a card is held back for its sheet to be looked over.
-    await expect.poll(title, { timeout: 1500 }).toBe('Your flyer is ready.');
+    await expect.poll(title, { timeout: 1500 }).toBe('Your summary is ready.');
     expect([frames(), sent]).toEqual([[], []]);
   }, 30_000);
   test('a sheet with styles stands in no frame before one has said that they count there', async () => {

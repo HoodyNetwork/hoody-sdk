@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { refreshAccess } from './data';
 import { accessAddElsewhere, accessPutRefused, accessReadFailLeft, accessSends, computers, resetAccess } from './fixtures';
-import { permissionsTesting, SLOW } from './permissions.testing';
+import { nowSays, permissionsTesting, SLOW } from './permissions.testing';
 import { resetKeptRules } from './parts/access.kept';
 import strings from './parts/AccessDrawer.strings.en.json';
 import page from './strings.en.json';
@@ -49,8 +49,10 @@ describe('computers: rules the page can\'t show as a choice', () => {
     expect(list).toHaveTextContent(fill('acc.who.password', { name: 'partners' }));
     expect(list).toHaveTextContent('port 3000');
     expect(list).toHaveTextContent('port 9000');
-    expect(list).toHaveTextContent(strings['acc.who.restDeny']);
-    expect(d).not.toHaveTextContent('Everyone else');
+    // Everybody has a row of their own, last: no second one says "nothing" of them.
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows.at(-1)).toHaveTextContent(strings['acc.who.everyone']);
+    expect(list).not.toHaveTextContent(strings['acc.who.else']);
     expect(d).not.toHaveTextContent('(some)');
     expect(within(d).queryAllByRole('radio')).toEqual([]);
     expect(document.body.textContent).not.toContain(SECRET);
@@ -60,7 +62,7 @@ describe('computers: rules the page can\'t show as a choice', () => {
   it('the question shows before and after and what is lost; the old rules go back whole, hook and password included', async () => {
     const c = await askPrivate();
     expect(within(c).getByRole('list', { name: strings['acc.rep.before'] })).toHaveTextContent('port 3000');
-    expect(within(c).getByRole('list', { name: strings['acc.rep.after'] })).toHaveTextContent(strings['sum.nobody']);
+    expect(within(c).getByRole('list', { name: strings['acc.rep.after'] })).toHaveTextContent(`${strings['acc.who.nobody']} ${strings['acc.who.can']} ${strings['acc.adv.nothing']}`);
     expect(c).toHaveTextContent(fill('acc.rep.lost', { names: 'partners' }));
     expect(c).toHaveTextContent(strings['acc.rep.hooks']);
     // A hook: the API may refuse it later, and that is said before the replacement.
@@ -70,7 +72,7 @@ describe('computers: rules the page can\'t show as a choice', () => {
     await waitFor(() => expect(accessSends).toHaveLength(1), SLOW);
     expect(accessSends[0]).toMatchObject({ ifMatch: 'file:v3', body: { groups: {}, permissions: {}, default: 'deny' } });
     await waitFor(() => expect(tabPanel()).toHaveTextContent(strings['acc.rep.kept']), SLOW);
-    expect(tabPanel()).toHaveTextContent(strings['acc.now.private']);
+    expect(tabPanel()).toHaveTextContent(nowSays('private', ATLAS));
 
     const back = await askBack();
     expect(back).toHaveTextContent(strings['acc.rep.mayRefuse']);
@@ -94,7 +96,7 @@ describe('computers: rules the page can\'t show as a choice', () => {
     await waitFor(() => expect(notBack()).toHaveLength(1), SLOW);
     expect(accessSends).toHaveLength(2);
     expect(within(notBack()[0]!).getByRole('button', { name: strings['acc.rep.back'] })).toBeEnabled();
-    expect(tabPanel()).toHaveTextContent(strings['acc.now.private']);
+    expect(tabPanel()).toHaveTextContent(nowSays('private', ATLAS));
     expect(tabPanel()).not.toHaveTextContent('port 3000');
     expect(tabPanel()).not.toHaveTextContent(strings['acc.rep.kept']);
 
@@ -107,7 +109,7 @@ describe('computers: rules the page can\'t show as a choice', () => {
     // Neither does leaving the tab: who comes back must not believe that the old lock is on.
     await leaveAndReturn(page);
     await waitFor(() => expect(notBack()).toHaveLength(1), SLOW);
-    expect(tabPanel()).toHaveTextContent(strings['acc.now.private']);
+    expect(tabPanel()).toHaveTextContent(nowSays('private', ATLAS));
 
     await sure(await askBack());
     await waitFor(() => expect(within(tabPanel()).getByRole('list', { name: strings['acc.adv.groups'] })).toHaveTextContent('port 3000'), SLOW);
@@ -129,7 +131,7 @@ describe('computers: rules the page can\'t show as a choice', () => {
     accessReadFailLeft.n = 0;
     await act(async () => { await refreshAccess(); });
     await waitFor(() => expect(within(notBack()[0]!).getByRole('button', { name: strings['acc.rep.back'] })).toBeEnabled(), SLOW);
-    expect(tabPanel()).toHaveTextContent(strings['acc.now.private']);
+    expect(tabPanel()).toHaveTextContent(nowSays('private', ATLAS));
   }, LONG);
 
   it('"Put the old rules back" comes into view once;"The new rules work" forgets the old ones', async () => {

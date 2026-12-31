@@ -1,9 +1,6 @@
-// The provider rows of the model chooser: All providers (ProviderDirectory) and the search results' Providers group
-// (ModelBrowser) are ListItemButtons. Each All providers row draws the provider's mark in the leading box, the name as
+// The provider rows of the model chooser: All providers (ProviderDirectory) are ListItemButtons. Each row draws the provider's mark in the leading box, the name as
 // the cards write it and its facts at the end; its name for readers stays "OpenAI · 88 models · API key", and a press
 // still opens the drill-in (or setup without one).
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { providers } from '@core';
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -84,14 +81,5 @@ describe('All providers rows', () => {
     await userEvent.click(rowsOf()[0]!.querySelector('button')!);
     expect(onOpen).toHaveBeenCalledWith(first.id, dirControlId('mc-dir', 'row', first.id));
     expect(onSetup).not.toHaveBeenCalled();
-  });
-});
-
-describe('the search results\' provider rows (source)', () => {
-  const src = readFileSync(path.join(__dirname, 'ModelBrowser.tsx'), 'utf8');
-  it('are ListItemButtons with the provider mark, and the chooser keeps no row-button style', () => {
-    expect(src).toContain('<ListItemButton id={bid} leading={<ProviderMark id={pid} name={name} />}');
-    expect(src).not.toMatch(/variant="row"/);
-    expect(readFileSync(path.join(__dirname, 'ModelChooser.module.css'), 'utf8')).not.toMatch(/\.rowButton\b/);
   });
 });

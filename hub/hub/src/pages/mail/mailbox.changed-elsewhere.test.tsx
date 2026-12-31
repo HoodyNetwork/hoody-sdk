@@ -17,6 +17,7 @@ import { invalidate, mailTable, mark } from './data';
 import { MB_MAIN, MB_WORK, PROJECT_SHARED, usageItems } from './fixtures';
 import page from './page';
 import { routes } from './routes';
+import { openArea } from './mailbox.testkit';
 import strings from './strings.en.json';
 
 const log = vi.hoisted(() => ({ toasts: [] as { title?: string; body?: string }[], errors: [] as unknown[] }));
@@ -383,21 +384,26 @@ describe('name and signature', () => {
     });
     let reads = 0;
     const once = reply(routes.mailbox, () => ((reads += 1) === 1 ? answers.ok(s.box) : new Promise<never>(() => undefined)));
-    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=sharing`, rules: [once, late, ...rules] });
-    const sec = await identity();
-    const name = await field(sec, strings['box.displayName']);
+    await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=identity`, rules: [once, late, ...rules] });
+    let sec = await identity();
+    let name = await field(sec, strings['box.displayName']);
     await userEvent.type(name, '!');
     await userEvent.click(save(sec));
     await waitFor(() => expect(s.bodies).toEqual([{ display_name: 'Ada!' }]), WAIT);
     if (more) await userEvent.type(name, more);
     elsewhere({ display_name: 'Marie' });
+    await openArea(strings['share.title']);
     // Stop sharing answers first, with the newer name: from then on the mailbox is shared with nobody, and has no menu.
     const menu = () => within(screen.getByRole('region', { name: strings['share.title'] })).queryByRole('button', { name: /More actions/ });
     await waitFor(() => expect(menu()).not.toBeNull(), WAIT);
     await userEvent.click(menu()!);
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['share.stop'] }, WAIT));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['share.stop']) }, WAIT));
     await userEvent.click(within(await screen.findByRole('alertdialog', undefined, WAIT)).getByRole('button', { name: strings['share.stop'] }));
     await waitFor(() => expect(menu()).toBeNull(), WAIT);
+    // Back on the name: what was typed there is kept behind the other tab.
+    await openArea(strings['box.identity']);
+    sec = await identity();
+    name = await field(sec, strings['box.displayName']);
     expect(name).toHaveValue(`Ada!${more}`);
     expect(within(sec).queryByText(strings['box.changed'])).toBeNull();
     await act(async () => { open(); await gate; });
@@ -635,7 +641,7 @@ describe('realms, Keep email for and Trash', () => {
     await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=sharing`, rules: [once, ...rules.slice(1)] });
     const region = await screen.findByRole('region', { name: strings['share.title'] }, WAIT);
     await userEvent.click(await within(region).findByRole('button', { name: /More actions/ }, WAIT));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['share.stop'] }, WAIT));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['share.stop']) }, WAIT));
     const d = await screen.findByRole('alertdialog', undefined, WAIT);
     await userEvent.click(within(d).getByRole('button', { name: strings['share.stop'] }));
     await waitFor(() => expect(s.bodies).toEqual([{ project_id: null }]), WAIT);
@@ -667,9 +673,10 @@ describe('realms, Keep email for and Trash', () => {
     await renderPage(page, { path: `/mail/addresses/${MB_MAIN}?section=sharing`, rules: [once, late, ...rules] });
     const region = await screen.findByRole('region', { name: strings['share.title'] }, WAIT);
     await userEvent.click(await within(region).findByRole('button', { name: /More actions/ }, WAIT));
-    await userEvent.click(await screen.findByRole('menuitem', { name: strings['share.stop'] }, WAIT));
+    await userEvent.click(await screen.findByRole('menuitem', { name: new RegExp(strings['share.stop']) }, WAIT));
     await userEvent.click(within(await screen.findByRole('alertdialog', undefined, WAIT)).getByRole('button', { name: strings['share.stop'] }));
     await waitFor(() => expect(s.bodies).toHaveLength(1), WAIT);
+    await openArea(strings['box.identity']);
     const sec = await identity();
     const name = await field(sec, strings['box.displayName']);
     await userEvent.type(name, ' L');
@@ -677,10 +684,11 @@ describe('realms, Keep email for and Trash', () => {
     await waitFor(() => expect(s.bodies).toHaveLength(2), WAIT);
     await waitFor(() => noSave(sec), WAIT);
     await act(async () => { open(); await gate; });
+    expect(name).toHaveValue('Ada L');
+    await openArea(strings['share.title']);
     const group = await screen.findByRole('group', { name: strings['box.realms'] }, WAIT);
     const first = () => within(group).getAllByRole('switch')[0]!;
     await waitFor(() => expect(first()).not.toBeDisabled(), WAIT);
-    expect(name).toHaveValue('Ada L');
     await userEvent.click(first());
     await waitFor(() => expect(first()).toBeChecked(), WAIT);
     expect(s.bodies[2]).toMatchObject({ if_revision: 3 });

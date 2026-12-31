@@ -1,0 +1,23 @@
+{
+  "example": "Örnek",
+  "plans": "Planları gör",
+  "check": "Free alıp alamayacağınıza bakın",
+  "claim": "Ücretsiz sunucunuzu alın",
+  "ended": "Son sunucunuzun süresi doldu.",
+  "price": "{{plan}}, aylık {{price}}",
+  "month": "Aylık {{price}}",
+  "fact.computers": "{{n}} bilgisayar",
+  "fact.disk": "{{n}} GB depolama",
+  "fact.ram": "{{n}} GB RAM",
+  "now": "Sunucu olmadan çalışır",
+  "now.ready": "Hazır Bot'lar",
+  "now.ready.why": "Neler yaptıklarına bakın",
+  "now.mail": "E-posta",
+  "now.mail.why": "E-posta alan bir posta kutusu",
+  "now.domain": "Alan adı bul",
+  "now.domain.why": "Hangi adların boşta olduğuna bakın",
+  "now.board": "Pano",
+  "now.board.why": "Yan yana web sayfaları",
+  "now.vault": "Parolalar",
+  "now.vault.why": "Siz ve ajanlarınız için saklanır"
+}

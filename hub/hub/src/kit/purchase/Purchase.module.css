@@ -1,14 +1,20 @@
-/* A purchase's plates: what is bought and what it costs share one look, so the two read as one question. */
+/* A purchase's parts: what is bought, the choices, what it costs. All start at the window's own edge; a line parts them. */
 .item,
 .pay {
   display: grid;
   gap: var(--sp-1);
   min-inline-size: 0;
-  padding: var(--sp-4);
-  background-color: var(--hx-feature-bg);
-  color: var(--hx-feature-ink);
-  box-shadow: var(--sh-feature-plate);
+  color: var(--hx-ink);
   overflow-wrap: anywhere;
+}
+
+/* Two short choices side by side (place and term); one alone takes the whole width, and so do both on a phone. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 256px), 1fr));
+  align-items: start;
+  gap: var(--sp-4) var(--sp-6);
+  min-inline-size: 0;
 }
 
 .cap {
@@ -28,7 +34,7 @@
 
 .about,
 .then {
-  color: var(--hx-feature-next);
+  color: var(--hx-muted-text);
   font: var(--t-body);
 }
 
@@ -46,6 +52,8 @@
 
 .pay {
   gap: var(--sp-3);
+  padding-block-start: var(--sp-4);
+  border-block-start: var(--bw) solid var(--hx-line);
 }
 
 /* The amount stands at the end of the first line; what it is for has the whole width under it. */
@@ -61,7 +69,7 @@
 }
 
 .amount {
-  color: var(--hx-feature-accent);
+  color: var(--hx-ink);
   font: var(--t-readout);
   text-align: end;
 }
@@ -90,6 +98,7 @@
 
 /* The line that leads to what the button waits for: a sentence, so it wraps. */
 button.reason {
+  flex-shrink: 1;
   white-space: normal;
   text-align: start;
 }

@@ -32,7 +32,7 @@ export default scenarios('ScriptAddress', ScriptAddress, {
     },
     {
       name: 'an address with a variable part offers no Open, even where asked',
-      props: { origin: ORIGIN, path: '/orders/[id]', label: 'the address', open: true, explain: false },
+      props: { origin: ORIGIN, path: '/builds/[id]', label: 'the address', open: true, explain: false },
       steps: [],
       expect: { nodes: [{ target: { text: strings['address.what'] }, absent: true }, { target: { role: 'link', name: strings['address.open'] }, absent: true }] },
     },

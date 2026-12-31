@@ -10,7 +10,7 @@
  Vault                 │    create a new computer.
                        │
 On this computer       │     Open Projects   [+ Get a computer]  [Rent a server]
- Programs              │
+ Programs & apps       │
  Schedules             │
  Scripts               │
  Logs                  │

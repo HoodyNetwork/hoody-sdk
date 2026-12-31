@@ -10,7 +10,7 @@
  Vault                 │                                                                                              █
                        │    Name                   State ↑                     Memory        CPUs            Disk     █
 On atlas ▾             │    batch                  ✗ Failed                         —           —               —    ⋯█
- Programs              │    import-1               ✗ Not created                    —           —               —    ⋯█
+ Programs & apps       │    import-1               ✗ Not created                    —           —               —    ⋯█
  Schedules             │    ghost                  ● Needs repair                   —           —               —     █
  Scripts               │    build                  ● Creating                       —           —               —     █
  Logs                  │    cache                  ● Starting                       —           —               —    ⋯█

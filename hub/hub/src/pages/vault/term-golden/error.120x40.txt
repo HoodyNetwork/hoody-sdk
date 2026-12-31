@@ -10,7 +10,7 @@
 ▌Vault                 │
                        │  ✗ Vault
 On this computer       │    The server had a problem. Try again in a moment.
- Programs              │    [Try again]
+ Programs & apps       │    [Try again]
  Schedules             │    ▸ Details
  Scripts               │
  Logs                  │

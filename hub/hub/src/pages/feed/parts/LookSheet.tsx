@@ -1,5 +1,5 @@
-// "Look at it": a thing as it is, large, and for a finished one the two answers its card has. Nothing else. A page takes all the room of
-// the drawer, on a phone the whole screen, and scrolls in itself; a sheet of paper is as wide as that, and the drawer scrolls.
+// "Look at it" opens a thing with the answers its card offers, or the single choice for a version.
+// A page takes all the room of the drawer and scrolls in itself. A sheet of paper is as wide as the drawer and scrolls with it.
 import { Button, Drawer, ErrorState, LinkButton, Skeleton, useStrings } from '@kit';
 import type { ReactNode } from 'react';
 import { useContent } from '../data';
@@ -8,7 +8,7 @@ import { WEB_RIGHTS, linkOf } from '../outcome';
 import type { Card, Outcome, Ready } from '../types';
 import { DraftFrame } from './DraftFrame';
 import { Shown } from './MadeSheet';
-import { answerInGap, otherPress } from './OneCard';
+import { answerInGap, otherPress, type Version } from './OneCard';
 import { Instead, Panel } from './Panel';
 import { useIsSheet, useReady, useThing, type Thing } from './Real';
 import strings from './Run.strings.en.json';
@@ -53,17 +53,18 @@ interface OpenProps extends PlaceProps {
   /** The address of the thing itself; ''. */
   link?: string | undefined;
   answers?: Answers | undefined;
+  choose?: ReactNode;
   outcome?: Outcome | undefined;
   children: ReactNode;
 }
-function Open({ inline, overlayId, title, subtitle, link = '', answers, outcome, onClose, children }: OpenProps) {
+function Open({ inline, overlayId, title, subtitle, link = '', answers, choose, outcome, onClose, children }: OpenProps) {
   const t = useStrings(strings);
   const there = link ? <LinkButton size="sm" chip={false} href={link}>{t('card.open')}</LinkButton> : undefined;
-  const primary = answers ? <KeepIt answers={answers} outcome={outcome} onClose={onClose} /> : undefined;
+  const primary = answers ? <KeepIt answers={answers} outcome={outcome} onClose={onClose} /> : choose;
   const secondary = answers ? <ChangeIt answers={answers} outcome={outcome} onClose={onClose} /> : undefined;
   if (inline) return <Instead title={title} onBack={onClose}><Panel title={title} primary={primary ?? there} secondary={primary ? <>{secondary}{there}</> : undefined}>{children}</Panel></Instead>;
   return (
-    <Drawer isOpen onOpenChange={(isOpen) => { if (!isOpen) onClose(); }} overlayId={overlayId} resizeKey="feed-look" size="lg" title={title} subtitle={subtitle} actions={there} primary={primary} secondary={secondary} cancel={answers ? false : undefined}>
+    <Drawer sign="feed" isOpen onOpenChange={(isOpen) => { if (!isOpen) onClose(); }} overlayId={overlayId} resizeKey="feed-look" size="lg" title={title} subtitle={subtitle} actions={there} primary={primary} secondary={secondary} cancel={answers ? false : undefined}>
       {children}
     </Drawer>
   );
@@ -82,6 +83,12 @@ function OpenThing({ thing, ...place }: { thing: Thing | null } & Omit<OpenProps
         : <div className={s.lines} data-large="" data-letter={thing.kind === 'text' ? '' : undefined} data-literal="">{thing.text}</div>}
     </Open>
   );
+}
+
+/** Only the answer belonging to the version being inspected is offered here. */
+export function VersionSheet({ version, title, onChoose, ...place }: PlaceProps & { version: Version; title: string; onChoose: (() => void) | undefined }) {
+  const choose = onChoose && <Button variant="primary" chip={false} literal wrap onPress={onChoose}>{version.text}</Button>;
+  return <OpenThing {...place} thing={version.show} title={title} choose={choose} />;
 }
 
 export interface CardSheetProps extends PlaceProps {

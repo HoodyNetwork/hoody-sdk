@@ -1,7 +1,7 @@
 // "While you were away" as Home draws it: a flat section with one line per thing (rows.ts says which). It never holds the
 // page: while its sources answer it is one quiet line, and what could not be asked is named at its end.
-import { Icon, Link, Section, TextButton, byLocale, cx, formatTime, useStrings, type IconName } from '@kit';
-import { botShape } from '@kit/pure';
+import { Icon, Link, Section, TextButton, byLocale, cx, formatShortDateTime, formatTime, hourDigits, useStrings, type IconName } from '@kit';
+import { Face } from '@kit/chat/Face';
 import { useState } from 'react';
 import type { Away, AwayKind, AwayRow } from './rows';
 import s from './away.module.css';
@@ -10,8 +10,7 @@ import strings from './strings.en.json';
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
 const DAY_MS = 86_400_000;
-const weekday = byLocale((l) => new Intl.DateTimeFormat(l, { weekday: 'short', hour: '2-digit', minute: '2-digit' }));
-const older = byLocale((l) => new Intl.DateTimeFormat(l, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }));
+const weekday = byLocale((l) => new Intl.DateTimeFormat(l, { weekday: 'short', hour: hourDigits(l), minute: '2-digit' }));
 /** Names in one sentence, as the reader's language lists them. */
 export const names = byLocale((l) => new Intl.ListFormat(l, { type: 'conjunction' }));
 /** The same for a list of any length: up to four are named; of more, three, and how many others there are. */
@@ -20,7 +19,7 @@ export const fewNames = (all: readonly string[]): string => (all.length > 4 ? `$
 /** A clock time today, with its day before that. */
 export function shortWhen(at: number, now: number): string {
   if (new Date(at).toDateString() === new Date(now).toDateString()) return formatTime(at);
-  return (now - at < 6 * DAY_MS ? weekday() : older()).format(at);
+  return now - at < 6 * DAY_MS ? weekday().format(at) : formatShortDateTime(at, now);
 }
 
 const ICON: Readonly<Record<Exclude<AwayKind, 'said'>, IconName>> = {
@@ -62,8 +61,7 @@ export function saidOf(r: AwayRow, t: T): string {
 
 function Mark({ row }: { row: AwayRow }) {
   if (row.kind !== 'said') return <span className={s.mark} data-bad={BAD.has(row.kind) ? '' : undefined} aria-hidden="true"><Icon name={ICON[row.kind]} /></span>;
-  const [ink, path] = botShape(row.who);
-  return <span className={s.mark} aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path fill={ink} d={path} fillRule="evenodd" /></svg></span>;
+  return <Face kind="bot" size={32} name={row.who} />;
 }
 
 export interface AwayListProps {

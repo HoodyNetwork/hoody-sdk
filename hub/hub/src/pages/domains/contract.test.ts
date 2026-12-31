@@ -160,8 +160,8 @@ describe('domains contract: routes', () => {
 const ID = { domain: 'ada.dev', recordId: 'd50000000000000000000007', id: 'c70000000000000000000002' } as const;
 /** ada.dev's renewal last month (fixtures.ts sampleWorld). */
 const ORDER_ID = 'e10000000000000000000384';
-/** The domain a route is walked on: ada.dev, except the owner-email resend (ada.dev's is confirmed: acme-storefront.com's waits). */
-const domainFor = (path: string) => (path.endsWith('/verification/send') ? 'acme-storefront.com' : ID.domain);
+/** The domain a route is walked on: ada.dev, except the owner-email resend (ada.dev's is confirmed: acme-staging.com's waits). */
+const domainFor = (path: string) => (path.endsWith('/verification/send') ? 'acme-staging.com' : ID.domain);
 const fill = (path: string) =>
   path.replace(/:([A-Za-z_]+)/g, (_m, p: keyof typeof ID) => (p === 'id' && path.startsWith('/domains/orders/') ? ORDER_ID : p === 'domain' ? domainFor(path) : ID[p] ?? 'x'));
 const QUERY: Record<string, Record<string, string>> = {

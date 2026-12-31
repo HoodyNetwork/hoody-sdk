@@ -1,8 +1,8 @@
 {
   "title": "Tâches",
   "desc": "Une tâche gardée pour plus tard. Vous ou un agent la notez, puis un agent s’en charge quand vous le demandez.",
-  "allRealms.title": "Choisir un espace pour voir ses tâches",
-  "allRealms.body": "Les tâches appartiennent à un seul espace. Choisissez un espace dans le menu en haut (sur téléphone, touchez la vignette de l’espace).",
+  "allRealms.title": "Choisissez un espace pour voir ses tâches",
+  "allRealms.body": "Les tâches appartiennent à un seul espace. Choisissez un espace dans le menu des espaces en haut (sur téléphone, touchez la vignette de l’espace).",
   "col.todo": "Tâche",
   "col.priority": "Priorité",
   "col.state": "État",
@@ -37,7 +37,7 @@
   "count_other": "{{count}} tâches",
   "noMatch": "Aucune tâche ne correspond.",
   "empty.title": "Aucune tâche pour le moment",
-  "empty.body": "Pour plus tard, comme mettre à jour les dépendances. Notez-le ou demandez à un agent. Le moment venu, appuyez sur Exécuter\u00a0: un agent le fait.",
+  "empty.body": "Pour plus tard, comme mettre à jour les dépendances. Notez-le ou demandez à un agent. Le moment venu, appuyez sur Exécuter : un agent le fait.",
   "empty.open": "Il ne reste rien à faire",
   "empty.waiting": "Aucune action requise",
   "empty.running": "Aucun agent ne travaille sur une tâche en ce moment",
@@ -78,5 +78,5 @@
   "a.agent": "un agent",
   "a.other": "quelqu’un",
   "a.daemon": "Hoody",
-  "by": "{{what}} · {{who}}"
+  "by": "{{what}} par {{who}}"
 }

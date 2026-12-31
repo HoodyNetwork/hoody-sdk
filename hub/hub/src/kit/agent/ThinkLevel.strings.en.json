@@ -31,5 +31,7 @@
   "tl.max.line": "Most careful, slowest, most expensive.",
   "tl.why.waits": "Answer the waiting request first. A change made now would be lost.",
   "tl.why.fixed": "Set when this chat started, so it stays as it is for this chat.",
+  "tl.why.old": "The Hoody agent on this computer is too old for this. Update it first.",
+  "tl.why.unread": "It is not known yet which thinking levels this model has.",
   "tl.why.unproven": "The last change may have gone through. Check it in Details, under Session."
 }

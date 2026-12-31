@@ -1,6 +1,6 @@
 // Vitest (New script): where focus goes. Opening the flow puts the caret in the
-// description; a step change (Continue, Back) moves focus into the new step's first field; with the assistant
-// unavailable its card is disabled and last, the write way is the default, and nothing focuses a dead box.
+// description; a step change (Continue, Back) moves focus into the new step's first field; with the agent
+// unavailable the box stays, the main button writes the code, and the step does not take the focus.
 import { renderPage, screen, userEvent, waitFor } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -56,15 +56,12 @@ describe('New script flow: focus', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox', { name: strings['flow.what.describe'] })));
   });
 
-  it('with the assistant unavailable: its card is disabled and last, the write way is the default, no dead box takes focus', async () => {
+  it('with the agent unavailable: the box stays, the one main button writes the code, nothing takes the focus', async () => {
     io.writer = false;
     await renderPage(page, { state: 'many', path: '/scripts/new/aaaaaaaaaa' });
-    const ai = await screen.findByRole('button', { name: new RegExp(strings['flow.what.aiCard']) }, SLOW);
-    expect((ai as HTMLButtonElement).disabled).toBe(true);
-    const cards = ai.parentElement?.querySelectorAll('button') ?? [];
-    expect(cards[cards.length - 1]).toBe(ai);
-    expect(screen.queryByRole('textbox', { name: strings['flow.what.describe'] })).toBeNull();
-    expect(screen.getByRole('button', { name: new RegExp(`^${strings['flow.what.writeCard']}`) }).getAttribute('aria-pressed')).toBe('true');
+    expect(await screen.findByRole('button', { name: strings['flow.what.writeCard'] }, SLOW)).toBeEnabled();
+    expect(screen.getByRole('button', { name: strings['flow.what.again'] })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: strings['flow.what.describe'] })).toBeEnabled();
     expect(document.activeElement === document.body || !document.activeElement?.closest('textarea')).toBe(true);
   });
 

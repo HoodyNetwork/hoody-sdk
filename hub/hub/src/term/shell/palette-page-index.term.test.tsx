@@ -7,6 +7,7 @@
 // | 1 | A setting only the index knows is found, and Enter opens its section | 'a setting' |
 // | 2 | A text the terminal words its own way is found by, and shown in, those words | 'own words' |
 // | 3 | The web's Security card is no result; the terminal's own sections of it are | 'web only' |
+// | 4 | The overview's questions, which the terminal does not draw, are no result | 'overview questions' |
 import { afterEach, beforeAll, expect, mock, test } from 'bun:test';
 import { SEARCH_INDEX } from '../../../scripts/search-index-gen';
 import { termPagesIndex } from '../../../scripts/term/build/plugin';
@@ -19,6 +20,17 @@ beforeAll(async () => {
 
 let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
+
+test('overview questions: the terminal does not draw them, so none is a result', async () => {
+  const asked = termPagesIndex().filter((e) => e.page === 'home' && e.to.startsWith('#faq-'));
+  expect(asked.length).toBeGreaterThan(5);
+  for (const q of asked.slice(0, 3)) {
+    s?.close();
+    // Without its last sign, so that the typed words themselves are not taken for a result.
+    const rows = await typed(q.label.slice(0, -1));
+    expect(rows.join('\n'), q.label).not.toContain(q.label);
+  }
+}, 120_000);
 
 /** The palette over Home with `text` typed: its rows, trimmed. */
 async function typed(text: string): Promise<string[]> {

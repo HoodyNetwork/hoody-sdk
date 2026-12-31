@@ -19,6 +19,7 @@
   "fc.topAt": "Pasta raiz ({{root}})",
   "fc.recentPlaces": "Locais recentes",
   "fc.recentFiles": "Arquivos recentes",
+  "fc.recentGone": "{{name}} não está mais nesta pasta.",
   "fc.recentOn": "{{name}} em {{computer}}",
   "fc.where": "Pastas",
   "fc.crumbsMore": "Pastas intermediárias",

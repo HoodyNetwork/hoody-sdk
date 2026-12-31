@@ -4,6 +4,7 @@
 // description and the error, as the kit's text fields are. Without a PickerField the trigger keeps its own aria-label.
 import { createContext, useContext, useId, type ReactNode } from 'react';
 import { cx } from '../controls/Button';
+import { saysTheSame } from '../forms/described';
 import s from '../forms/fields.module.css';
 import { SR_ONLY } from '../controls/SrOnly';
 
@@ -28,7 +29,8 @@ export interface PickerFieldProps {
 }
 
 /** Associate the field label, hint and error with a picker trigger. */
-export function PickerField({ label, showLabel = true, description, errorMessage, className, children }: PickerFieldProps) {
+export function PickerField({ label, showLabel = true, description: said, errorMessage, className, children }: PickerFieldProps) {
+  const description = saysTheSame(said, errorMessage) ? undefined : said;
   const labelId = useId();
   const descId = useId();
   const errId = useId();

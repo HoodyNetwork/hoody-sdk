@@ -1,0 +1,18 @@
+{
+  "att.lines_one": "{{n}} satır · metin olarak eklenir",
+  "att.lines_other": "{{n}} satır · metin olarak eklenir",
+  "att.resized": "Sığması için küçültüldü ({{from}} → {{to}})",
+  "att.imgBig": "{{name}} dosyası {{size}} boyutunda. Görüntüler en fazla 4 MB olabilir. Bu görüntü yeterince küçültülemedi.",
+  "att.imgMany": "{{name}} eklenmedi. Bir mesaja en fazla 4 görüntü eklenebilir.",
+  "att.bodyFull": "{{name}} eklenmedi. Mesaj gönderim sınırını aşardı (toplamda yaklaşık 7,5 MB).",
+  "att.textBig": "{{name}} dosyası {{size}} boyutunda. Mesaja en fazla 24 KB boyutunda metin dosyaları eklenir. Daha büyük bir dosya için ajanınıza dosyanın bilgisayardaki konumunu söyleyin veya Dosyalar ile dosyayı oraya koyun.",
+  "att.notText": "{{name}} görüntü veya metin dosyası değil.",
+  "att.empty": "{{name}} boş.",
+  "att.textMany": "{{name}} eklenmedi. Bir mesaja en fazla 3 metin dosyası eklenebilir.",
+  "att.textFull": "{{name}} eklenmedi. Mesaj, metin dosyalarıyla birlikte 28 KB sınırını aşardı.",
+  "att.readFail": "{{name}} okunamadı.",
+  "att.skipped": "{{name}} okunmadı. Aynı anda en fazla 10 dosya okunabilir.",
+  "att.imgBroken": "{{name}} bir görüntüye benziyor ancak görüntü olarak okunamadığı için eklenmedi.",
+  "att.tooLong": "Mesaj, ekli dosyalarla birlikte gönderilemeyecek kadar büyük. Bir dosyayı kaldırın veya metni kısaltın.",
+  "att.reading": "Dosyalarınız okunuyor. Gönderim, dosyalar eklenene kadar bekler."
+}

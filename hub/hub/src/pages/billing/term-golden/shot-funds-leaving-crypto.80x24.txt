@@ -1,4 +1,4 @@
- Add funds                                                            [× Close]
+ ▪ Add funds                                                          [× Close]
  Continue on the provider's page.
  ──────────────────────────────────────────────────────────────────────────────
  ┌────────────────────────────────────────────────────────────────────────────┐
@@ -19,6 +19,6 @@
                                   │ i Open this address in your     × Dismiss │
                                   │   browser                                 │
                                   │ https://nowpayments.io/payment/?          │
-                                  │ iid=4829153670                            │
+ Your wallet changes once it is co│ iid=4829153670                            │
  ─────────────────────────────────└───────────────────────────────────────────┘
                                                [Close]   Open the payment page

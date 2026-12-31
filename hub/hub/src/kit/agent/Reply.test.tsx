@@ -63,6 +63,12 @@ describe('Prose', () => {
     const { container } = render(<Prose text="Streaming" caret />);
     expect(container.querySelector('p > span[aria-hidden="true"]')).not.toBeNull();
   });
+  it('in a list the caret stands after the last words, never on a line of its own that comes and goes', () => {
+    const { container } = render(<Prose text={'- one\n- two'} caret />);
+    expect(container.querySelectorAll('li > span[aria-hidden="true"]')).toHaveLength(1);
+    expect(container.querySelector('li:last-child > span[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('ul + span')).toBeNull();
+  });
 });
 
 describe('FoldedCode', () => {

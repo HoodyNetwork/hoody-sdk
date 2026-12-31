@@ -1,0 +1,20 @@
+{
+  "say.calm": "Sizi bekleyen bir şey yok.",
+  "works": "Şu anda çalışıyor",
+  "works.none": "Şu anda çalışan yok",
+  "works.tasks_one": "{{count}} ajanla",
+  "works.tasks_other": "{{count}} ajanla",
+  "done": "Tamamlandı",
+  "done.none": "Henüz yeni bir şey yok",
+  "done.since": "{{time}} sonrası",
+  "computers": "Bilgisayarlar",
+  "computers.all": "Tümü ({{count}})",
+  "computers.run": "{{running}}/{{total}} çalışıyor",
+  "on": "{{name}} üzerinde",
+  "more_one": "{{count}} tane daha göster",
+  "more_other": "{{count}} tane daha göster",
+  "less": "Daha az göster",
+  "acts": "{{name}} için diğer işlemler",
+  "stop": "Durdur",
+  "stop.of": "Durdur: {{name}}"
+}

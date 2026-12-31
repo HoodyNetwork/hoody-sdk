@@ -10,7 +10,7 @@
  Vault                 │     Subject                               Category      Last message  Status
                        │   • Computer will not start after resize  Computers       9 days ago  ! Waiting for you
 On atlas ▾             │     Invoice shows the wrong country       Billing         9 days ago  ◷ Waiting for support
- Programs              │   • Refund for the October charge         Billing         9 days ago  · Closed
+ Programs & apps       │   • Refund for the October charge         Billing         9 days ago  · Closed
  Schedules             │
  Scripts               │
  Logs                  │

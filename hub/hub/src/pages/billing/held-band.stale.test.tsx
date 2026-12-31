@@ -1,8 +1,7 @@
 // The held bands say when they may be wrong: a refresh that failed keeps the
-// last read's bands with an out-of-date note and Try again; a list cut short says a held server may be missing, on every
-// view but Wallet & usage, whose subscriptions table already says the list is incomplete or out of date.
+// last read's bands with an out-of-date note and Try again; a list cut short says a held server may be missing. Wallet &
+// usage has neither: its servers say it themselves. Plans may say a held server in its own row.
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import kitStrings from '@kit/strings.en.json';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
@@ -33,12 +32,13 @@ const staleBand = () => document.querySelector('[data-band="held-stale"]') as HT
 const partialBand = () => document.querySelector('[data-band="held-partial"]') as HTMLElement | null;
 
 describe('held bands after a failed refresh', () => {
-  for (const path of ['/billing', '/billing?view=plans', '/billing?view=servers']) {
+  // Servers says a failed refresh in its own row of servers (parts/have/have.stale.test.tsx).
+  for (const path of ['/billing?view=documents']) {
     it(`on ${path}: the last read stays, says it may be out of date, Try again reads again, Pay now stays`, async () => {
       fx.fail = true;
-      await renderPage(page, { path });
+      await renderPage(page, { state: 'many', path });
       const b = await held();
-      expect(b).toHaveTextContent(/^Bright Lynx: On hold/);
+      expect(b).toHaveTextContent(/^Bright Lynx is on hold\. Deleted after /);
       const s = staleBand();
       expect(s).not.toBeNull();
       expect(s).toHaveTextContent(strings['subs.heldStale']);
@@ -54,40 +54,36 @@ describe('held bands after a failed refresh', () => {
   }
 
   it('a healthy read says nothing about being out of date', async () => {
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { state: 'many', path: '/billing?view=documents' });
     await held();
     expect(staleBand()).toBeNull();
   });
 
-  it('on Wallet & usage: one warning for one failed read, the table\'s own, with the held band still shown', async () => {
-    // Both the wallet and the held band fail to refresh.
+  it('on Wallet & usage: one warning for one failed read, with the servers of the last read and Pay now still there', async () => {
     fx.fail = true;
-    await renderPage(page, { path: '/billing?view=wallet' });
-    const b = await held();
-    const note = await screen.findByText(kitStrings['table.staleData'], { exact: false }, { timeout: 10_000 });
+    await renderPage(page, { state: 'many', path: '/billing?view=wallet' });
+    const note = await screen.findByText(strings['servers.failedPlans'], {}, { timeout: 10_000 });
     expect(staleBand()).toBeNull();
-    expect(screen.queryByText(strings['subs.heldStale'])).toBeNull();
-    // The one warning keeps its own retry, and the held band keeps Pay now.
-    const pay = within(b).getByRole('button', { name: /^Pay now/ });
+    expect(document.querySelector('[data-band="held-server"]')).toBeNull();
+    const pay = await screen.findByRole('button', { name: /^Pay now · .*Bright Lynx/ });
     expect(pay).toBeEnabled();
     expect(pay).not.toHaveAttribute('aria-disabled', 'true');
     expect(fx.refetch).not.toHaveBeenCalled();
-    await userEvent.click(within(note.closest('[role="alert"]') as HTMLElement).getByRole('button', { name: kitStrings['action.retry'] }));
+    await userEvent.click(within(note.closest('[data-band="list-failed"]') as HTMLElement).getByRole('button', { name: strings['action.tryAgain'] }));
     expect(fx.refetch).toHaveBeenCalledTimes(1);
   });
 
   it('a failed refresh with no held server: no held bands and no out-of-date note', async () => {
     fx.fail = true;
-    await renderPage(page, { state: 'empty', path: '/billing' });
-    await screen.findByRole('heading', { name: strings.plans }, { timeout: 10_000 });
-    await waitFor(() => expect(document.querySelector('[data-section="plans"] [data-plan-id]')).not.toBeNull(), { timeout: 10_000 });
+    await renderPage(page, { state: 'empty', path: '/billing?view=documents' });
+    await screen.findByRole('table', { name: strings['doc.list.title'] }, { timeout: 10_000 });
     expect(document.querySelector('[data-band="held-server"]')).toBeNull();
     expect(staleBand()).toBeNull();
   });
 });
 
 describe('held bands on a list cut short', () => {
-  for (const path of ['/billing', '/billing?view=plans', '/billing?view=servers']) {
+  for (const path of ['/billing?view=servers', '/billing?view=documents']) {
     it(`on ${path}: says a held server may be missing, with the counts`, async () => {
       fx.fail = false;
       await renderPage(page, { state: 'partial', path });
@@ -103,7 +99,7 @@ describe('held bands on a list cut short', () => {
   });
 
   it('a whole list: no held note', async () => {
-    await renderPage(page, { path: '/billing' });
+    await renderPage(page, { state: 'many', path: '/billing?view=documents' });
     await held();
     expect(partialBand()).toBeNull();
   });

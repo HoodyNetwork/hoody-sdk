@@ -23,33 +23,18 @@ async function open(path: string) {
 describe('where a ready-made Bot\'s page opens', () => {
   it('at its title, also from far down the list, and Back finds the list where it was', async () => {
     const { router, main, scrollTo } = await open('/ready');
-    const rowOf = (id: string) => waitFor(() => {
-      const row = document.querySelector<HTMLElement>(`tr[data-row-id="${id}"]`);
-      if (!row) throw new Error(`no row of ${id}`);
-      return row;
-    }, { timeout: 5000 });
-    const row = await rowOf('hoody/paper-clerk');
+    const card = await screen.findByRole('button', { name: 'Invoice Desk' }, { timeout: 5000 });
     scrollTo(1600);
-    // A row shows its Bot in the panel beside the list, and the panel leads to the Bot's page.
-    await userEvent.click(row);
-    await userEvent.click(await screen.findByRole('button', { name: 'How it works: Paper Clerk' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Paper Clerk' })).toBeInTheDocument();
-    await waitFor(() => expect(router.state.resolvedLocation?.pathname).toBe('/bots/ready/hoody/paper-clerk'));
+    // A card opens its Bot in a window, which moves nothing, and the window leads to the Bot's page.
+    await userEvent.click(card);
+    const how = await screen.findByRole('button', { name: 'How it works: Invoice Desk' });
+    expect(main.scrollTop).toBe(1600);
+    await userEvent.click(how);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Invoice Desk' })).toBeInTheDocument();
+    await waitFor(() => expect(router.state.resolvedLocation?.pathname).toBe('/bots/ready/hoody/invoice-desk'));
     expect(main.scrollTop).toBe(0);
     await act(async () => { router.history.back(); await router.load(); });
-    expect(await rowOf('hoody/site-guard')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Invoice Desk' })).toBeInTheDocument();
     await waitFor(() => expect(main.scrollTop).toBe(1600));
-  });
-
-  it('the Add drawer, opened and closed, leaves the page where the person had scrolled it', async () => {
-    const { router, main, scrollTo } = await open('/ready/hoody/site-guard');
-    await screen.findByRole('heading', { level: 1, name: 'Site Guard' });
-    scrollTo(300);
-    await userEvent.click(screen.getByRole('button', { name: /^Add/ }));
-    await waitFor(() => expect(router.state.resolvedLocation?.searchStr).toContain('drawer=add'));
-    expect(main.scrollTop).toBe(300);
-    await act(async () => { router.history.back(); await router.load(); });
-    await waitFor(() => expect(router.state.resolvedLocation?.searchStr).not.toContain('drawer'));
-    expect(main.scrollTop, 'closed again').toBe(300);
   });
 });

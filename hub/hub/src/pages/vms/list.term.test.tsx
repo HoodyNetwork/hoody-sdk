@@ -10,6 +10,7 @@ import { act, queryAllByRole, semanticsOf, type Role, type SemNode } from '../..
 import { requestLog } from './fixtures';
 import { kvmLog, lifecycleLog, resetKvmFixtures } from './fixtures.kvm';
 import { changeLog, resetPowerFixtures } from './fixtures.power';
+import { interpolate } from '@kit';
 import strings from './strings.en.json';
 
 let s: PageSession | null = null;
@@ -19,7 +20,8 @@ afterEach(() => { s?.close(); s = null; });
 const say = (key: keyof typeof strings, vars: Record<string, string> = {}): string =>
   strings[key].replace(/\{\{(\w+)\}\}/g, (_, k: string) => vars[k] ?? '');
 const ATLAS = { name: 'atlas' };
-const SWITCH = strings['kvm.switch'];
+const SWITCH = interpolate(strings['kvm.switch'], ATLAS);
+const HOST = interpolate(strings['host.title'], ATLAS);
 
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };
 const all = (role: Role, name: string | RegExp): SemNode[] => queryAllByRole(tree(), role, { name });
@@ -27,11 +29,11 @@ const flat = (ns: SemNode[], out: SemNode[] = []): SemNode[] => { for (const n o
 /** Whether the screen says these words, whole, in one piece of text or one control's name (a frame wraps a sentence
  *  between its neighbours' words, so sentences are read from what is drawn, not from the frame's lines). */
 const says = (text: string): boolean => flat(tree()).some((n) => n.name.includes(text) || (n.description ?? '').includes(text));
-/** What the Server row of "This computer" says: the text after its label, in the computer's sub-section (a region
+/** What the Server number of "This computer" says: the text before its label, in the computer's sub-section (a region
  *  named by its heading, as the web's <section aria-labelledby>). */
 // The Server fact sits in "This computer" (under Room for VMs, parts/KvmSection.tsx facts), not in its KVM region.
 const serverRow = (): string | undefined => {
-  const rows = flat(all('region', strings['host.title'])[0]?.children ?? []).filter((n) => n.role === 'text').map((n) => n.name);
+  const rows = flat(all('region', HOST)[0]?.children ?? []).filter((n) => n.role === 'text').map((n) => n.name);
   const at = rows.indexOf(strings['host.server']);
   return at < 0 ? undefined : rows[at + 1];
 };
@@ -65,18 +67,16 @@ for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
     // "This computer" follows the VM list in a terminal: tall enough to hold both, so the frame is read, not scrolled.
     const frame = await open({ cols, rows: 60 });
     clean();
-    expect(frame).toContain(strings['host.title']);
+    expect(frame).toContain(HOST);
+    expect(all('region', HOST)).toHaveLength(1);
     const sw = all('switch', SWITCH);
     expect(sw.length).toBe(1);
     expect(sw[0]!.states.checked).toBe(true);
-    expect(says(strings['host.note.kvmOn'])).toBe(true);
+    expect(says(interpolate(strings['host.note.kvmOn'], ATLAS))).toBe(true);
     expect(serverRow()).toBe(strings['host.server.bare']);
     expect(frame).toContain(strings['host.room']);
-    // The memory reading is whole on its line, never broken over two; its meter is drawn whole or, where the facts
-    // stand in two columns and the column has no room for it, not at all.
-    const memory = frame.split('\n').find((l) => l.includes('7.8 GB of 16 GB in use')) ?? '';
-    expect(memory).toMatch(/Memory for VMs\s+(█████░░░░░ )?7\.8 GB of 16 GB in use/);
-    expect(all('meter', /Memory for VMs/).length).toBe(/Memory for VMs\s+█/.test(memory) ? 1 : 0);
+    // Each limit is a line of its own: its name, then the amount with what it is out of.
+    expect(frame).toMatch(/Memory for VMs[^\n]*7\.8 GB of 16 GB/);
   }, 120_000);
 }
 
@@ -162,7 +162,8 @@ for (const b of BLOCKED) {
       await open({ fx: b.fx, cols, rows: rows === 24 ? 60 : rows });
       const frame = s!.frame;
       clean();
-      expect(frame).toContain(strings['host.title']);
+      expect(frame).toContain(HOST);
+      expect(all('region', HOST)).toHaveLength(1);
       expect(all('switch', SWITCH).length).toBe(b.hasSwitch ? 1 : 0);
       expect(says(say(b.title, ATLAS))).toBe(true);
       expect(says(say(b.body, ATLAS))).toBe(true);
@@ -205,8 +206,9 @@ test('the list shows each VM with its state and offers its actions inside the ro
   const want: Array<[vm: string, state: string, hasMenu: boolean]> = [
     ['batch', strings['state.runFailed'], true],
     ['import-1', strings['state.createFailed'], true],
-    ['ghost', strings['state.orphaned'], false],
-    ['build', strings['state.creating'], false],
+    // Nothing can be done to these two now, but their name and id can be copied, and the first one's logs can be read.
+    ['ghost', strings['state.orphaned'], true],
+    ['build', strings['state.creating'], true],
     ['cache', strings['state.starting'], true],
     ['old-api', strings['state.stopping'], true],
     ['web-1', strings['state.running'], true],
@@ -221,6 +223,8 @@ test('the list shows each VM with its state and offers its actions inside the ro
     expect(inRow(vm, 'button', 'Row actions') !== undefined).toBe(hasMenu);
   }
   expect(s!.frame).toContain(say('list.count_other', { count: '17' }));
+  // Nothing that starts, stops or deletes it: only what reads and copies.
+  expect((await openRowMenu('ghost')).map((i) => i.name)).toEqual(['Logs', 'Copy']);
 }, 120_000);
 
 for (const [cols, rows] of [[120, 40], [80, 24]] as const) {
@@ -242,11 +246,26 @@ test('a running VM\'s menu offers Shut down, Pause, Reset and Power off, and Del
   await open({ path: '/vms?q=web-1' });
   const items = await openRowMenu('web-1');
   // The three that ask first end with the mark of an action that opens a question.
-  expect(items.map((i) => i.name)).toEqual([['stop', ''], ['pause', ''], ['reset', '…'], ['forceStop', '…'], ['delete', '…']].map(([op, asks]) => say(`power.named.${op}` as keyof typeof strings, { vm: 'web-1' }) + asks));
+  const named = ([op, asks]: readonly [string, string]) => say(`power.named.${op}` as keyof typeof strings, { vm: 'web-1' }) + asks;
+  // Copy stands before what ends the VM.
+  expect(items.map((i) => i.name)).toEqual([named(['stop', '']), 'Logs', ...([['pause', ''], ['reset', '…']] as const).map(named), 'Copy', ...([['forceStop', '…'], ['delete', '…']] as const).map(named)]);
   const del = items[items.length - 1]!;
   expect(del.states.disabled).toBe(true);
   expect(says(strings['power.why.running'])).toBe(true);
   expect(changeLog).toEqual([]);
+  clean();
+}, 180_000);
+
+test('Copy in a row\'s menu opens what can be copied in the menu\'s place, and Back leads to the menu again', async () => {
+  await open({ path: '/vms?q=web-1' });
+  const names = () => queryAllByRole(tree(), 'menuitem').map((i) => i.name);
+  const before = (await openRowMenu('web-1')).map((i) => i.name);
+  act(all('menuitem', 'Copy')[0]!, 'press');
+  await s!.settle();
+  expect(names()).toEqual(['Back', 'Copy VM name', 'Copy VM ID', 'Copy Computer ID', 'Copy all as JSON']);
+  act(all('menuitem', 'Back')[0]!, 'press');
+  await s!.settle();
+  expect(names()).toEqual(before);
   clean();
 }, 180_000);
 

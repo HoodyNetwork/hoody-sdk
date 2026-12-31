@@ -1,0 +1,25 @@
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-3);
+  padding-block-start: var(--sp-3);
+  border-block-start: var(--bw) solid var(--hx-line-2);
+}
+
+.label {
+  color: var(--hx-muted-text);
+  font: var(--t-body);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  color: var(--hx-ink);
+  font: var(--t-body-strong);
+  list-style: none;
+}

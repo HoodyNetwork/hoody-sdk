@@ -8,11 +8,12 @@ import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/te
 import { fixtureWorld } from '@core';
 import { MB_MAIN, PD_MAIN, served, world } from './fixtures';
 import { parseMessageDetail } from './logic';
+import { replyButton } from './list.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
 const WAIT = { timeout: 8000 };
-const CATCH = `shop-x@${fixtureWorld.account.username}.${PD_MAIN.name}`;
+const CATCH = `signups-x@${fixtureWorld.account.username}.${PD_MAIN.name}`;
 afterEach(() => cleanup());
 
 // The reply's audience is one chip per address (a list under the field's name).
@@ -26,7 +27,7 @@ async function sendReplyAll(state: Parameters<typeof world>[0]): Promise<HTMLEle
   const user = userEvent.setup();
   served.reply = null;
   await renderPage(page, { rules: world(state), path: `/mail?reply=${MB_MAIN}/m0001/all` });
-  const d = await screen.findByRole('dialog', { name: strings['compose.replyAllTitle'] }, WAIT);
+  const d = await screen.findByRole('region', { name: strings['compose.replyAllTitle'] }, WAIT);
   await waitFor(() => expect(chips(d, strings['compose.to']).length).toBeGreaterThan(0), WAIT);
   await user.type(within(d).getByRole('textbox', { name: strings['compose.body'] }), 'Thanks');
   const send = within(d).getByRole('button', { name: strings['compose.send'] });
@@ -51,10 +52,10 @@ describe('Reply all to mail that came to a catch-all name', () => {
   it('never shows or names that name, in any case or with a +tag; everyone else stays', async () => {
     const d = await sendReplyAll({ catchAllReply: true, catchAllToAll: true });
     const shown = [...chips(d, strings['compose.to']), ...chips(d, strings['compose.cc'])].map((a) => a.toLowerCase());
-    expect(shown.some((a) => a.startsWith('shop-x'))).toBe(false);
+    expect(shown.some((a) => a.startsWith('signups-x'))).toBe(false);
     expect(shown).toEqual(expect.arrayContaining(['bob@example.test', 'carol@example.test']));
     const body = served.reply as ReplyBody;
-    expect([...(body?.expect_to ?? []), ...(body?.expect_cc ?? [])].some((a) => a.toLowerCase().startsWith('shop-x'))).toBe(false);
+    expect([...(body?.expect_to ?? []), ...(body?.expect_cc ?? [])].some((a) => a.toLowerCase().startsWith('signups-x'))).toBe(false);
     expect(body?.expect_to).toEqual(expect.arrayContaining(['bob@example.test']));
     expect(body?.expect_cc).toEqual(['carol@example.test']);
   });
@@ -63,12 +64,12 @@ describe('Reply all to mail that came to a catch-all name', () => {
     await sendReplyAll({ catchAllReply: true, catchAllToAll: true, oldApi: true });
     const body = served.reply as ReplyBody;
     expect(body?.expect_to?.map((a) => a.toLowerCase())).toContain(CATCH);
-    expect(body?.expect_cc).toEqual([`shop-x+news@${fixtureWorld.account.username}.${PD_MAIN.name}`, 'carol@example.test']);
+    expect(body?.expect_cc).toEqual([`signups-x+news@${fixtureWorld.account.username}.${PD_MAIN.name}`, 'carol@example.test']);
   });
 
   it('the reader offers no Reply all when the catch-all name is the only other address', async () => {
     await renderPage(page, { rules: world({ catchAllReply: true, catchAllToAll: 'alone' }), path: `/mail?group=0&sel=${MB_MAIN}/m0001` });
-    await screen.findByRole('button', { name: strings['reader.reply'] }, WAIT);
+    await replyButton();
     expect(screen.queryByRole('button', { name: strings['reader.replyAll'] })).toBeNull();
   });
 });

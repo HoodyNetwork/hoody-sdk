@@ -45,6 +45,7 @@ import { defaultChoiceUrl, hostOf, siteOf } from './boot';
 import { fileMemoryState } from './fileMemory';
 import s from './FirstRun.module.css';
 import { HGrid } from '@app/HGrid';
+import { useRootFlag } from '@kit/useRootFlag';
 import { SiteBar } from './SiteBar';
 import { ThemeSwitch } from './ThemeSwitch';
 import strings from './strings.en.json';
@@ -143,6 +144,8 @@ function Tabs({ current, onOther }: CardTabs) {
 
 export function Card({ title, choice, barOrigin, focusTitle = false, tabs, lead, base, or = false, foot, language = false, bar = true, children }: CardProps) {
   const t = useStrings(strings);
+  useRootFlag('data-first-run');
+  useRootFlag('data-first-run-bar', bar);
   const heading = useRef<HTMLHeadingElement>(null);
   // The column as state, not a ref: the backdrop is drawn before it and must be given the element once it exists.
   const [column, setColumn] = useState<HTMLDivElement | null>(null);

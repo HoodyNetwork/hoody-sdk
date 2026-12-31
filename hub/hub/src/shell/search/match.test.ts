@@ -14,7 +14,9 @@ describe('match', () => {
   it('every typed word must match a word, by its start, in any order', () => {
     const items = [E('section', 'Passcode lock'), E('setting', 'Lock screen time')];
     expect(find(items, 'lock pass')).toEqual(['Passcode lock']);
-    expect(find(items, 'pass time')).toEqual([]);
+    // No place has both words: the one that has one of them, whole.
+    expect(find(items, 'pass time')).toEqual(['Lock screen time']);
+    expect(find(items, 'pass scr')).toEqual([]);
   });
 
   it('a word inside another word is no match (no substrings): "code" does not find "Passcode"', () => {

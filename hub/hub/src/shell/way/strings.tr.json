@@ -1,0 +1,16 @@
+{
+  "back": "Geri: {{name}}",
+  "forward": "İleri: {{name}}",
+  "hint": "Geri: {{name}}. Son yerler için basılı tutun.",
+  "list": "Bulunduğunuz yerler",
+  "open": "Son yerleri göster",
+  "program.terminal": "{{computer}} terminali",
+  "program.display": "{{computer}} masaüstü",
+  "program.other": "{{computer}} üzerinde bir program",
+  "said.computer": "{{computer}} bilgisayarına dönüldü.",
+  "said.realm": "{{realm}} grubuna dönüldü.",
+  "said.both": "{{realm}} grubundaki {{computer}} bilgisayarına dönüldü.",
+  "realm.all": "tüm gruplar",
+  "realm.every": "Tüm gruplar",
+  "computer.every": "Tüm bilgisayarlar"
+}

@@ -83,8 +83,11 @@ export function useStill({ id, lasts, free, place }: StillOf): Still {
     const stop = (e: Event): void => {
       if (e.type === 'pointerdown') {
         const { press, skip } = gate.waits(e.timeStamp);
-        const isNext = e.target instanceof Element && e.target.closest('[data-feed-next]') !== null;
-        refused = !isFree.current && (press > 0 || (isNext && skip > 0));
+        const on = e.target instanceof Element ? e.target : null;
+        const isNext = !!on?.closest('[data-feed-next]');
+        // The open field of a new Feed answers nothing by being pressed. Refused, its words would be typed into nothing.
+        const isField = !!on?.closest('[data-opening] textarea');
+        refused = !isFree.current && !isField && (press > 0 || (isNext && skip > 0));
       }
       if (!refused) return;
       e.stopPropagation();

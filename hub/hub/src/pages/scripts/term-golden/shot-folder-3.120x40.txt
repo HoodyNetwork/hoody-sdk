@@ -9,8 +9,8 @@
  Demo                  │
  Vault                 │      Script ↑                                  Status               Address
                        │  ▾ atlas · 2
-On atlas ▾             │  ▌   Inventory count                           ● Working            /inventory               ⋯
- Programs              │      Counts what is left in the shop.          Last run succeeded
+On atlas ▾             │  ▌   Open bug count                            ● Working            /open-bugs               ⋯
+ Programs & apps       │      Counts open bugs in my-app.               Last run succeeded
  Schedules             │      Weekly report                             ● Working            /reports/weekly          ⋯
 ▌Scripts               │      A short report every Monday.              Last run succeeded
  Logs                  │
