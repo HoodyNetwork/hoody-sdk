@@ -133,6 +133,7 @@ function setMemoryCache(
   key: string,
   computerKey: string,
   scripts: CallableScript[],
+  seq: number,
   ttlMs = DEFAULT_TTL_MS,
 ): void {
   let partition = memoryCache.get(owner);
@@ -140,7 +141,7 @@ function setMemoryCache(
     partition = new Map();
     memoryCache.set(owner, partition);
   }
-  partition.set(key, { scripts, fetchedAt: Date.now(), ttlMs, seq: ++cacheSeq, computerKey });
+  partition.set(key, { scripts, fetchedAt: Date.now(), ttlMs, seq, computerKey });
 }
 
 /**
@@ -216,13 +217,14 @@ export function patchExecDynamicClientPrototype(): void {
       if (cached) return cached;
     }
 
+    const began = ++cacheSeq; // a script written meanwhile is not in this list
     const scripts = await listCallableScriptsCore(
       services.openapi,
       services.scripts,
       options,
     );
 
-    setMemoryCache(owner, key, computerKey, scripts);
+    setMemoryCache(owner, key, computerKey, scripts, began);
     return scripts;
   };
 

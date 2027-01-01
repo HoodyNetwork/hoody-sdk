@@ -387,6 +387,15 @@ function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
 }
 
+/** `ask()`: a look at the message or its turn that got no answer. */
+const MISSED = Symbol('missed');
+/** Codes of a call that this side ended, or whose answer it cannot take: asking again gives the same. */
+const ENDED_HERE = new Set(['ABORTED', 'REQUEST_REFUSED', 'REDIRECT_REFUSED', 'PARSE_ERROR', 'RESPONSE_TOO_LARGE', 'FETCH_UNAVAILABLE']);
+/** How long such looks may fail on end while the log stream is open. */
+const MISSED_LOOKS_MS = 5 * 60_000;
+/** Tries of its log stream on end: with their pauses (1, 2, 4 ... 30 s) about as long. */
+const STREAM_RETRIES = 14;
+
 /** A dropped or refused connection worth another try; anything else ends the follow. */
 function reconnectable(error: unknown): boolean {
   if (!isApiError(error) || error.code === 'ABORTED') return false;
@@ -543,6 +552,7 @@ async function ask(
   // goes without one: a send that carries a key is retried after a lost answer, and there that
   // retry would queue the message twice.
   let keyed = false;
+  let sent: BotMessageReceipt | undefined;
   let rowsIter: AsyncGenerator<BotLogRow, void, undefined> | undefined;
   // One handled promise per pending row: a race that loses to the timer must not leave a
   // rejection nobody handles.
@@ -604,6 +614,27 @@ async function ask(
       }
     };
     let receipt = await sendFirst();
+    sent = receipt;
+    // A computer that is away for a moment is a missed look, no end: the log stream, which connects again by itself,
+    // decides when the Bot is gone. Only looks that fail for MISSED_LOOKS_MS on end give up.
+    let missedSince: number | undefined;
+    /** Until the next look after a missed one: longer when the answer named a time. */
+    let missedPause = pollMs;
+    const look = async <T>(ask: () => Promise<T>): Promise<T | typeof MISSED> => {
+      const begun = Date.now();
+      try {
+        const answer = await ask();
+        missedSince = undefined;
+        return answer;
+      } catch (error) {
+        // Status 0: no answer at all (refused, reset, no way there), unless this side ended the call.
+        if (signal.aborted || !isApiError(error) || !(reconnectable(error) || (error.status === 0 && !ENDED_HERE.has(error.code ?? '')))) throw error;
+        missedPause = Math.max(pollMs, error.retryAfterMs ?? 0);
+        missedSince ??= begun;
+        if (Date.now() - missedSince >= MISSED_LOOKS_MS) throw error;
+        return MISSED;
+      }
+    };
     const messageId = receipt.message_id;
     const fail = (code: string, message: string, extra: Record<string, unknown> = {}): Error =>
       botChatError(code, message, { idempotencyKey, keyed, receipt, ...extra });
@@ -649,7 +680,7 @@ async function ask(
       return cut === undefined ? [row, known] : [null, known ?? cut];
     };
 
-    rowsIter = followLogs.call(this, id, { ...inRealm, ...(since === undefined ? {} : { since }), signal, ...(options.onFrame ? { onFrame: options.onFrame } : {}) }, templateVars);
+    rowsIter = followLogs.call(this, id, { ...inRealm, ...(since === undefined ? {} : { since }), signal, maxRetries: STREAM_RETRIES, ...(options.onFrame ? { onFrame: options.onFrame } : {}) }, templateVars);
     let next = pull(rowsIter);
     let tick = pause(pollMs, signal);
     while (reply === undefined) {
@@ -683,7 +714,11 @@ async function ask(
       }
       pollNow = false;
       if (turnId === undefined) {
-        const again = prepared === undefined ? await send() : await readByKey(prepared);
+        const again = await look(() => (prepared === undefined ? send() : readByKey(prepared)));
+        if (again === MISSED) {
+          tick = pause(missedPause, signal);
+          continue;
+        }
         if (again === undefined) {
           throw fail('BOT_MESSAGE_OUTCOME_UNKNOWN', "the message's key now names other files; read the conversation before sending it again");
         }
@@ -691,7 +726,7 @@ async function ask(
           throw fail('BOT_MESSAGE_REQUEUED', 'the kit dropped the message; the re-send queued it again', { requeuedMessageId: again.message_id });
         }
         // The read by key says less about the files than the first answer did: keep that.
-        receipt = prepared === undefined ? again : { ...receipt, ...again };
+        receipt = sent = prepared === undefined ? again : { ...receipt, ...again };
         refuseDropped();
         turnId = turnOf(again);
         if (turnId !== undefined) {
@@ -702,8 +737,15 @@ async function ask(
       } else if (endedAt !== undefined) {
         if (Date.now() - endedAt >= graceMs) reply = null;
       } else if (ledger) {
-        sessionId ??= (await this.get(id, { ...inRealm, signal }, templateVars)).data.session_id;
-        const s = await turnState(svc, sessionId, turnId, templateVars, signal, realm);
+        const turn = turnId;
+        const s = await look(async () => {
+          sessionId ??= (await this.get(id, { ...inRealm, signal }, templateVars)).data.session_id;
+          return turnState(svc, sessionId, turn, templateVars, signal, realm);
+        });
+        if (s === MISSED) {
+          tick = pause(missedPause, signal);
+          continue;
+        }
         if (s === null) {
           ledger = false;
         } else if (TERMINAL_TURN_STATES.has(s)) {
@@ -716,6 +758,10 @@ async function ask(
     return { receipt, idempotencyKey, keyed, reply, ...(state === undefined ? {} : { turnState: state }), rows, since };
   } catch (error) {
     if (outer?.aborted) throw abortReason(outer);
+    // The key, so that asking again does not send the message twice.
+    if (error instanceof Error && Object.isExtensible(error) && !('idempotencyKey' in error)) {
+      Object.assign(error, { idempotencyKey, keyed, ...(sent === undefined ? {} : { receipt: sent }) });
+    }
     throw error;
   } finally {
     outer?.removeEventListener('abort', onAbort);

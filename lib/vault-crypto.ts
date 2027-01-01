@@ -437,7 +437,12 @@ async function decryptWebCrypto(
     key,
     ciphertext as unknown as BufferSource
   );
-  return new TextDecoder().decode(plaintextBuffer);
+  return decodeText(plaintextBuffer);
+}
+
+/** The text as it was encrypted: a decoder drops a leading byte order mark unless told not to. */
+function decodeText(bytes: ArrayBuffer | Uint8Array): string {
+  return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
 }
 
 function decryptNoble(
@@ -449,7 +454,7 @@ function decryptNoble(
 ): string {
   const key = deriveKeyNoble(password, salt, iterations);
   const plaintext = gcm(key, iv).decrypt(ciphertext);
-  return new TextDecoder().decode(plaintext);
+  return decodeText(plaintext);
 }
 
 function inferRngSource(...sources: RandomSource[]): RandomSource {

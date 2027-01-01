@@ -13,11 +13,14 @@
 export const RETRY_SAFE_CODES: readonly string[] = ['FILE_PATH_BUSY', 'PATH_BUSY'];
 
 /**
- * Error codes whose refusal says the change may have been made (a domain change sent to the registry whose result is
- * not known): never sent again by the client, whatever the method and status. The caller reads the resource first.
+ * Error codes after which the client never sends the request again, whatever its method and status.
+ * DOMAIN_CHANGE_UNCONFIRMED: a domain change was sent to the registry and its result is not known. It may have been
+ * made, so the caller reads the resource first.
+ * BROWSER_DISCONNECTED: the tab or browser closed during the call. The same request would be answered from another
+ * tab, or from a new, empty browser started for it, and look like a success.
  * The same list as RETRY_FINAL_CODES in the emitted errors.ts.
  */
-export const RETRY_FINAL_CODES: readonly string[] = ['DOMAIN_CHANGE_UNCONFIRMED'];
+export const RETRY_FINAL_CODES: readonly string[] = ['DOMAIN_CHANGE_UNCONFIRMED', 'BROWSER_DISCONNECTED'];
 
 /** Methods the retry rule may send again after a lost connection. */
 export const IDEMPOTENT_METHODS: readonly string[] = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'];
@@ -426,8 +429,8 @@ const DEADLINE_REASONS = new WeakSet<object>();
  * recognises later. fetch rejects with the signal's reason, so toApiError can tell its own timeout from a
  * caller abort that landed after the timer fired.
  */
-export function deadlineReason(): Error {
-  const reason = new DOMException('The operation timed out', 'AbortError');
+export function deadlineReason(message = 'The operation timed out'): Error {
+  const reason = new DOMException(message, 'AbortError');
   DEADLINE_REASONS.add(reason);
   return reason;
 }

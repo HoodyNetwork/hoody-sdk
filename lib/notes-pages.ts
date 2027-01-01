@@ -110,6 +110,7 @@ function unanswered(e: unknown, edit = false): boolean {
     if (status && !code && (!response || typeof response !== 'object')) return true;
   }
   if (outcome !== undefined && outcome !== 'answered') return outcome === 'unknown';
+  if (status === 0 && outcome === 'answered') return true; // the answer began and broke off
   if (status === 502 || status === 504 || (status === 503 && (edit || code === undefined))) return true;
   // Notes waited a minute for the first request with this key, and it still runs.
   return status === 409 && code !== 'block_busy' && /still running/i.test(message ?? '');
@@ -585,10 +586,15 @@ function checkLength(text: string): void {
 
 /** Sends a request that changes something. When no answer comes, the error says so and holds the key for the repeat. */
 export async function change(f: NotesFinder, what: string, key: string | undefined, send: () => Promise<{ data: unknown; etag?: string }>, then?: string): Promise<{ data: unknown; etag?: string }> {
+  let foreign = false;
   try {
-    return await send();
+    const answer = await send();
+    // Notes answers a change with an object, or with nothing. A text is the page of a proxy or a sign-in.
+    foreign = typeof answer.data === 'string' && answer.data.trim() !== '';
+    if (foreign) throw new Error('The answer was not from Notes: a page of something in between.');
+    return answer;
   } catch (e) {
-    if (f.signal?.aborted || !unanswered(e)) throw e;
+    if (!foreign && (f.signal?.aborted || !unanswered(e))) throw e;
     throw new NotesPageError('outcome_unknown', `No answer came, so it is not known whether ${what}. ${then ?? (key === undefined ? 'Repeat the same call: a text that was stored is not stored twice.' : `Repeat the same call with the idempotency key ${key}: what was stored is not stored twice.`)}`, { ...(key !== undefined ? { idempotencyKey: key } : {}), cause: e });
   }
 }
@@ -855,6 +861,8 @@ export interface NotesPages {
   append(page: string, markdown: string, options?: NotesAppendOptions): Promise<NotesWritten & { blocks: string[] }>;
   /**
    * Apply the edits together. Wait up to 30 seconds while somebody is typing or an answer is lost.
+   * New words are Markdown, except in code, where they stay as they are. Elsewhere a backslash keeps a sign as text.
+   * Words that would start a heading or a list item are refused (`text_is_block`): read with `edit: true` and use write().
    * After outcome_unknown repeat with the error's idempotencyKey. Pass signal to cancel. After sending, the abort error carries pageId and idempotencyKey.
    */
   edit(page: string, body: NotesDocumentEditRequest, options?: NotesEditOptions): Promise<NotesEdited>;

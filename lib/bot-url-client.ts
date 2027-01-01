@@ -858,7 +858,23 @@ export class BotUrlClient {
     let answer = BotUrlClient.#answer(await this.#tool('ask', args, options.signal, changes), changes);
     while (answer.status === 'working' && options.wait !== false && answer.ref !== '' && this.#now() - started < maxWait) {
       options.onWorking?.(answer);
-      answer = BotUrlClient.#answer(await this.#tool('ask', { ref: answer.ref }, options.signal), false);
+      // The end of the wait ends a request that is still open, too: it only reads. The last one gets a
+      // second at least, so a reply that is there can still arrive.
+      const cut = new AbortController();
+      let late = false;
+      const stop = () => cut.abort(options.signal?.reason);
+      const timer = setTimeout(() => { late = true; cut.abort(); }, Math.min(Math.max(maxWait - (this.#now() - started), 1000), 2 ** 31 - 1));
+      if (options.signal?.aborted) stop();
+      else options.signal?.addEventListener('abort', stop, { once: true });
+      try {
+        answer = BotUrlClient.#answer(await this.#tool('ask', { ref: answer.ref }, cut.signal), false);
+      } catch (e) {
+        if (late && options.signal?.aborted !== true) return answer;
+        throw e;
+      } finally {
+        clearTimeout(timer);
+        options.signal?.removeEventListener('abort', stop);
+      }
     }
     return answer;
   }

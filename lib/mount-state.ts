@@ -820,6 +820,9 @@ async function isInMountTable(localPath: string): Promise<boolean> {
       const { stdout } = await exec('wmic logicaldisk get name,providername', { timeout: 5000 });
       return stdout.includes(canonical);
     }
+    // The table names the real path: a folder above the mount may be a link.
+    const listed = await mountTableHas(localPath);
+    if (listed !== null) return listed;
     const { stdout } = await exec('mount', { timeout: 5000 });
     for (const line of stdout.split('\n')) {
       if (line.includes(` ${canonical} `) || line.endsWith(` ${canonical}`)) return true;

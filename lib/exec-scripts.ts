@@ -212,7 +212,8 @@ function normalizeListScriptsOptions(options: unknown): ListScriptsOptions {
 
 function normalizeConfirmQuery(confirm: string | boolean | undefined): string {
   if (typeof confirm === 'boolean') return confirm ? 'true' : 'false';
-  if (typeof confirm === 'string' && confirm.trim().length > 0) return confirm;
+  // An empty field of a form is no confirmation.
+  if (typeof confirm === 'string') return confirm.trim() === '' ? 'false' : confirm;
   return 'true';
 }
 

@@ -438,7 +438,8 @@ async function readUploadAnswer(res: Response, what: string): Promise<{ uploadId
   let parsed: unknown;
   try {
     parsed = await res.json();
-  } catch {
+  } catch (e) {
+    if ((e as { name?: unknown } | null)?.name !== 'SyntaxError') throw e; // cancelled, or the connection broke
     throw new Error(`notes upload: ${what} is not valid JSON (status ${res.status}, content-type ${type})`);
   }
   return parsed !== null && typeof parsed === 'object' ? (parsed as { uploadId?: unknown }) : {};

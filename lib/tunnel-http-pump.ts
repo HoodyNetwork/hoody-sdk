@@ -15,6 +15,11 @@ export interface LocalTarget {
   port: number;
 }
 
+/** The Host header for a target. An IPv6 address stands in brackets there (`[::1]:3000`), and without them where it is dialled. */
+export function hostHeaderOf(target: LocalTarget): string {
+  return `${target.host.includes(":") ? `[${target.host}]` : target.host}:${target.port}`;
+}
+
 const MAX_CHUNK = 65536;
 
 const agentCache = new Map<string, any>();
@@ -232,7 +237,7 @@ async function forwardFetch(
     visitorGone.abort();
   });
 
-  let headerLines = `Host: ${target.host}:${target.port}\r\n`;
+  let headerLines = `Host: ${hostHeaderOf(target)}\r\n`;
   // Shape-validate each header entry before destructuring.
   for (const [name, value] of safeHeaderEntries(reqHeaders)) {
     const lower = String(name).toLowerCase();
@@ -313,7 +318,7 @@ async function forwardHttpStream(
     return;
   }
 
-  let headerLines = `Host: ${target.host}:${target.port}\r\n`;
+  let headerLines = `Host: ${hostHeaderOf(target)}\r\n`;
   // Shape-validate each header entry before destructuring.
   for (const [name, value] of safeHeaderEntries(reqHeaders)) {
     const lower = String(name).toLowerCase();
@@ -510,7 +515,7 @@ function forwardUpgradeToLocal(
     if (!isValidHeaderName(name) || !isValidHeaderValue(value)) continue;
     headerObj[name as string] = value as string;
   }
-  headerObj["host"] = `${target.host}:${target.port}`;
+  headerObj["host"] = hostHeaderOf(target);
 
   const socket = net.createConnection({ host: target.host, port: target.port });
   socket.setNoDelay(true);

@@ -6,7 +6,8 @@
  * lockfile, that copy can predate the fragment caps (`ws` < 8.21.1). The class
  * here constructs the SDK's own `ws` instead, with the caps stated, and
  * inherits everything else: Node `doWrite` (per-packet compression,
- * `perMessageDeflate.threshold`), lifecycle, binary type and `autoUnref`.
+ * `perMessageDeflate.threshold`), binary type, `autoUnref` and the lifecycle,
+ * but for the shorter wait after a close that the events line asks for (`doClose`).
  *
  * Node, Bun and Deno only. The browser bundles replace this module with
  * `socketio-node-transport.browser.ts` (build.config.ts), which keeps transport
@@ -19,6 +20,7 @@ import { SDK_WS_CAPS } from './kit-ws-auth.js';
 
 type WsOptions = Record<string, any>;
 type WsConstructor = new (uri: string, protocols: string | string[] | undefined, opts: WsOptions) => unknown;
+type ClosingSocket = { readyState: number; terminate?: () => void };
 
 /** engine.io's Node WebSocket transport, opened with the SDK's `ws` and its receive caps. */
 export class SdkNodeWebSocket extends NodeWebSocket {
@@ -36,6 +38,22 @@ export class SdkNodeWebSocket extends NodeWebSocket {
             }
         }
         return new (SdkWebSocket as unknown as WsConstructor)(uri, protocols, { ...opts, ...SDK_WS_CAPS });
+    }
+
+    /**
+     * Close the WebSocket. With the option `closeAnswerMs` (the events line sets it) its socket ends when the other
+     * side does not answer within that time: after a change of network (a laptop that slept) nobody answers any more,
+     * and `ws` waits 30 s with a timer and a socket that keep the program from ending. Without the option, as for the
+     * exported `io()`, nothing changes: a program may have sent something that is still leaving over a slow line.
+     */
+    override doClose(): void {
+        const { ws, opts } = this as unknown as { ws?: ClosingSocket | null; opts?: { closeAnswerMs?: number } };
+        super.doClose();
+        const wait = opts?.closeAnswerMs;
+        if (!wait || !ws || ws.readyState === 3 || typeof ws.terminate !== 'function') return;
+        const timer = setTimeout(() => { if (ws.readyState !== 3) ws.terminate!(); }, wait);
+        // The open socket itself keeps the program running until then; once it is closed, the timer must not.
+        (timer as { unref?: () => void }).unref?.();
     }
 }
 
