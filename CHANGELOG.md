@@ -4,6 +4,99 @@ All notable changes to `hoody-sdk` are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.0.12] — 2027-01-01
+
+1.0.12 uploads files of up to 10 GiB from the command line, repairs lists that stopped after a page or gave a row twice, and repairs the pages that AI agents read about Hoody. Entries marked **[servers]** come with the update of our servers, whatever SDK version you use.
+
+### Before you update
+
+- **Do you start a server, or another program that never ends, with `terminal.run(command, { terminalId })`?** The call now waits for the end of the command, so your program would stand still there. Start it with `terminal.commands.run({ command, wait: false }, { terminal_id: '7' }, { serviceIndex: 7 })`, which returns at once. Or give `terminal.run()` a `timeout`: it ends the wait, and the program runs on. A `signal` ends the wait and stops the program.
+
+### Changed
+
+- **`hoody exec <script>`: a field of the script whose own name begins with `no` is now `--arg-no-<field>`.** `--no-<field>` now always says no to a yes/no field.
+- **[servers] In a private Telegram chat you see the Bot's answer while it is being written,** with a button to stop it. This is on by default. `hoody agent bots channels update` turns it off with `--no-settings-stream-answers`, and `client.agent.bots.channels.update()` with `settings: { stream_answers: false }`.
+- **[servers] Small edits of a Notes page read Markdown.** The new words of `hoody notes edit --replace` and `client.notes.pages.edit()` can hold a link or bold text: `[name](address)` becomes a link, `**word**` becomes bold. Before, the signs were saved as text. A backslash before a sign keeps it as text, and in code all signs stay. Words that would start a heading or a list item are refused with `409 text_is_block`, and nothing is changed.
+
+### Fixed
+
+- **`hoody files upload` and `hoody files append` send files of up to 10 GiB.** With `--input` they read the file from disk while it goes out. Before, they loaded all of it into memory and refused more than 128 MiB. Piped input is sent as it arrives. If the file changes meanwhile, the command says so and the file on the computer stays as it was. An upload has no time limit, but a try ends when the connection takes nothing more for 15 minutes; `files upload --input` then sends the file again from its start, up to three tries in all. An append, and piped input over 8 MiB, are tried once. Fixes #9.
+- **A large Blob no longer fills the memory in the SDK on Node.** `client.files.upload(path, await openAsBlob('./big.bin'))` kept a copy of everything it had sent until the end.
+- **The SDK on Bun notices when a file changes while it is being uploaded.** The call then ends with the error `The file changed while it was being uploaded` (code `FILE_CHANGED`). Before, it reported success and the copy could be part old, part new. It goes by the file's size and time.
+- **An upload over a slow line no longer ends after 30 seconds in the SDK.** The client's general time limit (30 s) ran from the start of the request, so a large file over a slow line was cut while it was still going out. On Node, for a body of 1 MiB or more and for a stream, the limit now starts again with every piece sent. In a browser, on Bun and with your own `fetch`, where that cannot be seen, the limit is longer by the body's size at 32 KiB a second (10 MiB: 350 s), and 6 hours for a stream. A file inside a JSON body counts too. A `timeoutMs` you give with the call counts from the start, as before.
+- **"Everything since this event" works.** `client.api.events.listAll({ after })`, `listIterator({ after })` and `hoody events list --after` always failed with 400 `EVENTS_QUERY_CONFLICT`. `client.api.inbox.listIterator({ before })` and `hoody inbox list --before` now go on past the first page.
+- **Reading a Bot's log back works past the first page.** `client.agent.bots.getLogsAll(id, { before })` and `{ tail: true }`, the iterator and the same calls for the archive (`getArchiveAll`, with `before`) failed with 400 when there was more than one page. `getLogsAll` and `getArchiveAll` give all rows, oldest first. The iterators give the newest page first and then go on, page by page, to the first row of the log. For the newest rows only, stop the loop or call `getLogs(id, { tail: true, limit: 20 })`.
+- **A list gives every row once, also when something new comes while it reads.** `listAll`, `listIterator` and the list commands of the account, and the list of chats, gave the last rows of a page a second time.
+- **A program that used `client.events` ends at once after `events.close()`.** After a change of network it could stay up to 30 seconds longer.
+- **`terminal.commands.runSsh()` waits for the end of the command** and returns its output and exit code. It came back at once, with "queued" and no output. It takes a `signal` now, which ends the wait and stops the command. `wait: false` returns at once.
+- **`terminal.run()` without a terminal waits up to a minute for a free place** when all of them are taken, then sends the command. It failed at once with 503.
+- **A browser that closes during a call is an error.** The SDK and the command line sent the same call again, got the answer of another tab or of a new, empty browser, and it looked like a success. The call now ends with `BROWSER_DISCONNECTED`.
+- **`terminal.run()` in a numbered terminal (`terminalId`) waits until the command has ended.** It came back after 10 silent seconds with `exitCode: null` while the command ran on. A command that does not end by itself (a server, an editor) now needs a `timeout` or a `signal`. When it still runs 40 minutes after the `timeout` (without one: after 40 minutes), `terminal.run()` and `runSsh()` end with the code `COMMAND_STILL_RUNNING` and the command's id; the command itself runs on.
+- **`terminal.run()` and `runSsh()` say so when there is no real result.** A command the terminal gave up before it started ends with `COMMAND_NOT_RUN`; before, the result was empty and looked like a success. Cut output ends `terminal.run()` with `OUTPUT_TRUNCATED` in a numbered terminal too, and what there is stands in `error.result`. A `timeout` that is `NaN`, infinite or negative is a `TypeError`, and nothing is sent.
+- **`bots.ask()` goes on after a short break of the connection.** While the Bot works, answers that fail to arrive are asked for again for about five minutes. When the wait ends with an error of the SDK (not by your own `signal`), the error carries `idempotencyKey` and `keyed`; where `keyed` is true, asking again with that key sends nothing twice.
+- **`agent.prompt()` with streaming gives only its own answer in `done.text`.** When another turn was running, its text stood in front. A message that never ran has an empty text.
+- **Events with `autoReconnect: false`:** a lost connection ends open waits and streams with its error. They waited for ever. A `disconnected` listener may connect again at once.
+- **A body too large for a curl channel fails alone.** It ended every other request on that channel. A header given both as a default and for one call is sent once, in any spelling; the one of the call counts.
+- **A text in the vault keeps a byte order mark** at its start.
+- **[servers] A long output of a command on a computer keeps its end, too.** Of more than 64 KB the agent saw only the beginning, not the error in the last lines. Now it gets the first quarter and the end, with a line between them that says how much is missing.
+- **`hoody chat` shows the whole of a long code block.** When a block took longer than 1.5 seconds or was larger than 4 KB, its last lines were left out, under the words "fence complete". A fence that arrives in two pieces is recognised, so the text behind it is no longer drawn as code, and bold text, links and headings cut by a pause are drawn instead of showing their signs. A sign with a space behind it, as in `* item` or `2 * 3`, stays a sign.
+- **`hoody mount --list` no longer calls a working mount "stale" when a folder above it is a link**, such as `/tmp` on macOS.
+- **The client's cache of GET answers** (Node and browser) gives a part of a file (`Range`) only to a call that asked for that part, by never storing one, and no longer keeps an answer that was read before a change was finished. `retryDelayMs: 0` for the whole client counts when a number of `retries` is chosen, too; the default retries keep their waits, so that a kit that is starting is waited for.
+- **`exec.listCallableScripts()`** no longer keeps a list that was read before a script was written or deleted.
+- **`exec.scripts.deleteFile()` with an empty `confirm` deletes nothing** and is refused. It counted as "true".
+- **`notes.pages`: a change whose answer breaks off, or is not from Notes at all,** ends with `outcome_unknown` and its `idempotencyKey`. A sign-in page of a proxy passed for "stored". A cancelled upload ends as cancelled, not as a broken answer.
+- **`BotUrlClient.ask()` ends at `maxWaitMs`** also while an answer is stuck, with the `ref` to ask again.
+- **An SDK call waits as long as its own limit in seconds.** A database query with `timeout: 120`, a terminal command, a web request or a pipe with a limit of its own ended after the client's general 30 seconds. The client now waits at least 5 seconds past the limit the call carries. A restart of a program is waited for up to 10 minutes longer, since a program may take that long to stop; with a dead connection it is therefore reported as failed only after more than 10 minutes. A `timeoutMs` you give still decides.
+- **A web request with redirects off gives the redirect back.** With `client.curl.run({ url, follow_redirects: false })` and `hoody curl run --no-follow-redirects` the SDK and the command line followed the redirect themselves, from your machine instead of the computer, and returned the other page. You now get the redirect itself. Like every answer of the page outside 200 to 299, it comes as an `ApiError`: `status` is 302, `headers` has all headers (`error.headers.get('location')`, `error.headers.getSetCookie()`), and `response` has the body. With `response: 'json'` you get the same as data, without an error; in a browser this is the only way.
+- **`hoody use` names the right command when you give it a computer.** With an access key that cannot read realm names, `hoody use <name>` now also prints `hoody use --computer <name>`. Fixes #12.
+- **An ID that is no realm is not saved with a plain success.** `hoody use <id>`, `hoody config set realm|computer|project <id>` and `hoody local defaults set` look the ID up with your sign-in. The ID of a computer given as a realm is refused, with the command you need. A realm your account does not use is refused by `hoody use`; `hoody config set realm` saves it and says so, because a new realm starts that way. When the ID cannot be looked up (offline, or a key without the right), the command saves it and says that it did not check.
+- **Saving a setting no longer signs you out.** `hoody config set computer <name>` could write an old sign-in back into the config file when the sign-in was renewed during the lookup. Every command that saves a setting now changes only that setting, also when two commands run at the same moment.
+- **Large whole numbers stay exact.** A number past 9007199254740991 in `--body`, `--transaction`, `--items` and other JSON input was sent rounded.
+- **`hoody proxy aliases get`, `update`, `delete`, `enable` and `disable` find an alias by its name again.**
+- **`hoody exec <script>` sends every declared field.** A field named like `userID` or `URL` was accepted and not sent. Lists and objects are read as JSON or from `@file`, and a yes/no field takes `--no-<field>`. Fixes #16.
+- **`--cwd` and `--config-dir` take folders with any name.** `hoody agent skills list --cwd /home/user/東京` stopped with "not a valid header value", and the server refused `Übersicht`. The SDK sends such folder names right too, in Node, Bun and the browser. Fixes #18.
+- **A command waits as long as you tell it to.** `hoody db`, `hoody kv`, `hoody files glob` and `grep` with `--timeout 120`, and other commands with their own limit in seconds, gave up after 30 seconds. So did a new terminal that waits for its display.
+- **Streams work on the computer itself without a sign-in**, as every other command there does: `hoody watch events stream`, `hoody cron events stream` and `hoody notifications stream` ended with "No authentication credentials found".
+- `hoody proxy logs stream` ends with exit code 1 when the server refuses it, and `-o ndjson` prints one entry per line from the start. Fixes #17.
+- `hoody run <app> --open` names and opens the screen of an app with a window, also when its source does not say that it has one, as with `hoody run firefox --source system --open`. While no window has appeared yet, it names the address of the screen beside that of the terminal.
+- `hoody agent prompt -o raw` writes one event per line.
+- Table columns line up beside names with Chinese, Japanese, Korean, Thai or Hindi characters, accents or emoji. Fixes #15.
+- A long name in a table, a menu or a message is cut between whole characters: never in half an emoji, a flag or a letter and its accent. In the text fields of the first screen the cursor moves by whole characters too. Fixes #21.
+- `hoody exec <script> --no-notify -c <computer>` finds the script: a yes/no field in front of `-c` no longer hides the computer.
+- `hoody config set` refuses an empty text, a negative number and `Infinity` where a setting takes a number.
+- `hoody kv` and the other database commands say how to make a database that does not exist yet.
+- The examples in `hoody kv rollback --help` run as written: they name `--expected-head` or `--force`, which the rollback needs.
+- On Windows, a page whose address has several parameters opens with its whole address.
+- **A typing mistake in `config.json` no longer costs you your settings.** `hoody local lock disable` and `hoody local lock delete` replaced a file they could not read with an almost empty one. They now stop and change nothing.
+- **Closing the terminal window of `hoody egress local start` gives the computer its own connections back.** The command stopped in the middle of its clean-up, and the computer kept sending its outgoing requests to an exit that was gone. The same holds when the connection to your SSH session is lost, and when the program the output goes to ends first, as in `| head`. `hoody share` finishes its clean-up in these cases too: it waits for the last files from the computer.
+- **`hoody egress local start` takes the name of a computer**, as in `hoody -c build-box egress local start`.
+- **A sign-in and a default for a profile whose name has a dot are kept.** `hoody login --profile work.eu` and `hoody local defaults set … --for-profile work.eu` saved to a place that nothing reads: you stayed signed out and the default was "(not set)". Sign in once more, or set the default again.
+- `hoody tunnel expose http://[::1]:3000` reaches a server that listens on IPv6. The tunnel opened, and every request through it failed.
+- `hoody local lock enable` stops when another command changed the config file during the password prompt, instead of putting the older sign-in back.
+- `hoody -c <id> <command>`: a command that deletes or restores no longer says that the computer came "from env/config, not explicit flag" when `-c` was typed in front of the command.
+- Project stats: the disk share counts only computers whose disk size is known. Before, one without a known size could push it over 100 %.
+- The help of `hoody computers proxy permissions delete` says that `--if-match` is required: there is no delete without it.
+- **The skills for AI agents: more than 30 places repaired.** Among them:
+  - Copying a computer: its schedules and programs then run on both, so the page says what to pause first.
+  - A paused computer is resumed, not started.
+  - A `412` after a repeated upload can be your own first try that worked: read before you write again.
+  - Waiting for a Bot ends when it needs a decision from you.
+  - A link to the files program opens every file of the computer. The page shows how to share one folder with a password instead.
+- **`hoody <command> --agent-help` says the same as these pages again.**
+- **[servers] Notes records sorted by a choice** (a status, a severity) come in the order of the options, those without a choice last. Sorting by "updated at" and "updated by" works too.
+- **[servers] Open WebUI's own requests stay out of a Bot's chat.** Its requests for a title, tags, follow-up questions, search words or a summary are answered without being posted to the Bot as a message from you, also in the wording of Open WebUI 0.14.
+- **[servers] The log of a script says what went wrong and where.** A failed call names the line in your file, also for TypeScript; before, it named a line that does not exist. `console.log` writes out objects and lists instead of `[object Object]`, without values under names like `password` or `apiKey`.
+- **[servers] Text from a script arrives as UTF-8.** A browser showed `ü`, `東京` or an emoji as other characters. For streamed text, set `Content-Type: text/plain; charset=utf-8` in the script.
+- **[servers] A Hono app works as a script.** With `export default app`, `c.req.header()` and every POST body failed with 500.
+- **[servers] Checking a script finds more.** `hoody exec scripts validate` and saving a script warn of a `@schedule` that never comes, and of `@websocket` without `@mode worker` or beside `@schedule`. When a script cannot be read, the answer names the line.
+- **[servers] A script whose packages are still being installed says so.** When the wait is over before they are there, the call gets `503 PACKAGE_INSTALLING` with their names and a `Retry-After`. The script has not run, so calling it again is safe.
+- **[servers] A refused "create only if new" keeps a script's history.** Repeated, it pushed the older versions out.
+- **[servers] An imported API keeps its content type.** Its answers came as a download in a browser. An API imported earlier gets this with its next import.
+- **[servers] `hoody files glob` and `hoody files search` find names with accents.** `?` and `[...]` in a pattern stand for one character: `Caf?.txt` finds `Café.txt`. A search for `résumé` also finds a name saved on a Mac, which stores the accent as a character of its own.
+- **[servers] A file read while it is being saved arrives whole.** It could come back empty or cut off. Up to 1 MB you now get one version, the old or the new. A larger file can still break off when it is saved again while it is being sent.
+- **Copying or deleting a large folder is waited for.** `hoody files copy`, `hoody files delete` and the same calls of the SDK gave up after 30 seconds. **[servers]** A folder copied to a new path now appears only once all of it is there: a copy that fails leaves nothing behind.
+- **[servers] `hoody files zip` keeps empty folders,** and names in a report inside the ZIP what it could not take in.
+
 ## [1.0.11] — 2026-12-31
 
 1.0.11 brings commands that read, write and edit Notes pages by their path, and small edits of a page that can be undone. `hoody browser start --exclusive` gives you a browser nobody else is using. The Hub has a new look and a menu ordered by what you work with. `client.notes.comments.create` has a new order of arguments; no other command, flag or SDK method changes its form. Entries marked **[servers]** come with the update of our servers, whatever SDK version you use.
