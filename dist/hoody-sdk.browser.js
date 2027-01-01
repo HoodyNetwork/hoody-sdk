@@ -1,5 +1,5 @@
 /**
- * Hoody SDK v1.0.11
+ * Hoody SDK v1.0.12
  * Browser Build (IIFE) - Complete Mono-File
  * Includes: SDK + Socket.IO Client
  *
@@ -2614,6 +2614,7 @@ var HoodySDK = (() => {
       if (params.retryAfterMs !== void 0) this.retryAfterMs = params.retryAfterMs;
       if (params.outcome !== void 0) this.outcome = params.outcome;
       if (params.attempts !== void 0) this.attempts = params.attempts;
+      if (params.headers !== void 0) Object.defineProperty(this, "headers", { value: params.headers, enumerable: false, configurable: true });
       if (params.cause !== void 0) {
         this.cause = params.cause;
       }
@@ -2641,7 +2642,7 @@ var HoodySDK = (() => {
   }
   var RETRYABLE_STATUSES = [408, 425, 429, 500, 502, 503, 504];
   var RETRY_SAFE_CODES = ["FILE_PATH_BUSY", "PATH_BUSY"];
-  var RETRY_FINAL_CODES = ["DOMAIN_CHANGE_UNCONFIRMED"];
+  var RETRY_FINAL_CODES = ["DOMAIN_CHANGE_UNCONFIRMED", "BROWSER_DISCONNECTED"];
   function isRetryableApiError(error) {
     if (!isApiError(error)) return false;
     if (typeof error.code === "string" && RETRY_FINAL_CODES.includes(error.code)) return false;
@@ -6988,7 +6989,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listSecurityHistory.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listSecurityHistoryIterator(...args) {
       const paginationType = "page-number";
@@ -7050,6 +7051,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -7110,7 +7117,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listSecurityHistoryIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -7128,9 +7137,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -7163,7 +7174,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listSecurityHistory, as one array.
      * Use listSecurityHistoryIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listSecurityHistoryAll(...args) {
       const items = [];
@@ -8992,7 +9003,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "page-number";
@@ -9054,6 +9065,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -9114,7 +9131,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -9132,9 +9151,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -9167,7 +9188,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -9949,7 +9970,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "page-number";
@@ -10011,6 +10032,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -10071,7 +10098,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -10089,9 +10118,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -10124,7 +10155,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -10837,7 +10868,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listByProject.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listByProjectIterator(...args) {
       const paginationType = "page-number";
@@ -10899,6 +10930,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -10959,7 +10996,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listByProjectIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -10977,9 +11016,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -11012,7 +11053,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listByProject, as one array.
      * Use listByProjectIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listByProjectAll(...args) {
       const items = [];
@@ -11275,7 +11316,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "page-number";
@@ -11337,6 +11378,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -11397,7 +11444,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -11415,9 +11464,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -11450,7 +11501,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -11891,7 +11942,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listStatusHistory.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listStatusHistoryIterator(...args) {
       const paginationType = "page-number";
@@ -11953,6 +12004,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -12013,7 +12070,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listStatusHistoryIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -12031,9 +12090,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -12066,7 +12127,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listStatusHistory, as one array.
      * Use listStatusHistoryIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listStatusHistoryAll(...args) {
       const items = [];
@@ -12704,6 +12765,7 @@ var HoodySDK = (() => {
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async __manageComputer(id, operation, data, options) {
+      var _a2, _b;
       const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (id === void 0 || id === null) {
         throw new ValidationError("id is required", "id");
@@ -12810,7 +12872,13 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       if (requestData.timeoutMs === void 0) {
-        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 59e4);
+        const seconds = [/\/(stop|restart)$/.test(requestUrl) ? (_a2 = requestData.body) == null ? void 0 : _a2.timeout : (Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || 0) - 590].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = (requestData.timeoutFloorMs ?? 0) + 59e4;
       }
       requestData.answersJson = true;
       return this.http.post(requestUrl, requestData);
@@ -13265,7 +13333,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listPublic.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listPublicIterator(...args) {
       const paginationType = "page-number";
@@ -13327,6 +13395,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -13387,7 +13461,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listPublicIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -13405,9 +13481,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -13440,7 +13518,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listPublic, as one array.
      * Use listPublicIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listPublicAll(...args) {
       const items = [];
@@ -13739,7 +13817,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listMine.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listMineIterator(...args) {
       const paginationType = "page-number";
@@ -13801,6 +13879,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -13861,7 +13945,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listMineIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -13879,9 +13965,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -13914,7 +14002,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listMine, as one array.
      * Use listMineIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listMineAll(...args) {
       const items = [];
@@ -24213,17 +24301,21 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+     * With `before` it goes on from that cursor instead, page by page, and adds no `page`.
      */
     async *listIterator(...args) {
+      var _a2;
       const paginationType = "page-number";
-      const advanceMode = "page";
+      const given = (_a2 = args[0]) == null ? void 0 : _a2["before"];
+      const byCursor = given !== void 0 && given !== null && given !== "";
+      const advanceMode = byCursor ? "cursor" : "page";
       const itemsPath = "data";
       const itemsFallbackPath = null;
-      const totalPath = "pagination.total";
-      const nextCursorPath = null;
-      const hasMorePath = null;
-      const advanceSlot = { kind: "options", index: 0, key: "page" };
+      const totalPath = byCursor ? null : "pagination.total";
+      const nextCursorPath = byCursor ? "pagination.next_cursor" : null;
+      const hasMorePath = byCursor ? null : null;
+      const advanceSlot = byCursor ? { kind: "options", index: 0, key: "before" } : { kind: "options", index: 0, key: "page" };
       const limitSlot = { kind: "options", index: 0, key: "limit" };
       const defaultLimit = 20;
       const maxPages = 1e3;
@@ -24233,7 +24325,7 @@ var HoodySDK = (() => {
         return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
       };
       const writeSlot = (slot, value2) => {
-        var _a2;
+        var _a3;
         const holder = requestArgs[slot.index];
         const copy = {};
         if (holder && typeof holder === "object" && !Array.isArray(holder)) {
@@ -24244,7 +24336,7 @@ var HoodySDK = (() => {
               seen.add(key);
               const value3 = holder[key];
               if (value3 === void 0) continue;
-              if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+              if (typeof value3 === "function" && ((_a3 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a3.enumerable) !== true) continue;
               copy[key] = value3;
             }
           }
@@ -24275,6 +24367,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -24335,7 +24433,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -24353,9 +24453,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -24388,7 +24490,8 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+     * With `before` it goes on from that cursor instead, page by page, and adds no `page`.
      */
     async listAll(...args) {
       const items = [];
@@ -39908,6 +40011,7 @@ var HoodySDK = (() => {
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async getLatest(id, options) {
+      var _a2;
       const { since, from, tag, wait_seconds, _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (id === void 0 || id === null) {
         throw new ValidationError("id is required", "id");
@@ -40028,6 +40132,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.wait_seconds].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       if (requestData.timeoutMs === void 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 45e3);
@@ -47242,7 +47352,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "page-number";
@@ -47304,6 +47414,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -47364,7 +47480,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -47382,9 +47500,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -47417,7 +47537,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -50272,18 +50392,22 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+     * With `after` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async *listIterator(...args) {
+      var _a2;
       refuseRetiredOptions(args[0], "api.events.listIterator", [["container_id", "computer_id"]]);
       const paginationType = "offset-based";
-      const advanceMode = "offset";
+      const given = (_a2 = args[0]) == null ? void 0 : _a2["after"];
+      const byCursor = given !== void 0 && given !== null && given !== "";
+      const advanceMode = byCursor ? "cursor" : "offset";
       const itemsPath = "data.events";
       const itemsFallbackPath = null;
-      const totalPath = "data.pagination.total";
-      const nextCursorPath = null;
-      const hasMorePath = null;
-      const advanceSlot = { kind: "options", index: 0, key: "offset" };
+      const totalPath = byCursor ? null : "data.pagination.total";
+      const nextCursorPath = byCursor ? "data.pagination.next_cursor" : null;
+      const hasMorePath = byCursor ? "data.pagination.has_more" : null;
+      const advanceSlot = byCursor ? { kind: "options", index: 0, key: "after" } : { kind: "options", index: 0, key: "offset" };
       const limitSlot = { kind: "options", index: 0, key: "limit" };
       const defaultLimit = 100;
       const maxPages = 1e3;
@@ -50293,7 +50417,7 @@ var HoodySDK = (() => {
         return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
       };
       const writeSlot = (slot, value2) => {
-        var _a2;
+        var _a3;
         const holder = requestArgs[slot.index];
         const copy = {};
         if (holder && typeof holder === "object" && !Array.isArray(holder)) {
@@ -50304,7 +50428,7 @@ var HoodySDK = (() => {
               seen.add(key);
               const value3 = holder[key];
               if (value3 === void 0) continue;
-              if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+              if (typeof value3 === "function" && ((_a3 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a3.enumerable) !== true) continue;
               copy[key] = value3;
             }
           }
@@ -50335,6 +50459,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -50395,7 +50525,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -50413,9 +50545,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -50448,7 +50582,8 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+     * With `after` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async listAll(...args) {
       refuseRetiredOptions(args[0], "api.events.listAll", [["container_id", "computer_id"]]);
@@ -51126,7 +51261,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "page-number";
@@ -51188,6 +51323,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -51248,7 +51389,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -51266,9 +51409,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -51301,7 +51446,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -57361,7 +57506,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "offset";
@@ -57423,6 +57568,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -57483,7 +57634,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -57501,9 +57654,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -57536,7 +57691,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -57820,7 +57975,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listPeriods.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listPeriodsIterator(...args) {
       const paginationType = "offset";
@@ -57882,6 +58037,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -57942,7 +58103,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listPeriodsIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -57960,9 +58123,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -57995,7 +58160,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listPeriods, as one array.
      * Use listPeriodsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listPeriodsAll(...args) {
       const items = [];
@@ -60288,6 +60453,7 @@ var HoodySDK = (() => {
      * @param options._realm - Realm host-scope override (subdomain routing only)
      */
     async runCommand(serverId, data, options) {
+      var _a2, _b;
       const { _realm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       if (serverId === void 0 || serverId === null) {
         throw new ValidationError("serverId is required", "serverId");
@@ -60369,6 +60535,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.wait) === false ? 0 : (_b = requestData.body) == null ? void 0 : _b.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       if (requestData.timeoutMs === void 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 9e4);
@@ -61171,7 +61343,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listReservations.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listReservationsIterator(...args) {
       const paginationType = "offset";
@@ -61233,6 +61405,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -61293,7 +61471,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listReservationsIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -61311,9 +61491,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -61346,7 +61528,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listReservations, as one array.
      * Use listReservationsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listReservationsAll(...args) {
       const items = [];
@@ -62262,7 +62444,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listTransactions.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listTransactionsIterator(...args) {
       const paginationType = "page-number";
@@ -62324,6 +62506,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -62384,7 +62572,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listTransactionsIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -62402,9 +62592,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -62437,7 +62629,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listTransactions, as one array.
      * Use listTransactionsIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listTransactionsAll(...args) {
       const items = [];
@@ -62953,7 +63145,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listCardIntents.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listCardIntentsIterator(...args) {
       const paginationType = "offset";
@@ -63015,6 +63207,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -63075,7 +63273,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listCardIntentsIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -63093,9 +63293,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -63128,7 +63330,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listCardIntents, as one array.
      * Use listCardIntentsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listCardIntentsAll(...args) {
       const items = [];
@@ -63389,7 +63591,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listCryptoIntents.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listCryptoIntentsIterator(...args) {
       const paginationType = "offset";
@@ -63451,6 +63653,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -63511,7 +63719,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listCryptoIntentsIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -63529,9 +63739,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -63564,7 +63776,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listCryptoIntents, as one array.
      * Use listCryptoIntentsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listCryptoIntentsAll(...args) {
       const items = [];
@@ -64096,7 +64308,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation listFees.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listFeesIterator(...args) {
       const paginationType = "page-number";
@@ -64158,6 +64370,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -64218,7 +64436,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listFeesIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -64236,9 +64456,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -64271,7 +64493,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation listFees, as one array.
      * Use listFeesIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listFeesAll(...args) {
       const items = [];
@@ -64919,7 +65141,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       const paginationType = "page-number";
@@ -64981,6 +65203,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -65041,7 +65269,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -65059,9 +65289,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -65094,7 +65326,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       const items = [];
@@ -88708,6 +88940,8 @@ var HoodySDK = (() => {
     - **Failed**: Execution failed; read the top-level `error` field for details
     - **Cancelled**: User-cancelled before completion
     
+    **Saved downloads:** a job with `save=true` names its file in `saved_file`. A body over 64 KiB is read from that file: if the file was deleted or changed since, `response.body` is empty and `saved_file_error` says why.
+    
     **Credentials are redacted:** in `request`, `auth_password`, `proxy_password`, `bearer_token` and `cookie`, credential headers and form fields (`Authorization`, `Proxy-Authorization`, `Cookie`, `X-Api-Key`, names with `token`, `secret`, `password` and similar, any case), credential keys in a `json` body and in a raw `data` body that is JSON or a URL-encoded form, `auth_user` / `proxy_user` when they have no password (the user is then the token), and in the URL, proxy URL and referer: the password, the user name when there is no password (`https://TOKEN@host`), and credential parameters of the query and of the fragment (`#access_token=`) read `[REDACTED]`. The job ran with the real values.
        */
     async get(id, _templateVars, requestOptions) {
@@ -88787,7 +89021,7 @@ var HoodySDK = (() => {
     /**
      * Get job response body
      *
-     * Returns the stored response body. Hop-by-hop headers are omitted. If the service decompressed the upstream body, the stored body is decoded, `Content-Encoding` is removed and `Content-Length` adjusted. The status is always 200, because reading a stored result succeeded whatever the target answered; the target's own status code is in the `X-Curl-Status` header (and in `response.status_code` from `GET /api/v1/curl/jobs/{id}`).
+     * Returns the stored response body. A body over 64 KiB that the job saved (`save=true`) is read from its file: 404 `FILE_NOT_FOUND` once the file is deleted, 409 `SAVED_FILE_CHANGED` when it was changed since. Hop-by-hop headers are omitted. If the service decompressed the upstream body, the stored body is decoded, `Content-Encoding` is removed and `Content-Length` adjusted. The status is always 200, because reading a stored result succeeded whatever the target answered; the target's own status code is in the `X-Curl-Status` header (and in `response.status_code` from `GET /api/v1/curl/jobs/{id}`).
      */
     async getResult(id, _templateVars, requestOptions) {
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "curl.jobs.getResult");
@@ -91870,6 +92104,7 @@ var HoodySDK = (() => {
     Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint runs the request once.
        */
     async __executeCurlRequest202Json(data, _templateVars, requestOptions) {
+      var _a2, _b, _c, _d, _e, _f, _g;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", this._facadeLabel ?? "curl.run");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -91921,6 +92156,13 @@ var HoodySDK = (() => {
       if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
         requestData.maxResponseBytes = requestOptions.maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.mode) === "async" ? 0 : (Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || (Number(((_c = requestData.body) == null ? void 0 : _c.retry_count) ?? 0) || 0) && 30) * (1 + (Number(((_d = requestData.body) == null ? void 0 : _d.retry_count) ?? 0) || 0)) + (Number(((_e = requestData.body) == null ? void 0 : _e.retry_delay) ?? 0) || 1) * (Number(((_f = requestData.body) == null ? void 0 : _f.retry_count) ?? 0) || 0) * (1 + (Number(((_g = requestData.body) == null ? void 0 : _g.retry_count) ?? 0) || 0)) / 2].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
+      requestData.redirect = "manual";
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -91948,6 +92190,7 @@ var HoodySDK = (() => {
     Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint runs the request once.
        */
     async __executeCurlRequest200Json(data, _templateVars, requestOptions) {
+      var _a2, _b, _c, _d, _e, _f, _g;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", this._facadeLabel ?? "curl.run");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -91999,6 +92242,13 @@ var HoodySDK = (() => {
       if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
         requestData.maxResponseBytes = requestOptions.maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.mode) === "async" ? 0 : (Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || (Number(((_c = requestData.body) == null ? void 0 : _c.retry_count) ?? 0) || 0) && 30) * (1 + (Number(((_d = requestData.body) == null ? void 0 : _d.retry_count) ?? 0) || 0)) + (Number(((_e = requestData.body) == null ? void 0 : _e.retry_delay) ?? 0) || 1) * (Number(((_f = requestData.body) == null ? void 0 : _f.retry_count) ?? 0) || 0) * (1 + (Number(((_g = requestData.body) == null ? void 0 : _g.retry_count) ?? 0) || 0)) / 2].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
+      requestData.redirect = "manual";
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -92026,6 +92276,7 @@ var HoodySDK = (() => {
     Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint runs the request once.
        */
     async __executeCurlRequest200Raw(data, _templateVars, requestOptions) {
+      var _a2, _b, _c, _d, _e, _f, _g;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", this._facadeLabel ?? "curl.run");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -92077,6 +92328,13 @@ var HoodySDK = (() => {
       if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
         requestData.maxResponseBytes = requestOptions.maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.mode) === "async" ? 0 : (Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || (Number(((_c = requestData.body) == null ? void 0 : _c.retry_count) ?? 0) || 0) && 30) * (1 + (Number(((_d = requestData.body) == null ? void 0 : _d.retry_count) ?? 0) || 0)) + (Number(((_e = requestData.body) == null ? void 0 : _e.retry_delay) ?? 0) || 1) * (Number(((_f = requestData.body) == null ? void 0 : _f.retry_count) ?? 0) || 0) * (1 + (Number(((_g = requestData.body) == null ? void 0 : _g.retry_count) ?? 0) || 0)) / 2].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
+      requestData.redirect = "manual";
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
     }
@@ -93479,6 +93737,7 @@ var HoodySDK = (() => {
     **Sandboxed programs.** A launch the sandbox refuses for its configuration exits 78 (`EX_CONFIG`) with one `sandbox: <reason>` line on stderr; a launch cancelled by a stop signal, or whose sandbox setup failed, exits 143 unless a sandbox setup step already exited with its own nonzero status, which is passed through; a signal death is `128+n`. Status shows the state (typically `fatal`) and can include `last_run` with the exit code or launch error; the program's stderr log has the full reason.
        */
     async start(id, data, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.programs.start");
       if (id === void 0 || id === null) {
         throw new ValidationError("id is required", "id");
@@ -93559,6 +93818,12 @@ var HoodySDK = (() => {
       }
       if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
         requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.wait) === true ? Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || 30 : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -93773,6 +94038,7 @@ var HoodySDK = (() => {
     The program is read again, and a held key looked up again, once the restart has the program's turn: a program disabled or edited meanwhile is refused or restarted as it now stands. The restart finishes even if the caller goes away. Errors carry a `code` and a fixed sentence; the reason, which can quote the program's command, is only in the daemon log.
        */
     async restart(id, data, options, _templateVars) {
+      var _a2, _b;
       const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "daemon.programs.restart", [["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "daemon.programs.restart");
@@ -93868,6 +94134,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(((_a2 = requestData.body) == null ? void 0 : _a2.wait) !== false ? Math.min(Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || 30, 300) : 0) + 620].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -94860,6 +95132,7 @@ var HoodySDK = (() => {
     **No sandbox. A non-null `sandbox` value is refused with 400; `null` is accepted as absent. Ephemeral programs are not sandboxable in this revision; use `POST /api/v1/daemon/programs/add` for a confined program. A top-level key that looks like a misspelt `sandbox` (`sandbx`, `Sandbox`, `sand_box`) is refused with 400 too, instead of being ignored like other unknown keys.
        */
     async start(data, _templateVars, requestOptions) {
+      var _a2, _b;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "daemon.ephemeralPrograms.start");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -94910,6 +95183,12 @@ var HoodySDK = (() => {
       }
       if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
         requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.wait) === true ? Math.min(Number(((_b = requestData.body) == null ? void 0 : _b.timeout) ?? 0) || 30, 300) : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -118375,7 +118654,7 @@ var HoodySDK = (() => {
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __postFileOperation(path, options, _templateVars) {
-      var _a2, _b;
+      var _a2, _b, _c;
       const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.downloads.create");
       if (path === void 0 || path === null) {
@@ -118552,6 +118831,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       if (requestData.timeoutMs === void 0) {
+        const seconds = [(_c = requestData.query) == null ? void 0 : _c.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
+      if (requestData.timeoutMs === void 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 4326e4);
       }
       requestData.answersJson = true;
@@ -118568,7 +118853,7 @@ var HoodySDK = (() => {
      * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     async __downloadFromUrl(directory, options, _templateVars) {
-      var _a2, _b;
+      var _a2, _b, _c;
       const { download, filename, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.downloads.create");
       if (directory === void 0 || directory === null) {
@@ -118688,6 +118973,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_c = requestData.query) == null ? void 0 : _c.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       if (requestData.timeoutMs === void 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 4326e4);
@@ -119514,7 +119805,9 @@ var HoodySDK = (() => {
     /**
      * Copy file or directory
      *
-     * Copy a file or directory to a new location. Supports recursive directory copy. Auto-creates parent directories at destination. Use ?overwrite=true to replace existing destination. A new file is written under a hidden temporary name beside its destination and takes its name only once it is complete, so a copy cut short (the client went away, an error) leaves no partial file under the destination name; it gets the source file's permission bits, less the server's umask, as `cp` gives them. A file that is replaced keeps its own permission bits and owner. Inside a copied directory, a symbolic link is copied as a symbolic link with the same target text (nothing is read through it); with ?overwrite=true it replaces a file or link of the same name and is refused over a directory. An entry that is not a file, a folder or a link (a pipe, a socket, a device) is left out and listed in skipped. When the path named for the copy is itself a symbolic link, what it points at is copied.
+     * Copy a file or directory to a new location. Supports recursive directory copy. A directory copied to a new path takes its name only once all of it is copied: a copy that fails, or whose client stops waiting for the answer, leaves nothing there. One copied into an existing directory (?overwrite=true), or for a caller with access rules for single paths, is written entry by entry, and what it copied before it stopped stays. Auto-creates parent directories at destination. Use ?overwrite=true to replace existing destination. A new file is written under a hidden temporary name beside its destination and takes its name only once it is complete, so a copy cut short by an error leaves no partial file under the destination name; it gets the source file's permission bits, less the server's umask, as `cp` gives them. A file that is replaced keeps its own permission bits and owner. Inside a copied directory, a symbolic link is copied as a symbolic link with the same target text (nothing is read through it); with ?overwrite=true it replaces a file or link of the same name and is refused over a directory. An entry that is not a file, a folder or a link (a pipe, a socket, a device) is left out and listed in skipped. When the path named for the copy is itself a symbolic link, what it points at is copied, or the link itself when nothing is there.
+     *
+     * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async copy(path, options, _templateVars) {
       const { copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -119606,6 +119899,9 @@ var HoodySDK = (() => {
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 4326e4);
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -119613,9 +119909,10 @@ var HoodySDK = (() => {
     /**
      * Find files by glob pattern
      *
-     * Find files and directories matching a glob pattern. Supports recursive patterns (** /*.rs), brace expansion ({ts,tsx}), character classes [a-z], and standard wildcards (*). The pattern is matched against each path relative to the searched folder: '*' stays within one folder and '**' crosses folders, so '*.md' finds only the folder's own files and '** /*.md' finds them at any depth. A pattern starting with '/' or holding a '..' segment is refused with 400. Symbolic links are listed but the search does not go into a linked folder. Returns file metadata sorted by modification time (newest first) by default. Respects .gitignore by default. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+     * Find files and directories matching a glob pattern. Supports recursive patterns (** /*.rs), brace expansion ({ts,tsx}), character classes [a-z], and standard wildcards (*). The pattern is matched against each path relative to the searched folder: '*' stays within one folder and '**' crosses folders, so '*.md' finds only the folder's own files and '** /*.md' finds them at any depth. '?' and '[...]' stand for one character. A pattern starting with '/' or holding a '..' segment is refused with 400. Symbolic links are listed but the search does not go into a linked folder. Returns file metadata sorted by modification time (newest first) by default. Respects .gitignore by default. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async glob(path, options, _templateVars) {
+      var _a2;
       const { pattern, max_results, max_depth, max_files_scanned, timeout, no_ignore, hidden, sort, order, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.glob");
       if (path === void 0 || path === null) {
@@ -119781,6 +120078,12 @@ var HoodySDK = (() => {
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -119791,6 +120094,7 @@ var HoodySDK = (() => {
      * Search file or directory contents using regex patterns. Powered by ripgrep engine with .gitignore support, binary file detection, and configurable limits. Returns matching lines with optional context. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async grep(path, options, _templateVars) {
+      var _a2;
       const { pattern, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.grep");
       if (path === void 0 || path === null) {
@@ -119987,6 +120291,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -120555,7 +120865,11 @@ var HoodySDK = (() => {
     /**
      * Delete file or directory
      *
-     * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
+     * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. A delete that has begun goes on to its end when the client stops waiting for the answer. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
+     *
+     * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     async delete(path, options, _templateVars) {
       var _a2, _b;
@@ -120668,6 +120982,9 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 4326e4);
       }
       requestData.bodyAsData = true;
       return this.http.delete(requestUrl, requestData);
@@ -121298,7 +121615,7 @@ var HoodySDK = (() => {
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __postFileOperation(path, options, _templateVars) {
-      var _a2, _b;
+      var _a2, _b, _c;
       const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.mkdir");
       if (path === void 0 || path === null) {
@@ -121475,6 +121792,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       if (requestData.timeoutMs === void 0) {
+        const seconds = [(_c = requestData.query) == null ? void 0 : _c.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
+      if (requestData.timeoutMs === void 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 4326e4);
       }
       requestData.answersJson = true;
@@ -121487,7 +121810,7 @@ var HoodySDK = (() => {
      * Get directory listing in JSON format or download a file. Supports optional backend parameter for remote files. With per-account path rules, a listing, ?q, ?grep, ?glob and ?zip hold only what the account may read, and a path that leads through a symlink to one the account may not access is refused with 403. Content search is also an operation of its own, GET /api/v1/files/grep/{path}?pattern=, which runs the same search as ?grep here. The SDK searches contents through it, as `client.files.grep(path, { pattern })`: its `client.files.get` takes neither `grep` nor the parameters that go with it, such as `ignore_case`.
      */
     async __getFile(path, options, _templateVars) {
-      var _a2, _b;
+      var _a2, _b, _c;
       const { backend, hash: hash2, sha256: sha2563, base64: base642, preview, contents, stat, thumbnail, format, size, width, height, resize, quality, blur, grayscale, bg, q, grep, ignore_case, fixed_string, glob, context, max_count, max_matches, max_depth, max_filesize, timeout, no_ignore, hidden, max_results, max_files_scanned, sort, order, lines, history, at, revision, diff, from_seq, from_ts, to_seq, to_ts, after_id, limit, zip, range, ifRange, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "files.get", [["Range", "range"], ["IfRange", "ifRange"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.get");
@@ -122037,6 +122360,12 @@ var HoodySDK = (() => {
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_c = requestData.query) == null ? void 0 : _c.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersEtag = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -122304,7 +122633,7 @@ var HoodySDK = (() => {
     /**
      * Download directory as ZIP
      *
-     * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+     * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. Empty folders are included. A file that cannot be read, or that changes while it is added, and an entry that a ZIP cannot hold (a pipe, a socket, a device) is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async __downloadDirectoryAsZip(directory, options, _templateVars) {
       var _a2, _b;
@@ -124090,6 +124419,7 @@ var HoodySDK = (() => {
     Servers that take `uploads` list `mount_delete_uploads` in the `features` of GET /api/v1/version; an older server ignores it and keeps.
        */
     async delete(id, options, _templateVars) {
+      var _a2, _b;
       const { uploads, wait_seconds, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "files.mounts.delete");
       if (id === void 0 || id === null) {
@@ -124186,6 +124516,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.query) == null ? void 0 : _a2.uploads) === "wait" ? ((_b = requestData.query) == null ? void 0 : _b.wait_seconds) ?? 120 : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -125757,7 +126093,7 @@ var HoodySDK = (() => {
      * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async __postFileOperation(path, options, _templateVars) {
-      var _a2, _b;
+      var _a2, _b, _c;
       const { backend, mkdir, extract, dest, download_from, id, filename, timeout, move_to, copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "files.archives.extract");
       if (path === void 0 || path === null) {
@@ -125932,6 +126268,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_c = requestData.query) == null ? void 0 : _c.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       if (requestData.timeoutMs === void 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 4326e4);
@@ -134013,6 +134355,7 @@ var HoodySDK = (() => {
     Cursors are opaque. 410 means the cursor cannot be continued: CHANGE_CURSOR_EXPIRED (older than the retained log, by default 24 hours or 1,000,000 changes per database) or CHANGE_CURSOR_INVALID (reason database_replaced: the file was replaced or restored, or reset_changes ran; table_changed: the table was dropped, renamed or changed outside the KV API; future_cursor). Re-read the state and start from a new cursor. Schema changes made outside the KV API (for example through POST /api/v1/sqlite/db) start a new table generation. Not available in directory mode.
        */
     async listChanges(options, _templateVars) {
+      var _a2, _b;
       const { db, table, since, prefix, limit, wait, include_values, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.listChanges");
       if (db === void 0 || db === null) {
@@ -134126,6 +134469,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.wait, (_b = requestData.query) == null ? void 0 : _b.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -134416,6 +134765,7 @@ var HoodySDK = (() => {
      * List all keys in the KV store with optional filtering and pagination
      */
     async list(options, _templateVars) {
+      var _a2;
       options = adoptDeprecatedOptions(options, "sqlite.kv.list", [["history", "queryHistory"]]);
       const { db, table, prefix, limit, offset, after, at_timestamp, timeout, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.list", [["XHoodyHistory", "queryHistory"]]);
@@ -134544,6 +134894,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -134749,6 +135105,7 @@ var HoodySDK = (() => {
      * Retrieve a value from the KV store with optional JSON path extraction and time-travel support. Without at_timestamp the body is the stored value itself, sent with its stored Content-Type (JSON when path is set). With a non-zero at_timestamp the body is always a JSON envelope carrying the value as it was at that time, and the X-Created-At, X-Updated-At and X-Expire-At headers are not sent.
      */
     async get(key, options, _templateVars) {
+      var _a2;
       options = adoptDeprecatedOptions(options, "sqlite.kv.get", [["history", "queryHistory"]]);
       const { db, table, path, at_timestamp, rebuild, timeout, ifNoneMatch, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.get", [["IfNoneMatch", "ifNoneMatch"], ["XHoodyHistory", "queryHistory"]]);
@@ -134881,6 +135238,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersEtag = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -134892,6 +135255,7 @@ var HoodySDK = (() => {
      * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
      */
     async set(key, data, options, _templateVars) {
+      var _a2;
       const { db, table, path, ttl, ifValue, history, create_db_if_missing, timeout, ifMatch, ifNoneMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.set", [["if_match", "ifValue"], ["IfMatch", "ifMatch"], ["IfNoneMatch", "ifNoneMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.set");
@@ -135054,6 +135418,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.put(requestUrl, requestData);
@@ -135064,6 +135434,7 @@ var HoodySDK = (() => {
      * Remove a key-value pair from the store
      */
     async delete(key, options, _templateVars) {
+      var _a2;
       const { db, table, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.delete", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.delete");
@@ -135184,6 +135555,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.delete(requestUrl, requestData);
@@ -135197,6 +135574,7 @@ var HoodySDK = (() => {
      * included (an unknown route or a proxy, not an answer about this item).
      */
     async __exists(key, options, _templateVars) {
+      var _a2;
       const { db, table, timeout, ifNoneMatch, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.exists", [["IfNoneMatch", "ifNoneMatch"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.exists");
@@ -135301,6 +135679,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.bodyAsData = true;
       try {
         await this.http.head(requestUrl, requestData);
@@ -135320,6 +135704,7 @@ var HoodySDK = (() => {
      * Atomically decrement an integer value; a JSON path reaches a nested one. A missing key starts from 0 and is stored as a JSON number; an existing one keeps its content type. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
      */
     async decrement(key, options, _templateVars) {
+      var _a2;
       const { db, table, delta, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.decrement", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.decrement");
@@ -135460,6 +135845,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -135470,6 +135861,7 @@ var HoodySDK = (() => {
      * Read a key's value together with its metadata and ETag in one JSON body: the value (parsed when its content type is JSON, otherwise base64), content type, ETag, and created/updated/expiry times. Send If-None-Match with a previously received ETag to get 304 Not Modified while the key is unchanged (weak comparison; any write, TTL change included, changes the ETag). Not available in directory mode (400).
      */
     async getEntry(key, options, _templateVars) {
+      var _a2;
       options = adoptDeprecatedOptions(options, "sqlite.kv.getEntry", [["history", "queryHistory"]]);
       const { db, table, timeout, ifNoneMatch, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.getEntry", [["IfNoneMatch", "ifNoneMatch"], ["XHoodyHistory", "queryHistory"]]);
@@ -135580,6 +135972,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -135590,6 +135988,7 @@ var HoodySDK = (() => {
      * Make an existing key expire ttl seconds from now, replacing any TTL it had. The value, its content type and updated_at are not changed; the ETag is. Setting the same expiry again is still a write (new ETag, a set event in the change feed). History records the change (rollback and time travel restore the TTL). Not available in directory mode (400).
      */
     async setTtl(key, options, _templateVars) {
+      var _a2;
       const { db, ttl, table, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.setTtl", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.setTtl");
@@ -135728,6 +136127,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -135738,6 +136143,7 @@ var HoodySDK = (() => {
      * Retrieve the operation history for a specific key showing all changes over time. Writes made with history=false appear as `UNRECORDED` entries: they record that an untracked write happened and the span of time it covers (`timestamp` to `unrecorded_until`), with no value, content type or expiry. They exist so time travel can answer "indeterminate" rather than a stale value once such a write's row is gone, and they count towards `limit`. A `SET` with `checkpoint: true` was recorded by a rollback, not a client: it keeps the value the rollback restored readable by time travel, and its old and new value are that same value. Operations are returned newest first (highest op_number first), so `limit` keeps the most recent ones. preview_token pins the key's state as read here: send it to POST /kv/{key}/rollback to make the rollback conditional on it.
      */
     async listHistory(key, options, _templateVars) {
+      var _a2;
       const { db, table, limit, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.listHistory");
       if (key === void 0 || key === null) {
@@ -135850,6 +136256,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -135860,6 +136272,7 @@ var HoodySDK = (() => {
      * Atomically increment an integer value; a JSON path reaches a nested one. A missing key starts from 0 and is stored as a JSON number; an existing one keeps its content type. The value must be an integer in the signed 64-bit range. A value stored with a JSON content type may use any JSON spelling of an integer, such as 1.0; a value with any other content type must be a plain decimal integer. A nested value may also be a JSON string that holds a decimal integer. A fractional or non-numeric value, or a result that overflows, is rejected with 400.
      */
     async increment(key, options, _templateVars) {
+      var _a2;
       const { db, table, delta, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.increment", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.increment");
@@ -136000,6 +136413,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -136010,6 +136429,7 @@ var HoodySDK = (() => {
      * Make an existing key permanent: remove its expiry. The value, its content type and updated_at are not changed; the ETag is. A key without a TTL is answered 200 with nothing changed (same ETag, no history entry, no change-feed event). History records the change (rollback and time travel restore the TTL). Not available in directory mode (400).
      */
     async clearTtl(key, options, _templateVars) {
+      var _a2;
       const { db, table, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.clearTtl", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.clearTtl");
@@ -136130,6 +136550,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -136140,6 +136566,7 @@ var HoodySDK = (() => {
      * Undo the most recent `steps` operations on a key, newest first, and remove them from its history. When the key has fewer recorded operations than `steps`, all of them are undone and rolled_back reports how many. The rollback must carry a condition read from GET /kv/{key}/history: expected_head (its newest op_number) or preview_token, which also catches a rollback followed by new writes that reuse that number. Without either it is refused with 428 and no value or history is changed, unless force=true asks to undo whatever the newest operations are when the rollback runs. With create_db_if_missing, the database's parent folder must already exist.
      */
     async rollback(key, options, _templateVars) {
+      var _a2;
       const { db, table, steps, expected_head, preview_token, force, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.rollback", [["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.rollback");
@@ -136306,6 +136733,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -136316,6 +136749,7 @@ var HoodySDK = (() => {
      * Reconstruct the value of a key as it was right after a given operation (op_number from its history).
      */
     async getSnapshot(key, options, _templateVars) {
+      var _a2;
       const { db, op_number, table, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.getSnapshot");
       if (key === void 0 || key === null) {
@@ -136431,6 +136865,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -136441,6 +136881,7 @@ var HoodySDK = (() => {
      * Delete multiple keys in a single transaction (max 100 keys)
      */
     async deleteMany(data, options, _templateVars) {
+      var _a2;
       const { db, table, history, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.deleteMany", [["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.deleteMany");
@@ -136538,6 +136979,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -136548,6 +136995,7 @@ var HoodySDK = (() => {
      * Retrieve values for multiple keys in a single request (max 100 keys)
      */
     async getMany(data, options, _templateVars) {
+      var _a2;
       const { db, table, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.getMany");
       if (data === void 0 || data === null) {
@@ -136627,6 +137075,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -136637,6 +137091,7 @@ var HoodySDK = (() => {
      * Store values for multiple keys in a single transaction (max 100 items)
      */
     async setMany(data, options, _templateVars) {
+      var _a2;
       const { db, table, history, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.setMany", [["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.setMany");
@@ -136734,6 +137189,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -136999,6 +137460,7 @@ var HoodySDK = (() => {
      * Execute multiple SQL queries or statements in a single transaction with full ACID guarantees. Each item sends its SQL as `query` or `statement` (alias `sql`) and its bind values as `values` (alias `params`). A `statement` whose SQL produces result columns (SELECT, WITH, PRAGMA, INSERT/UPDATE/DELETE ... RETURNING) returns its rows exactly like a `query`; one that produces none returns rowsUpdated. An unknown key on an item is refused with 400 UNKNOWN_FIELD, and `values` and `params` with different contents with 400 VALUES_CONFLICT. Foreign keys are enforced: REFERENCES constraints and their ON DELETE/ON UPDATE actions apply, and a violation is 409 SQL_CONSTRAINT. A request holding PRAGMA foreign_keys = OFF runs with enforcement off as a whole, since SQLite cannot change the setting inside the transaction; the next request has it on again. PRAGMA defer_foreign_keys = ON instead defers the checks to the commit.
      */
     async runTransaction(data, options, _templateVars) {
+      var _a2;
       options = adoptDeprecatedOptions(options, "sqlite.sql.runTransaction", [["history", "queryHistory"]]);
       const { db, create_db_if_missing, timeout, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.sql.runTransaction", [["XHoodyHistory", "queryHistory"]]);
@@ -137086,6 +137548,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -137096,6 +137564,7 @@ var HoodySDK = (() => {
      * Run one read-only query passed in the URL, so the link can be shared: a single SELECT or WITH statement, without a semicolon. Anything else is refused with 400; use POST /api/v1/sqlite/db for it. SQL holding a NUL byte is refused with 400 too (code SQL_ERROR): SQLite would stop reading at the NUL and ignore the rest.
      */
     async queryReadOnly(options, _templateVars) {
+      var _a2;
       options = adoptDeprecatedOptions(options, "sqlite.sql.queryReadOnly", [["history", "queryHistory"]]);
       const { db, sql, timeout, queryHistory, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.sql.queryReadOnly", [["XHoodyHistory", "queryHistory"]]);
@@ -137181,6 +137650,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -137446,6 +137921,7 @@ var HoodySDK = (() => {
      * Permanently delete a SQLite database file, together with its -wal, -shm and -journal files and everything stored in it (tables, KV stores, query and KV history). Requests already running against the database finish first; new requests wait until the deletion is done and then find no database. Only SQLite database files can be deleted: a directory-mode KV store (a directory) is refused, and so is any file without a SQLite header. Cannot be undone.
      */
     async delete(options, _templateVars) {
+      var _a2;
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.databases.delete");
       if (db === void 0 || db === null) {
@@ -137515,6 +137991,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.delete(requestUrl, requestData);
@@ -137525,6 +138007,7 @@ var HoodySDK = (() => {
      * Create a new empty SQLite database with optional KV store initialization
      */
     async create(options, _templateVars) {
+      var _a2;
       const { path, init_kv, kv_table, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.databases.create");
       if (path === void 0 || path === null) {
@@ -137604,6 +138087,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -137614,6 +138103,7 @@ var HoodySDK = (() => {
      * List the files in one directory whose extension is .db, .sqlite or .sqlite3, newest first. Subdirectories, symlinks and other non-regular entries are skipped. is_valid reports whether the file starts with a SQLite header. Without --allow-any-absolute-db-path, only /hoody/databases and directories under it can be listed. `databases` is null when nothing matches.
      */
     async list(options, _templateVars) {
+      var _a2;
       const { dir, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.databases.list");
       if (dir !== void 0 && dir !== null) {
@@ -137680,6 +138170,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -137687,9 +138183,10 @@ var HoodySDK = (() => {
     /**
      * Run a database maintenance operation
      *
-     * Run a maintenance operation that cannot execute inside the transactional POST /api/v1/sqlite/db endpoint: `wal_checkpoint_truncate` (PRAGMA wal_checkpoint(TRUNCATE)), `vacuum_into` (VACUUM INTO dest_path; dest_path is jailed like the db parameter and must not already exist; missing parent folders of dest_path are created), `quick_check` (PRAGMA quick_check; `result` carries the first result row, "ok" on a healthy database), `restore` (replace the whole content of the database with the SQLite database at src_path, such as a vacuum_into copy, then start a new KV change-capture epoch as reset_changes does; it runs as one write transaction, so open readers and later requests see either the old or the restored content, never a mix; a restore refused or failed before its copy commits, or out of time, changes nothing; src_path is jailed like the db parameter and is only read; a source whose page size differs from the database's is refused with 400), or `reset_changes` (start a new KV change-capture epoch: every change cursor and every KV ETag of the database stops matching, so clients re-read). To restore a backup, use `restore`: a file copied over a database that is open here is not seen consistently, because its old -wal file and the cached pages stay in use. The operation runs directly on the database connection, fenced from concurrent query handlers. The database is never created: a missing file is a 404. Long VACUUMs can extend the request deadline via the `?timeout=` query parameter (clamped to 5m).
+     * Run a maintenance operation that cannot execute inside the transactional POST /api/v1/sqlite/db endpoint: `wal_checkpoint_truncate` (PRAGMA wal_checkpoint(TRUNCATE)), `vacuum_into` (VACUUM INTO dest_path; dest_path is jailed like the db parameter and must not already exist; missing parent folders of dest_path are created), `quick_check` (PRAGMA quick_check; `result` carries the first result row, "ok" on a healthy database), `restore` (replace the whole content of the database with the SQLite database at src_path, such as a vacuum_into copy, then start a new KV change-capture epoch as reset_changes does; it runs as one write transaction, so open readers and later requests see either the old or the restored content, never a mix; a restore refused or failed before its copy commits, or out of time, changes nothing; src_path is jailed like the db parameter and is only read; a source whose page size differs from the database's is refused with 400), or `reset_changes` (start a new KV change-capture epoch: every change cursor and every KV ETag of the database stops matching, so clients re-read). To restore a backup, use `restore`: a file copied over a database that is open here is not seen consistently, because its old -wal file and the cached pages stay in use. `vacuum_into` and `quick_check` only read the database and run beside other requests; the copy holds one state of the database, from the moment the copying itself begins. While a copy runs, the -wal file keeps every write that is stored meanwhile, so leave free space for it. The other operations wait until the requests that use the database have ended, and later requests wait for them. The database is never created: a missing file is a 404. Long VACUUMs can extend the request deadline via the `?timeout=` query parameter (clamped to 5m).
      */
     async runMaintenance(data, options, _templateVars) {
+      var _a2;
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.databases.runMaintenance");
       if (data === void 0 || data === null) {
@@ -137764,6 +138261,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -138410,6 +138913,7 @@ var HoodySDK = (() => {
      * Retrieve query execution history for a database, newest first, one page at a time. The server keeps the most recent 1000 entries; page through them with limit and offset, and use total to know when to stop. A transaction that failed or was rolled back is recorded too, every item with success=false: the failing item carries its own error, the others say the transaction was rolled back.
      */
     async list(options, _templateVars) {
+      var _a2;
       const { db, limit, offset, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.history.list");
       if (db === void 0 || db === null) {
@@ -138506,6 +139010,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -138705,6 +139215,7 @@ var HoodySDK = (() => {
      * Delete all query history entries for a database: the request log that GET /api/v1/sqlite/history lists. The KV key history that key history, snapshots, diffs and rollbacks read is not touched.
      */
     async clear(options, _templateVars) {
+      var _a2;
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.history.clear");
       if (db === void 0 || db === null) {
@@ -138774,6 +139285,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.delete(requestUrl, requestData);
@@ -138784,6 +139301,7 @@ var HoodySDK = (() => {
      * Delete a specific query history entry by ID
      */
     async delete(index, options, _templateVars) {
+      var _a2;
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.history.delete");
       if (index === void 0 || index === null) {
@@ -138883,6 +139401,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.delete(requestUrl, requestData);
@@ -138893,6 +139417,7 @@ var HoodySDK = (() => {
      * Retrieve aggregated statistics about query execution history
      */
     async getStats(options, _templateVars) {
+      var _a2;
       const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.history.getStats");
       if (db === void 0 || db === null) {
@@ -138962,6 +139487,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -139227,6 +139758,7 @@ var HoodySDK = (() => {
      * Pop the last element from an array (supports JSON paths for nested arrays)
      */
     async pop(key, options, _templateVars) {
+      var _a2;
       const { db, table, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.arrays.pop", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.arrays.pop");
@@ -139352,6 +139884,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -139362,6 +139900,7 @@ var HoodySDK = (() => {
      * Append one value to an array (supports JSON paths for nested arrays). A missing key is created holding a one-element array, and a missing path is created as an array.
      */
     async push(key, data, options, _templateVars) {
+      var _a2;
       const { db, table, path, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.arrays.push", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.arrays.push");
@@ -139492,6 +140031,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -139502,6 +140047,7 @@ var HoodySDK = (() => {
      * Remove one element from an array, by index or by value: the first element equal to value is removed. When index is set it is used and value is ignored. Supports JSON paths for nested arrays.
      */
     async remove(key, data, options, _templateVars) {
+      var _a2;
       const { db, table, path, index, history, create_db_if_missing, timeout, ifMatch, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.arrays.remove", [["IfMatch", "ifMatch"], ["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.arrays.remove");
@@ -139641,6 +140187,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -139903,9 +140455,10 @@ var HoodySDK = (() => {
     /**
      * Compare table snapshots
      *
-     * Compare the KV table state between two timestamps showing created, modified, and deleted keys
+     * Compare the KV table state between two timestamps showing created, modified, and deleted keys. A request with neither from nor to reads the key named diff instead, as GET /api/v1/sqlite/kv/{key} does; where no such key is stored it is refused with 400.
      */
     async compareSnapshots(options, _templateVars) {
+      var _a2;
       const { db, from, to, table, keys, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.table.compareSnapshots");
       if (db === void 0 || db === null) {
@@ -140021,6 +140574,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -140031,6 +140590,7 @@ var HoodySDK = (() => {
      * Roll the KV table, or the keys named in the body, back to the state it had at to_timestamp. A real run needs confirm=yes; dry_run=true returns a preview instead and changes nothing. The preview carries a preview_token: send it in the body of the real run (same to_timestamp, keys and exclude_keys) to have it refused (412) instead of applied when a key it covers was written after the preview, or the run would now differ from what the preview showed. A real run without preview_token is refused with 428 and no value or history is changed, unless force=true asks to roll back without that check. Keys with no recorded history are left as they are. With create_db_if_missing, the database's parent folder must already exist.
      */
     async rollback(data, options, _templateVars) {
+      var _a2;
       const { db, to_timestamp, table, dry_run, confirm, force, create_db_if_missing, timeout, idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "sqlite.kv.table.rollback", [["IdempotencyKey", "idempotencyKey"]]);
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.table.rollback");
@@ -140181,6 +140741,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.post(requestUrl, requestData);
@@ -140188,9 +140754,10 @@ var HoodySDK = (() => {
     /**
      * Get table snapshot at timestamp
      *
-     * Reconstruct the entire KV table state as it was at a specific timestamp
+     * Reconstruct the entire KV table state as it was at a specific timestamp. A request without timestamp reads the key named snapshot instead, as GET /api/v1/sqlite/kv/{key} does; where no such key is stored it is refused with 400.
      */
     async getSnapshot(options, _templateVars) {
+      var _a2;
       const { db, timestamp, table, limit, prefix, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "sqlite.kv.table.getSnapshot");
       if (db === void 0 || db === null) {
@@ -140300,6 +140867,12 @@ var HoodySDK = (() => {
         requestData.maxResponseBytes = maxResponseBytes;
       }
       requestData.losslessIntegers = true;
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.timeout].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -141002,6 +141575,7 @@ var HoodySDK = (() => {
      * Execute a command in the specified terminal session. Supports both local bash and remote SSH sessions. The terminal type is determined by URL parameters on first use. By default, if a DISPLAY is configured on the session, the endpoint waits for the Hoody Display to be ready before executing the command. The wait is skipped when no X server holds that display and none can be started (no xpra installed, or a display above 40000, and no startup script that could start it), since it could only time out. It can also be disabled with skip_display_wait=true. Use ephemeral=true for a guaranteed-unique isolated PTY session with no display/dbus and automatic cleanup, ideal for programmatic command execution (like a scripted command runner). On a local session the command is handed to the shell as a file, so any text runs as written (a `!`, an unbalanced quote or an open heredoc is the command's own business: bash reports a syntax error as exit code 2 and the session stays usable), and `stdout` holds only what the command printed (no prompt, banner or earlier output). On an SSH session the command is typed into the remote shell, one command at a time: a command sent while another still runs waits (status running, started false) until the earlier one printed its end, was aborted and ended, or its wait ended and the remote side then stayed quiet for 10 seconds or 30 seconds passed (60 seconds or more of quiet are never needed, so a remote command still running past that gets the next command typed into it). Inside tmux, GNU screen or zellij the remote output goes to a private file and is printed afterwards as checked rows the server decodes, so /result shows the output once the command has finished, exactly as it printed it (its own line endings, not CRLF), cleaned as below; there the quiet and 30-second rules do not apply while the command runs: the next command waits until its end marker, at most 120 seconds after its wait ended, or 30 seconds after its output was shown when the end marker is lost (exit_code null then). `exit` or `exec` in such a command loses its output (stderr says so). With wait=true (the default) a local PTY command's response is normally the finished result (see wait), the same object GET /api/v1/terminal/result/{command_id} returns; with wait=false it returns at once with the command_id and status running (queued with defer_pid), and the result is polled from /result. The terminal is a PTY: stderr is merged into stdout, line endings are CRLF (inside a multiplexer the command's own), escape sequences are removed and leading/trailing whitespace is trimmed. exit_code is the command's own exit status when `completion` is marker; see `completion` for the other cases. For the command's exact bytes use mode raw in the body: the command then runs as `bash -c` (`/bin/sh -c` when bash is not installed; `shell` in the response says which) in a process of its own, without a terminal and without a terminal session (terminal_id, ephemeral and the other session parameters are ignored; an SSH parameter is a 400). stdin is /dev/null or the decoded stdin_b64; stdout and stderr come back apart and unchanged in stdout_b64 and stderr_b64 (binary data, bare LF, whitespace, escape sequences), each up to the server's capture limit (the rest is read and dropped, with stdout_truncated / stderr_truncated set). The response is sent once the command has exited and stdout and stderr are closed, so a background process that keeps them open holds it until the timeout; redirect its output to let the command return. At the timeout, and when the client disconnects, the command's process group gets SIGTERM, then SIGKILL after 3 s. A command started as another user through su, or through sudo with use_pty, runs in a session of its own, so a process there that ignores the SIGTERM it is passed can outlive this cleanup. Raw mode needs wait=true, and its command_id is not known to /result or /abort.
      */
     async run(data, options, _templateVars) {
+      var _a2, _b, _c, _d, _e, _f, _g;
       const { terminal_id, ephemeral, defer_pid, defer_start_time_ticks, defer_timeout_ms, defer_poll_ms, reset, cwd, cwd_auto_create, shell, user, cmd, env, skip_display_wait, display_wait_timeout, display, ssh_host, ssh_user, ssh_port, ssh_password, socks5_host, socks5_port, socks5_user, ssh_key, ssh_host_key, socks5_pass, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", "terminal.commands.run");
       if (data === void 0 || data === null) {
@@ -141215,6 +141789,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.wait) === false || ((_b = requestData.body) == null ? void 0 : _b.mode) === "async" || ((_c = requestData.query) == null ? void 0 : _c.defer_pid) != null || ((_d = requestData.query) == null ? void 0 : _d.ssh_host) != null ? 0 : (Number(((_e = requestData.body) == null ? void 0 : _e.timeout) ?? 0) || (((_f = requestData.body) == null ? void 0 : _f.mode) === "raw" || !/^(undefined|null|false|no|0)$/.test(String((_g = requestData.query) == null ? void 0 : _g.ephemeral)) ? 600 : -10)) + 10].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -143200,6 +143780,7 @@ var HoodySDK = (() => {
      * Create a new terminal session or return success if it already exists (code already_active; the session keeps the configuration it was created with). A running ephemeral session is not returned for a request that does not ask for one: that is 409 EPHEMERAL_SESSION. By default, when a Hoody Display is configured, the endpoint blocks until the display server is accepting connections. This ensures the caller can immediately use the display after the response.
      */
     async create(data, _templateVars, requestOptions) {
+      var _a2, _b, _c;
       this._refuseTemplateVarsIn(requestOptions, "requestOptions", "terminal.sessions.create");
       if (data === void 0 || data === null) {
         throw new ValidationError("data is required", "data");
@@ -143250,6 +143831,12 @@ var HoodySDK = (() => {
       }
       if ((requestOptions == null ? void 0 : requestOptions.maxResponseBytes) !== void 0) {
         requestData.maxResponseBytes = requestOptions.maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.display) && ((_b = requestData.body) == null ? void 0 : _b.wait_until_display) !== false ? Math.min(Number(((_c = requestData.body) == null ? void 0 : _c.wait_timeout) ?? 0) || 300, 300) : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -143432,7 +144019,7 @@ var HoodySDK = (() => {
     /**
      * Capture terminal screenshot
      *
-     * Convert the terminal's ANSI output buffer to an image with customizable styling. Screenshots are automatically saved to /hoody/storage/hoody-terminal/screenshots/{terminal_id}/ with timestamp as filename.
+     * Convert the terminal's ANSI output buffer to an image with customizable styling. Chinese, Japanese and Korean characters and emoji show as empty boxes in the image; `/snapshot` has them as text. Screenshots are automatically saved to /hoody/storage/hoody-terminal/screenshots/{terminal_id}/ with timestamp as filename.
      */
     async captureScreenshot(options, _templateVars) {
       const { terminal_id, format, foreground, background, fontsize, save, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -145757,7 +146344,7 @@ var HoodySDK = (() => {
     /**
      * List all listening network ports
      *
-     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. `pid`, `user`, `program`, `cmdline` and `cwd` describe the process that has the socket open; when several do (a server and its workers), the one that started first, so the server and not a worker. `cwd` is present only when it can be read
+     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. A server that listens only on 127.0.0.1 or ::1 is left out, although a port's public address reaches a server on 127.0.0.1 too. `pid`, `user`, `program`, `cmdline` and `cwd` describe the process that has the socket open; when several do (a server and its workers), the one that started first, so the server and not a worker. `cwd` is present only when it can be read
      */
     async listPorts(options, _templateVars) {
       const { protocol: protocol4, user, port, ip, skip_program, http_only, hoody_only, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -150342,7 +150929,7 @@ var HoodySDK = (() => {
     /**
      * Stream a watcher&#x27;s events over SSE
      *
-     * Streams the watcher's file events over Server-Sent Events.
+     * Streams the watcher's file events over Server-Sent Events. A `Last-Event-ID` header, which a browser's `EventSource` sends when it connects again, continues after that event and comes before `since_id`; it is passed over when an event after it is no longer kept.
      *
      * The service sends a heartbeat, so silence means that the connection died without a word (a changed
      * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
@@ -154374,7 +154961,7 @@ var HoodySDK = (() => {
     /**
      * Stream cron events over SSE
      *
-     * Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
+     * Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell, or whose user may not run the service's program, are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
      *
      * The service sends a heartbeat, so silence means that the connection died without a word (a changed
      * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code
@@ -154462,7 +155049,7 @@ var HoodySDK = (() => {
     /**
      * Stream cron events over WebSocket
      *
-     * Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
+     * Live events about the crontabs of the computer's users: managed entries created, updated or deleted (`source` api, expired or external), whole crontabs replaced or edited (`crontab_changed`, sent after the entry events of that change), and runs of managed jobs (`job_started`, `job_finished`). Edits made outside this service, such as `crontab -e` or `crontab -r`, appear within about 2 seconds with `source: external`. Job events come from the crontab line of an enabled managed entry, which reports its own start and end: scheduled runs of raw lines (lines this service did not write) and of entries in a crontab whose `SHELL` is not a POSIX shell, or whose user may not run the service's program, are not reported; Run now of a managed entry is always recorded and sends job events; and a job whose shell exits without reporting its end (it replaced itself with `exec`, or was killed) finishes with `outcome: lost`. Events are kept in memory only: the history used by `since_id` (the last 1024 events by default) is lost when the service restarts, and a `since_id` from before a restart answers 409 `HISTORY_GAP`. Runs are also kept on disk (GET /api/v1/cron/runs), so after a restart read them there (only the runs that reached the disk: see that operation).
      * @param wsOptions - The socket's own settings: `reconnect` (default true), `connectTimeoutMs`
      * (1 to 600000, default 30000), `transport` ("ws" opens with the `ws` package only, which
      * shows the status and body of a refused upgrade; default "auto").
@@ -155238,7 +155825,7 @@ var HoodySDK = (() => {
     /**
      * List recent runs of managed jobs
      *
-     * The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell have no scheduled runs listed; Run now runs are listed.
+     * The latest runs of managed jobs, newest first, from the reports the jobs' crontab lines send (see the event stream). The service keeps the runs still running (a scheduled job that starts while 500 runs, scheduled and Run now together, are already running still runs but is not listed; Run now has its own limit of 16 simultaneous runs by default) and, for each entry, its last 50 ended runs of the last 30 days, at most 10 000 ended runs in all, in a history file capped at 5 MiB (the oldest ended runs are dropped first). They are kept on disk, so a restart keeps them: a run still running at the restart is followed again, or recorded `lost` when its shell is gone. When the disk cannot be used, or a write fails later, runs from then on are kept in memory only and a restart loses them; runs that reached the disk before stay (`GET /api/v1/cron/info` `history_persisted` says which). Page back with `before` (the `started_at` of the last run received). Raw lines and entries in a crontab whose `SHELL` is not a POSIX shell, or whose user may not run the service's program, have no scheduled runs listed; Run now runs are listed.
      */
     async list(options, _templateVars) {
       const { user, entry_id, run_id, key, before, limit, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -156100,6 +156687,7 @@ var HoodySDK = (() => {
        * @param options.contentType - Content-Type of the request body (the bytes sent). It takes one value, 'application/octet-stream', which is also the default.
        */
     async send(path, data, options, _templateVars) {
+      var _a2, _b;
       const { n, wait, sha256: sha2563, transfer, live, pipeSenderKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "pipe.send", [["XHoodyPipeSenderKey", "pipeSenderKey"]]);
       this._refuseTemplateVarsIn(options, "options", "pipe.send");
@@ -156258,6 +156846,12 @@ var HoodySDK = (() => {
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [/^(undefined|null|false|no|0)$/.test(String((_a2 = requestData.query) == null ? void 0 : _a2.live)) ? ((_b = requestData.query) == null ? void 0 : _b.wait) ?? 300 : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       if (requestData.responseType === void 0) {
         requestData.responseType = "text";
       }
@@ -156308,6 +156902,7 @@ var HoodySDK = (() => {
     Also accessible without prefix (e.g. `GET /myfile`).
        */
     async __receiveData(path, options, _templateVars) {
+      var _a2, _b, _c, _d;
       const { n, download, filename, video, progress, receive, share, autostart, source, audio, surface, quality, fps, status, transfer, wait, ws, live, sha256: sha2563, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "pipe.receive");
       if (path === void 0 || path === null) {
@@ -156570,6 +157165,12 @@ var HoodySDK = (() => {
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
       }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [/^(undefined|null|false|no|0)$/.test(String((_a2 = requestData.query) == null ? void 0 : _a2.status)) && /^(undefined|null|false|no|0)$/.test(String((_b = requestData.query) == null ? void 0 : _b.progress)) && /^(undefined|null|false|no|0)$/.test(String((_c = requestData.query) == null ? void 0 : _c.ws)) ? ((_d = requestData.query) == null ? void 0 : _d.wait) ?? 300 : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
+      }
       requestData.responseIsFinal = true;
       requestData.bodyAsData = true;
       return this.http.get(requestUrl, requestData);
@@ -156726,6 +157327,7 @@ var HoodySDK = (() => {
     Also accessible without prefix (e.g. `GET /myfile`).
        */
     async __receiveDataJson(path, options, _templateVars) {
+      var _a2, _b, _c, _d;
       const { n, download, filename, video, progress, receive, share, autostart, source, audio, surface, quality, fps, status, transfer, wait, ws, live, sha256: sha2563, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "pipe.getStatus");
       if (path === void 0 || path === null) {
@@ -156987,6 +157589,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [/^(undefined|null|false|no|0)$/.test(String((_a2 = requestData.query) == null ? void 0 : _a2.status)) && /^(undefined|null|false|no|0)$/.test(String((_b = requestData.query) == null ? void 0 : _b.progress)) && /^(undefined|null|false|no|0)$/.test(String((_c = requestData.query) == null ? void 0 : _c.ws)) ? ((_d = requestData.query) == null ? void 0 : _d.wait) ?? 300 : 0].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.responseIsFinal = true;
       requestData.bodyAsData = true;
@@ -161897,7 +162505,7 @@ var HoodySDK = (() => {
     /**
      * Create a node
      *
-     * Creates a new node (section, page, channel, message, database, or record) in the notebook. Every type except `section` needs a `parentId`: pass the id of the node it goes under, such as the notebook's Home section for a page, folder, database or channel. A `section` can only sit at the root, so it takes no `parentId`; without `attributes.collaborators` the caller becomes its admin. A request that breaks this answers `400` with code `parent_required` or `section_must_be_root`; `403` means the caller's role does not allow the creation.
+     * Creates a new node (section, page, channel, message, database, or record) in the notebook. Every type except `section` needs a `parentId`: pass the id of the node it goes under, such as the notebook's Home section for a page, folder, database or channel. A `section` can only sit at the root, so it takes no `parentId`; without `attributes.collaborators` the caller becomes its admin. A request that breaks this answers `400` with code `parent_required` or `section_must_be_root`; `403` means the caller's role does not allow the creation. After a new `database` its first view (a `database_view` named `Default`, layout `table`) is created too, so that its rows are shown in the app. If only that view could not be created, the answer is still `201`; then create a `database_view` with the database as its `parentId` and the attributes `name`, `layout` (`table`) and `index` (`a0`).
      */
     async create(notebookId, data, options, _templateVars) {
       const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -168183,17 +168791,21 @@ var HoodySDK = (() => {
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async *listIterator(...args) {
+      var _a2;
       this._refuseTemplateVarsIn(args[2], "options", "notes.comments.listIterator");
       const paginationType = "offset";
-      const advanceMode = "offset";
+      const given = (_a2 = args[2]) == null ? void 0 : _a2["cursor"];
+      const byCursor = given !== void 0 && given !== null && given !== "";
+      const advanceMode = byCursor ? "cursor" : "offset";
       const itemsPath = "data.comments";
       const itemsFallbackPath = null;
-      const totalPath = null;
-      const nextCursorPath = null;
-      const hasMorePath = "data.hasMore";
-      const advanceSlot = { kind: "options", index: 2, key: "offset" };
+      const totalPath = byCursor ? null : null;
+      const nextCursorPath = byCursor ? "data.nextCursor" : null;
+      const hasMorePath = byCursor ? "data.hasMore" : "data.hasMore";
+      const advanceSlot = byCursor ? { kind: "options", index: 2, key: "cursor" } : { kind: "options", index: 2, key: "offset" };
       const limitSlot = { kind: "options", index: 2, key: "limit" };
       const defaultLimit = 100;
       const maxPages = 1e3;
@@ -168203,7 +168815,7 @@ var HoodySDK = (() => {
         return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
       };
       const writeSlot = (slot, value2) => {
-        var _a2;
+        var _a3;
         const holder = requestArgs[slot.index];
         const copy = {};
         if (holder && typeof holder === "object" && !Array.isArray(holder)) {
@@ -168214,7 +168826,7 @@ var HoodySDK = (() => {
               seen.add(key);
               const value3 = holder[key];
               if (value3 === void 0) continue;
-              if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+              if (typeof value3 === "function" && ((_a3 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a3.enumerable) !== true) continue;
               copy[key] = value3;
             }
           }
@@ -168359,6 +168971,7 @@ var HoodySDK = (() => {
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async listAll(...args) {
       this._refuseTemplateVarsIn(args[2], "options", "notes.comments.listAll");
@@ -168634,17 +169247,21 @@ var HoodySDK = (() => {
      * Async iterator helper for paginated operation listAnchors.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async *listAnchorsIterator(...args) {
+      var _a2;
       this._refuseTemplateVarsIn(args[2], "options", "notes.comments.listAnchorsIterator");
       const paginationType = "offset";
-      const advanceMode = "offset";
+      const given = (_a2 = args[2]) == null ? void 0 : _a2["cursor"];
+      const byCursor = given !== void 0 && given !== null && given !== "";
+      const advanceMode = byCursor ? "cursor" : "offset";
       const itemsPath = "data.anchors";
       const itemsFallbackPath = null;
-      const totalPath = null;
-      const nextCursorPath = null;
-      const hasMorePath = "data.hasMore";
-      const advanceSlot = { kind: "options", index: 2, key: "offset" };
+      const totalPath = byCursor ? null : null;
+      const nextCursorPath = byCursor ? "data.nextCursor" : null;
+      const hasMorePath = byCursor ? "data.hasMore" : "data.hasMore";
+      const advanceSlot = byCursor ? { kind: "options", index: 2, key: "cursor" } : { kind: "options", index: 2, key: "offset" };
       const limitSlot = { kind: "options", index: 2, key: "limit" };
       const defaultLimit = 500;
       const maxPages = 1e3;
@@ -168654,7 +169271,7 @@ var HoodySDK = (() => {
         return holder && typeof holder === "object" && !Array.isArray(holder) ? holder[slot.key] : void 0;
       };
       const writeSlot = (slot, value2) => {
-        var _a2;
+        var _a3;
         const holder = requestArgs[slot.index];
         const copy = {};
         if (holder && typeof holder === "object" && !Array.isArray(holder)) {
@@ -168665,7 +169282,7 @@ var HoodySDK = (() => {
               seen.add(key);
               const value3 = holder[key];
               if (value3 === void 0) continue;
-              if (typeof value3 === "function" && ((_a2 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a2.enumerable) !== true) continue;
+              if (typeof value3 === "function" && ((_a3 = Object.getOwnPropertyDescriptor(level, key)) == null ? void 0 : _a3.enumerable) !== true) continue;
               copy[key] = value3;
             }
           }
@@ -168810,6 +169427,7 @@ var HoodySDK = (() => {
      * Fetch every item across all pages for operation listAnchors, as one array.
      * Use listAnchorsIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async listAnchorsAll(...args) {
       this._refuseTemplateVarsIn(args[2], "options", "notes.comments.listAnchorsAll");
@@ -200180,7 +200798,8 @@ var HoodySDK = (() => {
     }
     /**
      * Async iterator helper for paginated operation getArchive.
-     * Advances option `since` (cursor); starts where the caller's arguments say.
+     * By default it advances option `since` (cursor); starts where the caller's arguments say.
+     * With `before` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     async *getArchiveIterator(...args) {
       refuseRetiredOptions(args[1], "agent.bots.getArchiveIterator", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
@@ -200245,6 +200864,8 @@ var HoodySDK = (() => {
       let previousIdentities;
       let largestTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+      const backSlots = [{ kind: "options", index: 1, key: "before" }];
+      const readsBack = backSlots.some((slot) => readSlot(slot) !== void 0 && readSlot(slot) !== null);
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
           throw new Error(`getArchiveIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
@@ -200256,7 +200877,7 @@ var HoodySDK = (() => {
             throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
           }
         }
-        if (advanceSlot !== null) {
+        if (advanceSlot !== null && (!readsBack || pageCount === 1)) {
           writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
         }
         const response = await this.getArchive(...requestArgs);
@@ -200269,6 +200890,20 @@ var HoodySDK = (() => {
           throw new Error(`getArchiveIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
         }
         const pageItems = Array.isArray(items) ? items : [];
+        if (readsBack) {
+          if (pageItems.length === 0 && pageCount > 1) {
+            throw new Error(`getArchiveIterator: the page before said older rows follow, but none came: they were moved or deleted while this list was read. Read it again.`);
+          }
+          yield* pageItems;
+          if (this.getPathValue(response, "data.has_more") !== true) return;
+          const older = this.getPathValue(response, "data.before");
+          if (!isCursor(older) || older === readSlot(backSlots[0])) {
+            throw new Error(`getArchiveIterator: the response says more rows stand before these but names no earlier "data.before" to go on from.`);
+          }
+          for (const slot of backSlots) writeSlot(slot, void 0);
+          writeSlot(backSlots[0], older);
+          continue;
+        }
         const total = totalPath === null ? void 0 : this.getPathValue(response, totalPath);
         if (advanceMode === "single" && typeof total === "number" && Number.isFinite(total) && pageItems.length < total) {
           throw new Error(`getArchiveIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
@@ -200357,6 +200992,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation getArchive, as one array.
      * Use getArchiveIterator to read page by page.
+     * With `before` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     async getArchiveAll(...args) {
       refuseRetiredOptions(args[1], "agent.bots.getArchiveAll", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
@@ -200365,6 +201001,8 @@ var HoodySDK = (() => {
       for await (const item of this.getArchiveIterator(...args)) {
         items.push(item);
       }
+      const rowOf = (item) => item.seq;
+      items.sort((a, b) => rowOf(a) - rowOf(b));
       return items;
     }
     /**
@@ -201315,7 +201953,8 @@ var HoodySDK = (() => {
     }
     /**
      * Async iterator helper for paginated operation getLogs.
-     * Advances option `since` (cursor); starts where the caller's arguments say.
+     * By default it advances option `since` (cursor); starts where the caller's arguments say.
+     * With `before` or `tail: true` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     async *getLogsIterator(...args) {
       refuseRetiredOptions(args[1], "agent.bots.getLogsIterator", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
@@ -201380,6 +202019,8 @@ var HoodySDK = (() => {
       let previousIdentities;
       let largestTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
+      const backSlots = [{ kind: "options", index: 1, key: "before" }, { kind: "options", index: 1, key: "tail" }];
+      const readsBack = backSlots.some((slot) => readSlot(slot) !== void 0 && readSlot(slot) !== null);
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
           throw new Error(`getLogsIterator: stopped after ${maxPages} pages without reaching the end of the collection (paginationType ${paginationType}); narrow the request or page manually.`);
@@ -201391,7 +202032,7 @@ var HoodySDK = (() => {
             throw reason instanceof Error ? reason : new Error("Paginator aborted before fetching next page.");
           }
         }
-        if (advanceSlot !== null) {
+        if (advanceSlot !== null && (!readsBack || pageCount === 1)) {
           writeSlot(advanceSlot, advanceMode === "cursor" ? cursor : position);
         }
         const response = await this.getLogs(...requestArgs);
@@ -201404,6 +202045,20 @@ var HoodySDK = (() => {
           throw new Error(`getLogsIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
         }
         const pageItems = Array.isArray(items) ? items : [];
+        if (readsBack) {
+          if (pageItems.length === 0 && pageCount > 1) {
+            throw new Error(`getLogsIterator: the page before said older rows follow, but none came: they were moved or deleted while this list was read. Read it again.`);
+          }
+          yield* pageItems;
+          if (this.getPathValue(response, "data.has_more") !== true) return;
+          const older = this.getPathValue(response, "data.before");
+          if (!isCursor(older) || older === readSlot(backSlots[0])) {
+            throw new Error(`getLogsIterator: the response says more rows stand before these but names no earlier "data.before" to go on from.`);
+          }
+          for (const slot of backSlots) writeSlot(slot, void 0);
+          writeSlot(backSlots[0], older);
+          continue;
+        }
         const total = totalPath === null ? void 0 : this.getPathValue(response, totalPath);
         if (advanceMode === "single" && typeof total === "number" && Number.isFinite(total) && pageItems.length < total) {
           throw new Error(`getLogsIterator: the response holds ${pageItems.length} of ${total} items and the operation has no page, offset or cursor parameter to fetch the rest.`);
@@ -201492,6 +202147,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation getLogs, as one array.
      * Use getLogsIterator to read page by page.
+     * With `before` or `tail: true` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     async getLogsAll(...args) {
       refuseRetiredOptions(args[1], "agent.bots.getLogsAll", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
@@ -201500,6 +202156,8 @@ var HoodySDK = (() => {
       for await (const item of this.getLogsIterator(...args)) {
         items.push(item);
       }
+      const rowOf = (item) => item.seq;
+      items.sort((a, b) => rowOf(a) - rowOf(b));
       return items;
     }
     /**
@@ -211741,6 +212399,7 @@ var HoodySDK = (() => {
      * Reads the first cards that wait, and which cards were withdrawn. With since and wait_seconds the answer comes as soon as the Feed's revision is another one than since, at the latest after wait_seconds. While Feeds are switched off on this computer (PUT /api/v1/agent/feeds/settings) every other Feed route answers 409 feeds_off. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported. The cwd, config-dir and computer headers are refused with 400 realm_scope_unsupported.
      */
     async list(feed, options, _templateVars) {
+      var _a2;
       const { ahead, bot, since, wait_seconds, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, "agent.feeds.cards.list", [["realm", "agentRealm"], ["XHoodyRealm", "agentRealm"]]);
       this._refuseTemplateVarsIn(options, "options", "agent.feeds.cards.list");
@@ -211859,6 +212518,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [(_a2 = requestData.query) == null ? void 0 : _a2.wait_seconds].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -224307,6 +224972,7 @@ var HoodySDK = (() => {
      * Test-fires a hook command: this EXECUTES an arbitrary command now. This route adds no human confirmation of its own (the model-facing hook tool refuses an autonomous caller). A session whose approval policy is "always" refuses a command test with 409 approval_policy_unsatisfiable and nothing runs; the shipped-hook dry run described below is not refused. Access is decided by the computer's proxy permission policy. Requires a live session_id (hooks are session-scoped). Which fields you must send depends on the variant, so only session_id is unconditionally required. Passing `shipped_id` selects the shipped-hook DRY RUN: it evaluates that catalogue hook's trigger against a sample command (`command` + `exit_code`, both optional) and reports whether it would dispatch: it executes nothing. Every other call requires a valid `event` and does execute: pass `command` to run an unsaved command inline (test-before-save, with an optional `timeout`), or omit `command` to fire the SAVED hooks matching `event` + `match_value`. A saved hook's `when` is not evaluated, and no `when_indeterminate` key is added; pass it in `payload` to try that branch. Realm: X-Hoody-Realm or ?realm= names the realm ("global" or a 24-hex realm id; the header wins); omitted, the agent's own realm. A malformed realm is 400 invalid_realm, a realm this login does not serve 404 not_found, and on an agent pinned to one realm any other realm is 400 realm_scope_unsupported.
      */
     async __testHook(data, options, _templateVars) {
+      var _a2, _b, _c, _d, _e;
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
       refuseRetiredOptions(options, this._facadeLabel ?? "agent.hooks.run", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyComputer", "toolComputer"], ["XHoodyRealm", "agentRealm"], ["XHoodyContainer", "toolComputer"]]);
       this._refuseTemplateVarsIn(options, "options", this._facadeLabel ?? "agent.hooks.run");
@@ -224380,6 +225046,12 @@ var HoodySDK = (() => {
       }
       if (maxResponseBytes !== void 0) {
         requestData.maxResponseBytes = maxResponseBytes;
+      }
+      if (requestData.timeoutMs === void 0) {
+        const seconds = [((_a2 = requestData.body) == null ? void 0 : _a2.shipped_id) ? 0 : ((_b = requestData.body) == null ? void 0 : _b.command) ? Number.isInteger((_c = requestData.body) == null ? void 0 : _c.timeout) && Number((_d = requestData.body) == null ? void 0 : _d.timeout) > 0 ? Math.min(Number((_e = requestData.body) == null ? void 0 : _e.timeout), 60) : 60 : 120].map((value2) => Number(value2 ?? 0)).reduce((longest, value2) => value2 < Infinity ? Math.max(longest, value2) : longest, 0);
+        if (seconds > 0) {
+          requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1e3 + 5e3);
+        }
       }
       requestData.answersJson = true;
       requestData.bodyAsData = true;
@@ -227580,7 +228252,7 @@ var HoodySDK = (() => {
     /**
      * Update a loop.
      *
-     * Updates a loop by body shape: set EXACTLY ONE intent per request: its run state pause/resume/stop via a `paused` field; its expiry via an `expires_in` field; or a budget revive (sets/revives the cost/wall budgets only via max_cost_usd/max_wall_ms; it does NOT change interval or prompt in v1). A budget revive replaces both ceilings: the one the body leaves out becomes 0 (unlimited), so send both to keep a ceiling. A request that mixes more than one intent is rejected 400 rather than silently applying one and dropping the others, and so is a request that names none (an empty body, or only if_state / if_max_cost_usd / if_max_wall_ms preconditions): it is 400 bad_request and nothing changes. A `paused` that is not true or false, or an `expires_in` that is not a string (a number or null), is 400 bad_request and nothing changes. A loop id that the path's session does not own is 404 not_found. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404.
+     * Updates a loop by body shape: set EXACTLY ONE intent per request: its run state pause/resume/stop via a `paused` field; its expiry via an `expires_in` field; or a budget revive (sets/revives the cost/wall budgets only via max_cost_usd/max_wall_ms; it does NOT change interval or prompt in v1). A budget revive replaces both ceilings: the one the body leaves out becomes 0 (unlimited), so send both to keep a ceiling. A request that mixes more than one intent is rejected 400 rather than silently applying one and dropping the others, and so is a request that names none (an empty body, or only if_state / if_max_cost_usd / if_max_wall_ms preconditions): it is 400 bad_request and nothing changes. A `paused` that is not true or false, or an `expires_in` that is not a string (a number or null), is 400 bad_request and nothing changes. `paused` false on a loop that is over (expired, stopped, ended) is refused the same way, with what starts it again. A loop id that the path's session does not own is 404 not_found. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404.
      */
     async update(id, loopId, data, options, _templateVars) {
       const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -238665,7 +239337,7 @@ var HoodySDK = (() => {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listIterator(...args) {
       refuseRetiredOptions(args[0], "agent.sessions.listIterator", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyRealm", "agentRealm"]]);
@@ -238729,6 +239401,12 @@ var HoodySDK = (() => {
       let previousEcho;
       let previousIdentities;
       let largestTotal;
+      const keyOf = (item) => {
+        const values = ["realm", "id"].map((name) => item == null ? void 0 : item[name]);
+        return values.every((value2) => typeof value2 === "string") ? JSON.stringify(values) : void 0;
+      };
+      const givenKeys = /* @__PURE__ */ new Set();
+      let previousTotal;
       const fromFirstRow = advanceMode === "cursor" ? startCursor === void 0 : advanceMode === "page" ? startPosition <= 1 : startPosition === 0;
       for (let pageCount = 1; ; pageCount += 1) {
         if (pageCount > maxPages) {
@@ -238789,7 +239467,9 @@ var HoodySDK = (() => {
         previousEcho = echo;
         const ids = pageItems.map((item) => item !== null && typeof item === "object" ? item.id : void 0);
         const identities = advanceMode !== "single" && ids.length >= 2 && ids.every((id) => typeof id === "string" || typeof id === "number") && new Set(ids).size === ids.length ? JSON.stringify(pageItems) : void 0;
-        if (echo === void 0 && identities !== void 0 && identities === previousIdentities) {
+        const grew = totalCount !== void 0 && previousTotal !== void 0 && totalCount > previousTotal;
+        previousTotal = totalCount;
+        if (echo === void 0 && identities !== void 0 && identities === previousIdentities && !grew) {
           throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? "the page parameter" : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
         }
         previousIdentities = identities;
@@ -238807,9 +239487,11 @@ var HoodySDK = (() => {
             }
           }
         }
-        for (const item of pageItems) {
-          yield item;
+        const pageKeys = pageItems.map(keyOf);
+        for (const [index, item] of pageItems.entries()) {
+          if (!givenKeys.has(pageKeys[index])) yield item;
         }
+        for (const key of pageKeys) if (key !== void 0) givenKeys.add(key);
         if (advanceMode === "single") return;
         const hasMore = hasMorePath === null ? void 0 : this.getPathValue(response, hasMorePath);
         const nextCursor = nextCursorPath === null ? void 0 : this.getPathValue(response, nextCursorPath);
@@ -238842,7 +239524,7 @@ var HoodySDK = (() => {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listAll(...args) {
       refuseRetiredOptions(args[0], "agent.sessions.listAll", [["realm", "agentRealm"], ["XHoodyCwd", "cwd"], ["XHoodyConfigDir", "configDir"], ["XHoodyRealm", "agentRealm"]]);
@@ -239324,7 +240006,7 @@ var HoodySDK = (() => {
     /**
      * Switch the chat agent.
      *
-     * Live chat-agent switch (echoed as an event). On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn (a switch sent during a turn applies when it ends); its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
+     * Live chat-agent switch (echoed as an event). A switch sent during a turn applies when it ends, also when the turn waits for an approval or an answer; a restart of the agent, or the session's last client leaving, before that loses it. On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn; its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
      */
     async setAgent(id, data, options, _templateVars) {
       const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache: cache2, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -263473,11 +264155,11 @@ var HoodySDK = (() => {
   };
 
   // generated/version.ts
-  var SDK_VERSION = "1.0.11";
+  var SDK_VERSION = "1.0.12";
 
   // lib/http-wire.ts
   var RETRY_SAFE_CODES2 = ["FILE_PATH_BUSY", "PATH_BUSY"];
-  var RETRY_FINAL_CODES2 = ["DOMAIN_CHANGE_UNCONFIRMED"];
+  var RETRY_FINAL_CODES2 = ["DOMAIN_CHANGE_UNCONFIRMED", "BROWSER_DISCONNECTED"];
   var IDEMPOTENT_METHODS = ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"];
   var READ_METHODS = ["GET", "HEAD", "OPTIONS"];
   function sendsIdempotencyKey(headers, declared) {
@@ -263676,8 +264358,8 @@ var HoodySDK = (() => {
     return typeof error === "object" && error !== null && error.code === "ABORT_ERR";
   }
   var DEADLINE_REASONS = /* @__PURE__ */ new WeakSet();
-  function deadlineReason() {
-    const reason = new DOMException("The operation timed out", "AbortError");
+  function deadlineReason(message = "The operation timed out") {
+    const reason = new DOMException(message, "AbortError");
     DEADLINE_REASONS.add(reason);
     return reason;
   }
@@ -264267,6 +264949,24 @@ var HoodySDK = (() => {
       }
     }
   }
+  function _folderHeadersAsBytes(headers) {
+    let out = headers;
+    for (const [name, value2] of Object.entries(headers)) {
+      const lower = name.toLowerCase();
+      if (lower !== "x-hoody-cwd" && lower !== "x-hoody-config-dir" || typeof value2 !== "string") continue;
+      const codes = Array.from(value2, (c) => c.codePointAt(0) ?? 0);
+      if (codes.every((c) => c < 128)) continue;
+      if (codes.every((c) => c < 256)) {
+        try {
+          new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(codes));
+          continue;
+        } catch {
+        }
+      }
+      out = { ...out, [name]: Array.from(new TextEncoder().encode(value2), (b) => String.fromCharCode(b)).join("") };
+    }
+    return out;
+  }
   function _refuseUnsendableBody(body) {
     var _a2;
     if (typeof body === "function" || typeof body === "symbol") {
@@ -264318,6 +265018,22 @@ var HoodySDK = (() => {
     };
   }
   var _SDK_MADE_ERRORS = /* @__PURE__ */ new WeakSet();
+  function _largeBodyBytes(body) {
+    let bytes = 0;
+    const size = (text) => new TextEncoder().encode(text).byteLength;
+    if (typeof body === "string") bytes = size(body);
+    else if (body instanceof URLSearchParams) bytes = String(body).length;
+    else if (typeof Blob !== "undefined" && body instanceof Blob) bytes = body.size;
+    else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) bytes = body.byteLength;
+    else if (typeof FormData !== "undefined" && body instanceof FormData) body.forEach((value2) => {
+      bytes += typeof value2 === "string" ? size(value2) : value2.size;
+    });
+    else if (isNonReplayableBody(body)) return Infinity;
+    return bytes >= 1024 * 1024 ? bytes : 0;
+  }
+  function _blindLimitMs(timeoutMs, bytes) {
+    return bytes === Infinity ? Math.max(timeoutMs, 6 * 36e5) : Math.min(timeoutMs + Math.ceil(bytes / 32.768), 2 ** 31 - 1);
+  }
   function _responseTooLargeError(limit, read2, declared) {
     return Object.assign(
       new Error(
@@ -264641,6 +265357,8 @@ var HoodySDK = (() => {
     constructor(config = {}) {
       __publicField(this, "config");
       __publicField(this, "cache", /* @__PURE__ */ new Map());
+      /** How often the cache was emptied: a read from before that is not stored. */
+      __publicField(this, "cacheCleared", 0);
       __publicField(this, "requestCounter", 0);
       /**
        * The INJECTED transport, or null. Kept separate from the config on purpose: with no injection the
@@ -264677,7 +265395,7 @@ var HoodySDK = (() => {
         // "no timeout, rely on upstream"; `||` would silently promote it to 30s.
         timeout: config.timeout ?? 3e4,
         ...config.retries !== void 0 ? { retries: config.retries } : {},
-        ...config.retryDelayMs ? { retryDelayMs: config.retryDelayMs } : {},
+        ...config.retryDelayMs !== void 0 ? { retryDelayMs: config.retryDelayMs } : {},
         kitStartingWaitMs: resolveKitStartingWaitMs(config.kitStartingWaitMs),
         retryOnStatuses: config.retryOnStatuses || [408, 425, 429, 500, 502, 503, 504],
         headers: config.headers || {},
@@ -264770,6 +265488,7 @@ var HoodySDK = (() => {
     }
     /** Drop every cached GET answer. */
     clearCache() {
+      this.cacheCleared++;
       this.cache.clear();
     }
     /** Release what the client holds. In a browser that is only the GET cache; there are no connections to close. */
@@ -264829,7 +265548,7 @@ var HoodySDK = (() => {
       const attemptBudget = retryByDefault ? Math.max(retries, kitStartingRetries(kitStartingWaitMs)) : retries;
       const requestedTimeoutMs = data.timeoutMs ?? this.config.timeout;
       const timeoutMs = typeof data.timeoutFloorMs === "number" && Number.isFinite(data.timeoutFloorMs) && requestedTimeoutMs > 0 ? Math.max(requestedTimeoutMs, data.timeoutFloorMs) : requestedTimeoutMs;
-      const retryDelayMs = data.retryDelayMs ?? this.config.retryDelayMs ?? (retryByDefault ? DEFAULT_RETRY_DELAY_MS : 250);
+      const retryDelayMs = data.retryDelayMs ?? (retryByDefault ? this.config.retryDelayMs || DEFAULT_RETRY_DELAY_MS : this.config.retryDelayMs ?? 250);
       const callStartedAt = Date.now();
       let keyedInProgressWaitedMs = 0;
       let keyedDeadlineAt;
@@ -264896,7 +265615,9 @@ var HoodySDK = (() => {
           if (data.responseIsFinal !== true && _carriesQuery(middlewareRequest.url, data.nonIdempotentQuery)) {
             data = { ...data, responseIsFinal: true };
           }
-          const cacheKey = isGet && sentMethod === "GET" && requestCache && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === "api" ? `${sentMethod}:${hashIdentity((tokenSent ?? "") + "|" + hashAuthHeaders(middlewareRequest.headers, void 0, this.config.credentialHeaders))}:${(fetchExtras == null ? void 0 : fetchExtras.credentials) ?? ""}:${cacheShape}:${middlewareRequest.url}` : void 0;
+          const partial = Object.keys(middlewareRequest.headers).some((name) => name.toLowerCase() === "range");
+          const clearedBefore = this.cacheCleared;
+          const cacheKey = isGet && sentMethod === "GET" && requestCache && !partial && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === "api" ? `${sentMethod}:${hashIdentity((tokenSent ?? "") + "|" + hashAuthHeaders(middlewareRequest.headers, void 0, this.config.credentialHeaders))}:${(fetchExtras == null ? void 0 : fetchExtras.credentials) ?? ""}:${cacheShape}:${middlewareRequest.url}` : void 0;
           if (cacheKey !== void 0 && this.cache.has(cacheKey)) {
             const entry = this.cache.get(cacheKey);
             if (Date.now() - entry.timestamp < ttl) {
@@ -264978,7 +265699,8 @@ var HoodySDK = (() => {
             ...data.captureRawBody ?? this.config.captureRawBody ? { rawBody: this.joinChunks(chunks) } : {}
           }, data.skipCallerMiddlewares === true);
           const result = middlewareResponse.data;
-          if (cacheKey !== void 0) {
+          if (sentMethod !== "GET" && sentMethod !== "HEAD" && sentMethod !== "OPTIONS") this.clearCache();
+          if (cacheKey !== void 0 && clearedBefore === this.cacheCleared) {
             if (this.cache.size >= BROWSER_CACHE_MAX_ENTRIES) {
               const oldest = this.cache.keys().next();
               if (!oldest.done) this.cache.delete(oldest.value);
@@ -264990,6 +265712,7 @@ var HoodySDK = (() => {
           }
           return result;
         } catch (error) {
+          if (!isNonMutating) this.clearCache();
           refused = _requestRefusals.has(requestContext) && ((_e = data.signal) == null ? void 0 : _e.aborted) !== true;
           const noReplay = refused || stepUpSent;
           let apiError = refused ? this.requestRefusedError(error, middlewareRequest, { attempts: sends, bodyKeys, mayHaveRun }) : this.toApiError(error, middlewareRequest, data.signal, { answered, dispatched, attempts: sends, bodyKeys, mayHaveRun });
@@ -266219,13 +266942,14 @@ var HoodySDK = (() => {
     fetchExtrasFor(data, _method, context = data.middlewareContext) {
       const credentials = resolveFetchCredentials(data.fetchCredentials, this.config.fetchCredentials, context == null ? void 0 : context._kitNamespace);
       const cache2 = fetchCacheMode(data.fetchCache) ?? this.config.fetchCache;
-      if (credentials === void 0 && cache2 === void 0) return void 0;
-      return { ...credentials !== void 0 ? { credentials } : {}, ...cache2 !== void 0 ? { cache: cache2 } : {} };
+      const generalLimit = data.timeoutMs === void 0 && data.body !== void 0 && data.body !== null;
+      if (credentials === void 0 && cache2 === void 0 && !generalLimit) return void 0;
+      return { ...generalLimit ? { generalLimit } : {}, ...credentials !== void 0 ? { credentials } : {}, ...cache2 !== void 0 ? { cache: cache2 } : {} };
     }
     async executeRequest(method, url2, headers, body, timeoutMs, externalSignal, redirect, extras) {
       const controller = new AbortController();
       const hasBudget = Number.isFinite(timeoutMs) && timeoutMs > 0;
-      const timeout = hasBudget ? setTimeout(() => controller.abort(deadlineReason()), timeoutMs) : void 0;
+      let timeout = hasBudget ? setTimeout(() => controller.abort(deadlineReason()), timeoutMs) : void 0;
       let externalAbortListener;
       try {
         if (externalSignal) {
@@ -266244,7 +266968,7 @@ var HoodySDK = (() => {
         }
         const fetchOptions = {
           method: method.toUpperCase(),
-          headers,
+          headers: _folderHeadersAsBytes(headers),
           signal: controller.signal
         };
         if (redirect) fetchOptions.redirect = redirect;
@@ -266256,6 +266980,12 @@ var HoodySDK = (() => {
             fetchOptions.duplex = "half";
           }
         }
+        const largeBytes = hasBudget && (extras == null ? void 0 : extras.generalLimit) === true ? _largeBodyBytes(bodyValue) : 0;
+        if (largeBytes > 0) {
+          clearTimeout(timeout);
+          const limit = _blindLimitMs(timeoutMs, largeBytes);
+          timeout = setTimeout(() => controller.abort(deadlineReason("Request timed out: no answer after " + limit + "ms")), limit);
+        }
         return await (this.fetchImpl !== null ? this.fetchImpl(url2, fetchOptions) : typeof fetch === "function" ? fetch(url2, fetchOptions) : this.getFetch()(url2, fetchOptions));
       } finally {
         if (timeout) clearTimeout(timeout);
@@ -266265,9 +266995,12 @@ var HoodySDK = (() => {
       }
     }
     async buildApiErrorFromResponse(response, request, facts = {}) {
+      var _a2;
       let responseDetails = void 0;
       let message = `HTTP ${response.status}: ${response.statusText}`;
       let code;
+      const place = [301, 302, 303, 307, 308].includes(response.status) ? ((_a2 = response.headers) == null ? void 0 : _a2.get("location")) ?? null : null;
+      const whole = place !== null ? response.clone() : void 0;
       try {
         const parsed = await this.parseResponseBody(response);
         responseDetails = parsed;
@@ -266285,6 +267018,7 @@ var HoodySDK = (() => {
           message = parsed;
         }
       } catch {
+        if (whole !== void 0 && responseDetails === void 0) responseDetails = await whole.text().catch(() => void 0);
       }
       if (code === void 0) code = _headerErrorCode(response.headers);
       const credentialParams = credentialQueryParamsOf(request.middlewareContext);
@@ -266298,6 +267032,7 @@ var HoodySDK = (() => {
         ...request.headers !== void 0 ? { headers: redactHeaders(request.headers, credentialHeadersOf(request.middlewareContext)) } : {}
       };
       const retryAfterMs2 = this.parseRetryAfter(response.headers);
+      if (place) message = `HTTP ${response.status}: a redirect to ${redactUrl(place.replace(/#.*$/s, "").replace(/^([a-z][a-z0-9+.-]*:)?\/\/[^/?]*@/i, "$1//"), fieldNames)}, not followed`;
       return new ApiError({
         message,
         status: response.status,
@@ -266308,6 +267043,7 @@ var HoodySDK = (() => {
         response: responseDetails,
         ...retryAfterMs2 !== void 0 ? { retryAfterMs: retryAfterMs2 } : {},
         outcome: "answered",
+        ...place !== null ? { headers: response.headers } : {},
         ...facts.attempts !== void 0 ? { attempts: facts.attempts } : {}
       });
     }
@@ -266366,7 +267102,8 @@ var HoodySDK = (() => {
       const isParseError = error instanceof SyntaxError;
       const callerAbort = !isDeadlineReason(error) && (callerSignal == null ? void 0 : callerSignal.aborted) === true && (isAbortError2 || error === callerSignal.reason);
       const deadline = isAbortError2 && !callerAbort;
-      const message = callerAbort ? callerAbortMessage(callerSignal.reason) : deadline ? `Request timed out after ${request.timeoutMs}ms` : error instanceof Error ? error.message : "Request failed";
+      const own = error instanceof Error ? error.message : "Request failed";
+      const message = callerAbort ? callerAbortMessage(callerSignal.reason) : deadline ? own.startsWith("Request timed out") ? own : `Request timed out after ${request.timeoutMs}ms` : own;
       const isBodyStall = error instanceof Error && error.name === "BodyStallError";
       const isTooLarge = error instanceof Error && error.name === "ResponseTooLargeError";
       const code = callerAbort ? "ABORTED" : isParseError ? "PARSE_ERROR" : deadline || isBodyStall ? "ETIMEDOUT" : isTooLarge ? RESPONSE_TOO_LARGE : void 0;
@@ -266770,6 +267507,7 @@ var HoodySDK = (() => {
      * 301 and 302 turn a POST into one, and 307 and 308 resend the method and
      * body (a streamed body, which cannot be sent twice, is refused).
      * One sent with redirect: 'error' goes out with 'manual', and any redirect it gets is refused.
+     * One sent with 'manual' gets a redirect back as its answer (in a web browser, which hides it, a refusal).
      *
      * `trackHops` (request() sets it for a method that is not idempotent and
      * for a responseIsFinal request): a request without credentials follows its
@@ -266781,6 +267519,20 @@ var HoodySDK = (() => {
      */
     async sendConfined(method, url2, headers, body, timeoutMs, signal, redirect, middlewareContext, trackHops = false, extras) {
       var _a2, _b, _c, _d;
+      if (redirect === "manual") {
+        const response = await this.executeRequest(method, url2, headers, body, timeoutMs, signal, "manual", extras);
+        if (response.type === "opaqueredirect") {
+          throw this.redirectRefusal(
+            "The page answered with a redirect, and a browser does not show it. With response: 'json' you get its status and headers.",
+            response.status,
+            method.toUpperCase(),
+            url2,
+            middlewareContext,
+            true
+          );
+        }
+        return response;
+      }
       const confined = redirect !== "error" && (this.carriesCredential(url2, headers, middlewareContext) || (extras == null ? void 0 : extras.credentials) === "include");
       const bodyHops = body !== void 0 && body !== null;
       if (redirect === "error") {
@@ -266812,8 +267564,9 @@ var HoodySDK = (() => {
       let hopUrl = url2;
       let hopHeaders = { ...headers };
       let hopBody = _bodyForHops(body);
+      const largeBody = (extras == null ? void 0 : extras.generalLimit) === true && _largeBodyBytes(hopBody) > 0;
       for (let hops = 0; ; hops++) {
-        const hopTimeoutMs = hasBudget ? deadline - Date.now() : timeoutMs;
+        const hopTimeoutMs = hasBudget && !largeBody ? deadline - Date.now() : timeoutMs;
         if (hasBudget && hopTimeoutMs <= 0) {
           const expired = new Error("The request timed out before redirect " + hops + " could be followed");
           expired.name = "AbortError";
@@ -266921,10 +267674,10 @@ var HoodySDK = (() => {
      * The ApiError sendConfined throws; the URL is redacted, the credentials never leave. It is one
      * of _SDK_MADE_ERRORS: toApiError adds the attempt facts and the call's redactBodyKeys.
      */
-    redirectRefusal(reason, status, method, url2, middlewareContext) {
+    redirectRefusal(reason, status, method, url2, middlewareContext, reasonIsAll = false) {
       const redactedUrl = redactUrl(url2, credentialQueryParamsOf(middlewareContext));
       const refusal = new ApiError({
-        message: "Refused to follow a redirect: " + reason + ". The request carries credentials, which are sent only to the destination it was addressed to.",
+        message: reasonIsAll ? reason : "Refused to follow a redirect: " + reason + ". The request carries credentials, which are sent only to the destination it was addressed to.",
         status,
         code: "REDIRECT_REFUSED",
         url: redactedUrl,
@@ -269772,6 +270525,7 @@ var HoodySDK = (() => {
     let memoryTotalBytes = 0;
     let diskUsageTotalBytes = 0;
     let diskTotalBytes = 0;
+    let diskUsageOfKnownTotals = 0;
     let networkRxBytesTotal = 0;
     let networkTxBytesTotal = 0;
     for (const stat of stats) {
@@ -269793,14 +270547,17 @@ var HoodySDK = (() => {
       const rootUsage = asFiniteNumber(rootDisk == null ? void 0 : rootDisk.usage);
       const rootTotal = asFiniteNumber(rootDisk == null ? void 0 : rootDisk.total);
       if (rootUsage !== void 0) diskUsageTotalBytes += rootUsage;
-      if (rootTotal !== void 0) diskTotalBytes += rootTotal;
+      if (rootTotal !== void 0 && rootTotal > 0) {
+        diskTotalBytes += rootTotal;
+        diskUsageOfKnownTotals += rootUsage ?? 0;
+      }
       const network = extractNetworkCounters(stat.network);
       networkRxBytesTotal += network.totalRxBytes;
       networkTxBytesTotal += network.totalTxBytes;
     }
     const cpuAveragePercent = cpuCount > 0 ? cpuTotalPercent / cpuCount : void 0;
     const memoryPercent = memoryTotalBytes > 0 ? memoryUsageTotalBytes / memoryTotalBytes * 100 : void 0;
-    const diskPercent = diskTotalBytes > 0 ? diskUsageTotalBytes / diskTotalBytes * 100 : void 0;
+    const diskPercent = diskTotalBytes > 0 ? diskUsageOfKnownTotals / diskTotalBytes * 100 : void 0;
     return {
       computer_count: stats.length,
       running_computer_count: runningCount,
@@ -269968,7 +270725,7 @@ var HoodySDK = (() => {
   }
   function normalizeConfirmQuery(confirm) {
     if (typeof confirm === "boolean") return confirm ? "true" : "false";
-    if (typeof confirm === "string" && confirm.trim().length > 0) return confirm;
+    if (typeof confirm === "string") return confirm.trim() === "" ? "false" : confirm;
     return "true";
   }
   function assertPath(path, helperName) {
@@ -270272,7 +271029,14 @@ var HoodySDK = (() => {
       cause: err
     });
   }
-  var MAX_POLL_ITERATIONS = 2400;
+  var NO_LIMIT_SECONDS = 2e6;
+  var defaultTimeout = (index) => index >= 5001 && index <= 7999 ? 600 : NO_LIMIT_SECONDS;
+  function checkTimeout(timeout, name) {
+    if (typeof timeout === "number" && !(Number.isFinite(timeout) && timeout >= 0)) {
+      throw new TypeError(`${name}: timeout must be a number of seconds, 0 or more, got ${timeout}`);
+    }
+  }
+  var MAX_BUSY_MS = 6e4;
   var MAX_SILENCE_MS = 10 * 6e4;
   var QUESTION_LIMIT_MS = 3e4;
   var MAX_QUESTION_MS = 6e4;
@@ -270290,11 +271054,73 @@ var HoodySDK = (() => {
   function isNoAnswer(err) {
     return isLostConnection(err) || isApiError(err) && (err.status === 502 || err.status === 503 || err.status === 504);
   }
+  var isBusy = (err) => isApiError(err) && err.status === 503 && err.code === "RAW_EXEC_BUSY";
+  function refuseCut(result, reason = "") {
+    if (!result.stdoutTruncated && !result.stderrTruncated) return result;
+    const cut = [result.stdoutTruncated ? "stdout" : "", result.stderrTruncated ? "stderr" : ""].filter(Boolean).join(" and ");
+    throw Object.assign(
+      new Error(`terminal.run(): ${cut} passed the terminal kit's capture limit; the output is incomplete (error.result holds it)${reason ? `: ${reason}` : ""}`),
+      { code: "OUTPUT_TRUNCATED", commandId: result.commandId, result }
+    );
+  }
   function withCommandId(err, commandId) {
     return err instanceof Error ? Object.assign(err, { commandId }) : err;
   }
-  function givenUp(err, commandId, index) {
-    return reworded(err, `terminal.run(): no answer for ${MAX_SILENCE_MS / 6e4} minutes (${err.message}). The command may still be running in terminal ${index}: ask with terminal.commands.get('${commandId}', {}, { serviceIndex: ${index} })`);
+  function givenUp(err, commandId, index, name = "terminal.run()") {
+    return reworded(err, `${name}: no answer for ${MAX_SILENCE_MS / 6e4} minutes (${err.message}). The command may still be running${index ? ` in terminal ${index}` : ""}: ask with terminal.commands.get('${commandId}', {}, { serviceIndex: ${index} })`);
+  }
+  var MAX_WAIT_MS = 40 * 6e4;
+  function refuseEndless(waitedMs, timeout, commandId, index, name) {
+    if (waitedMs < MAX_WAIT_MS + (timeout || 0) * 1e3) return;
+    throw Object.assign(
+      new Error(`${name}: the command has not ended after ${Math.round(waitedMs / 6e4)} minutes${index ? ` in terminal ${index}` : ""}. It may still be running, or its end was missed: ask with terminal.commands.get('${commandId}', {}, { serviceIndex: ${index} }). For a command that takes this long pass a timeout longer than it.`),
+      { code: "COMMAND_STILL_RUNNING", commandId }
+    );
+  }
+  function refuseNeverRun(data, index, name, result) {
+    if ((data == null ? void 0 : data.started) !== false || data.completion !== "ended" || typeof data.exit_code === "number") return;
+    if (data.timed_out === true || data.status === "timed_out") return;
+    const why = typeof data.stderr === "string" ? data.stderr.trim() : "";
+    throw Object.assign(
+      new Error(`${name}: the command was never run in terminal ${index}${why ? ` (${why})` : ""}`),
+      { code: "COMMAND_NOT_RUN", commandId: result.commandId ?? result.command_id, result }
+    );
+  }
+  function orAborted(answer, signal) {
+    if (!signal) return answer;
+    return new Promise((resolve, reject) => {
+      const onAbort = () => reject(abortedRun(signal));
+      signal.addEventListener("abort", onAbort, { once: true });
+      answer.then(resolve, reject).finally(() => signal.removeEventListener("abort", onAbort));
+    });
+  }
+  var isUnderWay = (status) => status === "running" || status === "queued" || status === "pending";
+  async function untilEnded(ask2, commandId, index, name, timeout, signal) {
+    const begun = Date.now();
+    let silentMs = 0;
+    let waitedMs = 0;
+    for (; ; ) {
+      const passed = Date.now() - begun;
+      const pause4 = passed > 1e4 ? 1e3 : passed > 2e3 ? 500 : 250;
+      await sleep(pause4, signal);
+      const askedAt = Date.now();
+      try {
+        const answer = await ask2();
+        const data = (answer == null ? void 0 : answer.data) ?? answer;
+        if (!isUnderWay(data == null ? void 0 : data.status)) return data;
+        silentMs = 0;
+        waitedMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + pause4;
+      } catch (err) {
+        if (isApiError(err) && err.status === 404 && passed < 2e3) continue;
+        if (!isNoAnswer(err)) throw withCommandId(err, commandId);
+        const lost = Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + pause4;
+        silentMs += lost;
+        waitedMs += lost;
+        if (silentMs >= MAX_SILENCE_MS) throw withCommandId(givenUp(err, commandId, index, name), commandId);
+        continue;
+      }
+      refuseEndless(waitedMs, timeout, commandId, index, name);
+    }
   }
   function lostRun(err) {
     return reworded(err, `terminal.run(): the connection was lost before the result arrived (${err.message}). The command may have run to its end; if it was still running, it is stopped once the terminal service sees the closed connection. Check before you run it again. For a long one pass terminalId, for example { terminalId: 7 }: it runs on, and its result comes once the connection is back`);
@@ -270328,20 +271154,32 @@ var HoodySDK = (() => {
     const startTime = Date.now();
     const cmd = o.shell && o.shell !== "bash" ? `exec ${shellQuote(o.shell)} -c ${shellQuote(command)}` : command;
     const timeoutMs = ((o.timeout || 600) + 30) * 1e3;
+    const send = () => terminalApi.commands.run(
+      {
+        command: cmd,
+        mode: "raw",
+        wait: true,
+        timeout: o.timeout || void 0,
+        cwd: o.cwd || void 0,
+        env: o.env || void 0
+      },
+      { terminal_id: "0", user: o.user || void 0, signal: o.signal, timeoutMs },
+      templateVars
+    );
+    const maxBusyMs = Math.min(MAX_BUSY_MS, (o.timeout || Infinity) * 1e3);
     let response;
     try {
-      response = await terminalApi.commands.run(
-        {
-          command: cmd,
-          mode: "raw",
-          wait: true,
-          timeout: o.timeout || void 0,
-          cwd: o.cwd || void 0,
-          env: o.env || void 0
-        },
-        { terminal_id: "0", user: o.user || void 0, signal: o.signal, timeoutMs },
-        templateVars
-      );
+      for (let pause4 = 250; ; pause4 = Math.min(pause4 * 2, 2e3)) {
+        try {
+          response = await send();
+          break;
+        } catch (err) {
+          const nap = pause4 * (0.5 + Math.random());
+          if (!isBusy(err) || Date.now() - startTime + nap >= maxBusyMs) throw err;
+          await sleep(nap, o.signal);
+          if (Date.now() - startTime >= maxBusyMs) throw err;
+        }
+      }
     } catch (err) {
       if ((_a2 = o.signal) == null ? void 0 : _a2.aborted) throw abortedRun(o.signal, isApiError(err) ? err : {});
       if (isLostConnection(err) && err.outcome !== "not_sent") throw lostRun(err);
@@ -270369,14 +271207,7 @@ var HoodySDK = (() => {
       duration: Date.now() - startTime,
       commandId: typeof data.command_id === "string" ? data.command_id : ""
     };
-    if (result.stdoutTruncated || result.stderrTruncated) {
-      const cut = [result.stdoutTruncated ? "stdout" : "", result.stderrTruncated ? "stderr" : ""].filter(Boolean).join(" and ");
-      throw Object.assign(
-        new Error(`terminal.run(): ${cut} passed the terminal kit's capture limit; the output is incomplete (error.result holds it)`),
-        { code: "OUTPUT_TRUNCATED", result }
-      );
-    }
-    return result;
+    return refuseCut(result);
   }
   async function execImpl(command, options) {
     var _a2;
@@ -270393,7 +271224,7 @@ var HoodySDK = (() => {
       pollIntervalMs: userPollInterval = 250
     } = options || {};
     const serviceIndex = givenTerminal === void 0 ? 0 : typeof givenTerminal === "string" ? /^\d+$/.test(givenTerminal) ? Number(givenTerminal) : Number.NaN : givenTerminal;
-    const pollInterval = Math.max(100, userPollInterval);
+    const pollInterval = Number.isFinite(userPollInterval) ? Math.max(100, userPollInterval) : 250;
     if (signal == null ? void 0 : signal.aborted) {
       throw abortedRun(signal, { outcome: "not_sent", attempts: 0 });
     }
@@ -270407,6 +271238,7 @@ var HoodySDK = (() => {
     if (!Number.isInteger(serviceIndex) || serviceIndex < 0 || serviceIndex > 65535) {
       throw new TypeError(`terminal.run(): terminalId must be an integer from 0 to 65535, got ${JSON.stringify(givenTerminal)}`);
     }
+    checkTimeout(timeout, "terminal.run()");
     const templateVars = { serviceIndex };
     if (serviceIndex === 0) {
       return runRaw(terminalApi, command, options ?? {}, templateVars);
@@ -270455,7 +271287,7 @@ var HoodySDK = (() => {
       const start = terminalApi.commands.run(
         {
           command,
-          timeout: timeout || void 0,
+          timeout: timeout || defaultTimeout(serviceIndex),
           wait: false,
           cwd: cwd || void 0,
           env: env || void 0
@@ -270492,15 +271324,9 @@ var HoodySDK = (() => {
       const pollStartTime = Date.now();
       const GRACE_PERIOD_MS = 2e3;
       let currentInterval = pollInterval;
-      let iterations = 0;
       let silentMs = 0;
+      let waitedMs = 0;
       while (true) {
-        iterations++;
-        if (iterations > MAX_POLL_ITERATIONS) {
-          throw withCommandId(new Error(
-            `terminal.run() exceeded maximum poll iterations (${MAX_POLL_ITERATIONS}). Command "${commandId}" may still be running on the server.`
-          ), commandId);
-        }
         await sleep(currentInterval, signal);
         const elapsed = Date.now() - startTime;
         const pollElapsed = Date.now() - pollStartTime;
@@ -270526,7 +271352,9 @@ var HoodySDK = (() => {
             continue;
           }
           if (isNoAnswer(err)) {
-            silentMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+            const lost = Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+            silentMs += lost;
+            waitedMs += lost;
             if (silentMs < MAX_SILENCE_MS) continue;
             throw withCommandId(givenUp(err, commandId, serviceIndex), commandId);
           }
@@ -270539,27 +271367,23 @@ var HoodySDK = (() => {
         const stderr = typeof (data == null ? void 0 : data.stderr) === "string" ? data.stderr : "";
         const exitCode = typeof (data == null ? void 0 : data.exit_code) === "number" ? data.exit_code : null;
         const timedOut = (data == null ? void 0 : data.timed_out) === true || status === "timed_out";
-        if (status === "completed" || status === "failed" || status === "timed_out") {
-          return {
-            stdout,
-            stderr,
-            exitCode,
-            timedOut,
-            duration: Date.now() - startTime,
-            commandId
-          };
-        }
-        if (status === "running" || status === "pending") {
+        if (isUnderWay(status)) {
+          waitedMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+          refuseEndless(waitedMs, timeout, commandId, serviceIndex, "terminal.run()");
           continue;
         }
-        return {
+        const result = {
           stdout,
           stderr,
+          ...(data == null ? void 0 : data.stdout_truncated) === true ? { stdoutTruncated: true } : {},
+          ...(data == null ? void 0 : data.stderr_truncated) === true ? { stderrTruncated: true } : {},
           exitCode,
           timedOut,
           duration: Date.now() - startTime,
           commandId
         };
+        refuseNeverRun(data, serviceIndex, "terminal.run()", result);
+        return refuseCut(result, stderr.trim());
       }
     } finally {
       abortCleanup == null ? void 0 : abortCleanup();
@@ -270766,11 +271590,22 @@ var HoodySDK = (() => {
     if (!api.commands) {
       throw new Error("Terminal commands service not available");
     }
-    const response = await api.commands.run(
+    const { signal } = options;
+    if (signal == null ? void 0 : signal.aborted) throw abortedRun(signal, { outcome: "not_sent", attempts: 0 });
+    const wait = options.wait ?? true;
+    const ephemeral = options.ephemeral ?? !options.terminal_id;
+    checkTimeout(options.timeout, "terminal.commands.runSsh()");
+    const hostOf = (answer) => si || (ephemeral ? 0 : Number(answer == null ? void 0 : answer.terminal_id) || 0);
+    const stop = (answer) => {
+      if (answer == null ? void 0 : answer.command_id) void api.commands.cancel(String(answer.command_id), void 0, { serviceIndex: hostOf(answer) }).catch(() => {
+      });
+    };
+    const start = api.commands.run(
       {
         command: options.command,
-        timeout: options.timeout,
-        wait: options.wait ?? true,
+        // Without one the kit calls a command that prints nothing for 10 s completed, while it runs on.
+        timeout: options.timeout || (ephemeral ? 600 : defaultTimeout(si)),
+        wait,
         cwd: options.cwd,
         env: options.env
       },
@@ -270781,7 +271616,7 @@ var HoodySDK = (() => {
         ssh_password: options.password,
         ssh_key: encodeKey(options.key),
         terminal_id: options.terminal_id,
-        ephemeral: options.terminal_id ? options.ephemeral ?? false : options.ephemeral ?? true,
+        ephemeral,
         socks5_host: (_a2 = options.socks5) == null ? void 0 : _a2.host,
         socks5_port: (_b = options.socks5) == null ? void 0 : _b.port,
         socks5_user: (_c = options.socks5) == null ? void 0 : _c.user,
@@ -270789,15 +271624,38 @@ var HoodySDK = (() => {
       },
       { serviceIndex: si }
     );
-    const data = (response == null ? void 0 : response.data) ?? response;
+    const response = await orAborted(start, signal).catch((err) => {
+      if (signal == null ? void 0 : signal.aborted) start.then((late) => stop((late == null ? void 0 : late.data) ?? late), () => {
+      });
+      throw err;
+    });
+    let data = (response == null ? void 0 : response.data) ?? response;
     const tid = String((data == null ? void 0 : data.terminal_id) ?? "");
-    return {
+    const commandId = String((data == null ? void 0 : data.command_id) ?? "");
+    if (wait && !commandId && (!(data == null ? void 0 : data.status) || isUnderWay(data.status))) {
+      throw new Error(`terminal.commands.runSsh(): the command was started, but the answer names no command_id to ask for its end: ${JSON.stringify(data)}`);
+    }
+    if (wait && commandId && isUnderWay(data == null ? void 0 : data.status)) {
+      const at = hostOf(data);
+      const { message: _queued, ...first } = data;
+      const ask2 = () => api.commands.get(commandId, { timeoutMs: QUESTION_LIMIT_MS, signal }, { serviceIndex: at });
+      try {
+        data = { ...first, ...await untilEnded(ask2, commandId, at, "terminal.commands.runSsh()", options.timeout, signal) };
+      } catch (err) {
+        if (!(signal == null ? void 0 : signal.aborted)) throw err;
+        stop(data);
+        throw abortedRun(signal);
+      }
+    }
+    const result = {
       ...data,
       terminal_id: tid,
       terminal_url: tid ? buildTerminalUrl(this, tid, si) : "",
-      command_id: String((data == null ? void 0 : data.command_id) ?? ""),
+      command_id: commandId,
       status: String((data == null ? void 0 : data.status) ?? "ok")
     };
+    refuseNeverRun(data, Number(tid) || si, "terminal.commands.runSsh()", result);
+    return result;
   }
   var TERMINAL_SSH_PATCH_MARKER = Symbol.for("hoody.sdk.terminal.ssh.patch");
   function patchTerminalSshPrototype() {
@@ -271096,13 +271954,13 @@ var HoodySDK = (() => {
     }
     return entry.scripts;
   }
-  function setMemoryCache(owner, key, computerKey, scripts, ttlMs = DEFAULT_TTL_MS) {
+  function setMemoryCache(owner, key, computerKey, scripts, seq, ttlMs = DEFAULT_TTL_MS) {
     let partition = memoryCache.get(owner);
     if (!partition) {
       partition = /* @__PURE__ */ new Map();
       memoryCache.set(owner, partition);
     }
-    partition.set(key, { scripts, fetchedAt: Date.now(), ttlMs, seq: ++cacheSeq, computerKey });
+    partition.set(key, { scripts, fetchedAt: Date.now(), ttlMs, seq, computerKey });
   }
   function clearCallableScriptsCache(templateVars) {
     const marker = ++cacheSeq;
@@ -271132,12 +271990,13 @@ var HoodySDK = (() => {
         const cached = getFromMemoryCache(owner, key);
         if (cached) return cached;
       }
+      const began = ++cacheSeq;
       const scripts = await listCallableScripts(
         services.openapi,
         services.scripts,
         options
       );
-      setMemoryCache(owner, key, computerKey, scripts);
+      setMemoryCache(owner, key, computerKey, scripts, began);
       return scripts;
     };
     prototype["call"] = async function call(scriptNameOrPath, params = {}, options) {
@@ -271417,7 +272276,8 @@ var HoodySDK = (() => {
     let parsed;
     try {
       parsed = await res.json();
-    } catch {
+    } catch (e) {
+      if ((e == null ? void 0 : e.name) !== "SyntaxError") throw e;
       throw new Error(`notes upload: ${what} is not valid JSON (status ${res.status}, content-type ${type})`);
     }
     return parsed !== null && typeof parsed === "object" ? parsed : {};
@@ -273938,6 +274798,7 @@ var HoodySDK = (() => {
       if (status && !code && (!response || typeof response !== "object")) return true;
     }
     if (outcome !== void 0 && outcome !== "answered") return outcome === "unknown";
+    if (status === 0 && outcome === "answered") return true;
     if (status === 502 || status === 504 || status === 503 && (edit || code === void 0)) return true;
     return status === 409 && code !== "block_busy" && /still running/i.test(message ?? "");
   }
@@ -274252,10 +275113,14 @@ ${after}`) : rest,
   }
   async function change(f, what, key, send, then) {
     var _a2;
+    let foreign = false;
     try {
-      return await send();
+      const answer = await send();
+      foreign = typeof answer.data === "string" && answer.data.trim() !== "";
+      if (foreign) throw new Error("The answer was not from Notes: a page of something in between.");
+      return answer;
     } catch (e) {
-      if (((_a2 = f.signal) == null ? void 0 : _a2.aborted) || !unanswered(e)) throw e;
+      if (!foreign && (((_a2 = f.signal) == null ? void 0 : _a2.aborted) || !unanswered(e))) throw e;
       throw new NotesPageError("outcome_unknown", `No answer came, so it is not known whether ${what}. ${then ?? (key === void 0 ? "Repeat the same call: a text that was stored is not stored twice." : `Repeat the same call with the idempotency key ${key}: what was stored is not stored twice.`)}`, { ...key !== void 0 ? { idempotencyKey: key } : {}, cause: e });
     }
   }
@@ -278666,6 +279531,9 @@ ${after}`) : rest,
         reconnection: false,
         ...options,
         transports: normalizeEventsTransports(options.transports),
+        // For SdkNodeWebSocket.doClose: this line listens and sends only what it wants to hear, so a short wait
+        // after its close loses nothing.
+        closeAnswerMs: 3e3,
         autoConnect: false
       };
       const parsed = parseEventsUrl(this.url);
@@ -280292,10 +281160,28 @@ ${after}`) : rest,
         return;
       }
       this.dropAttempt(attempt, "lost");
-      this.emitConnection("disconnected", 1006, error instanceof Error ? error.message : String(error));
-      if (!wasWelcomed) this.emitConnection("error", error instanceof Error ? error : new Error(String(error)));
+      const tell = () => {
+        this.emitConnection("disconnected", 1006, error instanceof Error ? error.message : String(error));
+        if (!wasWelcomed) this.emitConnection("error", error instanceof Error ? error : new Error(String(error)));
+      };
+      if (!this.autoReconnect && this.state !== "closed") {
+        const lost = error instanceof EventsError ? error : new EventsError("EVENTS_DISCONNECTED", String((error == null ? void 0 : error.message) ?? error), { cause: error });
+        const waiters = this.welcomeWaiters;
+        this.welcomeWaiters = /* @__PURE__ */ new Set();
+        const ready = this.readyGate;
+        this.readyGate = deferred();
+        const holds = [...this.holds];
+        this.teardownConnection("lost");
+        this.setState("idle");
+        tell();
+        for (const w of waiters) w.reject(error);
+        ready.reject(lost);
+        for (const hold of holds) hold.fail(lost);
+        return;
+      }
+      tell();
       if (this.state === "closed") return;
-      if (!this.autoReconnect || this.demand() === 0) {
+      if (this.demand() === 0) {
         const waiters = this.welcomeWaiters;
         this.welcomeWaiters = /* @__PURE__ */ new Set();
         for (const w of waiters) w.reject(error);
@@ -280386,7 +281272,7 @@ ${after}`) : rest,
     onCaughtUp() {
       var _a2;
       if (((_a2 = this.attempt) == null ? void 0 : _a2.welcomed) && this.state === "recovering") this.setState("live");
-      this.markReady();
+      if (this.state !== "idle") this.markReady();
     }
     markReady() {
       this.readyGate.resolve();
@@ -283831,12 +284717,15 @@ ${after}`) : rest,
       key,
       ciphertext
     );
-    return new TextDecoder().decode(plaintextBuffer);
+    return decodeText(plaintextBuffer);
+  }
+  function decodeText(bytes) {
+    return new TextDecoder("utf-8", { ignoreBOM: true }).decode(bytes);
   }
   function decryptNoble(ciphertext, password, salt, iv, iterations) {
     const key = deriveKeyNoble(password, salt, iterations);
     const plaintext = gcm(key, iv).decrypt(ciphertext);
-    return new TextDecoder().decode(plaintext);
+    return decodeText(plaintext);
   }
   function inferRngSource(...sources) {
     if (sources.includes("pseudo-random")) return "pseudo-random";
@@ -284323,10 +285212,12 @@ ${after}`) : rest,
               if (named !== null && !closedInReplay.has(named)) closedInReplay.set(named, settle);
               if (firstDoneInReplay === null) firstDoneInReplay = settle;
               lastError = null;
+              acc = "";
               continue;
             }
             if (turnId !== null && named !== turnId) {
               lastError = null;
+              acc = "";
               continue;
             }
             if (lastError !== null) {
@@ -284339,12 +285230,11 @@ ${after}`) : rest,
             const named = closedTurn(envelope, inner);
             const data = (inner == null ? void 0 : inner.data) ?? null;
             if (inReplay) {
-              const text2 = acc;
-              if (named !== null && !closedInReplay.has(named)) closedInReplay.set(named, () => finishOk(type, data, text2));
+              if (named !== null && !closedInReplay.has(named)) closedInReplay.set(named, () => finishOk(type, data, ""));
               continue;
             }
             if (turnId !== null && named === turnId) {
-              finishOk(type, data);
+              finishOk(type, data, "");
               return;
             }
           } else if (SESSION_END_EVENTS.has(type)) {
@@ -285358,6 +286248,10 @@ ${bodyStr}`
   function abortReason(signal) {
     return signal.reason ?? Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
   }
+  var MISSED = Symbol("missed");
+  var ENDED_HERE = /* @__PURE__ */ new Set(["ABORTED", "REQUEST_REFUSED", "REDIRECT_REFUSED", "PARSE_ERROR", "RESPONSE_TOO_LARGE", "FETCH_UNAVAILABLE"]);
+  var MISSED_LOOKS_MS = 5 * 6e4;
+  var STREAM_RETRIES = 14;
   function reconnectable(error) {
     if (!isApiError(error) || error.code === "ABORTED") return false;
     if (error.code === "STREAM_READ_FAILED" || error.code === "STREAM_REQUEST_FAILED" || error.code === "ETIMEDOUT") return true;
@@ -285473,6 +286367,7 @@ ${bodyStr}`
     const onAbort = () => ctl.abort(outer == null ? void 0 : outer.reason);
     outer == null ? void 0 : outer.addEventListener("abort", onAbort, { once: true });
     let keyed = false;
+    let sent;
     let rowsIter;
     const pull = (it) => {
       const p = it.next().then((r) => ({ r }));
@@ -285532,6 +286427,23 @@ ${bodyStr}`
         }
       };
       let receipt = await sendFirst();
+      sent = receipt;
+      let missedSince;
+      let missedPause = pollMs;
+      const look = async (ask2) => {
+        const begun = Date.now();
+        try {
+          const answer = await ask2();
+          missedSince = void 0;
+          return answer;
+        } catch (error) {
+          if (signal.aborted || !isApiError(error) || !(reconnectable(error) || error.status === 0 && !ENDED_HERE.has(error.code ?? ""))) throw error;
+          missedPause = Math.max(pollMs, error.retryAfterMs ?? 0);
+          missedSince ?? (missedSince = begun);
+          if (Date.now() - missedSince >= MISSED_LOOKS_MS) throw error;
+          return MISSED;
+        }
+      };
       const messageId = receipt.message_id;
       const fail2 = (code, message, extra = {}) => botChatError(code, message, { idempotencyKey, keyed, receipt, ...extra });
       const turnOf = (r) => r.state === "posted" && typeof r.turn_id === "string" && r.turn_id !== "" ? r.turn_id : void 0;
@@ -285569,7 +286481,7 @@ ${bodyStr}`
         const cut = cutTurnState(row);
         return cut === void 0 ? [row, known] : [null, known ?? cut];
       };
-      rowsIter = followLogs.call(this, id, { ...inRealm, ...since === void 0 ? {} : { since }, signal, ...options.onFrame ? { onFrame: options.onFrame } : {} }, templateVars);
+      rowsIter = followLogs.call(this, id, { ...inRealm, ...since === void 0 ? {} : { since }, signal, maxRetries: STREAM_RETRIES, ...options.onFrame ? { onFrame: options.onFrame } : {} }, templateVars);
       let next = pull(rowsIter);
       let tick = pause(pollMs, signal);
       while (reply === void 0) {
@@ -285601,14 +286513,18 @@ ${bodyStr}`
         }
         pollNow = false;
         if (turnId === void 0) {
-          const again = prepared === void 0 ? await send() : await readByKey(prepared);
+          const again = await look(() => prepared === void 0 ? send() : readByKey(prepared));
+          if (again === MISSED) {
+            tick = pause(missedPause, signal);
+            continue;
+          }
           if (again === void 0) {
             throw fail2("BOT_MESSAGE_OUTCOME_UNKNOWN", "the message's key now names other files; read the conversation before sending it again");
           }
           if (again.message_id !== messageId) {
             throw fail2("BOT_MESSAGE_REQUEUED", "the kit dropped the message; the re-send queued it again", { requeuedMessageId: again.message_id });
           }
-          receipt = prepared === void 0 ? again : { ...receipt, ...again };
+          receipt = sent = prepared === void 0 ? again : { ...receipt, ...again };
           refuseDropped();
           turnId = turnOf(again);
           if (turnId !== void 0) {
@@ -285619,8 +286535,15 @@ ${bodyStr}`
         } else if (endedAt !== void 0) {
           if (Date.now() - endedAt >= graceMs) reply = null;
         } else if (ledger) {
-          sessionId ?? (sessionId = (await this.get(id, { ...inRealm, signal }, templateVars)).data.session_id);
-          const s = await turnState(svc, sessionId, turnId, templateVars, signal, realm);
+          const turn = turnId;
+          const s = await look(async () => {
+            sessionId ?? (sessionId = (await this.get(id, { ...inRealm, signal }, templateVars)).data.session_id);
+            return turnState(svc, sessionId, turn, templateVars, signal, realm);
+          });
+          if (s === MISSED) {
+            tick = pause(missedPause, signal);
+            continue;
+          }
           if (s === null) {
             ledger = false;
           } else if (TERMINAL_TURN_STATES.has(s)) {
@@ -285633,6 +286556,9 @@ ${bodyStr}`
       return { receipt, idempotencyKey, keyed, reply, ...state === void 0 ? {} : { turnState: state }, rows, since };
     } catch (error) {
       if (outer == null ? void 0 : outer.aborted) throw abortReason(outer);
+      if (error instanceof Error && Object.isExtensible(error) && !("idempotencyKey" in error)) {
+        Object.assign(error, { idempotencyKey, keyed, ...sent === void 0 ? {} : { receipt: sent } });
+      }
       throw error;
     } finally {
       outer == null ? void 0 : outer.removeEventListener("abort", onAbort);
@@ -288007,7 +288933,7 @@ ${b.instructions.trim()}`);
      * `maxWaitMs` passes. `ask({ ref })` rejoins a reply an earlier call left waiting.
      */
     async ask(message, options = {}) {
-      var _a2, _b, _c;
+      var _a2, _b, _c, _d, _e, _f, _g;
       const args = typeof message === "string" ? { text: message } : isObject2(message) && typeof message.ref === "string" ? { ref: message.ref } : void 0;
       if (!args || Object.values(args)[0].trim() === "") throw usageError("ask: give the message text, or { ref } from an earlier answer");
       const started = __privateGet(this, _now).call(this);
@@ -288016,7 +288942,27 @@ ${b.instructions.trim()}`);
       let answer = __privateMethod(_a2 = _BotUrlClient, _BotUrlClient_static, answer_fn).call(_a2, await __privateMethod(this, _BotUrlClient_instances, tool_fn).call(this, "ask", args, options.signal, changes), changes);
       while (answer.status === "working" && options.wait !== false && answer.ref !== "" && __privateGet(this, _now).call(this) - started < maxWait) {
         (_b = options.onWorking) == null ? void 0 : _b.call(options, answer);
-        answer = __privateMethod(_c = _BotUrlClient, _BotUrlClient_static, answer_fn).call(_c, await __privateMethod(this, _BotUrlClient_instances, tool_fn).call(this, "ask", { ref: answer.ref }, options.signal), false);
+        const cut = new AbortController();
+        let late = false;
+        const stop = () => {
+          var _a3;
+          return cut.abort((_a3 = options.signal) == null ? void 0 : _a3.reason);
+        };
+        const timer = setTimeout(() => {
+          late = true;
+          cut.abort();
+        }, Math.min(Math.max(maxWait - (__privateGet(this, _now).call(this) - started), 1e3), 2 ** 31 - 1));
+        if ((_c = options.signal) == null ? void 0 : _c.aborted) stop();
+        else (_d = options.signal) == null ? void 0 : _d.addEventListener("abort", stop, { once: true });
+        try {
+          answer = __privateMethod(_e = _BotUrlClient, _BotUrlClient_static, answer_fn).call(_e, await __privateMethod(this, _BotUrlClient_instances, tool_fn).call(this, "ask", { ref: answer.ref }, cut.signal), false);
+        } catch (e) {
+          if (late && ((_f = options.signal) == null ? void 0 : _f.aborted) !== true) return answer;
+          throw e;
+        } finally {
+          clearTimeout(timer);
+          (_g = options.signal) == null ? void 0 : _g.removeEventListener("abort", stop);
+        }
       }
       return answer;
     }
@@ -292993,6 +293939,14 @@ ${b.instructions.trim()}`);
     const hasBody = req.data !== void 0 || req.json !== void 0 || req.form !== void 0 || req.data_binary !== void 0;
     return hasBody ? "POST" : "GET";
   }
+  function utf8Length3(text) {
+    let bytes = text.length;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (c > 127) bytes += c > 2047 && (c < 55296 || c > 57343) ? 2 : 1;
+    }
+    return bytes;
+  }
   function encodeBinFrame(kind, flags, streamId, payload) {
     const out = new Uint8Array(BIN_FRAME_HEADER_LEN + payload.byteLength);
     const dv = new DataView(out.buffer);
@@ -293498,6 +294452,7 @@ ${b.instructions.trim()}`);
       }
       void this.whenReady(() => !this.streams.has(streamId)).then(
         () => {
+          var _a2, _b;
           if (this.closed || !this.streams.has(streamId)) return;
           const { data_binary, ...jsonReq } = req;
           const binBody = data_binary instanceof Uint8Array ? data_binary : null;
@@ -293514,12 +294469,19 @@ ${b.instructions.trim()}`);
             return;
           }
           try {
-            dispatched = true;
-            this.ws.send(
-              JSON.stringify(
-                binBody ? { type: "request.start", stream_id: streamId, request: jsonReq, binary_body: true } : { type: "request.start", stream_id: streamId, request: jsonReq }
-              )
+            const start = JSON.stringify(
+              binBody ? { type: "request.start", stream_id: streamId, request: jsonReq, binary_body: true } : { type: "request.start", stream_id: streamId, request: jsonReq }
             );
+            const limit = (_b = (_a2 = this.hello) == null ? void 0 : _a2.limits) == null ? void 0 : _b.max_frame_bytes;
+            const size = Math.max(utf8Length3(start), binBody ? BIN_FRAME_HEADER_LEN + binBody.byteLength : 0);
+            if (limit && size > limit) {
+              throw new ChannelError(
+                `this request is one message of ${size} bytes, and the channel takes ${limit}. Open the channel with a higher frame limit, or send this request without a channel`,
+                "validation_error"
+              );
+            }
+            dispatched = true;
+            this.ws.send(start);
             if (binBody) {
               this.ws.send(encodeBinFrame(BIN_KIND_REQUEST_BODY, 0, streamId, binBody));
             }
@@ -294135,7 +295097,8 @@ ${b.instructions.trim()}`);
       method: method.toUpperCase()
     };
     if (Object.keys(headers).length > 0) {
-      req.headers = { ...defaults.headers ?? {}, ...headers };
+      const kept = Object.entries(defaults.headers ?? {}).filter(([name]) => !Object.hasOwn(headers, name.toLowerCase()));
+      req.headers = { ...Object.fromEntries(kept), ...headers };
     }
     const inputRedirect = typeof input === "object" && input !== null && input instanceof Request ? input.redirect : void 0;
     const effectiveRedirect = init.redirect ?? inputRedirect;
