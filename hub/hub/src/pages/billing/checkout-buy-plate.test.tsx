@@ -1,12 +1,13 @@
-// Vitest: the order of a plan. What one gets, then the fold "Everything in Plus", then the place and the money (Today, In
-// your wallet, After that, Not renewed). The fold has every row of the plan, that this is a separate server and that the free one stays: each said once. A wallet that
-// is short names what is missing on its own line, with Add funds beside it. The money flow is untouched.
+// Vitest: the order of a plan. What one gets, then the fold "Everything in Plus", then the place and the receipt (Today, In
+// your wallet, Left after this, Renews each month, the notes). The fold has every row of the plan and that this is a separate
+// server; that the free one stays is a note of the receipt: each said once. A wallet that is short names what is missing on a
+// line of its own, and the window's main button adds it. The money flow is untouched.
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { formatStorage } from '@kit/format';
-import { cents, day } from './logic';
+import { day } from './logic';
 import { resetUnknownCheckouts } from './data';
-import { MORE, PAY, lineOf, placeLine, planSays, findPriced } from './order/order.testing';
+import { ADD, MORE, PAY, lineOf, placeLine, planSays, findPriced } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import { walletAfter, walletNow } from './parts/BuyPlan';
@@ -24,8 +25,6 @@ async function open(path: string, confirm: string | RegExp, state?: string) {
 }
 const openBuy = (state?: string) => open('?checkout=buy&plan=fam-plus', PAY.buy, state);
 
-const fill = (key: string, v: Record<string, string | number>) => Object.entries(v).reduce((s, [k, x]) => s.replace(`{{${k}}}`, String(x)), key);
-
 const openFacts = async (dialog: HTMLElement) => {
   const trigger = within(dialog).getByRole('button', { name: MORE });
   await userEvent.click(trigger);
@@ -33,7 +32,7 @@ const openFacts = async (dialog: HTMLElement) => {
 };
 
 describe('Buy a plan: the order and Everything in it', () => {
-  it('every row of the plan is in the fold right under what one gets, then the place and the money', async () => {
+  it('every row of the plan is in the fold, the last row of the frame: under what one gets, the place and the money', async () => {
     const dialog = await openBuy();
     const { trigger, facts } = await openFacts(dialog);
     expect(planSays(facts, 'cores')).toContain('3');
@@ -42,8 +41,8 @@ describe('Buy a plan: the order and Everything in it', () => {
     const total = within(dialog).getByText(order.today);
     expect(placeLine(dialog).compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const gets = within(dialog).getByRole('list', { name: order.get });
-    expect(gets.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(trigger.compareDocumentPosition(placeLine(dialog)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const above of [gets, placeLine(dialog), total]) expect(above.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(dialog.querySelector('[data-window-broad]')!.lastElementChild!.contains(trigger)).toBe(true);
   });
 
   it('the fold compares with the other plans in place, and says no price of its own', async () => {
@@ -59,7 +58,7 @@ describe('Buy a plan: the order and Everything in it', () => {
 
   it('the fold says once that this is a separate server; that the free one stays is in sight without it, once', async () => {
     const dialog = await openBuy();
-    const head = strings.keepsFree.split('{{server}}')[0]!;
+    const head = order['note.free'].split('{{server}}')[0]!;
     await waitFor(() => expect(dialog.textContent).toContain(head));
     const { facts } = await openFacts(dialog);
     expect(facts.textContent).toContain(order.adds);
@@ -71,8 +70,9 @@ describe('Buy a plan: the order and Everything in it', () => {
     // The fixture's renewal is a calendar month from now, in the page's own date format.
     const next = new Date();
     next.setUTCMonth(next.getUTCMonth() + 1);
-    const renew = fill(strings['co.renewsFromWallet'], { date: day(next.toISOString()) ?? '', price: '$10.00' }).replace(/\.$/, '');
-    expect(lineOf(dialog, order.then)).toHaveTextContent(renew);
+    expect(lineOf(dialog, order.until)!.textContent).toBe(day(next.toISOString()));
+    expect(lineOf(dialog, order['again.month'])!.textContent).toBe('$10.00');
+    expect(dialog).toHaveTextContent(order['note.renew']);
   });
 
   it('a blocked Band comes before everything of the order', async () => {
@@ -85,9 +85,9 @@ describe('Buy a plan: the order and Everything in it', () => {
   });
 
   it('short: the fold above the money is closed at first, so what is missing and Add funds are in view', async () => {
-    const dialog = await openBuy('wallet-short');
+    const dialog = await open('?checkout=buy&plan=fam-plus', ADD, 'wallet-short');
     expect(within(dialog).getByRole('button', { name: MORE })).toHaveAttribute('aria-expanded', 'false');
-    expect(lineOf(dialog, order.wallet)).toBeInTheDocument();
+    expect(lineOf(dialog, order.missing)).toBeInTheDocument();
   });
 
   it('an upgrade has the fold too, and never says it is a separate server', async () => {
@@ -99,33 +99,35 @@ describe('Buy a plan: the order and Everything in it', () => {
 });
 
 describe('Buy a plan: the money', () => {
-  it('Today says the price once; under it what comes after and the wallet before and after, no Plan row that repeats it', async () => {
+  it('Today says the price once; under it the wallet before and after, no Plan row that repeats it', async () => {
     const dialog = await openBuy();
     expect(lineOf(dialog, order.today)!.textContent).toBe('$10.00');
     expect(lineOf(dialog, strings['co.plan'])).toBeNull();
-    expect(lineOf(dialog, order.wallet)!.textContent).toBe(fill(order['wallet.after'], { now: '$42.50', after: '$32.50' }));
-    expect(lineOf(dialog, order.wallet)!.parentElement).not.toHaveAttribute('data-bad');
+    expect(lineOf(dialog, order.wallet)!.textContent).toBe('$42.50');
+    expect(lineOf(dialog, order.left)!.textContent).toBe('$32.50');
+    expect(lineOf(dialog, order.missing)).toBeNull();
   });
 
-  it('short: the wallet names what is missing (the gate number) with Add funds beside it, once', async () => {
-    const dialog = await openBuy('wallet-short');
-    const wallet = lineOf(dialog, order.wallet)!;
-    expect(wallet).toHaveTextContent(fill(order['wallet.missing'], { amount: cents(120) }));
-    expect(wallet).toHaveTextContent('$8.80');
-    // A wallet that can't pay it has no "then".
-    expect(wallet).not.toHaveTextContent('then');
-    expect(within(wallet).getByRole('button', { name: strings.addFunds })).toBeEnabled();
-    expect(within(dialog).getAllByRole('button', { name: strings.addFunds })).toHaveLength(1);
+  it('short: what is missing (the gate number) has its own line, and one button adds it', async () => {
+    const dialog = await open('?checkout=buy&plan=fam-plus', ADD, 'wallet-short');
+    expect(lineOf(dialog, order.wallet)!.textContent).toBe('$8.80');
+    expect(lineOf(dialog, order.missing)!.textContent).toBe('$1.20');
+    // A wallet that can't pay it has nothing left after it.
+    expect(lineOf(dialog, order.left)).toBeNull();
+    expect(within(dialog).getAllByRole('button', { name: ADD })).toHaveLength(1);
+    expect(within(dialog).getByRole('button', { name: ADD })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: strings.addFunds })).toBeNull();
     expect(within(dialog).getByRole('checkbox')).toBeChecked();
-    expect(within(dialog).getByRole('button', { name: PAY.buy })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).queryByRole('button', { name: PAY.buy })).toBeNull();
   });
 
   it('every line of the money is there once, in order', async () => {
-    const dialog = await openBuy('wallet-short');
-    const labels = [...dialog.querySelectorAll(`dl[aria-label="${order.today}"] dt`)].map((d) => d.textContent ?? '');
-    // What happens without a renewal is the last of them.
-    expect(labels).toHaveLength(4);
-    expect(labels.slice(0, 3)).toEqual([order.today, order.wallet, order.then]);
+    const dialog = await open('?checkout=buy&plan=fam-plus', ADD, 'wallet-short');
+    const labels = [order.today, order.wallet, order.missing, order.until, order['again.month']];
+    // Every row of the receipt, so one too many shows here too; and none of them again elsewhere in the window.
+    const names = (el: Element) => [...el.querySelectorAll('dl > div > dt')].map((d) => d.textContent ?? '');
+    expect(names(lineOf(dialog, order.today)!.closest('dl')!.parentElement!)).toEqual(labels);
+    expect(names(dialog).filter((x) => labels.includes(x))).toEqual(labels);
   });
 
   it('the wallet after: Referral credit goes first; nothing is said when the numbers do not add up or do not cover it', () => {
@@ -164,11 +166,11 @@ describe('the other checkouts: their own words', () => {
   it.each([
     ['pay', '?checkout=pay&sub=a1b2c3d4e5f60718293a4b02', PAY.pay],
     ['upgrade', '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro', PAY.upgrade],
-  ] as const)('%s: the wallet names what is missing once, with Add funds beside it', async (_kind, path, confirm) => {
-    const dialog = await open(path, confirm, 'wallet-short');
-    const wallet = lineOf(dialog, order.wallet)!;
-    expect(wallet).toHaveTextContent(/\$\d+\.\d\d missing/);
-    expect(within(wallet).getByRole('button', { name: strings.addFunds })).toBeEnabled();
+  ] as const)('%s: what is missing has its own line, and the main button adds it instead of paying', async (_kind, path, confirm) => {
+    const dialog = await open(path, ADD, 'wallet-short');
+    expect(lineOf(dialog, order.missing)).toHaveTextContent(/^\$\d+\.\d\d$/);
+    expect(within(dialog).getByRole('button', { name: ADD })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: confirm })).toBeNull();
   });
 });
 

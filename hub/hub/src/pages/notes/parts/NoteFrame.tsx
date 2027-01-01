@@ -27,7 +27,8 @@ const older = new Set<string>();
 
 /** `own`: the note's computer is in the signed-in account's own project (true), is not or is not known (false, the
  *  default), or is still being read (null: no frame yet).
- *  `focus`: move the keyboard into the frame once, when it has loaded (a note made just now is there to be typed in),
+ *  `focus`: move the keyboard into the frame once, when it has loaded or, in a frame that stands already, when Notes says
+ *  that it shows this note (a note made just now is there to be typed in),
  *  unless the person did anything meanwhile: a press or a key anywhere, from the moment the frame appears, ends it
  *  (they are somewhere else by choice; focus the closed dialog gives back on its own is not their move). The Hub
  *  cannot reach inside the frame: where the caret lands is the Notes program's own choice. No browser global is read:
@@ -71,13 +72,18 @@ export function NoteFrame({ src: wanted, title, tabUrl, focus = false, own = fal
   const asked = useRef<string | null>(null);
   const shown = useRef(head);
   shown.current = head;
+  // `src` is the note the frame was opened with, not the one it shows: only `placed`, the last one the page chose, says that nothing changed.
+  const placed = useRef(nodeId);
+  const [load, setLoad] = useState(0);
   useEffect(() => {
-    if (wanted === src) return;
-    if (nodeId && shown.current?.nodeId === nodeId) return;
+    if (wanted === src && placed.current === nodeId) return;
+    placed.current = nodeId;
+    if (nodeId && (asked.current ?? shown.current?.nodeId) === nodeId) return;
     if (nodeId && originOf(wanted) === originOf(src) && show(nodeId)) { asked.current = nodeId; return; }
     asked.current = null;
     reset();
     setSrc(wanted);
+    setLoad((n) => n + 1);
     setAddress(dressed());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- acts on a new wanted note only
   }, [wanted, nodeId]);
@@ -86,13 +92,22 @@ export function NoteFrame({ src: wanted, title, tabUrl, focus = false, own = fal
   useEffect(() => { told.current.onHead?.(head, open); }, [head, open]);
   useEffect(() => {
     const at = head?.nodeId;
-    if (!at || head.kind === null) return;
-    if (asked.current !== null) { if (at === asked.current) asked.current = null; return; }
+    if (!at || head.kind === null || head.overtaken) return;
+    if (asked.current !== null) {
+      if (at !== asked.current) return;
+      asked.current = null;
+      if (frame.current && takeFocus(frame.current)) show(at, true);
+      return;
+    }
     if (nodeId && at !== nodeId && head.kind === 'page') told.current.onMoved?.(at);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new head only; the page's own choice goes the other way
   }, [head]);
+  // A note made while another one stands here comes into the same frame: it is armed anew, once for each note.
+  const armed = useRef<string | null | undefined>(null);
   useEffect(() => {
     const page = box.current?.ownerDocument;
+    if (!focus) wantFocus.current = false;
+    else if (armed.current !== nodeId) { armed.current = nodeId; wantFocus.current = true; }
     // No page to watch the person on: nothing moves the focus on its own.
     if (!page) wantFocus.current = false;
     if (!wantFocus.current || !page) return;
@@ -103,11 +118,12 @@ export function NoteFrame({ src: wanted, title, tabUrl, focus = false, own = fal
       page.removeEventListener('pointerdown', off, true);
       page.removeEventListener('keydown', off, true);
     };
-  }, []);
-  const takeFocus = (frame: HTMLIFrameElement) => {
-    if (!wantFocus.current) return;
+  }, [focus, nodeId]);
+  const takeFocus = (frame: HTMLIFrameElement): boolean => {
+    if (!wantFocus.current) return false;
     wantFocus.current = false;
     frame.focus();
+    return true;
   };
   // Firefox: when Notes takes the focus by itself while a title of the Hub has it, the title hears no blur and the frame is only half in:
   // it has no cursor, and the first press into the text sets none. Then, and only then, the frame is focused anew from here; a frame that
@@ -144,7 +160,7 @@ export function NoteFrame({ src: wanted, title, tabUrl, focus = false, own = fal
     if (asks) return;
     const id = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(id);
-  }, [src, asks]);
+  }, [src, load, asks]);
   const bare = asks || (slow && !loaded);
   useEffect(() => { onBare?.(bare); }, [bare, onBare]);
   const answered = head !== null;
@@ -173,7 +189,7 @@ export function NoteFrame({ src: wanted, title, tabUrl, focus = false, own = fal
       )}
       {own === null ? null : (
         <ProgramDoor href={src} onAsks={setAsks}>
-          <iframe ref={frame} key={`${src}#${own ? 'own' : 'other'}`} className={s.frame} {...(sample === null ? { src: address } : { srcDoc: sample.page(title) })} title={t('note.frame', { title })} allow={noteFrameAllow(own)} sandbox={SANDBOX} referrerPolicy="origin" onPointerEnter={letGo} onLoad={(e) => { setLoaded(true); sample?.dress(e.currentTarget, dark); takeFocus(e.currentTarget); }} />
+          <iframe ref={frame} key={`${src}#${own ? 'own' : 'other'}#${load}`} className={s.frame} {...(sample === null ? { src: address } : { srcDoc: sample.page(title) })} title={t('note.frame', { title })} allow={noteFrameAllow(own)} sandbox={SANDBOX} referrerPolicy="origin" onPointerEnter={letGo} onLoad={(e) => { setLoaded(true); sample?.dress(e.currentTarget, dark); takeFocus(e.currentTarget); }} />
         </ProgramDoor>
       )}
     </div>

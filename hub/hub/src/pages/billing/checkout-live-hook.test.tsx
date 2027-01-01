@@ -7,12 +7,14 @@ import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from 
 import { commerce, errorInfo } from '@core';
 import { errorText } from '@kit';
 import { endResume, useResumeLive } from './data';
-import { PAY, lineOf } from './order/order.testing';
+import { ADD, PAY, lineOf } from './order/order.testing';
 import lostAnswer from '@kit/states/lostAnswer.strings.en.json';
 import order from './order/strings.en.json';
 import page from './page';
 import { freeBadgeStateForTests, resetFreeBadgeForTests } from './parts/FreeBadge.data';
 import strings from './strings.en.json';
+import './view'; // the page and its windows load on demand: loaded here, a busy computer's first window is not late
+import './windows';
 
 const fx = vi.hoisted(() => ({
   opts: null as any,
@@ -557,7 +559,8 @@ describe.each([
     await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
     const before = fx.att.quote.mock.calls.length;
     const box = within(dialog).getByRole<HTMLInputElement>('checkbox', { name: /^I understand/ });
-    if (!box.checked) await userEvent.click(box); // a purchase opens ticked, a payment for a server one has does not
+    expect(box.checked).toBe(_kind !== 'pay'); // a purchase opens ticked, a payment for a server one has does not
+    if (!box.checked) await userEvent.click(box);
     // Read Confirm after the tick: Buy a plan's closed-gate Confirm is a different (action-less) element.
     await userEvent.click(within(dialog).getByRole('button', { name }));
     await waitFor(() => expect(fx.att.confirm).toHaveBeenCalledTimes(1));
@@ -3210,7 +3213,9 @@ describe('an insufficient-balance refusal', () => {
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: PAY.buy });
     const purse = () => lineOf(dialog, order.wallet);
-    await waitFor(() => expect(purse()).toHaveTextContent('$42.50, then $30.50'));
+    const says = (name: string, amount: string) => waitFor(() => expect(lineOf(dialog, name)).toHaveTextContent(amount));
+    await says(order.wallet, '$42.50');
+    await says(order.left, '$30.50');
     // The attempt's own word for the refusal.
     for (const a of fx.atts) a.snapshot.mockImplementation(() => ({ phase: 'review', error: { kind: 'typed', code: 'INSUFFICIENT_BALANCE' }, ceiling: 1200, pending: false, key: null }));
     await act(async () => { fx.api.setConsent(true); });
@@ -3235,11 +3240,13 @@ describe('an insufficient-balance refusal', () => {
     expect(held.mock.calls.length).toBeGreaterThan(asked);
     const read = (general: string, at: number) => act(async () => { wallet.setData({ ...wallet.state.data, general }, { updatedAt: Date.now() + at }); });
     await read('3.00', 1000);
-    await waitFor(() => expect(purse()).toHaveTextContent('$3.00,$9.00 missing'));
+    await says(order.wallet, '$3.00');
+    await says(order.missing, '$9.00');
     expect(purse()).not.toHaveTextContent(order['wallet.unread']);
     expect(within(dialog).getByText(strings['buy.noFundsPlain'])).toBeInTheDocument();
     await read('50.00', 2000);
-    await waitFor(() => expect(purse()).toHaveTextContent('$50.00, then $38.00'));
+    await says(order.wallet, '$50.00');
+    await says(order.left, '$38.00');
     expect(within(dialog).queryByText(strings['buy.noFundsPlain'])).toBeNull();
   });
 
@@ -3424,7 +3431,7 @@ describe('a buy that adopted a kept request of another plan of its family', () =
     // A sample with one term: the choice of terms names the list's price of each on its buttons.
     await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=buy&plan=fam-plus' });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: PAY.buy });
+    await within(dialog).findByRole('button', { name: ADD });
     expect(textIn(dialog)).toContain(B_TITLE);
     expect(textIn(dialog)).toContain(B_PRICE);
     expect(textIn(dialog)).not.toContain('$10.00');

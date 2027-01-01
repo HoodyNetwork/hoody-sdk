@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { type ReactElement, useState } from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { boot } from '@core/test/env';
+import { TextField } from './fields';
 import { SecretInput } from './Secret';
 
 // A browser pairs a password input with the text field before it and fills a saved login into both, and it ignores
@@ -64,6 +65,30 @@ describe('SecretInput autofill', () => {
     expect(area.tagName).toBe('TEXTAREA');
     expect(area.getAttribute('autocomplete')).not.toBe('off');
     expectNoFill(area);
+  });
+});
+
+// Firefox filled the saved login into the code field of a plan's sign-in: it was a hidden TextField that said "one-time-code".
+describe('TextField of type password', () => {
+  it.each([undefined, 'off', 'one-time-code'])('autoComplete %s: a secret the browser may not fill', (autoComplete) => {
+    render(<TextField label="Code" type="password" {...(autoComplete ? { autoComplete } : {})} />);
+    const input = screen.getByLabelText('Code');
+    expect(input.getAttribute('type')).toBe('password');
+    expectNoFill(input);
+  });
+
+  it.each(['current-password', 'new-password'])('%s is a password of the person: left as it is, without the opt-outs', (autoComplete) => {
+    render(<TextField label="Code" type="password" autoComplete={autoComplete} />);
+    const input = screen.getByLabelText('Code');
+    expect(input.getAttribute('autocomplete')).toBe(autoComplete);
+    for (const k of Object.keys(NO_FILL)) expect(input.hasAttribute(k), k).toBe(false);
+  });
+
+  it('a visible field keeps what its page said', () => {
+    render(<TextField label="Code" autoComplete="one-time-code" />);
+    const input = screen.getByLabelText('Code');
+    expect(input.getAttribute('autocomplete')).toBe('one-time-code');
+    for (const k of Object.keys(NO_FILL)) expect(input.hasAttribute(k), k).toBe(false);
   });
 });
 

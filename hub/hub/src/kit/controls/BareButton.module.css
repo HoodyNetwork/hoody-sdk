@@ -1,0 +1,8 @@
+/* The ground of a button that has no plate of its own: see BareButton.tsx. Everything else is the place's class. */
+.bare {
+  background: var(--bare-fill, none);
+}
+
+.bare:hover:not(:disabled) {
+  background: var(--bare-hover, none);
+}

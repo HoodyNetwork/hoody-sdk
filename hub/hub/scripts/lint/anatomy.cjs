@@ -387,6 +387,9 @@ const DEFAULT_REGISTRY = {
       WizardPage: ['arrangement', 'blocks'],
       RailPane: ['arrangement', 'blocks'],
       CodeEditor: ['problems'],
+      // the runs of a web request (kit/webcalls): `reads`, the page's two reads of its runs and answers: data, like a PathField's reads
+      WebCallRuns: ['reads'],
+      WebCallArea: ['reads'],
       SettingRow: ['detail'],
       SettingSwitch: ['detail'],
       // how hard a model thinks (kit/agent/ThinkLevel.tsx): `levels`, the ids the model takes; `other`, the name of what is set where
@@ -2170,7 +2173,7 @@ function scanUncached(files, opts = {}) {
   }
   /** A child that takes no part in the body: a page's or pane's heading, or what can only draw an overlay. */
   function besideBody(file, c) {
-    if (isJsxEl(c) && isKitDef(facts(file, c), ['PageHeader', 'DetailHeader'])) return true;
+    if (isJsxEl(c) && isKitDef(facts(file, c), ['PageHeader', 'FrameHead', 'DetailHeader'])) return true;
     const parts = childParts(c, null, file);
     return parts.length > 0 && parts.every((it) => overlayOnly(file, it, 0, new Set()));
   }

@@ -117,6 +117,8 @@ const INVENTORY: Readonly<Record<string, Entry>> = {
   ButtonSpinner: { none: "the busy pulse a button draws in place of its icon; a button's content, not a control" },
   ReasonTip: { none: "the tooltip and description around a soft-disabled button; the button is measured as its own control" },
   BackButton: { none: 'a kit Button with the back arrow, measured as a Button' },
+  BareButton: { none: "a part's own small button (a cross in a field, the foot of a picker): its size is that part's, only its ground is the kit's" },
+  BarePress: { none: "BareButton with React Aria's press: its size is that part's, only its ground is the kit's" },
   ButtonStrip: { none: 'a container: its children are kit Buttons, measured as Buttons' },
   CountryFlag: { none: 'an image' },
   Disclosure: { none: 'a heading row with a chevron (auto height); no control size' },

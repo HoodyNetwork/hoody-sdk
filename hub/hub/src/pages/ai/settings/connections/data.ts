@@ -29,6 +29,8 @@ export interface LoginVars extends GitHubAt { device: WaitDevice; activate: bool
 // leaves this map when its wait ends or its page is left, so from then on nothing here or in core can produce it: only the
 // request already built holds it, until it settles. A page left before the request was built sends an empty code, which the
 // agent refuses (nothing is linked).
+// A pasted token stands here too (useTokenLogin), but an empty one is not refused: the agent takes it for the start of a code
+// login, which links nothing. Its answer names no account, and useTokenLogin never shows such an answer as linked.
 const codes = new Map<string, string>();
 let codeSeq = 0;
 const stash = (code: string): string => {
@@ -36,11 +38,19 @@ const stash = (code: string): string => {
   codes.set(h, code);
   return h;
 };
-/** Tests: how many device codes wait for their request. */
+/** Tests: how many device codes and tokens wait for their request. */
 export const codesWaiting = (): number => codes.size;
+/** A login with a token: the token itself stands behind the handle. */
+export interface TokenVars extends GitHubAt { handle: string; activate: boolean; before: readonly string[] }
 export interface AccountVars extends GitHubAt { key: string; login: string }
 
 const idOf = (v: GitHubAt) => v.target.container.id;
+
+/** The account a login's answer names. */
+const linkedOf = (raw: unknown): { login: string; key: string } => {
+  const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
+  return { login: typeof r.login === 'string' ? r.login : '', key: typeof r.key === 'string' ? r.key : '' };
+};
 
 export const githubTable: SourceTable = {
   reads: {
@@ -80,10 +90,22 @@ export const githubTable: SourceTable = {
       // One device login at a time on a computer (the realm is in core's scope).
       lockKey: (v: LoginVars) => ({ computer: idOf(v) }),
       identity: (v: LoginVars): LoginIdentity => ({ computer: idOf(v), realm: v.realm, host: HOST, before: [...v.before] }),
-      select: (raw) => {
-        const r = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
-        return { login: typeof r.login === 'string' ? r.login : '', key: typeof r.key === 'string' ? r.key : '' };
-      },
+      select: linkedOf,
+      proves: loginProved,
+    },
+    // Under the device login's lock: one sign-in at a time on a computer, whichever way.
+    token: {
+      route: githubRoutes.token,
+      explicitRealm: true,
+      input: (v: TokenVars) => ({
+        target: v.target, realm: v.realm,
+        body: { get token(): string { return codes.get(v.handle) ?? ''; }, activate: v.activate },
+      }),
+      reads: ['status'],
+      lock: GITHUB_LOGIN_LOCK,
+      lockKey: (v: TokenVars) => ({ computer: idOf(v) }),
+      identity: (v: TokenVars): LoginIdentity => ({ computer: idOf(v), realm: v.realm, host: HOST, before: [...v.before], way: 'token' }),
+      select: linkedOf,
       proves: loginProved,
     },
     active: {
@@ -199,7 +221,7 @@ export function useLogin(at: GitHubAt | null) {
   const computer = at?.target.container.id ?? '';
   const realm = at?.realm ?? '';
   // This place's waits only: core lists every realm's in every view (explicitRealm), and Global is a place of its own.
-  const pick = useCallback((i: Record<string, unknown>) => i.computer === computer && i.realm === realm, [computer, realm]);
+  const pick = useCallback((i: Record<string, unknown>) => i.computer === computer && i.realm === realm && i.way !== 'token', [computer, realm]);
   const heldBy = useCallback((h: HeldChange) => source.heldBy('login', h), []);
   const vars = useCallback(
     (i: Record<string, unknown>): LoginVars => ({
@@ -218,8 +240,9 @@ export function useLogin(at: GitHubAt | null) {
 }
 
 // Waits out per computer and place: one goes up when useDeviceLogin sends it and down when its call settles,
-// whichever mount of the section is open then.
+// whichever mount of the section is open then. A token's login (useTokenLogin) is counted the same way under its own key.
 const waitsOut = new Map<string, number>();
+const tokenPlace = (place: string): string => `${place}\u0000token`;
 const waitsListeners = new Set<() => void>();
 let waitsVersion = 0;
 const subscribeWaits = (f: () => void) => { waitsListeners.add(f); return () => { waitsListeners.delete(f); }; };
@@ -236,7 +259,7 @@ export interface DeviceShown { userCode: string; link: string | null; expiresIn:
 
 // The last outcome of a wait that ended after its page was left, per computer and realm (no code in it): the page opened
 // meanwhile shows it, as the page that sent it would have. Cleared by the next start there.
-export interface LateResult { kind: 'done' | 'failed'; code: string; login: string }
+export interface LateResult { kind: 'done' | 'failed'; code: string; login: string; way?: 'token' }
 const late = new Map<string, LateResult>();
 const lateListeners = new Set<() => void>();
 let lateVersion = 0;
@@ -284,6 +307,7 @@ onAuthPurge(() => {
   late.clear();
   logouts.clear();
   codes.clear();
+  codeless.clear();
   lateVersion++;
   for (const f of lateListeners) f();
   changed();
@@ -322,13 +346,24 @@ export function useLogouts(at: GitHubAt) {
   }, [place]);
   return { keys, begin, answered, retire };
 }
-/** Tests only: forget every log-out (a fresh page). */
-export function forgetLoggedOut(): void { logouts.clear(); changed(); }
+/** Tests only: forget every log-out and which agents got no code (a fresh page). */
+export function forgetLoggedOut(): void { logouts.clear(); codeless.clear(); changed(); }
+
+// The computers whose agent got no code from GitHub when it was last asked (today's agents have no GitHub app): the add window
+// puts the token first there. Kept while the page's tab lives; a code that did come takes the computer out again.
+const codeless = new Set<string>();
+/** Whether `at`'s agent got no code from GitHub when it was last asked. */
+export const noCodeAt = (at: GitHubAt): boolean => codeless.has(idOf(at));
+/** A start refused with one of these: the agent got no code (the start sends nothing else an agent could refuse so). */
+const NO_CODE = ['bad_request', 'github_device_flow_unavailable'];
+export const gotNoCode = (r: { kind?: string; code?: string } | undefined): boolean => r?.kind === 'failed' && NO_CODE.includes(r.code ?? '');
 
 /** A done start's answer split into the wait's device (its code stashed behind a handle) and what is shown; null for a start
  *  that did not answer done. */
-function split(r: { outcome: string; data?: unknown }): { device: WaitDevice | null; view: DeviceShown | null } | null {
+function split(r: { outcome: string; code?: string; data?: unknown }, at: GitHubAt): { device: WaitDevice | null; view: DeviceShown | null } | null {
+  if (gotNoCode({ kind: r.outcome, code: r.code })) codeless.add(idOf(at));
   if (r.outcome !== 'done') return null;
+  codeless.delete(idOf(at));
   const got = (r.data ?? null) as DeviceStart | null;
   return {
     device: got ? { handle: stash(got.deviceCode), interval: got.interval, expiresIn: got.expiresIn } : null,
@@ -368,7 +403,7 @@ export function useDeviceLogin(at: GitHubAt) {
     setLate(place, null);
     // The start's answer (with the code) is read in split() and goes out of scope there: this function, which stays alive for
     // the whole wait, keeps only the handle and what is shown.
-    const parts = split(await startRun(at));
+    const parts = split(await startRun(at), at);
     if (!parts) return;
     const { device, view } = parts;
     clear();
@@ -396,7 +431,62 @@ export function useDeviceLogin(at: GitHubAt) {
   }, [at, startRun, clear, loginRun]);
   /** Tests: whether anything this login owns still keeps the device code (the wait's request itself aside). */
   const holdsCode = (): boolean => (handle.current !== null && codes.has(handle.current)) || start.leftover() !== undefined;
-  return { start, login, shown, bad, linked, begin, holdsCode };
+  /** What an ended login showed goes (the other way is used next). */
+  const { reset: loginReset } = login;
+  const forget = useCallback(() => { setLinked(null); setBad(false); clear(); loginReset(); }, [clear, loginReset]);
+  return { start, login, shown, bad, linked, begin, holdsCode, forget };
+}
+
+/** One login with a token made at GitHub: sent once, linked when it answers. `send` puts the token behind a one-shot handle
+ *  before anything waits, so no function that stays alive, no variable core keeps and no held record has it; the handle is
+ *  emptied when the request settles or the page is left. Left meanwhile, how it ended shows on the next visit (useLateResult). */
+export function useTokenLogin(at: GitHubAt) {
+  const m = source.useMutation<{ login: string; key: string }, TokenVars>('token');
+  const computer = idOf(at);
+  const realm = at.realm;
+  const pick = useCallback((i: Record<string, unknown>) => i.computer === computer && i.realm === realm && i.way === 'token', [computer, realm]);
+  const heldBy = useCallback((h: HeldChange) => source.heldBy('token', h), []);
+  const vars = useCallback((i: Record<string, unknown>): TokenVars => ({
+    target: at.target, realm: s(i.realm), handle: '', activate: false, before: Array.isArray(i.before) ? i.before.map(String) : [],
+  }), [at]);
+  const runner = usePlaceCheck(useRunner<TokenVars>(m, { lock: GITHUB_LOGIN_LOCK, pick, vars, heldBy }), at, loginProved);
+  const [linked, setLinked] = useState<string | null>(null);
+  const handle = useRef<string | null>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (handle.current) codes.delete(handle.current);
+      handle.current = null;
+    };
+  }, []);
+  const { run } = runner;
+  useSyncExternalStore(subscribeWaits, () => waitsVersion, () => waitsVersion);
+  const post = useCallback(async (h: string, activate: boolean, before: string[]): Promise<void> => {
+    const place = placeOf(at);
+    const sentIn = signOuts;
+    setLinked(null);
+    setLate(place, null);
+    handle.current = h;
+    countWait(tokenPlace(place), 1);
+    try {
+      const p = await run({ ...at, handle: h, activate, before });
+      const got = (p.data ?? {}) as { login?: string; key?: string };
+      if (alive.current) {
+        if (p.outcome === 'done') setLinked(got.login ?? '');
+      } else if (sentIn === signOuts && (p.outcome === 'failed' || (p.outcome === 'done' && got.key))) {
+        setLate(place, { kind: p.outcome, code: p.code ?? '', login: got.login ?? '', way: 'token' });
+      }
+    } finally {
+      countWait(tokenPlace(place), -1);
+      codes.delete(h);
+      if (handle.current === h) handle.current = null;
+    }
+  }, [at, run]);
+  const send = useCallback((token: string, activate: boolean, before: string[]): Promise<void> => post(stash(token), activate, before), [post]);
+  // inFlight: a token of this place is out, this mount's or one sent before the page was left.
+  return { ...runner, linked, send, forget: useCallback(() => setLinked(null), []), inFlight: (waitsOut.get(tokenPlace(placeOf(at))) ?? 0) > 0 };
 }
 
 /** Switching the account in use on this computer. */

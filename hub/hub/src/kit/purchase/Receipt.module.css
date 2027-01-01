@@ -1,0 +1,38 @@
+/* One receipt: the name at the left, every value on one right edge. One size of words, the one of the text around it, and one large
+   amount: what is paid today. */
+.receipt { display: grid; min-inline-size: 0; color: var(--hx-ink); }
+.receipt dl { display: grid; margin: 0; padding-block: var(--sp-2); }
+
+.receipt dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0 var(--sp-4);
+  align-items: baseline;
+  padding-block: var(--sp-1);
+}
+
+.receipt dt { color: var(--hx-muted-text); }
+.receipt dd { min-inline-size: 0; margin: 0; font-variant-numeric: tabular-nums; text-align: end; }
+.receipt .under { grid-column: 1 / -1; color: var(--hx-muted-text); font: var(--fw-regular) var(--fs-sm)/var(--lh-normal) var(--font-text); }
+.receipt .ok > * { color: var(--hx-ok); }
+.receipt .short dt { color: var(--hx-ink); font-weight: var(--fw-semibold); }
+.receipt .short dt + dd { color: var(--hx-danger-text); font-weight: var(--fw-semibold); }
+.receipt .short .under { text-align: start; text-wrap: pretty; }
+
+/* The one strong thing: under a strong line where something leads to it. */
+.receipt dl > .total { padding-block-end: var(--sp-2); border-block-end: var(--bw) solid var(--hx-ink); }
+.receipt dl > div + .total { margin-block-start: var(--sp-1); padding-block-start: var(--sp-2); border-block-start: var(--bw) solid var(--hx-ink); }
+.receipt dl > .total + div { padding-block-start: var(--sp-2); }
+.receipt .total dt { color: var(--hx-ink); font-weight: var(--fw-semibold); }
+.receipt .total dd { font: var(--fw-semibold) var(--fs-2xl)/var(--lh-tight) var(--font-text); letter-spacing: var(--tracking-head); }
+
+/* The switch of the server: its state in words, then the switch on the edge of the values. */
+.receipt dl > [data-renew] { align-items: center; }
+.receipt [data-renew] dd { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); }
+.receipt [data-renew] dd > :last-child { flex: none; }
+
+.receipt .terms { padding-block: var(--sp-2) 0; border-block-start: var(--bw) solid var(--hx-line-2); }
+.choice { padding-block: var(--sp-3); border-block-start: var(--bw) solid var(--hx-line-2); }
+.notes { display: grid; gap: var(--sp-1); padding-block-start: var(--sp-1); color: var(--hx-muted-text); font: var(--fw-regular) var(--fs-sm)/var(--lh-normal) var(--font-text); }
+.choice + .notes { border-block-start: var(--bw) solid var(--hx-line-2); }
+.notes p { text-wrap: pretty; }

@@ -179,6 +179,9 @@ const BARE_MARKET: ReadonlySet<FactId> = new Set<FactId>(['cores', 'ram', 'disk'
 const bareSpan = ([a, b]: Span, f: (n: number) => string): CmpCell =>
   (a === b ? word('plans.cmp.bareFrom', { value: f(a) }) : text(`${f(a)}–${f(b)}`));
 
+/** Only SSD and NVMe: always on a plan, on Bare metal where every machine on sale says so. */
+const DRIVES: CmpTip = { k: 'plans.cmp.drivesTip' };
+
 /** Bare metal's cell for a fact, when one whole market read gave it. Its cores are a machine's own physical cores, so
  *  the cell names them dedicated, as the plans' cells name theirs vCPU. */
 function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
@@ -193,7 +196,7 @@ function bareFact(id: FactId, bare: BareFacts | null): CmpCell {
     case 'ram':
       return bare?.ramGb ? bareSpan(bare.ramGb, (n) => formatMemory(n)) : NOT_LISTED;
     case 'disk':
-      return bare?.diskGb ? bareSpan(bare.diskGb, (n) => formatStorage(n)) : NOT_LISTED;
+      return bare?.diskGb ? withTip(bareSpan(bare.diskGb, (n) => formatStorage(n)), bare.ssdOnly ? DRIVES : null) : NOT_LISTED;
     case 'net':
       return bare?.netMbps ? bareSpan(bare.netMbps, listingRules.bandwidthLine) : NOT_LISTED;
     case 'ai':
@@ -290,7 +293,7 @@ export function compareTable({ cmp, bare, regions, term = null, mail = null }: C
   const tipOf = (id: FactId, own: CompareCell | undefined, i: number): CmpTip | null => {
     if (id === 'disk') {
       const speed = speedOf(io?.cells[i]);
-      return speed === null ? null : { k: 'plans.cmp.diskTip', speed };
+      return speed === null ? DRIVES : { k: 'plans.cmp.diskTip', speed };
     }
     if (id === 'net') {
       const speed = speedOf(own);

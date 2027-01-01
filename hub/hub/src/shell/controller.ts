@@ -7,6 +7,7 @@
 // dock's top inset, the coarse-pointer edge handle, the tab bar hiding while Ask is open, TopBar's own 1024 rule.
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from '@tanstack/react-router';
+import { pageOpens } from '@core';
 import { DOCK_MAX, focusAskDock, useAskDock } from '@kit/ask';
 import { hubFrame } from '@kit/hubFrame';
 import { usePaneWidth } from '@kit/layouts/PaneSeparator';
@@ -282,6 +283,9 @@ export function useShellController({ shell, frame = FULL_FRAME, path, alone = fa
   // late. The view change itself (core setView) is the page host's (ShellView): it moves before the new page
   // renders, and the page renders in the pass right after it, before the frame paints.
   useLayoutEffect(pageCalled, [path]);
+  // Until it stands, what the Hub reads for itself keeps still (core/newVersion.ts).
+  const calledBefore = useRef(path);
+  useLayoutEffect(() => { if (calledBefore.current !== path) { pageOpens(path, calledBefore.current); calledBefore.current = path; } }, [path]);
   const shownPath = useDeferredValue(path);
   const lastShown = useRef(shownPath);
   useLayoutEffect(() => {

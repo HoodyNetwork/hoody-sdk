@@ -25,11 +25,13 @@ export interface LogsLinkOptions {
   bot?: string;
   /** The port that address opens: Logs offers what the program on it wrote. Alone: the calls to that port's own web address. */
   behind?: number;
+  /** One scheduled web request, by the id of its schedule: its runs with what came back. */
+  call?: string;
   /** Where the thing itself stands ("/domains/addresses?address=…"): Logs names its page and leads back there. */
   from?: string;
 }
 
-/** Any Logs address: the keys Logs reads (src, sev, win, q, program, port, chan, script, exec, bot, host, behind, from, computer). A script or
+/** Any Logs address: the keys Logs reads (src, sev, win, q, program, port, chan, script, exec, bot, host, behind, call, from, computer). A script or
  *  run alone opens the Scripts source, a web address alone the visits of the last day. */
 export function logsLinkFor(o: LogsLinkOptions): string {
   const source = o.source ?? (o.script || o.exec ? 'scripts' : o.program ? 'programs' : o.bot ? 'bots' : o.host || o.behind !== undefined ? 'visits' : undefined);
@@ -37,6 +39,6 @@ export function logsLinkFor(o: LogsLinkOptions): string {
   return logsAddress({
     computer: o.computer, src: source === 'everything' ? undefined : source, sev: o.severity, win: win === '1h' ? undefined : win,
     q: o.search, program: o.program, port: o.port === undefined ? undefined : String(o.port), chan: o.output === 'errors' ? 'err' : undefined, script: o.script, exec: o.exec,
-    bot: o.bot, host: o.host, behind: o.behind === undefined ? undefined : String(o.behind), from: o.from,
+    bot: o.bot, host: o.host, behind: o.behind === undefined ? undefined : String(o.behind), call: o.call, from: o.from,
   });
 }

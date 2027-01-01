@@ -22,7 +22,7 @@ import { coreBarrelFor, hubBoardPairFor, hubDesignerFor, hubFixturesFor, hubRead
 import { configDefaults } from 'vitest/config';
 import { creditedStylesheets } from './scripts/build-credits.ts';
 import { drawingProblems } from './scripts/build-drawings.ts';
-import { onlyFetches, sampleProblems } from './scripts/build-samples.ts';
+import { onlyFetches, sampleProblems, unseenProblems } from './scripts/build-samples.ts';
 import { pageStyles, servedStyleOrder } from './scripts/page-styles.ts';
 import { pageFiles } from './scripts/page-chunks.ts';
 import { bootStrings } from './scripts/page-boot-strings.ts';
@@ -112,7 +112,8 @@ function drawingPlaces(): Plugin {
   };
 }
 
-/** Stops a build that kept sample data, by what is really in it (scripts/build-samples.ts). */
+/** Stops a build that kept sample data, by what is really in it (scripts/build-samples.ts). It reads `chunk.modules`, which here is Vite's own
+ *  list and not the bundler's: unseenProblems says when the two do not belong together (pageGroups keeps them apart). */
 function sampleData(): Plugin {
   return {
     name: 'hub-sample-data',
@@ -120,9 +121,12 @@ function sampleData(): Plugin {
     enforce: 'post',
     generateBundle(_options, bundle) {
       const chunks = Object.values(bundle).flatMap((out) => (out.type === 'chunk' ? [out] : []));
+      // The one-file Hub has no page files of its own to look for: everything is in one part.
+      const views = chunks.every((out) => out.isEntry) ? [] : [...manifests().views.keys()].map(styleName);
+      const unseen = unseenProblems(chunks, views, styleName);
+      if (unseen.length > 0) this.error(`the check for sample data cannot see the whole build (scripts/build-samples.ts):\n  ${unseen.join('\n  ')}`);
       const kept = chunks.flatMap((out) => Object.entries(out.modules).map(([id, m]) => {
-        const at = id.split('?')[0] ?? '';
-        return { file: path.relative(HUB, at).split(path.sep).join('/'), length: m.code !== null && onlyFetches(m.code) ? 0 : m.renderedLength, exports: this.getModuleInfo(id)?.exports ?? [], used: m.renderedExports };
+        return { file: styleName(id), length: m.code !== null && onlyFetches(m.code) ? 0 : m.renderedLength, exports: this.getModuleInfo(id)?.exports ?? [], used: m.renderedExports };
       }));
       const source = new Map(kept.filter((k) => /^src\/.*\.tsx?$/.test(k.file) && fs.existsSync(path.join(HUB, k.file))).map((k) => [k.file, fs.readFileSync(path.join(HUB, k.file), 'utf8')] as const));
       const problems = sampleProblems(kept, source, chunks.every((out) => out.isEntry));
@@ -220,6 +224,7 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/chat/useRealmPlace.tsx',
   'kit/controls/Button.tsx',
   'kit/controls/ComputerLink.tsx',
+  'kit/controls/ComputerNames.tsx',
   'kit/controls/Kbd.tsx',
   'kit/controls/Link.tsx',
   'kit/controls/SegmentedControl.tsx',
@@ -287,6 +292,7 @@ export const KIT_IMPURE: readonly string[] = [
   'kit/mention/MentionMenu.tsx',
   'kit/mention/mention.list.ts',
   'kit/mention/mention.pure.ts',
+  'kit/overlays/BoxList.tsx',
   'kit/overlays/Dialog.tsx',
   'kit/overlays/Drawer.tsx',
   'kit/overlays/HoverCard.tsx',
@@ -618,7 +624,9 @@ function pageGroups() {
       enabled = true;
       const splitting = output.codeSplitting === true ? {} : output.codeSplitting;
       opts.output = [
-        { ...output, plugins: [discard] },
+        // File names of its own: Vite remembers a chunk's files and styles by its provisional name (`view-!~{04z}~.js`) for both writings at once,
+        // so a chunk of the second would show those of a chunk of the first that had the same one.
+        { ...output, plugins: [discard], entryFileNames: 'assets/[name]-[hash].plan.js', chunkFileNames: 'assets/[name]-[hash].plan.js' },
         { ...output, codeSplitting: { ...splitting, groups: [...(splitting.groups ?? []), { debugName: 'pages', name, includeDependenciesRecursively: false }] } },
       ].slice(0, process.env.HUB_STYLE_ORDER ? 1 : 2);
     },

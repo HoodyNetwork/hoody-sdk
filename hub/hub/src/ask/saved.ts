@@ -37,6 +37,11 @@ export function turnIds(body: unknown, t: Transcript): readonly string[] {
   return Array.isArray(ids) && ids.length === t.turn_boundaries.length && ids.every((x) => typeof x === 'string') ? ids as string[] : [];
 }
 
+/** The saved record's revision as one word (`history` of a transcript, and of a session's state); '' when it is not told. */
+export function revisionOf(history: unknown): string {
+  return isObj(history) && Number.isSafeInteger(history.rev) && Number(history.rev) > 0 && Number.isSafeInteger(history.gen) && Number(history.gen) >= 0 ? `${history.gen}/${history.rev}` : '';
+}
+
 function validPart(p: unknown): p is Part {
   if (!isObj(p)) return false;
   switch (p.kind) {

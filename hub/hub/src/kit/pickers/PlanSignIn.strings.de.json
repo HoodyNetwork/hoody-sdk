@@ -67,7 +67,7 @@
   "details.hide": "Details ausblenden",
   "address": "Anmeldeadresse",
   "window": "Anmeldefenster auf {{computer}}",
-  "runs.claude": "Läuft mit Claude auf {{computer}}",
+  "runs.claude": "Du nutzt dein eigenes Konto in Claude Code, dem eigenen Programm von Anthropic, auf {{computer}}. Die Bedingungen von Anthropic erlauben das.",
   "runs.antigravity": "Läuft mit Antigravity auf {{computer}}",
-  "terms": "Bedingungen von Anthropic"
+  "terms": "Bedingungen lesen"
 }

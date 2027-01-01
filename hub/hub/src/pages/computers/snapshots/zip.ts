@@ -3,12 +3,12 @@
 // request and streams it; the browser saves it and shows the progress. A read, so nothing is held.
 import { filesUrl } from '@core';
 
-/** A folder path as the files program names it: absolute, no '.', '..' or empty parts, no backslash, '%' or control
- *  characters, at most 1024 characters. Returns the clean path ('/home/me'), or null when it is not one. The root
+/** A folder path as the files program names it: absolute, no '.', '..' or empty parts, no control characters and
+ *  no backslash at its start (the program reads that as another path), at most 1024 characters. Returns the clean path ('/home/me'), or null when it is not one. The root
  *  itself is refused: one archive cannot hold a whole computer. */
 export function zipPath(raw: string): string | null {
   const v = raw.trim();
-  if (!v.startsWith('/') || v.length > 1024 || /[\\%\u0000-\u001f\u007f]/.test(v)) return null;
+  if (!v.startsWith('/') || v.length > 1024 || /^\/+\\|[\u0000-\u001f\u007f]/.test(v)) return null;
   const parts = v.split('/').filter((p) => p !== '');
   if (parts.length === 0 || parts.some((p) => p === '.' || p === '..')) return null;
   return '/' + parts.join('/');

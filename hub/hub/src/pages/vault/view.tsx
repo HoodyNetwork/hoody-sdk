@@ -418,7 +418,7 @@ function AccountVault() {
         )}
         <div ref={narrowRef} className={css.areas} data-open={detailShown ? '' : undefined}>
           <div className={css.entries}>
-            <Area flush mainList sign="lock" title={t('entries.title')} action={<>{place}{few && !isEmpty && <IconButton icon="reload" label={t('entries.reload')} busy={list.isFetching} onPress={() => void list.refetch()} />}</>} foot={s && !isEmpty && !detailShown ? <Room stats={s} /> : undefined}>
+            <Area flush mainList sign="lock" title={t('entries.title')} action={<>{place}{few && !isEmpty && <IconButton icon="reload" label={t('entries.reload')} busy={list.isFetching} onPress={() => void list.refetch()} />}</>} foot={s && !isEmpty && !detailShown ? <Room stats={s} name={partitionName} /> : undefined}>
               <div className={css.table}>
               {isEmpty && (
                 <EmptyScene

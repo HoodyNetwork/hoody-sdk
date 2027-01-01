@@ -7,16 +7,15 @@ import strings from '../strings.en.json';
 
 interface Pay { text: string; href: string }
 /** The shell's fields, also while this page stands in a Hub whose shell does not have them yet. */
-type Told = ReturnType<typeof useShellData> & { needNotices?: readonly { id: string }[]; due?: Pay & { also?: Pay }; dueUnknown?: boolean };
+type Told = ReturnType<typeof useShellData> & { needNotices?: readonly { id: string }[]; due?: Pay & { also?: Pay } };
 
 export interface Beside { key: string; sign: PixelSignName; name: string; line: string; href: string; go: string }
 
-/** `rows`: what gets a row of its own. `unknown`: Billing could not be
- *  read, so nobody can say that nothing is due. `own`: the notices that have one too; undefined while the shell does not say. A notice
- *  that needs the person and is not in it tells of one of the rows, so it stands in the list. */
-export function useNeedsBeside(): { rows: readonly Beside[]; own: readonly string[] | undefined; unknown: boolean } {
+/** `rows`: what gets a row of its own. `own`: the notices that have one too; undefined while the shell does not say. A notice that needs
+ *  the person and is not in it tells of one of the rows, so it stands in the list. */
+export function useNeedsBeside(): { rows: readonly Beside[]; own: readonly string[] | undefined } {
   const t = useStrings(strings);
-  const { computers, needNotices, due, dueUnknown } = useShellData() as Told;
+  const { computers, needNotices, due } = useShellData() as Told;
   const page = usePageLink('computers');
   const failed = needNotices && page ? computers.filter((c) => c.state === 'failed' || c.state === 'expired') : [];
   const pays = due ? [due, ...(due.also ? [due.also] : [])] : [];
@@ -26,6 +25,5 @@ export function useNeedsBeside(): { rows: readonly Beside[]; own: readonly strin
       ...pays.map((p, i): Beside => ({ key: `pay:${i}`, sign: 'wallet', name: t('needs.pay'), line: p.text, href: p.href, go: t('action.subscriptions') })),
     ],
     own: needNotices?.map((n) => n.id),
-    unknown: dueUnknown === true,
   };
 }

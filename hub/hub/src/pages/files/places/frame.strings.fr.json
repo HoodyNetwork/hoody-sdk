@@ -24,7 +24,6 @@
   "odd.title": "Impossible à ouvrir ici",
   "odd.name": "Le Hub ne peut pas ouvrir les noms avec {{sign}}.",
   "odd.alias": "Le Hub ne peut pas ouvrir un dossier portant ce nom.",
-  "odd.deep": "Il est à plus de 8 dossiers de profondeur, trop pour s’ouvrir ici.",
   "odd.long": "Son chemin est trop long pour s’ouvrir ici.",
   "odd.rename": "Renommer dans un terminal",
   "odd.outside": "Ouvrir dans un onglet à part",

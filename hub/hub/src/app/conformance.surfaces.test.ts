@@ -159,11 +159,12 @@ const POPOVERS: readonly (readonly [string, string])[] = [
 /** [file, class]: the popovers with stepped corners. A border cannot follow the steps, so the line is the ground of a
  *  .frame, one pixel (--bw) around the --pop-bg of its .inside, and the shadow is a filter on the popover itself. Every
  *  rule styling one of the three is judged. A table's menus are these too (MenuFrame, DataTable.tsx). */
-const STEPPED: readonly (readonly [string, string])[] = [
+const STEPPED: readonly (readonly [file: string, cls: string, frameIn?: string])[] = [
   ['kit/overlays/Menu.module.css', 'popover'],
   ['kit/overlays/Menu.module.css', 'tray'], // the phone tray: a popover surface below 600 px
-  ['kit/agent/SlashMenu.module.css', 'menu'], // the composer's "/" menu, drawn above the draft box (no trigger)
-  ['kit/mention/mention.module.css', 'menu'], // the "@" list of a message box
+  // The lists of a message box share one frame (overlays/BoxList.tsx); ground, line and shadow are their own.
+  ['kit/agent/SlashMenu.module.css', 'menu', 'kit/overlays/BoxList.module.css'], // "/"
+  ['kit/mention/mention.module.css', 'menu', 'kit/overlays/BoxList.module.css'], // "@"
 ];
 const FRAME_LINE = 'var(--menu-rim, var(--pop-line))';
 const STEP_SHADOW = /^var\(--menu-(?:shadow|depth)\)$/;
@@ -238,13 +239,13 @@ export function judgePopovers(files: Files): string[] {
         }
     if (!border || !bg || !lifted) bad.push(`${f} .${cls}: needs a --pop-line border, a --pop-bg background and --sh-pop`);
   }
-  for (const [f, cls] of STEPPED) {
-    if (files[f] === undefined) { bad.push(`${f}: missing`); continue; }
+  for (const [f, cls, frameIn = f] of STEPPED) {
+    if (files[f] === undefined || files[frameIn] === undefined) { bad.push(`${f}: missing`); continue; }
     let line = false, width = false, inside = false, lifted = false;
-    for (const r of rulesIn(files, f))
+    for (const [at, r] of [...new Set([f, frameIn])].flatMap((x) => rulesIn(files, x).map((y) => [x, y] as const)))
       for (const alt of altsOf(r))
         for (const d of r.decls) {
-          const flag = (why: string) => bad.push(`${f} ${alt} ${d.prop}: ${d.value} (${why})`);
+          const flag = (why: string) => bad.push(`${at} ${alt} ${d.prop}: ${d.value} (${why})`);
           if (styles(alt, cls)) {
             // The frame draws the line and the ground, so the popover's own may be exactly none, or the shared ones.
             if (BORDER_PROP.test(d.prop) && !(d.prop === 'border' && d.value === '0')) {
@@ -716,7 +717,7 @@ export function judgeTokens(files: Files): string[] {
       const v = d.value.trim();
       // Studio leaves the column gutter unruled.
       if (name === '--col-line' && d.file === 'kit/themes/studio.css' && d.selector === ':root[data-hx-look="studio"]' && v === 'transparent') continue;
-      // The default look's shade of a card's title by day: chosen by the designer (comment 217); kit/look/cardHead.test.ts measures it.
+      // The default look's shade of a card's title by day; kit/look/cardHead.test.ts measures it.
       if (name === '--card-head' && d.file === 'kit/themes/objects.css' && d.selector === ':root[data-hx-skin="objects"]' && v === '#f3f3f3') continue;
       const ref = /^var\((--hx-[\w-]+)\)$/.exec(v);
       if (!ref || !APPROVED_PALETTE.has(ref[1] as string)) bad.push(`${name}: ${v} (one of the approved palette shades only: no new grey)`);
@@ -908,6 +909,8 @@ const MUTANTS: readonly (readonly [string, (f: Files) => string[], () => Files])
   ['a stepped frame loses its pixel', judgePopovers, () => replaceIn(MENU, /padding: var\(--bw\);\s*background: var\(--menu-rim/, 'background: var(--menu-rim')],
   ['a stepped frame takes another colour', judgePopovers, () => append(MENU, '.tray > .frame { background: var(--hx-line); }')],
   ['a stepped menu loses its ground', judgePopovers, () => replaceIn(MENU, /\.inside \{\s*background: var\(--pop-bg\);/, '.inside {')],
+  ['the lists of a message box lose their frame\'s line', judgePopovers, () => replaceIn('kit/overlays/BoxList.module.css', /background: var\(--menu-rim, var\(--pop-line\)\);/, '')],
+  ['the lists of a message box lose their ground', judgePopovers, () => replaceIn('kit/overlays/BoxList.module.css', /background: var\(--pop-bg\);/, '')],
   ['a stepped menu loses its shadow', judgePopovers, () => replaceIn('kit/agent/SlashMenu.module.css', /filter: var\(--menu-depth\);/, '')],
   ['a menu takes another ground of its own in the dark', judgeTokens, () => replaceIn(MENU, /--pop-bg: var\(--night-card\);/, '--pop-bg: var(--night-raised);')],
   ['a skin sets a palette token for another look', judgeTokens, () => append('kit/themes/precise.css', ':root[data-hx-look="precise"] { --hx-raised: #fafafa; }')],

@@ -972,7 +972,7 @@ describe('the card of a finished draft', () => {
     await expect.poll(() => rest?.textContent, SOON).not.toContain('Not checked');
     for (const name of ['Look at it', 'Looks good', 'Change it', 'Next, leave it as it is']) expect(within(now()).getByRole('button', { name })).toBeEnabled();
   });
-  it('a card made before 28 December, with "Ready to look at:" in its title, shows the title of the draft all the same', async () => {
+  it('a card of an older agent, with "Ready to look at:" in its title, shows the title of the draft all the same', async () => {
     await renderPage(page, {
       state: 'draftCard', path: '/feed', rules: [reply(routes.cards, (req) => {
         const e = engineOf('draftCard')!;

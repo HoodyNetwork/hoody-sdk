@@ -8,8 +8,8 @@ import thingStrings from './thing.strings.en.json';
 export { logsLinkFor, type LogsLinkOptions };
 
 /** What runs and has no log to open: a scheduled command (its runs are kept, not what it wrote), a line of the crontab the Hub did not make
- *  (nothing is kept), a scheduled web call (hoody-curl keeps each answer 7 days as a job, which does not say which schedule made it), a Bot without a web address (only calls to one are logged). */
-export interface NoLog { none: 'command' | 'line' | 'call' | 'bot' }
+ *  (nothing is kept), a Bot without a web address (only calls to one are logged). */
+export interface NoLog { none: 'command' | 'line' | 'bot' }
 
 /** What shows its log in a place of its own (a VM's Logs tab, a browser's console): the entry opens that one, never a second view of it. */
 export interface OwnLog { here: () => void }
@@ -28,6 +28,9 @@ export function useLogsEntry(): (o: LogsLinkOptions | OwnLog | NoLog | null) => 
     return [{ ...entry, onAction: () => (page.kind === 'hub' ? go(logsLinkFor(o)) : followPageLink(page, go)) }];
   }, [t, go, page]);
 }
+
+/** The filter that hides keys in what Logs shows, for another page that shows the same texts; loaded when it asks. */
+export const loadLogMask = () => import('./scrub').then((m) => m.HubLogsScrub.stripSnapshot);
 
 export const links = {
   list: '/logs',

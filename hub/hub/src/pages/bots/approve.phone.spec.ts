@@ -1,4 +1,4 @@
-// Playwright: an approval on a phone is read before it can be allowed. Measured before this on hoody.com and in the sample, at four
+// Playwright: an approval on a phone is read before it can be allowed. Wrong once, at four
 // phone sizes: the page opened at the end of the thread, "Allow once" in the middle of the screen and the command it allows above
 // the edge or under a bar. Here, by what is really on top at each line (elementFromPoint), in the Bot's own chat and in an opened
 // task, with a short and a long command, in English and in Arabic:

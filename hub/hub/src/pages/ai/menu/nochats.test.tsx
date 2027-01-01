@@ -7,11 +7,12 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { answers, bootFixtureCore, chooseComputer, containersRoute, fixtureWorld, queryClient, reply } from '@core';
+import { answers, bootFixtureCore, chooseComputer, containersRoute, fixtureWorld, PATIENCE, queryClient, reply } from '@core';
 import { interpolate, type ShellData } from '@kit';
 // eslint-disable-next-line no-restricted-imports -- the shell's data provider, a test harness for the computer name, not page code
 import { ShellDataProvider } from '@shell/context';
 import '@app/fixtures';
+import states from '@kit/states/Heard.strings.en.json';
 import { links } from '../links';
 import { ChatsMenu } from '../menu';
 import { chatRules, chatWorld, type ChatRuleOpts } from '../parts/fixtures.chats';
@@ -48,7 +49,7 @@ async function show(own: boolean, o: ChatRuleOpts = {}, { path = '/bots', bots =
   });
 }
 
-afterEach(() => { cleanup(); queryClient.clear(); go.mockClear(); setMenuScope('all'); });
+afterEach(() => { cleanup(); vi.useRealTimers(); queryClient.clear(); go.mockClear(); setMenuScope('all'); });
 
 describe('no chats yet', () => {
   it('a new account: said plainly, the way to the first one beside it, nothing to refresh and nothing to stop', async () => {
@@ -99,6 +100,38 @@ describe('no chats yet', () => {
     await show(true, { stall: { gates: 'pending' } });
     expect(await screen.findByText(pane['empty.none'], undefined, SLOW)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/No chats[^.]* yet/);
+  });
+
+  it.each(['all', 'here'] as const)('the computer does not answer (chats of "%s"): it is waited for, then named, and nothing says that there are no chats', async (scope) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    setMenuScope(scope);
+    await show(true, { stall: { sessions: 'pending' } });
+    expect(await screen.findByText(strings.loading, undefined, SLOW)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/No chats/);
+    await act(() => vi.advanceTimersByTimeAsync(PATIENCE));
+    expect(await screen.findByText(states.missing.replace('{{names}}', atlas.name), undefined, SLOW)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/No chats/);
+  });
+
+  it('the first read failed and the next one hangs: the computer has still said nothing', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const stall: NonNullable<ChatRuleOpts['stall']> = { sessions: 'failed' };
+    await show(true, { stall });
+    await screen.findByText(strings.recent, undefined, SLOW);
+    await waitFor(() => expect(screen.queryByText(strings.loading)).toBeNull(), SLOW);
+    stall.sessions = 'pending';
+    act(() => { void queryClient.refetchQueries(); });
+    expect(await screen.findByText(strings.loading, undefined, SLOW)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/No chats/);
+    await act(() => vi.advanceTimersByTimeAsync(PATIENCE));
+    expect(await screen.findByText(states.missing.replace('{{names}}', atlas.name), undefined, SLOW)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/No chats/);
+  });
+
+  it('only Bots are listed and not all of them are read: nothing says that there are none', async () => {
+    await show(true, {}, { kinds: 'bots', botsRead: false });
+    await screen.findByText(strings.recent, undefined, SLOW);
+    expect(screen.queryByText(strings.noBots)).toBeNull();
   });
 
   it('what waits for the person could not be read: no "yet", and the way to read again', async () => {

@@ -7,6 +7,7 @@
 //     program's own 403 has no such code: it is no access rule.
 //   - A Hub opened from disk can read no refusal of a computer: the browser gives it no answer at all. There a call without an
 //     answer to a computer that has rules is noted as 'silent': a question for the rules themselves (shut-out.ts), no finding.
+//     A page can call a computer before the list said whether it has rules: that silence waits for the list (`early`).
 //   - It ends for a program with its next answer that is no such refusal (its own error, or a login asked for, came past the rules
 //     too), and for the computer with its last refused program. A script can refuse one address of a program and let the others
 //     through: its refusal ends with a good answer of the same address, else the page would read it again without end. Such a
@@ -41,7 +42,9 @@ export function syncShutNotes(): void {
 }
 /** When a computer let this Hub in (a monotonic clock): the refusal of a call that went out before it is old. */
 const since = new Map<string, number>();
-function forget(): void { for (const m of [refusals, scopes, since]) m.clear(); }
+/** By computer and program: calls without an answer from before the list said where the computer's rules stand. Noted once it does. */
+const early = new Map<string, Map<string, Target>>();
+function forget(): void { for (const m of [refusals, scopes, since, early]) m.clear(); }
 onCore(syncShutNotes);
 
 const LOCKED: Readonly<Record<string, ShutSays>> = { 'ACCESS_DENIED': 'rules', 'ACCESS_DENIED_BY_RULE': 'script' };
@@ -56,8 +59,9 @@ export function noteShutAnswer(t: Target | null | undefined, url: string, status
   syncShutNotes();
   const id = t.container.id;
   const says = status === 403 && code !== null && Object.hasOwn(LOCKED, code) ? LOCKED[code]! : null;
-  if (says !== null) { if (sentAt === undefined || sentAt >= (since.get(id) ?? 0)) put(t, program, says, pathOf(url)); return; }
+  if (says !== null) { early.get(id)?.delete(program); if (sentAt === undefined || sentAt >= (since.get(id) ?? 0)) put(t, program, says, pathOf(url)); return; }
   if (status === 429 || (code !== null && UNDECIDED.includes(code))) return;
+  early.get(id)?.delete(program);
   const was = refusals.get(id), at = was?.at.get(program);
   if (!was?.programs.has(program)) return;
   if (at) {
@@ -75,6 +79,7 @@ const pathOf = (url: string): string => /^(?:[a-z]+:\/\/[^/?#]*)?([^?#]*)/i.exec
  *  still out. */
 export function dropRefusal(id: string): void {
   since.set(id, globalThis.performance.now());
+  early.delete(id);
   if (refusals.delete(id)) tell(false);
 }
 /** A call to a computer that got no answer, on a page opened from disk (see the contract). */
@@ -82,8 +87,9 @@ export function noteShutSilence(t: Target | null | undefined, url: string): void
   const program = t ? programOf(url, t) : null;
   if (!t || program === null) return;
   syncShutNotes();
-  const scope = scopes.get(t.container.id);
-  if (scope !== undefined && scope !== 'none') put(t, program, 'silent');
+  const id = t.container.id, scope = scopes.get(id);
+  if (scope === undefined) early.set(id, (early.get(id) ?? new Map<string, Target>()).set(program, t));
+  else if (scope !== 'none') put(t, program, 'silent');
 }
 function put(t: Target, program: string, says: ShutSays, path?: string): void {
   const id = t.container.id, had = refusals.get(id), now: Noted = had ?? { target: t, programs: new Map(), at: new Map(), partly: new Set() };
@@ -109,6 +115,12 @@ export function noteShutRows(list: readonly unknown[]): void {
     if (scopes.get(r.id) !== now) { scopes.set(r.id, now); moved = moved || now !== 'none' || refusals.has(r.id); }
   }
   if (moved) tell(false);
+  for (const [id, by] of [...early]) {
+    const scope = scopes.get(id);
+    if (scope === undefined) continue;
+    early.delete(id);
+    if (scope !== 'none') for (const [program, t] of by) put(t, program, 'silent');
+  }
 }
 
 /** Whose rules a write was for. */

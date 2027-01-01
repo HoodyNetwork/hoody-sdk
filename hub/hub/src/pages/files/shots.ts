@@ -103,9 +103,9 @@ export default [
   { name: 'icons-two', path: `${ADA}&b=atlas.00a1&bp=%2Fsrv%2Fapp`, act: [...ICONS, { waitFor: 'css=table[class*="icons"]' }] },
   { name: 'many', path: `${A}&ap=%2Fsrv%2Fmedia` },
   { name: 'odd-names', path: `${A}&ap=%2Fhome%2Fada` },
-  // The deepest folder that opens, with its child marked; then the child itself, which is not read.
+  // A folder seven levels down; then a path longer than a computer can name (4,096 bytes), which is not read.
   { name: 'deep-row', path: `${A}&ap=%2Fsrv%2Fa%2Fb%2Fc%2Fd%2Fe%2Ff%2Fg` },
-  { name: 'too-deep', path: `${A}&ap=%2Fsrv%2Fa%2Fb%2Fc%2Fd%2Fe%2Ff%2Fg%2Fh` },
+  { name: 'too-deep', path: `${A}&ap=${`%2F${'x'.repeat(240)}`.repeat(18)}` },
   { name: 'alias', path: `${A}&ap=%2Fcopy` },
   { name: 'bad-path', path: `${A}&ap=%2Fsrv%2F..%2F..` },
   { name: 'other-realm', path: '?a=borealis.00b2' },

@@ -24,7 +24,6 @@
   "odd.title": "Não dá para abrir aqui",
   "odd.name": "O Hub não consegue abrir nomes com {{sign}}.",
   "odd.alias": "O Hub não consegue abrir uma pasta com este nome.",
-  "odd.deep": "Está a mais de 8 pastas de profundidade, fundo demais para abrir aqui.",
   "odd.long": "O caminho é longo demais para abrir aqui.",
   "odd.rename": "Renomear em um terminal",
   "odd.outside": "Abrir em uma guia própria",

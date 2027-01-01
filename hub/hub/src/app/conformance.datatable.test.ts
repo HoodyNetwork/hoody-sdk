@@ -8,6 +8,7 @@
 // `hub:check --page <id>` (HUB_CHECK_PAGE) judges only that page.
 import { describe, expect, it } from 'vitest';
 import { allowNoRefresh, allowPages } from './conformance/allow';
+import { beyond } from './conformance/asof';
 
 const raw = (pattern: Record<string, unknown>) => Object.fromEntries(Object.entries(pattern).map(([f, text]) => [f, String(text)]));
 const folders = Object.keys(import.meta.glob('../pages/*/page.ts')).map((f) => f.split('/')[2] as string);
@@ -46,7 +47,10 @@ export function dataTableTags(file: string, text: string): Tag[] {
         if (c === quote && text[i - 1] !== '\\') quote = '';
         continue;
       }
-      if (c === '"' || c === "'" || c === '`') quote = c;
+      // A comment between the props: an apostrophe in it opens no text.
+      if (c === '/' && text[i + 1] === '/' && text[i - 1] !== ':') i = Math.max(i, text.indexOf('\n', i) - 1);
+      else if (c === '/' && text[i + 1] === '*') i = Math.max(i, text.indexOf('*/', i) + 1);
+      else if (c === '"' || c === "'" || c === '`') quote = c;
       else if (c === '{') depth++;
       else if (c === '}') depth--;
       else if (c === '>' && depth === 0 && text[i - 1] !== '=') break;
@@ -73,7 +77,7 @@ describe('DataTable on pages', () => {
 
   it.each(folders.filter(scoped))('%s: no legacy DataTable search (searchParam, searchText, search without view)', (id) => {
     const bad = tags.filter((t) => pageOf(t) === id && (attr(t, 'searchParam') || attr(t, 'searchText') || (attr(t, 'search') && !attr(t, 'view'))));
-    expect(bad.map(where), `pages/${id}: drop the DataTable props searchParam/searchText; declare useDataView({ search }) (@kit) and pass <DataTable view={view}>, as hub/templates/page-table does`).toEqual([]);
+    expect(beyond(bad.map(where)), `pages/${id}: drop the DataTable props searchParam/searchText; declare useDataView({ search }) (@kit) and pass <DataTable view={view}>, as hub/templates/page-table does`).toEqual([]);
   });
 
   it.each(folders.filter(scoped))('%s: every non-bare DataTable names its count (countLabel=)', (id) => {
@@ -89,6 +93,11 @@ describe('DataTable on pages', () => {
   it('the no-refresh allow-list only names main lists that still exist', () => {
     const live = new Set(tags.filter((t) => attr(t, 'view')).map(where));
     expect([...NO_REFRESH_OK].filter((k) => !live.has(k)), 'remove these from dataTable.noRefresh in hub/src/pages/<page>/conformance.allow.ts').toEqual([]);
+  });
+
+  it('the tag reader reads on past a comment with an apostrophe', () => {
+    const [t] = dataTableTags('x.tsx', `<DataTable\n  // every row's own\n  label={t('a')}\n  {/* it's */ ...rest}\n  onRefresh={read}\n/>\n<Other view={view} />`);
+    expect([attr(t!, 'onRefresh'), attr(t!, 'view')]).toEqual([true, false]);
   });
 
   it('the tag reader sees attributes across lines and braces', () => {

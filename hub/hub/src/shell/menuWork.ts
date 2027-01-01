@@ -1,8 +1,8 @@
 // Observe the reads the shell already owns. Opening a menu must never start a
 // second poll, wake a held agent or reuse rows after a change of context.
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import {
-  agentHeld, botAtLimit, botKeyOf, botNeedsYou, botTasksWaiting, botWaiting, chatListReads, chatListRealm, chatPlace, chatWaits,
+  agentHeld, answerTimes, type AnswerRows, botAtLimit, botKeyOf, botNeedsYou, botTasksWaiting, botWaiting, chatListReads, chatListRealm, chatPlace, chatWaits,
   computerBotsRead, computerHandle, coreSource, isRealmOrGlobal, onPinned, pinnedRev,
   useAgentBackoffRev, useCore, useCurrentComputer, type BotList, type ChatListIn, type ChatSessionPage,
 } from '@core';
@@ -167,9 +167,12 @@ function chatsOf(page: ChatSessionPage, computer: { id: string; name: string }, 
   });
 }
 
-/** What every running computer's chat list last answered (the same reads as waitingChats.ts). None without an account. */
-function useChatReads() {
+/** What every running computer's chat list last answered (the same reads as waitingChats.ts). None without an account. `old`: the caller
+ *  goes only by which lists are too old beside the newest one (tooOld); else by the time of each. */
+function useChatReads(old?: (computer: string, readAt: number, newest: number) => boolean) {
   const core = useCore();
+  // When each list was read, of the two sets of reads below: the newest may be in either.
+  const times = useRef<[number[], number[]]>([[], []]);
   const { chatHosts: hosts = [] } = useShellData();
   useAgentBackoffRev();
   useSyncExternalStore(onPinned, pinnedRev, pinnedRev);
@@ -180,10 +183,20 @@ function useChatReads() {
   });
   // An agent that refused all realms at once is asked for its own: another read, under another name.
   const plain = reads.filter((r) => r.here), wide = reads.filter((r) => !r.here);
+  const timesOf = (rows: readonly { data: unknown; isError: boolean; dataUpdatedAt: number }[]) => rows.map((r) => (r.data && !r.isError ? r.dataUpdatedAt : 0));
+  let drawn: Parameters<typeof timesOf>[0] = [];
+  // Before the two below note what this drawing took from the times: each looks at both sets.
+  useLayoutEffect(() => { times.current = [timesOf(drawn.slice(0, wide.length)), timesOf(drawn.slice(wide.length))]; });
+  const heeds = (part: 0 | 1) => (old ? (rows: AnswerRows) => {
+    times.current[part] = timesOf(rows);
+    const newest = Math.max(0, ...times.current.flat());
+    return [wide, plain].flatMap((set, n) => set.filter(({ h }, i) => { const at = times.current[n as 0 | 1][i]; return !!at && old(h.id, at, newest); }).map(({ h }) => h.id)).join();
+  } : answerTimes);
   const answers = [
-    ...chats.useQueries<ChatSessionPage, ChatListIn>('chats.sessions', wide.map((r) => r.ask), observe),
-    ...chats.useQueries<ChatSessionPage, ChatListIn>('chats.sessionsHere', plain.map((r) => r.ask), observe),
+    ...chats.useQueries<ChatSessionPage, ChatListIn>('chats.sessions', wide.map((r) => r.ask), { ...observe, heeds: heeds(0) }),
+    ...chats.useQueries<ChatSessionPage, ChatListIn>('chats.sessionsHere', plain.map((r) => r.ask), { ...observe, heeds: heeds(1) }),
   ];
+  drawn = answers;
   if (!core.account || core.loggingOut) return [];
   return [...wide, ...plain].flatMap(({ h }, i) => {
     const read = answers[i];
@@ -196,12 +209,13 @@ function useChatReads() {
 export function useAllMenuChats(agents = false) {
   const { realm, target } = useCore();
   const { openGates, chatHosts = [] } = useShellData();
-  const reads = useChatReads();
   // The shell reads some computers again and again: theirs hold, also while they come back one after the other when a hidden page is
   // shown again. Another one, read once by a page or the search, says who works only for a while, measured by the newest read.
   const again = readAgain(chatHosts, target?.container.id);
+  const tooOld = (computer: string, readAt: number, newest: number) => !again.has(computer) && newest - readAt > NOW_MS;
+  const reads = useChatReads(tooOld);
   const newest = Math.max(0, ...reads.map((r) => r.readAt));
-  return reads.flatMap(({ h, page, readAt }) => chatsOf(page, h, realm, openGates, agents, !again.has(h.id) && newest - readAt > NOW_MS)).sort((a, b) => b.at - a.at);
+  return reads.flatMap(({ h, page, readAt }) => chatsOf(page, h, realm, openGates, agents, tooOld(h.id, readAt, newest))).sort((a, b) => b.at - a.at);
 }
 
 /** Whether a chat is known to be deleted: its computer's whole list was read after `since` and does not hold it. A list that goes on

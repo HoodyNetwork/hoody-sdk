@@ -1,4 +1,4 @@
-// How the menu shows Plans: an ordinary entry for somebody who pays for a server, the filled tile for everybody else (owner). The last
+// How the menu shows Plans: an ordinary entry for somebody who pays for a server, the filled tile for everybody else. The last
 // answer is remembered for the account, so the menu is right from its first picture on; until there is one, it is the ordinary entry.
 import { localSetting, useLocalSetting } from '@core';
 import { usePathname } from '@kit/nav';

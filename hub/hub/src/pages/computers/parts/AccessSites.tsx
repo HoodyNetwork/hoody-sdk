@@ -5,10 +5,10 @@
 // Nothing is sent from here: a change of the list is the page's own unsaved edit, and Save asks first like any other.
 // "Add a website or port" offers what this computer has: its own web programs, and the ports its aliases and free
 // addresses point to, by name; a port can always be typed. A project has no computer of its own, so there only a port is typed.
-import { type AccessMode, type AccessRules, allFor, counted, getsIn, type Grant, isPlain, letsIn, matchesNobody, OTHER, shownRange, sitesIn } from './access.logic';
+import { type AccessMode, type AccessRules, allFor, counted, getsIn, type Grant, isPlain, letsIn, matchesNobody, OTHER, otherAccounts, shownRange, sitesIn } from './access.logic';
 import { KEY_PREFIX, PERSON_PREFIX, personName } from './access.picked';
 import { coversSite, EVERYONE_RANGE, parsePort, type Site, type SiteInfo, siteInfo, siteKey, siteOffers, sitePorts, SITES_MAX, type SiteSources } from './access.sites';
-import { aliasAtPort, portAddress, programName, routingNode } from '@core';
+import { aliasAtPort, portAddress, programName, routingNode, spanOf } from '@core';
 import { AnatomySection, byLocale, Drawer, focusSection, type IconName, ItemList, type PixelSignName, RowNote, Stack, SubSection, TextButton, NumberTextField, useStrings } from '@kit';
 import { useWindowRequest } from './DetailView.windows';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -297,15 +297,40 @@ export function whoText(g: AccessRules['groups'][number], me: string | null, t: 
   // Names are the author's text: masked like any id (a name may be a 24-hex id).
   const name = maskUrl(g.name);
   if (g.range === EVERYONE_RANGE) return t('acc.who.everyone');
-  if (g.rangeHidden && g.kind === 'ip') return t('acc.who.project.ip');
+  if (g.rangeHidden && onlyRanges(g)) return t('acc.who.project.ip');
   if (g.theirs === 'unnamed') return t(`acc.who.project.${g.kind}`);
   if (g.kind === 'ip') return g.range === undefined ? t('acc.who.ipNone', { name }) : me !== null && g.range === `${me}/32` ? t('acc.who.you', { ip: me }) : t('acc.who.ip', { range: shownRange(g.range) });
   // The page's own people and key links go by the name they were given.
   if (isPerson(g)) return personName(name);
   if (g.kind === 'token' && g.name.startsWith(KEY_PREFIX) && g.name.length > KEY_PREFIX.length) return t('acc.who.key', { name: name.slice(KEY_PREFIX.length) });
-  if (g.anyAccount) return t('acc.who.anyAccount', { name });
-  return t(`acc.who.${g.kind}`, { name });
+  // Where none of them matches an address, they are named all the same: the line under the row says it.
+  if (g.rangeOnly) return t('acc.who.ip', { range: rangesIn(g) || rangeList(g.ranges ?? []) });
+  if (g.anyAccount) return t(g.ways?.some((k) => k !== 'identity') ? 'acc.who.anyAccountOr' : 'acc.who.anyAccount', { name });
+  return t(otherAccounts(g) ? 'acc.who.other' : `acc.who.${g.kind}`, { name });
 }
+
+/** Every range among a group's several ways in that can match an address; '' where there is none, or where everybody gets in. */
+const rangesIn = (g: AccessRules['groups'][number]): string =>
+  (g.range === EVERYONE_RANGE ? '' : rangeList((g.ranges ?? []).filter((r) => spanOf(r) !== null)));
+const rangeList = (ranges: readonly string[]): string => [...new Set(ranges.map((r) => shownRange(r.trim())))].join(', ');
+/** Whether an address is the only way in, one range or several, told or not. */
+const onlyRanges = (g: AccessRules['groups'][number]): boolean => (g.ways ?? [g.kind]).join() === 'ip';
+/** What changes who a row is, in sight under it. `programs`: what the group's own rule says. */
+function lineOf(g: AccessRules['groups'][number], programs: readonly Grant[], t: T): Pick<WhoRow, 'line' | 'also'> {
+  if (g.range === EVERYONE_RANGE) return {};
+  const ranges = rangesIn(g), opens = programs.some((p) => !isShut(p));
+  if (matchesNobody(g) || (g.rangeOnly && !ranges)) return { line: t('acc.who.rangeBad') };
+  // A row of nothing but addresses has said it. Under one that speaks of sign-ins: the address alone is enough. "Connections from"
+  // would read there as one more condition; but where the rule opens nothing, "No sign-in needed" would read as if they got in.
+  const byAddress = onlyRanges(g) ? undefined
+    : ranges ? t(opens ? 'acc.who.ipToo' : 'acc.who.ip', { range: ranges })
+      : g.rangeHidden && opens ? t('acc.say.hidden') : undefined;
+  // The project's group: that Hoody accounts are among its ways in, and whose is not told, its row doesn't say.
+  const accounts = g.kind === 'mixed' && g.theirs && g.untold ? t('acc.who.project.identity') : undefined;
+  return byAddress === undefined ? { line: accounts } : { line: byAddress, also: accounts };
+}
+/** A program named without a value is not opened, by the rule for every program neither. */
+const isShut = (p: Grant): boolean => p.rule === 'none' || !!p.unset;
 
 /** What explains who a row is, behind its "i". */
 function tipOf(g: AccessRules['groups'][number], me: string | null, t: T): string | undefined {
@@ -318,7 +343,7 @@ function tipOf(g: AccessRules['groups'][number], me: string | null, t: T): strin
 }
 const signOf = (g: AccessRules['groups'][number], me: string | null): PixelSignName =>
   g.range === EVERYONE_RANGE ? 'web' : g.kind === 'ip' ? (me !== null && g.range === `${me}/32` ? 'home' : 'list')
-    : isPerson(g) ? 'account' : 'key';
+    : isPerson(g) ? 'account' : onlyRanges(g) ? 'list' : 'key';
 
 /** Whether rules of the project decide too: 'no'; 'may' (it has some, or nobody can tell); 'own': these are the project's
  *  rules themselves, and what holds for everybody else is said by the computer; 'inherits': the project's rules, for a
@@ -334,16 +359,15 @@ export function whoRows(stored: AccessRules, { me, from, beside, t }: { me: stri
   const cantTell = { is: 'unknown' as const, text: t('acc.who.cantTell') };
   const nothing = { is: 'none' as const, text: t('acc.adv.nothing') };
   const everything = { is: 'all' as const, text: t('acc.who.everything') };
+  const ruleOf = (g: AccessRules['groups'][number]) => rules.grants.find((p) => p.group === g.name)?.programs ?? [];
   if (beside !== 'no' || !isPlain(rules)) return asWritten();
   // Rules this page doesn't make itself, or not all of them: each group with what its own rule opens and refuses, as it
   // stands. What they come to together is not worked out, so nobody is said to get nothing.
   function asWritten(): WhoRow[] {
     const opens = (all: readonly Grant[]): Pick<WhoRow, 'can' | 'not'> => {
-      // A program named without a value is not opened, by the rule for every program neither.
-      const shut = (p: Grant) => p.rule === 'none' || !!p.unset;
-      const ps = all.filter((p) => !shut(p));
+      const ps = all.filter((p) => !isShut(p));
       const whole = ps.some((p) => p.program === '*' && p.rule === 'all') && ps.some((p) => p.program === 'logs' && p.rule === 'all') && all.every((p) => p.rule === 'all');
-      return { can: ps.length === 0 ? { is: 'unknown', text: t('acc.who.raw.none') } : whole ? everything : { is: 'some', things: things(ps) }, not: things(all.filter((p) => shut(p) && !(p.unset && p.program === '*'))) };
+      return { can: ps.length === 0 ? { is: 'unknown', text: t('acc.who.raw.none') } : whole ? everything : { is: 'some', things: things(ps) }, not: things(all.filter((p) => isShut(p) && !(p.unset && p.program === '*'))) };
     };
     const names = new Set(rules.groups.map((g) => g.name));
     const open = rules.allowByDefault === true || (beside === 'no' && !!rules.inherits);
@@ -356,8 +380,8 @@ export function whoRows(stored: AccessRules, { me, from, beside, t }: { me: stri
     return [
       // Everybody stands last, whatever the order in the document.
       ...[...rules.groups.filter((g) => g.range !== EVERYONE_RANGE), ...rules.groups.filter((g) => g.range === EVERYONE_RANGE)].map((g) => ({
-        id: `group:${g.name}`, sign: signOf(g, me), who: whoText(g, me, t), line: matchesNobody(g) ? t('acc.who.rangeBad') : undefined, tip: tipOf(g, me, t),
-        ...opens(rules.grants.find((p) => p.group === g.name)?.programs ?? []),
+        id: `group:${g.name}`, sign: signOf(g, me), who: whoText(g, me, t), ...lineOf(g, ruleOf(g), t), tip: tipOf(g, me, t),
+        ...opens(ruleOf(g)),
       })),
       // A rule for a group these rules don't hold: the project may have it, and then it counts.
       // One of the project's without a name and without a way in is nobody, and there is nothing to call it by.
@@ -411,7 +435,7 @@ export function whoRows(stored: AccessRules, { me, from, beside, t }: { me: stri
     ...[...rules.groups.filter((g) => g.range !== EVERYONE_RANGE), ...rules.groups.filter((g) => g.range === EVERYONE_RANGE)]
       .map((g) => {
         const { asked: _, ...row } = gets(g.name);
-        return { id: `group:${g.name}`, sign: signOf(g, me), who: whoText(g, me, t), ...(open && g.range === EVERYONE_RANGE ? said : { tip: tipOf(g, me, t) }), ...row };
+        return { id: `group:${g.name}`, sign: signOf(g, me), who: whoText(g, me, t), ...(open && g.range === EVERYONE_RANGE ? said : { ...lineOf(g, ruleOf(g), t), tip: tipOf(g, me, t) }), ...row };
       }),
     ...(rest ? [rest] : []),
   ];

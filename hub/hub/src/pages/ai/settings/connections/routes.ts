@@ -13,7 +13,16 @@ export const githubRoutes = {
   status: defineRoute({ method: 'GET', path: '/github/auth/status', scope: 'agent', realm: 'realm' }),
   /** Starts a device login: a user code to type at GitHub. Links nothing (the code is unusable until someone types it),
    *  and its answer holds the device code, which can claim the token: secret, kept in memory only. */
-  start: defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/github/auth/login', scope: 'agent', realm: 'realm', body: [], secret: true }),
+  start: defineRoute<unknown, Record<string, never>>({ method: 'POST', path: '/github/auth/login', scope: 'agent', realm: 'realm', body: [], secret: true,
+    // What the agent answers when it got no code from GitHub: github_device_flow_unavailable when it has no GitHub app of its
+    // own; an agent that does not know that code, and one GitHub did not answer, say bad_request.
+    codes: ['bad_request', 'github_device_flow_unavailable'] }),
+  /** The same endpoint with a token made at GitHub: the agent checks it with GitHub and links its account at once. The token
+   *  is secret and the answer never repeats it. Refused before linking: GitHub did not accept it (422). */
+  token: defineRoute<unknown, { token: string; activate: boolean }>({
+    method: 'POST', path: '/github/auth/login', scope: 'agent', realm: 'realm',
+    body: ['token', 'activate'], secret: ['token'], codes: ['bad_request', 'github_token_rejected'], refuses: ['github_token_rejected'],
+  }),
   /** Waits (blocking) until the person types the code at GitHub, then links the account. Refused before linking: the code
    *  expired (410), the person declined (403), or GitHub's token failed its check (422). The device code is secret. */
   poll: defineRoute<unknown, { device_code: string; interval: number; expires_in: number; activate: boolean }>({

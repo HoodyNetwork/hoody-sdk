@@ -1,5 +1,7 @@
 {
   "docs": "Daha fazlası belgelerde",
+  "sites": "Sınırsız web sitesi barındırın",
+  "sites.tip": "Sayıda sınır yok: sunucunuza sığdığı kadar barındırın. Açılış sayfaları, uygulamalar, API’ler: her biri kendi güvenli web adresini alır.",
   "http": "Her şey HTTP",
   "http.tip": "Bilgisayarlarınızdaki her terminalin, dosyanın, masaüstünün ve uygulamanın kendi web adresi vardır. Kimin açabileceğine siz karar verirsiniz.",
   "api": "Tam API ve SDK",

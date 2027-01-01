@@ -43,9 +43,14 @@ describe('Compare plans tips', () => {
     }
   });
 
-  it('a plan without a disk speed has a Disk value with no tip', () => {
+  it('a plan without a disk speed still says what its drives are', () => {
     const tb = table([plan('a', { disk_io_read_mib: undefined, disk_io_write_mib: undefined })]);
-    expect(tipOf(cells(tb, 'disk')[0])).toBeUndefined();
+    expect(tipOf(cells(tb, 'disk')[0])).toEqual({ k: 'plans.cmp.drivesTip' });
+  });
+
+  it.each([[true, { k: 'plans.cmp.drivesTip' }], [false, undefined]])('Bare metal, every machine with SSD and NVMe alone: %s', (ssdOnly, tip) => {
+    const bare = { fromCents: 2900, cores: null, ramGb: null, diskGb: [500, 20000] as const, ssdOnly, netMbps: null, countries: 1 };
+    expect(tipOf(cells(compareTable({ cmp: comparison([plan('a')]), bare, regions: {} }), 'disk').at(-1))).toEqual(tip);
   });
 
   it('a catalogue without a Disk row keeps Disk speed as a row', () => {

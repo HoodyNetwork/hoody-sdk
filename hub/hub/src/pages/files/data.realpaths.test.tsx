@@ -8,6 +8,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { computerOf, useRealPaths } from './data';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 import { realpathRoute } from './routes';
 
 const W = fixtureWorld;
@@ -53,13 +54,16 @@ describe('useRealPaths', () => {
     expect(asked).not.toContain('/realpath/link');
   });
 
-  it('names a folder with a character the Hub cannot send, and one too deep', async () => {
+  it('names a folder with a character the Hub cannot send, and one whose path is too long; one many folders deep is read', async () => {
     failing = false;
     bootFixtureCore({ rules });
-    const deep = '/a/b/c/d/e/f/g/h/i';
-    const { result } = renderHook(() => useRealPaths(C, ['/srv/data', '/srv/100%', deep], true), { wrapper: wrap });
+    const long = `${LONG_DIR}/${TOO_LONG_NAME}`;
+    const { result } = renderHook(() => useRealPaths(C, [DEEP_DIR, '/srv/tab\tdir', long], true), { wrapper: wrap });
     await waitFor(() => expect(result.current).toBeDefined(), WAIT);
-    expect(result.current).toEqual(expect.objectContaining({ failed: true, blocked: ['/srv/100%', deep] }));
+    expect(result.current).toEqual(expect.objectContaining({ failed: true, blocked: ['/srv/tab\tdir', long] }));
+    const deep = renderHook(() => useRealPaths(C, [DEEP_DIR], true), { wrapper: wrap }).result;
+    await waitFor(() => expect(deep.current && 'real' in deep.current ? deep.current.real.get(DEEP_DIR) : undefined).toBe(DEEP_DIR), WAIT);
+    expect(asked).toContain(DEEP_DIR);
   });
 
   it('a shared folder that is gone (404) is left out: judged by its own spelling, the read is not failed', async () => {

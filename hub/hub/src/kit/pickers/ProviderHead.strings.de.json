@@ -9,7 +9,7 @@
   "gives.other": "{{provider}}-Modelle in Chats und Bots",
   "about.anthropic": "So wird dein Claude-Konto verwendet",
   "about.google": "So wird dein Google-Konto verwendet",
-  "runs.anthropic": "Du führst Claude Code, das eigene Programm von Anthropic, auf {{computer}} aus. Das ist dein eigener Cloud-Computer, gemietet über Hoody. Du meldest dich mit deinem eigenen Claude-Konto an.",
+  "runs.anthropic": "Du führst Claude Code, das eigene Programm von Anthropic, auf {{computer}} aus. Das ist dein eigener Cloud-Computer, gemietet über Hoody. Du meldest dich mit deinem eigenen Claude-Konto an. Die Bedingungen von Anthropic erlauben das.",
   "runs.google": "Mit deinem Google-Konto führt Hoody Googles eigenes Programm Antigravity auf {{computer}} aus. Du meldest dich mit deinem eigenen Konto an.",
   "more": "Lesen",
   "terms.anthropic": "Bedingungen von Anthropic",

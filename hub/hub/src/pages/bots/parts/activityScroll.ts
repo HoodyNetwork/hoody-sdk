@@ -254,6 +254,31 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
     root.style.setProperty('--chat-h', `${h}px`);
     root.toggleAttribute('data-card-tall', over);
   };
+  // Where bars take room, the thread not yet fitted makes the page tall: its bar takes the page's end, and Safari's engine then
+  // draws a bar for sideways too, though nothing is wider than the page. That one takes height, the page stays taller than what is
+  // left, and each bar keeps the other for good. So the sideways bar is away while the tab gets its height, and until that is laid out.
+  const measureBare = () => {
+    const sc = scrollerOf(body);
+    if (!sc || sc.clientHeight >= sc.offsetHeight || sc.scrollWidth <= sc.clientWidth || sc.scrollWidth > sc.offsetWidth) {
+      measure();
+      return;
+    }
+    // A border is no bar.
+    const css = getComputedStyle(sc), px = (v: string) => Number.parseFloat(v) || 0;
+    if (sc.offsetHeight - px(css.borderTopWidth) - px(css.borderBottomWidth) <= sc.clientHeight ||
+        sc.scrollWidth > sc.offsetWidth - px(css.borderLeftWidth) - px(css.borderRightWidth)) {
+      measure();
+      return;
+    }
+    const was = sc.style.getPropertyValue('overflow-x'), rank = sc.style.getPropertyPriority('overflow-x');
+    const top = sc.scrollTop;
+    sc.style.setProperty('overflow-x', 'hidden', 'important');
+    measure();
+    sc.getBoundingClientRect();
+    sc.style.setProperty('overflow-x', was, rank);
+    // Without that bar the box was taller for a moment, which cuts the place of a page at its end.
+    if (sc.scrollTop !== top) sc.scrollTop = top;
+  };
   // Whether the waiting card is taller than the room (`h`, the tab's) less the chat box under it. Counted without the dock's
   // "Waiting for you" bar, which goes once the card is in view. Not while the person has begun to write: the chat box stays
   // where they write. Once the page has opened it holds while the card is there: that room coming and going would move the
@@ -273,7 +298,7 @@ export function fitThread(root: HTMLElement | null, afterRoute?: (on: () => void
   };
   const fit = () => {
     const was = root.hasAttribute('data-card-tall');
-    measure();
+    measureBare();
     // The card just took the room: the page opens at it, unless the reader had moved the page away from its end.
     if (!was && root.hasAttribute('data-card-tall') && (!seen || seen.end || seen.at.height <= seen.at.client)) opening = true;
     toPageEnd();

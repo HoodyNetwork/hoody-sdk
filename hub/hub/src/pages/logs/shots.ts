@@ -11,6 +11,7 @@ export default [
   { name: 'programs', path: '?src=programs' },
   { name: 'program-errors', path: '?src=programs&program=3&chan=err' },
   { name: 'scripts', path: '?src=scripts&script=deploy-site.sh' },
+  { name: 'web-requests', path: '?call=all' },
   { name: 'deep-link', path: '?computer=atlas.00a1&program=2' },
   { name: 'no-match', path: '?q=zzzz' },
   { name: 'quiet', state: 'quiet', path: '?src=everything' },

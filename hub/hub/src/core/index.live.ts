@@ -83,6 +83,7 @@ export { attentionGates, onChatAttention, chatAttentionRev, useChatAttentionRev,
 export type { AttentionGates, ChatNote } from './chat-attention.pure';
 export { chatTickedPlace } from './chat-attention';
 export { useVisible } from './chat-attention.web';
+export { PATIENCE, usePatience } from './patience';
 // Bots: the one waiting rule and the list route (pages/bots imports both; the shell reads useBotsWaiting).
 export { noteComputerOpened, useComputerOpened, resetComputerOpened } from './computerOpened';
 export { botReportOf, sendReportSeen, noteReportSeen, resetReportsSeen, stillUnseen, useReportsSeenRev, type BotReport, type UnseenReport, type UnseenReports } from './botReports';
@@ -131,6 +132,7 @@ export {
 } from './alerts.pure';
 export { readEnv, currentStatus, enableAlerts, showAlert, isAway } from './alerts';
 // The page data source over core (fixtureSource's surface; live on a live page).
+export { answerTimes, type Rows as AnswerRows } from './oneSubscription';
 export { coreSource, sendProved, sourceReads, SourceError, type CoreSource, type LiveRead, type LiveChange, type SourceTable, type SourceResult, type SourceErrorKind, type FallbackSource } from './source';
 // Whether a person chose a computer since a press (computerChoiceRev), and All computers chosen (noComputerChosen).
 export { computerChoiceRev, noComputerChosen, noteComputerRows } from './computer';
@@ -141,7 +143,7 @@ export { agentHeld, onAgentBackoff, useAgentBackoffRev } from './agent-backoff';
 export { doorAt, doorNeeded, openReady } from './login-door';
 export { changeLogin, COMPUTER_LOGIN, forgetLogin, loginCheckRoutes, loginLapsed, loginShown, loginWanted, onLoginSaved, openLogin, useLoginRev, type LoginPlace, type LoginShown } from './computer-login';
 // A document of access rules without its secrets, and why a computer's rules keep this Hub out (kit/data/ShutOut.tsx words it).
-export { accessRulesRoute, EVERYONE_RANGE, projectRulesRoute, rulesFrom, spanOf, type AccessRules, type Grant as RuleGrant, type Span } from './access-doc';
+export { accessRulesRoute, EVERYONE_RANGE, projectRulesRoute, rulesFrom, spanOf, UNTOLD_ACCOUNT, type AccessRules, type Grant as RuleGrant, type Span } from './access-doc';
 export { askShutOut, onShutOut, probeShutOut, readShutOutAgain, shutOut, shutSuspect, shutWhole, useShutOutRev, type ShutGroup, type ShutKind, type ShutMay, type ShutOut } from './shut-out';
 export type { ShutWhere } from './shut-note';
 export { fixtureModeActive } from './transport';
@@ -246,8 +248,8 @@ export { homeCards, placedTiles, provideDashboards, useDashboard, useDashboards,
 // with the page that draws tiles, never with the Hub's start.
 export type { DashboardData } from './dashboardSources';
 export { useWorkAtRestart } from './bots';
-export { useKnownVersion, knownVersion, useNewVersion, useNewVersions, askVersions, forgetVersion, laterVersion, exactStart, type VersionFact } from './newVersion';
-export { computerStatsRoute, projectStatsRoute, scriptListRoute, serverRuntimeRoute } from './sharedReads';
+export { pageOpens, useKnownVersion, knownVersion, useNewVersion, useNewVersions, useVersionsAtOnce, useVersionsHeard, askVersions, askVersionAgain, forgetVersion, laterVersion, exactStart, type VersionFact } from './newVersion';
+export { computerStatsRoute, projectStatsRoute, scriptListRoute, serverRuntimeRoute, webCallRunRoute, webCallRunsRoute } from './sharedReads';
 export { MEMORY_EVERY_MS, noteMemory, useRooms, useRoomOf, useRoomWatch, settleRooms, roomSaid, roomRound, resetRoomCheck, serverRooms, keepRoom, type RoomRow, type ServerRoom } from './room';
 export { diskLevel, memoryLevel, type MemoryReading, type RoomLevel } from './room.pure';
 export { computerServerFacts, hearServerSizes, keepPlans, resetServerFacts, serverSize, useServerFacts, useServerPlans, type PlanTrouble, type ServerFacts, type ServerPlan } from './serverFacts';

@@ -1,8 +1,8 @@
 // Vitest: a script's past runs keep their row ids from one read to the next. The table keeps the cursor and an open run by
 // id; ids by place (e0: the newest) handed them to another run when a new run came in first. Each run is known by the
 // kit's own id (an exec fire's runId), by its time only when it has no id. A key two runs of one read share is
-// ambiguous: neither keeps an identity, so an open row on it closes. A web request has no past runs to read: the curl
-// kit's job list does not say which schedule made a job.
+// ambiguous: neither keeps an identity, so an open row on it closes. A web request's
+// runs are read elsewhere, with their answers (kit/webcalls).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import { readHistory, runIds } from './data';
@@ -35,7 +35,7 @@ describe('readHistory: run ids stay with their run', () => {
     expect(after[1]).toBe(before[0]);
     expect(after[0]).not.toBe(before[0]);
   });
-  it('a web request reads nothing: the kit has no list of one schedule\'s jobs, and all jobs would be other schedules\' too', async () => {
+  it('a web request reads nothing here: its runs come with their answers (useWebCallReads)', async () => {
     expect(await readHistory(curlRow, null)).toEqual({ runs: [], partial: true });
     expect(calls).toHaveLength(0);
   });

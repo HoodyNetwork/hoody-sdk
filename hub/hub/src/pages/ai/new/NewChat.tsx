@@ -808,6 +808,7 @@ function NewChatOn({ c, arrival, pick }: { c: AiChats; arrival: MutableRefObject
   const folderMenu = (variant: 'ghost' | 'secondary') => (
     <ActionMenu
       label={tk('kit.folder')}
+      placement="bottom start"
       items={folderItems}
       trigger={<Button variant={variant} size="sm" icon={justChat ? 'message' : 'files'} literal shrink isDisabled={!readable} aria-label={`${tk('kit.folder')}: ${folderWords}`}>{folderWords}</Button>}
     />
@@ -902,6 +903,7 @@ function NewChatOn({ c, arrival, pick }: { c: AiChats; arrival: MutableRefObject
             permissions={justChat ? null : (quiet, least) => (
               <ActionMenu
                 label={tk('kit.approvals')}
+                placement="bottom start"
                 items={approvalItems}
                 trigger={<Button variant="ghost" size="sm" icon={approvalsNow === 'everything' ? 'warn' : 'lock'} literal shrink aria-label={t('options.chipSummary', { summary: autoReview ? `${approvalsWords}, ${t('summary.autoReview')}` : approvalsWords })}>{approvalsNow !== 'everything' && (quiet || least) ? null : approvalsWords}</Button>}
               />

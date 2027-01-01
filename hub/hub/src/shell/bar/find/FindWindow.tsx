@@ -25,6 +25,7 @@ import shell from '../../strings.en.json';
 import { Now } from '../ComputerPart';
 import strings from '../strings.en.json';
 import { SCOPES, nextScope, type Mark, type Scope, type Thing } from './find.pure';
+import groupLook from '@kit/overlays/groupHead.module.css';
 import mark from '@kit/overlays/rowMark.module.css';
 import { FindGuide } from './FindFrame';
 import f from './frame.module.css';
@@ -160,7 +161,7 @@ const List = memo(function List({ sections, listKey, menuRef, none, onClose, box
       {sections.map((x) => (
         <MenuSection key={x.id} className={cx(s.section, x.look && s[x.look])} aria-label={x.title}>
           {/* The last rows (the AI panel, more chats) say nothing above themselves, unless nothing stands before them: then the title says that nothing was found. */}
-          {(x.look !== 'best' || x.told) && ((x.look !== 'last' && x.look !== 'quiet') || x === sections[0]) && <Header className={s.head}>{x.title}{x.count !== undefined && <span>{x.count}</span>}</Header>}
+          {(x.look !== 'best' || x.told) && ((x.look !== 'last' && x.look !== 'quiet') || x === sections[0]) && <Header className={cx(groupLook.head, s.head)}>{x.title}{x.count !== undefined && <span className={groupLook.count}>{x.count}</span>}</Header>}
           {x.rows.map((r) => <MenuRow key={r.id} id={r.id} textValue={r.name} className={cx(s.row, mark.ofMenu)}><RowIn row={r} large={x.look === 'best'} /></MenuRow>)}
         </MenuSection>
       ))}

@@ -4,7 +4,7 @@
 import {
   AgentHint, Button, ComputerLink, InlineActions, EmptyState, Faq, FilterChips, IconButton, ListDetailPage, ComputerRequired, LinkedComputerPage, useLinkedComputer, SearchField, SegmentedControl, Skeleton, Stack, Switch, TextButton,
   ActionMenu, ConfirmDialog, askOn, createColumnHelper, formatNumber, lazyPanel, showToast, useAskDock, useContainerNarrow, useDataView, useShortScreen, useGo, usePageLink, usePathname, usePageShortcuts, useShellData, followPageLink, useSearch, useStringParts, useStrings, type FilterOption,
-  PixelSign, useSearchParam, useShutOut,
+  PixelSign, useSearchParam, useShutOut, webCallStrings as callStrings,
 } from '@kit';
 import { computerSel, computersPage, hostEnv, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -24,6 +24,7 @@ import { handoffName } from '../scripts/links';
 import { Area, EmptyScene, LookPage, PageLead } from '../../kit/look';
 import { links as programLinks } from '../programs/links';
 import { DateTimePick, PickField, PlainPick } from '../../kit/pick';
+import { CallLog } from './parts/CallLog';
 import { Elsewhere } from './parts/Elsewhere';
 import { Thing } from './parts/Thing';
 import { TimeLine } from './parts/TimeLine';
@@ -40,7 +41,7 @@ import { ProgramOutput, outputLines } from './parts/ProgramOutput';
 import { EMPTY_SIZE, ListGap, STATE_CLASS } from './parts/room';
 import { asTx, shortClock } from './parts/words';
 import { blankText, pathInWords, pathOnly, searchPath } from './address';
-import { leavesOutAnswered, type ProblemGroup } from './rules';
+import { leavesOutAnswered, type ProblemGroup, type Source } from './rules';
 import strings from './strings.en.json';
 
 // Explain (and the model chooser it carries) arrives the first time a person asks for it: it is mounted only while a flow
@@ -66,7 +67,7 @@ export default function LogsPage() {
   return link ? <LinkedComputerPage link={link} header={{ title: t('title'), leading: <PixelSign name="logs" />, subtitle: t('subtitle.none') }} /> : <Logs />;
 }
 
-/** The page's head over a state that has no lines to show: the same head as with lines, so nothing jumps when they come. */
+/** The page's head over what shows no lines (a state, the web requests): the same head as with lines, so nothing jumps when they come. */
 function Waiting({ why, children }: { why: ReactNode; children: ReactNode }) {
   const t = useStrings(strings);
   return <LookPage><PageLead title={t('title')} why={why} scene="programs" sign="logs" /><Questions />{children}</LookPage>;
@@ -82,6 +83,7 @@ function Logs() {
   const t = useStrings(strings);
   const tp = useStringParts(strings);
   const core = useCore();
+  const search = useSearch();
   const computer = useComputer();
   const { api, pending } = useLogsApi();
   const c = computer.data;
@@ -91,9 +93,55 @@ function Logs() {
   }
   if (computer.isError || (c && !api)) return <Waiting why={subtitle}><ComputerRequired inline state="failed" {...(computer.isError && 'listUnknown' in computer && computer.listUnknown ? { title: t('comp.failed') } : {})} onRetry={() => void computer.refetch()} /></Waiting>;
   if (!c) return <Waiting why={t('subtitle.none')}><ComputerRequired inline state="none" body={t('st.pick')} /></Waiting>;
-  if (!c.running) return <Waiting why={subtitle}><ComputerRequired inline state="stopped" lifecycle={c.lifecycle} name={c.name} computerId={c.id} /></Waiting>;
   if (!api) return null;
+  if (!c.running || search.call) {
+    return (
+      <Waiting why={subtitle}>
+        {c.running ? <Calls key={`${c.id}:${core.gen}`} api={api} /> : <ComputerRequired inline state="stopped" lifecycle={c.lifecycle} name={c.name} computerId={c.id} />}
+      </Waiting>
+    );
+  }
   return <Loaded key={`${c.id}:${core.gen}`} computer={c} api={api} />;
+}
+
+/** The source list, the same over the lines and over the web requests (which are no lines: an address of their own). */
+function SourcePick({ value, onChange }: { value: Source | 'calls'; onChange: (id: Source | 'calls') => void }) {
+  const t = useStrings(strings);
+  const tc = useStrings(callStrings);
+  const known: readonly Source[] = [...MAIN, ...MORE];
+  const ids = value === 'calls' || known.includes(value) ? known : [...known, value];
+  return (
+    <PlainPick
+      {...(value === 'calls' ? { size: 'toolbar' as const } : { className: s.source })}
+      label={t('f.source')}
+      options={[
+        ...ids.map((id): { value: Source | 'calls'; label: string; description: string } => ({ value: id, label: t(`src.${id}`), description: t(`src.${id}.what` as never) })),
+        { value: 'calls', label: tc('source'), description: tc('sourceWhat') },
+      ]}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+/** What the scheduled web requests got back (?call=<schedule>, or "all"), under the page's head. */
+function Calls({ api }: { api: NonNullable<ReturnType<typeof useLogsApi>['api']> }) {
+  const t = useStrings(strings);
+  const go = useGo();
+  const search = useSearch();
+  const back = backOf(search.from);
+  const backPage = usePageLink(back?.page ?? 'logs');
+  return (
+    <CallLog
+      api={api}
+      call={search.call === 'all' ? undefined : search.call}
+      source={<SourcePick value="calls" onChange={(id) => { if (id !== 'calls') go(hrefFor('/logs', { src: id })); }} />}
+      refreshLabel={t('act.refresh')}
+      onCall={(call) => go(logsLinkFor({ call }), { replace: true })}
+      onBack={back && backPage ? () => (backPage.kind === 'hub' ? go(back.path) : followPageLink(backPage, go)) : undefined}
+      onAll={() => go('/logs')}
+    />
+  );
 }
 
 function Loaded({ computer, api }: { computer: Computer; api: NonNullable<ReturnType<typeof useLogsApi>['api']> }) {
@@ -405,15 +453,7 @@ function Loaded({ computer, api }: { computer: Computer; api: NonNullable<Return
 
   // One dropdown for the source: each says in a few words what it holds. A source only a link leads to (one script's
   // visits) is in the list while it is chosen.
-  const sourceControl = (
-    <PlainPick
-      className={s.source}
-      label={t('f.source')}
-      options={[...MAIN, ...MORE, ...(MAIN.includes(v.source) || MORE.includes(v.source) ? [] : [v.source])].map((id) => ({ value: id, label: t(`src.${id}`), description: t(`src.${id}.what` as never) }))}
-      value={v.source}
-      onChange={(id) => apply({ ...v, source: id })}
-    />
-  );
+  const sourceControl = <SourcePick value={v.source} onChange={(id) => (id === 'calls' ? go(logsLinkFor({ call: 'all' })) : apply({ ...v, source: id }))} />;
   const home = sourceHome(v.source);
   const shell = useShellData();
   const goElsewhere = (id: string): void => {

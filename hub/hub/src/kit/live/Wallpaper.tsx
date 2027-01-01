@@ -1,5 +1,5 @@
 // The desktop's own wallpaper, behind every place that shows a computer's screen and has no picture of it: a screen that waits, not
-// a hole. It is the picture our computers really have (container-scripts/vendor/hoody-wallpaper, set for XFCE by setup-desktop.sh),
+// a hole. It is the picture a Hoody computer really has on its desktop,
 // made small. Its parent is positioned; what stands on it stands above it.
 import w from './Wallpaper.module.css';
 

@@ -8,10 +8,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { PAY } from './order/order.testing';
+import { ADD, PAY } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
+import './view'; // the page and its windows load on demand: loaded here, a busy computer's first window is not late
+import './windows';
 
 const fx = vi.hoisted(() => ({
   /** The card's minimum the top-up machine answers (USD). */
@@ -168,8 +170,8 @@ beforeEach(() => {
 });
 
 const WALLET = new RegExp(`^${order.wallet}$`);
-/** What is missing stands on the wallet's own line. */
-const missing = (amount: string) => order['wallet.missing'].replace('{{amount}}', amount);
+/** What is missing stands on a line of its own under the wallet. */
+const MISSING = new RegExp(`^${order.missing}$`);
 
 /** The money row whose label matches, as [label, amount]. */
 function line(dialog: HTMLElement, label: RegExp): [string, string] | null {
@@ -183,10 +185,10 @@ function line(dialog: HTMLElement, label: RegExp): [string, string] | null {
   return null;
 }
 
-async function openBuy(state: string) {
+async function openBuy(state: string, button: RegExp = PAY.buy) {
   await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const dialog = await screen.findByRole('dialog');
-  const confirm = await within(dialog).findByRole('button', { name: PAY.buy });
+  const confirm = await within(dialog).findByRole('button', { name: button });
   await waitFor(() => expect(fx.att.quote).toHaveBeenCalled());
   return { dialog, confirm };
 }
@@ -206,20 +208,21 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     expect(confirmOf(dialog)).not.toHaveAttribute('aria-disabled');
   });
 
-  it('partial_shortfall_uses_sum: general 5.00 + Referral credit 4.00 on 12.00 is short by $3.00, with Add funds', async () => {
-    const { dialog } = await openBuy('checkout-referral-partial');
+  it('partial_shortfall_uses_sum: general 5.00 + Referral credit 4.00 on 12.00 is short by $3.00, and the main button adds the smallest payment', async () => {
+    const { dialog } = await openBuy('checkout-referral-partial', ADD);
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$4.00');
     expect(line(dialog, WALLET)![1]).toContain('$5.00');
-    expect(line(dialog, WALLET)![1]).toContain(missing('$3.00'));
-    expect(within(dialog).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
+    expect(line(dialog, MISSING)![1]).toBe('$3.00');
+    expect(within(dialog).getByRole('button', { name: 'Add $5.00' })).toBeEnabled();
+    expect(dialog).toHaveTextContent(order['missing.rest'].replace('{{amount}}', '$5.00'));
     expect(within(dialog).getByRole('checkbox')).toBeChecked();
-    expect(confirmOf(dialog)).toHaveAttribute('aria-disabled', 'true');
+    expect(within(dialog).queryByRole('button', { name: PAY.buy })).toBeNull();
   });
 
   it('partial_shortfall_uses_sum: Add funds starts at the shortfall, raised to the provider minimum ($3.00 short, card minimum $5)', async () => {
-    const { dialog } = await openBuy('checkout-referral-partial');
-    await userEvent.click(await within(dialog).findByRole('button', { name: strings.addFunds }));
+    const { dialog } = await openBuy('checkout-referral-partial', ADD);
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Add $5.00' }));
     const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('5.00'));
     // The person's own amount wins over the prefill.
@@ -230,8 +233,9 @@ describe('Checkout: Referral credit counts toward the charge', () => {
 
   it('a card minimum a hair over a whole cent: Add funds starts at the first whole cent inside it, and Continue is open', async () => {
     fx.cardMin = 5.004;
-    const { dialog } = await openBuy('checkout-referral-partial');
-    await userEvent.click(await within(dialog).findByRole('button', { name: strings.addFunds }));
+    const { dialog } = await openBuy('checkout-referral-partial', ADD);
+    // The button names the very amount the form starts with.
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Add $5.01' }));
     const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('5.01'));
     expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled();
@@ -252,10 +256,13 @@ describe('Checkout: Referral credit counts toward the charge', () => {
   });
 
   it('malformed_referral_counts_zero (review): a malformed Referral credit adds no line and counts 0 (short by $7.00)', async () => {
-    const { dialog } = await openBuy('checkout-referral-malformed');
+    const { dialog } = await openBuy('checkout-referral-malformed', ADD);
     await waitFor(() => expect(line(dialog, WALLET)).not.toBeNull());
     expect(line(dialog, /referral credit/i)).toBeNull();
-    expect(line(dialog, WALLET)![1]).toContain(missing('$7.00'));
+    expect(line(dialog, MISSING)![1]).toBe('$7.00');
+    // More than the smallest payment: exactly that is added, and nothing is said of a rest.
+    expect(within(dialog).getByRole('button', { name: 'Add $7.00' })).toBeEnabled();
+    expect(dialog).not.toHaveTextContent('The smallest payment');
   });
 
   it('baremetal_setup_in_affordability: rental 90.00 + setup 20.00 against 60.00 + 40.00 is short by $10.00', async () => {
@@ -264,8 +271,8 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(line(dialog, /referral credit/i)).not.toBeNull());
     expect(line(dialog, /referral credit/i)![1]).toContain('$40.00');
-    expect(line(dialog, WALLET)![1]).toContain(missing('$10.00'));
-    await userEvent.click(within(dialog).getByRole('button', { name: strings.addFunds }));
+    expect(line(dialog, MISSING)![1]).toBe('$10.00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add $10.00' }));
     const amount = await within(dialog).findByRole('textbox', { name: strings['top.amount'] });
     await waitFor(() => expect(amount).toHaveValue('10.00'));
     // The summary's verdict follows the amount: covered as prefilled, short by the difference once less is typed.

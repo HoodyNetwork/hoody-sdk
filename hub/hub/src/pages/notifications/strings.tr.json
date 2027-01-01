@@ -4,7 +4,6 @@
   "needs.whyFirst": "Önce sizi bekleyenler gelir. Geri kalanlar okumanız içindir ve güne göre sıralanır.",
   "needs.whyMore": "{{n}} veya daha fazla öğe ilginizi bekliyor. Kalanlar güne göre okuma amaçlıdır.",
   "needs.whyNone": "İlginizi bekleyen bir şey yok. Kalanlar güne göre okuma amaçlıdır.",
-  "needs.whyUnknown": "Hub, bekleyen bir ödeme olup olmadığını kontrol edemedi.",
   "needs.whyAll": "Her şeyi okudunuz. Yeni bildirimler buraya düşer.",
   "bell.rest": "Okuma amaçlı",
   "needs.more": "{{n}} tane daha göster",

@@ -43,6 +43,7 @@ import { asksForLooks, withLooks } from './search/looks';
 import { isSentence, prepare, score, search, words as searchWords, type Prepared, type SearchKind } from './search/match';
 import type { DeepEntry } from './search/types';
 import strings from './strings.en.json';
+import groupLook from '@kit/overlays/groupHead.module.css';
 import s from './CommandPalette.module.css';
 import menus from './Switchers.module.css';
 import words from './navigation/strings.en.json';
@@ -867,7 +868,7 @@ export function CommandPalette({ pages, isOpen, onOpenChange, tools = false, the
             >
               {typed !== '' && results.length > 0 && (
                 <MenuSection className={s.section}>
-                  <Header className={cx(menus.menuHead, s.head)}>{t('palette.results')}</Header>
+                  <Header className={cx(groupLook.head, menus.menuHead, s.head)}>{t('palette.results')}</Header>
                   {results.map((e) => (
                     // A question is read, not run: its words are lighter than a page's or an action's.
                     <MenuRow key={e.id} id={e.id} textValue={e.label} className={cx(s.item, e.kind === 'faq' && s.question)}>

@@ -46,7 +46,7 @@
 }
 
 .pick[data-selected] .disc {
-  box-shadow: 0 0 0 2px var(--pop-bg), 0 0 0 4px var(--hx-selected-bar);
+  box-shadow: 0 0 0 var(--bw-2) var(--pop-bg), 0 0 0 calc(2 * var(--bw-2)) var(--hx-selected-bar);
 }
 
 .pick[data-focus-visible] .disc {

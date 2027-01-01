@@ -15,10 +15,11 @@ import { EXEC_DEFAULT, aliasListWhole, execIndex, execRoot, stringOrEmpty as str
 import { cleanAgentText, scrubSecrets } from '@kit';
 import { EXCLUDED, excluded, execOf, inFolder, isRootRel, isScript, itemId, normRel } from '@kit/path/pages.pure';
 import { logsLinkFor } from '../logs/links';
+import { links as schedulesLinks } from '../schedules/links';
 import { describeFile, fileMatcher, type RouteInfo, type Seg } from './routePattern';
 import strings from './strings.en.json';
 import { b64url, hex, newKey as mintKey, scrubAll, spans, CTRL } from './secrets';
-import type { Alias, Caps, CompScripts, Instance, ResolveAnswer, ScriptItem, ScriptRow, Summary, Validation } from './types';
+import type { Alias, Caps, CompScripts, Instance, ResolveAnswer, ScriptItem, ScriptRow, Summary, TimerDay, TimerRun, Validation } from './types';
 
 /** The default folder's tree (fixtures, tests and the folder-1 hand-offs); page logic takes the folder from the path or the page. */
 export const ROOT = execRoot(EXEC_DEFAULT);
@@ -61,9 +62,14 @@ function kitTime(v: unknown): number | null {
   return Number.isFinite(t) ? t : null;
 }
 
+/** Since the program of this day a move takes the script's `.env`, documents and saved tests along. An older one answers the same
+ *  request and leaves them behind, so a renamed script ran without its secret values. Its features name no such thing: `built` does.
+ *  Rename is switched off for every program: no `built` reaches this. */
+const MOVES_WHOLE = Number.POSITIVE_INFINITY;
+
 /** health: the kit's GET health answer. features[] names what this kit can do; anything else has none of them. */
 export function caps(health: unknown): Caps {
-  const h = (health && typeof health === 'object' ? health : {}) as { features?: unknown; now?: unknown };
+  const h = (health && typeof health === 'object' ? health : {}) as { features?: unknown; now?: unknown; built?: unknown };
   const f = Array.isArray(h.features) ? (h.features as unknown[]) : [];
   return {
     now: kitTime(h.now),
@@ -73,6 +79,7 @@ export function caps(health: unknown): Caps {
     executions: f.includes('executions'),
     tests: f.includes('tests'),
     publishable: f.includes('publishable'),
+    moves: (kitTime(h.built) ?? 0) >= MOVES_WHOLE,
   };
 }
 
@@ -164,6 +171,53 @@ export function addressProblem(route: unknown): 'chars' | 'reserved' | null {
 
 export function pathFor(route: string, lang: 'ts' | 'js' = 'ts', exec: number = EXEC_DEFAULT): string | null {
   return addressOk(route) && execIndex(exec) ? `${execRoot(exec)}${route.slice(1)}.${lang === 'js' ? 'js' : 'ts'}` : null;
+}
+
+/** The script's place as Rename or move shows it: its path in its folder without the ending (`tools/report`, `orders/[id]`). */
+export const placeOf = (rootRel: string): string => (inFolder(rootRel) ?? rootRel).replace(/\.(?:ts|js)$/, '');
+
+export type MovePlan = { to: string; route: string } | { problem: 'same' | 'empty' | 'chars' | 'reserved' } | { problem: 'taken'; route: string; by: string };
+
+/** Where a script goes for the place typed: the same folder number and ending. Refused before anything is sent: an address
+ *  hoody-exec serves no script at, and one another script of the list has. A place with a `[part]` is judged by one address it
+ *  answers, and two parts by their place, not their name: `orders/[id]` and `orders/[part]` are one address there. */
+export function movePlan(rootRel: string, typed: string, rows: readonly ScriptRow[]): MovePlan {
+  const shape = (pattern: string | undefined): string | undefined => pattern?.replace(/:[^/]+/g, ':');
+  const ending = /\.(?:ts|js)$/.exec(rootRel)?.[0] ?? '.ts';
+  // Typed with its own ending: the same place.
+  const written = typed.trim().replace(/^\/+/, '');
+  const place = written.endsWith(ending) ? written.slice(0, -ending.length) : written;
+  if (!place) return { problem: 'empty' };
+  if (place === placeOf(rootRel)) return { problem: 'same' };
+  const to = `${execRoot(folderOf(rootRel))}${place}${ending}`;
+  const bad = addressProblem(probeRoute(to));
+  if (bad) return { problem: bad };
+  const info = describeFile(inFolder(to));
+  // A file whose name starts with a dot is never run by a schedule (its isSchedulableBasename).
+  if (!servedBy(info) || /(?:^|\/)\.[^/]*$/.test(place)) return { problem: 'reserved' };
+  const other = rows.find((r) => r.path !== rootRel && isScript(r.path) && !excluded(r.path) && execOf(r.path) === folderOf(rootRel) && shape(describeFile(inFolder(r.path))?.pattern) === shape(info.pattern));
+  return other ? { problem: 'taken', route: info.pattern, by: friendlyName(other) } : { to, route: info.pattern };
+}
+
+/** The script a move sent from here (`sent`, both as item ids) took away from `sel`: its answer can be lost, and then the list
+ *  says it, with the script at its new place and no longer at the old one. */
+export function movedAway<T extends { id: string }>(items: readonly T[] | undefined, sel: string | undefined, sent: { from: string; to: string } | null): T | undefined {
+  return sent && sent.from === sel && !items?.some((i) => i.id === sent.from) ? items?.find((i) => i.id === sent.to) : undefined;
+}
+
+/** How long hoody-exec may take, after it has answered, to load a script saved or moved just now and take its schedule (ms). */
+export const SCHEDULE_SETTLE = 8000;
+/** How often its list is asked for again while it lacks a schedule (ms). */
+export const NOT_TAKEN_AGAIN = 30_000;
+
+/** Which of the scripts `missing` from its schedules it did not take: those still missing in a read made that long after they
+ *  were first seen missing `as` they are now: a schedule corrected since starts anew. `since` (that time) is kept by the caller. */
+export function notTaken(since: Map<string, number>, missing: ReadonlyArray<{ path: string; as: string }>, readAt: number, now: number): string[] {
+  const key = (m: { path: string; as: string }): string => `${m.path}\u0000${m.as}`;
+  const keys = missing.map(key);
+  for (const k of [...since.keys()]) if (!keys.includes(k)) since.delete(k);
+  for (const k of keys) if (!since.has(k)) since.set(k, now);
+  return missing.filter((m) => readAt >= since.get(key(m))! + SCHEDULE_SETTLE).map((m) => m.path);
 }
 
 const STOP_WORDS = ['a', 'an', 'the', 'that', 'which', 'and', 'to', 'of', 'for', 'my', 'me', 'it', 'when', 'every'];
@@ -283,14 +337,42 @@ export function aliasesFor(rows: readonly Alias[] | null | undefined, rootRel: s
 
 const FAILED = ['failed', 'error', 'exception', 'timeout'];
 
+/** A run by schedule also fails when its file does not load, or can't run on a schedule (hoody-exec CronOutcome). */
+const RUN_FAILED = [...FAILED, 'load_error', 'incompatible'];
+/** What it answers for a run that never began (fireNowForTesting's other outcomes). */
+const NOT_BEGUN = ['skipped_overload', 'disabled', 'stale_generation', 'unregistered', 'scheduler_not_ready'];
+
+/** How the last run by schedule ended, while no call came after it (a call at an unknown time counts as after); null when there
+ *  is none, or it was skipped. */
+export function timerOutcome(run: TimerRun | undefined, sum: Summary | undefined): 'ok' | 'failed' | null {
+  if (!run || !Number.isFinite(Date.parse(run.at))) return null;
+  if (sum && sum.calls > 0 && !(Date.parse(str(sum.lastCallAt)) <= Date.parse(run.at))) return null;
+  return run.status === 'ok' ? 'ok' : RUN_FAILED.includes(run.status) ? 'failed' : null;
+}
+
+/** One script's history of runs, counted over the 24 hours before `now` (the question may be older than its answer). A run that
+ *  was skipped is none; a schedule the computer refused counts as a failed one, as the failures list it. `truncated` says the
+ *  computer read only part of it. */
+export function timerDayOf(raw: unknown, now = Date.now()): TimerDay {
+  const doc = (raw ?? {}) as { entries?: unknown; truncated?: unknown };
+  const ended = (Array.isArray(doc.entries) ? (doc.entries as Array<Record<string, unknown> | null>) : [])
+    .filter((x) => Date.parse(str(x?.ts)) >= now - 86_400_000)
+    .map((x) => timerOutcome({ at: str(x?.ts), status: str(x?.status) }, undefined));
+  return { runs: ended.filter((x) => x !== null).length, failed: ended.filter((x) => x === 'failed').length, more: doc.truncated === true };
+}
+
 /** 'off' | 'failing' | 'working' | null. No row, logging off or truncated coverage is none, never zero. */
-export function statusOf(row: ScriptRow | undefined, sum: Summary | undefined, hasExecutions: boolean): 'off' | 'failing' | 'working' | null {
+export function statusOf(row: ScriptRow | undefined, sum: Summary | undefined, hasExecutions: boolean, run?: TimerRun): 'off' | 'failing' | 'working' | null {
   const mc = row?.magicComments;
   if (mc && mc.enabled === false) return 'off';
-  if (!hasExecutions || !sum || sum.truncated === true) return null;
+  // A script that only its schedule runs has no calls at all: that run is then all there is to say.
+  const timed = timerOutcome(run, sum);
+  if (timed === 'failed') return 'failing';
+  const alone = timed === 'ok' ? 'working' : null;
+  if (!hasExecutions || !sum || sum.truncated === true) return alone;
   const calls = +sum.calls;
   const failed = +sum.failed;
-  if (!(calls > 0)) return null;
+  if (!(calls > 0)) return alone;
   if (FAILED.includes(str(sum.lastOutcome)) || (calls >= 5 && failed / calls >= 0.2)) return 'failing';
   return 'working';
 }
@@ -411,8 +493,11 @@ export function toItems(computers: readonly CompScripts[], exec: number = EXEC_D
       // Summary coverage is per script. Its aggregate failure rate cannot tell us how the last call ended.
       const reported = c.caps?.executions && sum?.scriptPath === row.path && (sum.truncated === undefined || sum.truncated === false)
         && Number.isSafeInteger(sum.calls) && sum.calls > 0 && Number.isSafeInteger(sum.failed) && sum.failed >= 0 && sum.failed <= sum.calls;
-      const lastRun = reported && sum.lastOutcome === 'ok' && sum.failed < sum.calls ? 'ok'
-        : reported && sum.failed > 0 && FAILED.includes(str(sum.lastOutcome)) ? 'failed' : null;
+      const timer = mc.schedule ? c.timers?.[row.path] : undefined;
+      // A schedule hoody-exec refused (a bad expression, a file that does not load) is missing from its list: no run comes.
+      const notRunning = c.notRunning?.includes(row.path) === true;
+      const lastRun = notRunning ? 'notRunning' : timerOutcome(timer, sum) ?? (reported && sum.lastOutcome === 'ok' && sum.failed < sum.calls ? 'ok'
+        : reported && sum.failed > 0 && FAILED.includes(str(sum.lastOutcome)) ? 'failed' : null);
       const info = describeFile(inFolder(row.path));
       const inst: Instance | undefined = c.instances ? c.instances[row.path] : undefined;
       out.push({
@@ -428,7 +513,7 @@ export function toItems(computers: readonly CompScripts[], exec: number = EXEC_D
         dynamic: servedBy(info) && info.kind !== 'static',
         routeTip: info ? routeTip(info, row.path) : fmt('route.tip.none', { file: inFolder(row.path) ?? row.path }),
         description: str(mc.description).slice(0, 160),
-        status: statusOf(row, sum, !!c.caps?.executions),
+        status: statusOf(row, sum, !!c.caps?.executions, timer),
         ...(lastRun ? { lastRun } : {}),
         schedule: mc.schedule ? str(mc.schedule) : null,
         keyed: hasKey(mc),
@@ -730,6 +815,12 @@ export function extract(reply: string, create: boolean, S?: readonly string[]): 
     route = addressOk(rel) ? rel : null;
   }
   return { summary: shownSummary(summarySrc), route, code: `${code}\n` };
+}
+
+/** What the agent said instead of code (often a question back), as the Hub shows model text; '' for any other answer. */
+export function saidOf(reply: string, S?: readonly string[]): string {
+  const x = parse(reply);
+  return x.blocks.length || x.open ? '' : shownSummary(S ? scrubAll(reply, S) : reply);
 }
 
 /** Characters of the model's summary shown at most, before the cut mark: room for a few whole sentences, so Check it shows
@@ -1082,21 +1173,20 @@ export function logsHref(o: { computerHandle: string; rootRel: string; status?: 
   return logsLinkFor({ computer: o.computerHandle, script, window: '24h', ...(o.status === 'failed' ? { severity: 'failed' as const } : {}), ...(o.executionId != null ? { exec: o.executionId } : {}) });
 }
 
-/** Where a run is read: its runs in Logs (the last 24 h) for a folder 1 script. Logs reads folder 1 only, so a script of
- *  another folder opens itself in that folder instead: its Overview reads its last 24 hours (calls, failures) there.
- *  `sel`: the computer as the Logs link names it (core computerSel); the script's own key keeps the handle. */
+/** Where a run by schedule or by Run now is read: the script's schedule and its history, for a folder 1 script. Never Logs: it
+ *  lists calls, and such a run is none. Schedules reads folder 1 only, so a script of another folder opens itself in that
+ *  folder instead: its Overview reads its last 24 hours there.
+ *  `sel`: the computer as the Schedules link names it (core computerSel); the script's own key keeps the handle. */
 export function runsHref(computerHandle: string, rootRel: string, sel: string = computerHandle): string {
-  const logs = logsHref({ computerHandle: sel, rootRel });
-  if (logs) return logs;
+  const schedule = schedulesHref({ computerHandle: sel, rootRel });
+  if (schedule) return schedule;
   const n = execOf(rootRel);
   return `/scripts?sel=${encodeURIComponent(itemId(computerHandle, rootRel))}${n !== null && n !== EXEC_DEFAULT ? `&exec=${n}` : ''}`;
 }
 
-/** The Schedules page for one script. */
+/** One script's schedule on the Schedules page, opened; null for a script of another folder, which that page does not read. */
 export function schedulesHref(o: { computerHandle: string; rootRel: string }): string | null {
-  const script = toHandoff(o.rootRel);
-  if (!script || !o.computerHandle) return null;
-  return `/schedules?${new URLSearchParams({ source: 'exec', computer: o.computerHandle, script }).toString()}`;
+  return toHandoff(o.rootRel) && o.computerHandle ? schedulesLinks.script(o.rootRel, o.computerHandle) : null;
 }
 
 // ── small rules ──────────────────────────────────────────────────────────────────────────────────
@@ -1305,8 +1395,12 @@ export const newKeyEnabled = (canCreate: boolean, sub: readonly string[]): boole
  * reads as "still checking the earlier run", never as "did not start": the earlier run may have started.
  * A definite failure (the kit refused the run) is an error with its Details and Try again; a run that was never sent
  * (not_sent, stale) is info with Try again. Neither started anything, so trying again starts at most one run.
+ * hoody-exec answers a run with 200 once it ended, however it ended: `ended` is that answer's status. A failed run is said as
+ * failed, and one that never began (turned off, too many at once, the script replaced meanwhile) did not start.
  */
-export function runToastFor(outcome: string, code?: string): { tone: 'ok' | 'info' | 'error' | 'unknown'; key: 'run.started' | 'run.pending' | 'run.checking' | 'run.failed' } {
+export function runToastFor(outcome: string, code?: string, ended?: string): { tone: 'ok' | 'info' | 'error' | 'unknown'; key: 'run.started' | 'run.pending' | 'run.checking' | 'run.failed' | 'lastRun.failed' } {
+  if (outcome === 'done' && ended !== undefined && RUN_FAILED.includes(ended)) return { tone: 'error', key: 'lastRun.failed' };
+  if (outcome === 'done' && ended !== undefined && NOT_BEGUN.includes(ended)) return { tone: 'info', key: 'run.failed' };
   if (outcome === 'done') return { tone: 'ok', key: 'run.started' };
   if (outcome === 'pending') return { tone: 'unknown', key: 'run.pending' };
   if (outcome === 'not_sent' && (code === 'READ_BACK_FIRST' || code === 'BUSY')) return { tone: 'unknown', key: 'run.checking' };

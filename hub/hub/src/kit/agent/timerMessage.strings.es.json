@@ -1,5 +1,6 @@
 {
   "said": "Iniciado por la programación {{name}}, {{at}}",
   "title": "Programación {{name}}, {{at}}",
-  "open": "Abrir la programación"
+  "again": "La última ejecución de la programación {{name}} falló. Haz su tarea ahora.",
+  "open":"Abrir la programación"
 }

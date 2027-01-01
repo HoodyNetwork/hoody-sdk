@@ -1,6 +1,6 @@
 // The few commands an agent needs in a browser that is open already, ready to run: which browser, which tab, and how to look, act and
 // read in one step each. Without them it read 20 KB of its skill and asked for the tab and the generation first: 7 to 32 steps for one
-// typed word, measured on hoody.com on 12-30; with them 1 or 2. In English, for the agent. What stands on the page is never put in here:
+// typed word; with them 1 or 2. In English, for the agent. What stands on the page is never put in here:
 // it comes from the web site, and this text goes out as the person's own words.
 
 /** One browser as the commands name it. */

@@ -1,7 +1,8 @@
 // What the programs on the person's running computers reported there (hoody-notifications on each computer), as rows of the
-// Inbox's one list. A computer that refuses the call, does not answer or has no such program is left out without a word: the
-// account's own notices never wait for it. These notices have no read state; a dismissed one is gone from every list.
-import { computersPage, defineMutation, defineQuery, defineRoute, recordOrEmpty, runningTargets, stringOrEmpty, useEach, type Target } from '@core';
+// Inbox's one list. A computer that refuses the call or has no such program is left out without a word, and the account's own
+// notices never wait for any of them. One that has not answered is told in `heard`: until then nobody can say that there are none. These notices have no read state; a dismissed one is gone from every list.
+import { computersPage, defineMutation, defineQuery, defineRoute, edgeSays, recordOrEmpty, runningTargets, stringOrEmpty, useEach, usePatience, type HubError, type Target } from '@core';
+import type { Heard } from '@kit/states/heardWords';
 import { useCallback, useMemo, useState } from 'react';
 import type { Notice } from './data';
 
@@ -85,6 +86,8 @@ export function rowOf(computer: { id: string; name: string }, r: Reported): Noti
 
 export interface ComputerNotices {
   readonly rows: readonly Notice[];
+  /** Which computers have not answered. */
+  readonly heard: Heard;
   /** Reads every computer again. */
   readonly again: () => void;
   /** Dismisses these notices, one request per computer and screen; false when one of them did not surely go through. */
@@ -92,9 +95,13 @@ export interface ComputerNotices {
   readonly busy: boolean;
 }
 
+/** The read failed without a word from the computer: no connection, or it took too long. A refusal is an answer. */
+const noAnswer = (e: HubError | null | undefined): boolean => !!e && !e.stale && (!e.status || edgeSays(e.code) === 'slow');
+
 /** What the shown realm's running computers reported, for the Inbox's list. `on`: false reads nothing. */
 export function useComputerNotices(on: boolean): ComputerNotices {
-  const computers = computersPage.use(undefined, { enabled: false }).data?.rows;
+  const list = computersPage.use(undefined, { enabled: false });
+  const computers = list.data?.rows;
   const known = useMemo(() => new Map((computers ?? []).map(recordOrEmpty).map((r) => [stringOrEmpty(r.id), r] as const)), [computers]);
   const targets = useMemo(() => (on ? runningTargets(computers).filter((t) => known.get(t.container.id)?.hoody_kit !== false) : []), [on, computers, known]);
   const answers = useEach(listQ, targets);
@@ -106,6 +113,16 @@ export function useComputerNotices(on: boolean): ComputerNotices {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the answers are a new array each draw; `stamp` changes with what they hold
     [targets, known, stamp, gone],
   );
+  // An empty id stands for the list of computers itself, which the shell reads: while it is on its way, or failed, nobody knows whom to ask.
+  const waits = !on ? [] : computers ? targets.flatMap((t, i) => (answers[i]?.isPending ? [t.container.id] : [])) : list.isFetching || list.isError ? [''] : [];
+  const over = usePatience(waits);
+  // A read ends by itself after a while: from a computer that gave no answer until then still nobody knows anything.
+  const mute = targets.flatMap((t, i) => (answers[i]?.data === undefined && noAnswer(answers[i]?.error) ? [t.container.id] : []));
+  const heard: Heard = {
+    reading: waits.some((id) => !over(id)),
+    unread: [...waits.filter((id) => id && over(id)), ...mute].map((id) => stringOrEmpty(known.get(id)?.name)),
+    unsure: waits.includes('') && over(''),
+  };
   const again = () => answers.forEach((a) => void a.refetch());
   const dismiss = useCallback(
     async (list: readonly Notice[]) => {
@@ -128,5 +145,5 @@ export function useComputerNotices(on: boolean): ComputerNotices {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- m.run is stable per mutation
     [targets, m.run],
   );
-  return { rows, again, dismiss, busy: m.running };
+  return { rows, heard, again, dismiss, busy: m.running };
 }

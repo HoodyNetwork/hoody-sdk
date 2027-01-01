@@ -2,7 +2,7 @@
 // decides the form, never the window's: from 840 px one low row; below it (a side panel, a phone) the 56 px head of kit/agent/slim, with the
 // card behind its title (computer, model, changes, what is at work). What can be done with the chat is the page's menu, which offers what
 // `can` allows.
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { ConvCapability } from '../agent/ConvHeader';
 import type { DetailsTab } from '../agent/DetailsPanel';
 import { SlimHead, type SlimDoor } from '../agent/slim/SlimHead';
@@ -15,6 +15,7 @@ import { Tag } from '../data/Display';
 import { Icon } from '../icons';
 import { QuestionsSlot } from '../layouts/headQuestions';
 import { MarkOpens, NameMenuScope, NameOpens } from '../overlays/NameMenu';
+import { sentence } from '../signGap';
 import { useStrings } from '../strings';
 import { ThingLink } from '../thing';
 import { Face } from './Face';
@@ -82,7 +83,7 @@ const lastPart = (path: string): string => path.replace(/\/+$/u, '').split('/').
 const HOME = /^\/(?:home\/[^/]+|root)\/?$/;
 
 /** A sentence with a link where `name` stands ("on {{computer}}"). */
-const around = (say: (name: string) => string, node: ReactNode): ReactNode => { const [a = '', b = ''] = say('\u0001').split('\u0001'); return <>{a}{node}{b}</>; };
+const around = (say: (name: string) => string, node: ReactElement): ReactNode => { const [a = '', b = ''] = say('\u0001').split('\u0001'); return sentence(a, node, b); };
 
 export function ChatHead(p: ChatHeadProps) {
   const { chat } = p;

@@ -15,7 +15,7 @@ const none = () => expect(document.querySelector('[data-faq-folded]')).toBeNull(
 it.each(['/mail', '/mail/addresses', '/mail/senders'])('%s has the fourteen questions', async (path) => {
   await renderPage(page, { path });
   // While the page still reads, its head is drawn anew and takes the "?" with it, so a press as early as a test's may meet the
-  // old one. It is pressed again then. (In a browser the first press holds, also at once: looked at on 29 December.)
+  // old one. It is pressed again then. (In a browser the first press holds, also at once.)
   const shown = () => screen.queryByRole('dialog', { name: kitQuestions['faq.title'] });
   await waitFor(async () => {
     if (!shown()) await userEvent.click(await mark());

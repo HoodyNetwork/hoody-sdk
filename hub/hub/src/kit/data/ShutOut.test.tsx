@@ -9,6 +9,7 @@ import { api, defineRoute, fixtureWorld } from '@core';
 import { fixtureSession } from '@core/fixture-boot';
 import { bootFixtureCore } from '@core/fixture-boot';
 import { edgeWorld, type EdgeScene, type EdgeWorld } from '@core/fixtures.edge';
+import { webHostEnv } from '@core/host-env';
 import { computersPage } from '@core/power';
 import { rulesChanged } from '@core/shut-out';
 import { answers, reply, type FixtureRule } from '@core/transport';
@@ -80,6 +81,34 @@ describe('the one row of a list for the computers it could not read', () => {
     await userEvent.click(screen.getByRole('button', { name: '7 computers could not be read' }));
     await screen.findByRole('dialog');
     expect(words()).toContain('Your access rules keep this Hub out of 6 computers.');
+  });
+});
+
+describe('a Hub opened from disk, which gets no answer it can read', () => {
+  // location.origin there: "null" in Firefox, "file://" in Chromium and Safari.
+  async function silent(origin: string): Promise<{ id: string; name: string; error: unknown }[]> {
+    vi.spyOn(webHostEnv, 'pageAddress', 'get').mockReturnValue({ origin, pathname: '/hub.html', search: '', protocol: origin.startsWith('https') ? 'https:' : 'file:' });
+    world = edgeWorld('one');
+    bootFixtureCore({ edge: { ...world, toProgram: () => ({ network: true }) }, rules: [reply(agent, answers.ok({}))] });
+    await computersPage.fetch();
+    return Promise.all(world.computers.map(async (id) => ({
+      id, name: computer(id).name,
+      error: await api(agent, { target: { project: { id: world.project }, container: { id, server_name: computer(id).server_name } } }).then(() => null, (e: unknown) => e),
+    })));
+  }
+  afterEach(() => { vi.restoreAllMocks(); });
+  it.each(['null', 'file://'])('origin %s: the rules give the reason, also where the page calls it "no answer" itself', async (origin) => {
+    const rows = await silent(origin);
+    render(shell(<ComputerReads failures={rows.map((r) => ({ ...r, reason: 'unreachable' as const, retry: vi.fn() }))} />));
+    await settle();
+    expect(words()).toContain(`Your access rules keep this Hub out of ${rows[0]!.name}.`);
+    expect(screen.getByRole('button', { name: 'Look at the rules' })).toBeInTheDocument();
+  });
+  it('at a web address no answer stays no answer', async () => {
+    const rows = await silent('https://api.example.com');
+    render(shell(<ComputerReads failures={rows.map((r) => ({ ...r, reason: 'unreachable' as const, retry: vi.fn() }))} />));
+    await settle();
+    expect(words()).not.toContain('Your access rules');
   });
 });
 

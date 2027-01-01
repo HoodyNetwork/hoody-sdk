@@ -4,6 +4,8 @@
 import { type HTMLAttributes, type KeyboardEvent, type ReactNode, type RefObject, createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { cx } from '../controls/Button';
 import { Icon } from '../icons';
+import { useStrings } from '../strings';
+import helpWords from './headHelp.strings.en.json';
 import { ActionMenu, type ActionMenuProps } from './Menu';
 import s from './NameMenu.module.css';
 
@@ -18,7 +20,11 @@ interface NameMenu {
   readonly join: (open: () => void, what: Opens) => () => void;
   readonly joined: () => boolean;
   readonly tell: (open: boolean) => void;
+  /** Opens the page's questions, while the head has no room for its "?": the menu has the row Help then. */
+  readonly help: Help;
+  readonly lend: (help: Help) => void;
 }
+type Help = (() => void) | null;
 type Opens = 'menu' | 'dialog';
 
 const NameMenuContext = createContext<NameMenu | null>(null);
@@ -41,7 +47,9 @@ export function NameMenuScope({ off = false, children }: { off?: boolean; childr
       tell(false);
     };
   }, []);
-  const value = useMemo(() => ({ at, has, open, press, join, joined, tell }), [has, open, press, join, joined]);
+  const [help, setHelp] = useState<Help>(null);
+  const lend = useCallback((fn: Help) => setHelp(() => fn), []);
+  const value = useMemo(() => ({ at, has, open, press, join, joined, tell, help, lend }), [has, open, press, join, joined, help, lend]);
   return <NameMenuContext value={off ? null : value}>{children}</NameMenuContext>;
 }
 
@@ -50,9 +58,25 @@ export function HeadNameMenu({ children }: { children: ReactNode }) {
   return useContext(NameMenuContext) ? <>{children}</> : <NameMenuScope>{children}</NameMenuScope>;
 }
 
+/** Whether this head's "..." is a NamedMenu that stands in it now: then it can take the row Help. */
+export const useHasNamedMenu = (): boolean => useContext(NameMenuContext)?.has === 'menu';
+
+/** For a head without room for its "?": the NamedMenu that joined this head, wherever it is written, has the row Help while `help` (one
+ *  function that stays the same) is given. */
+export function useLendHelp(help: Help): void {
+  const lend = useContext(NameMenuContext)?.lend;
+  useLayoutEffect(() => {
+    if (!lend || !help) return;
+    lend(help);
+    return () => lend(null);
+  }, [lend, help]);
+}
+
 /** The "..." of the thing the page is about: an ActionMenu that its name opens too. */
 export function NamedMenu(props: ActionMenuProps) {
   const name = useContext(NameMenuContext);
+  const help = name?.help;
+  const t = useStrings(helpWords);
   const { isOpen: asked, onOpenChange } = props;
   const [open, setOpen] = useState(false);
   // Kept when it closes: a menu that is going away stays where it stood.
@@ -70,6 +94,7 @@ export function NamedMenu(props: ActionMenuProps) {
   return (
     <ActionMenu
       {...props}
+      {...(help ? { items: [...props.items, '-' as const, { id: 'head-help', label: t('help'), icon: 'help' as const, opens: true, inPlace: true, onAction: help }] } : {})}
       isOpen={shown}
       onOpenChange={(next) => {
         if (next) setUnder(false);

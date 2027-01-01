@@ -1,10 +1,11 @@
 // Run a scheduled script once, now (exec's schedules/trigger): the one implementation, shared by the list's Run now and the
 // Overview's Schedule card. One press sends one request under core's `exec.script.run` lock (keyed
 // by the path; Schedules presses the same lock), never resent; the toast tells what became of it.
-import { useGo, useStrings, showErrorToast, showToast } from '@kit';
-import { alive, capture, chooseComputer, computerSel, type Ctx, type Target } from '@core';
+import { scrubSecrets, useGo, useStrings, showErrorToast, showToast } from '@kit';
+import { alive, capture, chooseComputer, computerSel, recordOrEmpty, stringOrEmpty, type Ctx, type Target } from '@core';
 import { useScriptsTarget, useTrigger } from '../data';
 import { heldRunRelease, runsHref, runToastFor } from '../logic';
+import { scrubError } from '../secrets';
 import { ownHoldOf } from './ops';
 import strings from '../strings.en.json';
 
@@ -39,11 +40,12 @@ export function useRunScript(): RunScript {
     const ctx = capture();
     const elsewhere = (): void => { showToast({ title: t('run.runsElsewhere'), tone: 'info', body: t('run.runsElsewhereBody') }); };
     void trigger.mutateAsync({ compId: i.compId, path: i.path, ...(target ? { target } : {}) }).then(async (r) => {
-      const k = runToastFor(r.outcome, r.code);
+      const answer = recordOrEmpty(r.data);
+      const k = runToastFor(r.outcome, r.code, stringOrEmpty(answer.status) || undefined);
       // A refused or unsent run started nothing: Try again sends one new run (the press the person makes), to the same computer.
       const again = { from: 'any' as const, label: t('run.again'), onAction: () => run(i, target, ctx) };
-      // No read proves a run: its runs are where its state shows (Logs, or the script's Overview for another folder), so a
-      // run whose outcome is not known is read there. Logs names the run's computer in its own link. This page lists the
+      // No read proves a run: its runs are where its state shows (its schedule, or the script's Overview for another folder), so a
+      // run whose outcome is not known is read there. Schedules names the run's computer in its own link. This page lists the
       // computer the shell shows, so another folder's script is opened on the run's computer (bound at the press): after a
       // switch the shell shows that computer again, and the script is found there, never read as gone from another list.
       const log = { from: 'any' as const, label: t('run.seeRuns'), onAction: () => {
@@ -57,8 +59,16 @@ export function useRunScript(): RunScript {
         // The whole result goes to Details: core reads the decided outcome from it and the rejection's facts from its error.
         // A run is a change, so an answer that may have gone through still turns pending, and then reads its runs.
         if (k.tone === 'error') showErrorToast(t('run.failed'), r, { retry: again, check: log });
-        // Not sent: nothing started, so there is nothing to read and Try again is the way on.
+        // Turned off: another try ends the same way.
+        else if (answer.status === 'disabled') showToast({ title: t('run.failed'), tone: 'info', body: t('status.off') });
+        // Not sent, or not begun: nothing started, so there is nothing to read and Try again is the way on.
         else showToast({ title: t('run.failed'), tone: 'info', action: again });
+        return;
+      }
+      if (k.key === 'lastRun.failed') {
+        // It ran, so no Try again: its error says why, and its runs have the whole of it.
+        const error = scrubError(scrubSecrets(stringOrEmpty(answer.error))).slice(0, 300);
+        showToast({ title: t('lastRun.failed'), tone: 'error', ...(error ? { body: error } : {}), action: log /* noDetails: the run was accepted and answered 200; the script's own error is the body */ });
         return;
       }
       if (k.key === 'run.started') { showToast({ title: t('run.started'), tone: 'ok' }); return; }

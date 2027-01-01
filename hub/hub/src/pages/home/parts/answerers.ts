@@ -2,7 +2,7 @@
 // asked twice), and which Bot is the first one.
 import {
   agentHeld, botAtLimit, botKeyOf, botWaiting, chatListReads, chatListRealm, chatPlace, computerBotsRead, computerHandle, coreSource, onPinned, pinnedRev,
-  useAgentBackoffRev, useCore, type BotList, type ChatListIn, type ChatSessionPage,
+  useAgentBackoffRev, useCore, usePatience, type BotList, type ChatListIn, type ChatSessionPage,
 } from '@core';
 import { chatTitle } from '@kit/ask.pure';
 import { useShellData } from '@kit/hooks';
@@ -49,14 +49,19 @@ const providerOf = (row: { model?: string; claude: boolean; agy?: true }): ChatA
 export interface Answerers {
   readonly bots: readonly BotAnswerer[];
   readonly chats: readonly ChatAnswerer[];
-  /** A running computer has not answered yet: a Bot that is missing here may still come. */
+  /** A running computer has not answered yet: a Bot that is missing here may still come. One that takes too long is not waited for. */
   readonly reading: boolean;
+  /** Which computers there are is known. */
+  readonly told: boolean;
   /** Not every list was read: one failed, its computer is held or not reachable yet, or the computers are not told. Whoever is first
    *  among the others may not be the first one. */
   readonly partial: boolean;
   /** Whether the list a choice stands in is one of those: it is not known to be gone. */
   readonly unread: (id: string) => boolean;
+  /** Whether that list may still come: it was asked for a moment ago, or the computers are not listed yet. */
+  readonly awaited: (id: string) => boolean;
 }
+const unheard = (read: { data?: unknown; isError: boolean; errorUpdateCount: number } | undefined): boolean => !read?.data && !read?.isError && !read?.errorUpdateCount;
 
 const idOfBot = (key: string): string => `bot:${key}`;
 const idOfChat = (computer: string, realm: string, sid: string): string => `chat:${computer}/${realm}/${sid}`;
@@ -84,7 +89,13 @@ export function useAnswerers(): Answerers {
     ...chats.useQueries<ChatSessionPage, ChatListIn>('chats.sessions', wide.map((r) => r.ask), observe),
     ...chats.useQueries<ChatSessionPage, ChatListIn>('chats.sessionsHere', plain.map((r) => r.ask), observe),
   ];
-  if (!on) return { bots: [], chats: [], reading: false, partial: false, unread: () => false };
+  // One that failed and is asked again has had its wait: without that every poll of a silent computer would begin a new one.
+  const out = [
+    ...hosts.filter((_, i) => unheard(lists[i])).map((c) => `bot:${c.id}`),
+    ...[...wide, ...plain].filter((_, i) => unheard(answers[i])).map(({ h }) => `chat:${h.id}`),
+  ];
+  const over = usePatience(on ? out : []);
+  if (!on) return { bots: [], chats: [], reading: false, told: false, partial: false, unread: () => false, awaited: () => false };
   const named = new Map(data.computers.map((c) => [c.id, c] as const));
   const found = lists.flatMap(({ data: list, isError }, i): BotAnswerer[] => {
     const id = hosts[i]?.id;
@@ -117,7 +128,8 @@ export function useAnswerers(): Answerers {
   const missing = (all: readonly { id: string }[] | undefined, read: ReadonlySet<string>, computer: string): boolean =>
     !told || (all ?? []).some((h) => h.id === computer && !read.has(h.id));
   return {
-    bots: found, chats: talks.slice(0, CHATS_SHOWN), reading: lists.some((l) => !l.data && !l.isError),
+    bots: found, chats: talks.slice(0, CHATS_SHOWN), reading: out.some((x) => x.startsWith('bot:') && !over(x)), told,
+    awaited: (id) => { const x = `${id.startsWith('chat:') ? 'chat' : 'bot'}:${computerOfChoice(id)}`; return data.botHosts === undefined || (out.includes(x) && !over(x)); },
     partial: !told || (data.botHosts ?? []).some((h) => !botsRead.has(h.id)),
     unread: (id) => (id.startsWith('chat:') ? missing(data.chatHosts, chatsRead, computerOfChoice(id)) : id.startsWith('bot:') && missing(data.botHosts, botsRead, computerOfChoice(id))),
   };

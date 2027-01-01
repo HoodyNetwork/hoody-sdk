@@ -1,0 +1,5 @@
+{
+  "reading": "Wird nachgeladen …",
+  "missing": "Nicht geprüft: {{names}}",
+  "due": "Der Hub konnte nicht prüfen, ob eine Zahlung fällig ist."
+}

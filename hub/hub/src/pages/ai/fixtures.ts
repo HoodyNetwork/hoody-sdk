@@ -35,7 +35,7 @@ import { chatRoutes } from './parts/data';
 import { attachRules } from './parts/fixtures.attach';
 import { urlRules } from './parts/fixtures.url';
 import { shotRules } from './parts/fixtures.shot';
-import { folderRoute, linesRoutes, rootRoute } from '../files/fixtures.links';
+import { folderRoute, linesRoute, rootRoute } from '../files/fixtures.links';
 import { allComputersWorld, chatRules, chatWorld, crowdWorld, crowdedRules, crowdedWorld, manyAgentsWorld, offRules, otherRealmWorld, resetChatDoings, wholeWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
 import { routes } from './routes';
 import { githubRoutes } from './settings/connections/routes';
@@ -107,12 +107,12 @@ function homeFolderRules() {
       return (SAMPLE_FILES as Record<string, string>)[path] !== undefined || HOME[path.slice(0, cut) || '/']?.files.some(([name]) => name === path.slice(cut + 1)) ? answers.ok({ path_type: 'File' }) : answers.refused(404, 'NOT_FOUND');
     }),
     // Files' Preview of a file a chat changed: its text; a listed file with no sample text shows its name only.
-    ...linesRoutes.map((route) => reply(route, (r: FixtureRequest) => {
+    reply(linesRoute, (r: FixtureRequest) => {
       const path = homePathOf(r), cut = path.lastIndexOf('/');
       const text = (SAMPLE_FILES as Record<string, string>)[path];
       if (text !== undefined) return answers.text(text);
       return HOME[path.slice(0, cut) || '/']?.files.some(([name]) => name === path.slice(cut + 1)) ? answers.text(`${path.slice(cut + 1)}\n`) : answers.refused(404, 'NOT_FOUND');
-    })),
+    }),
     reply(rootRoute, (r: FixtureRequest) => (r.query.json === ''
       ? answers.ok({ breadcrumb: '', paths: TOP.map((name, i) => ({ path_type: 'Dir', name, mtime: (HOME_T0 - i * 93_600) * 1000, size: HOME[`/${name}`] ? HOME[`/${name}`]!.dirs.length + HOME[`/${name}`]!.files.length : 0 })), allow_upload: false, allow_delete: false })
       : answers.refused(404, 'NOT_FOUND'))),

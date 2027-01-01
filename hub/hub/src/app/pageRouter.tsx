@@ -26,6 +26,7 @@ import { PLANS_PATH, plansAddress } from '@kit/plansAddress';
 import { Skeleton } from '@kit/states/States';
 import { PageLoading } from '@kit/layouts/Layouts';
 import { PageArtProvider } from '@kit/layouts/PageArt';
+import { usePhoneHead } from '@kit/look/parts';
 import { installBackCloses } from '@kit/overlays/backCloses';
 import { makeT } from '@kit/strings';
 import { useWindowTitleState } from '@kit/windowTitle';
@@ -165,10 +166,12 @@ export class PageBoundary extends Component<{ resetKey: unknown; children: React
 /**
  * What stands in a page's place while its view loads: the page's own object and title over the loading lines, so the
  * header does not come and go. It names the object itself: on the first load it stands outside every page's own frame.
- * A canvas page has no header row, and with no page known there is no title: the lines alone.
+ * A canvas page has no header row, and with no page known there is no title: the lines alone. The same on a phone for a page
+ * whose title stands lower there (`titleLower`): it would jump down.
  */
 export function PageWait({ page }: { page: PageManifest | undefined }) {
-  if (!page || page.layout === 'canvas') return <Skeleton variant="detail" rows={8} />;
+  const phone = usePhoneHead();
+  if (!page || page.layout === 'canvas' || (phone && page.titleLower)) return <Skeleton variant="detail" rows={8} />;
   return <PageArtProvider art={page.art}><PageLoading title={makeT(page.strings)(page.title)} /></PageArtProvider>;
 }
 

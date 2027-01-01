@@ -21,10 +21,10 @@ const plans = (stars: FixtureRule, rules: FixtureRule[] = [], state?: string) =>
 /** The line itself: the list of facts and what stands at its end. */
 const foot = async () => within((await screen.findByText(words.http, undefined, WAIT)).closest('ul')!.parentElement!);
 
-it.each([['with a server', undefined, []], ['without a server', 'eligible', setupFixtures('waiting', { full: true })]] as [string, string | undefined, FixtureRule[]][])('%s: six facts, the stars and the kind of price', async (_name, state, rules) => {
+it.each([['with a server', undefined, []], ['without a server', 'eligible', setupFixtures('waiting', { full: true })]] as [string, string | undefined, FixtureRule[]][])('%s: seven facts, the stars and the kind of price', async (_name, state, rules) => {
   await plans(counted(941), rules, state);
   const line = await foot();
-  for (const id of ['http', 'api', 'agents', 'root', 'folders', 'pay'] as const) expect(line.getByText(words[id])).toBeInTheDocument();
+  for (const id of ['sites', 'http', 'api', 'agents', 'root', 'folders', 'pay'] as const) expect(line.getByText(words[id])).toBeInTheDocument();
   const link = await line.findByRole('link', { name: /941 stars/ }, WAIT);
   expect(link.getAttribute('href')).toBe(SDK_REPO);
   expect(line.getByText(lineup.vat)).toBeInTheDocument();

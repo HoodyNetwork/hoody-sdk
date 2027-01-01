@@ -26,7 +26,12 @@ describe('extractFolderName: a new folder, never one the listing shows', () => {
   it('gives up when none is free, or the name is one the program refuses', () => {
     const taken = ['site', ...Array.from({ length: 98 }, (_, i) => `site (${i + 2})`)];
     expect(extractFolderName('site.zip', taken, '/x')).toBeNull();
-    expect(extractFolderName('a%b.zip', [], '/x')).toBeNull();
+    expect(extractFolderName('a\u0007b.zip', [], '/x')).toBeNull();
+  });
+  it('keeps a % and writes a \\ as _, which a new folder can be named', () => {
+    expect(extractFolderName('100%25.zip', [], '/x')).toBe('100%25');
+    expect(extractFolderName('a\\b.zip', [], '/x')).toBe('a_b');
+    expect(extractFolderName('a\\b.zip', ['a_b'], '/x')).toBe('a_b (2)');
   });
 });
 

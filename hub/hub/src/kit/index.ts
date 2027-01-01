@@ -75,7 +75,7 @@ export { ListDetailPage, STACK_MAX_PX, useSelection } from './layouts/ListDetail
 export { ScrollRegion, type ScrollRegionProps } from './layouts/ScrollRegion';
 export type { ListDetailPageProps } from './layouts/ListDetailPage';
 export type { PageView, PageViews } from './layouts/views';
-export { TablePage, DetailPage, SettingsPage, scrollSettingsSection, DashboardPage, WizardPage, WizardFooter, Widget, Panel, Tile, useWizardStep } from './layouts/Layouts';
+export { TablePage, DetailPage, SettingsPage, scrollSettingsSection, DashboardPage, WizardPage, WizardFooter, Widget, Panel, PageLoading, Tile, useWizardStep } from './layouts/Layouts';
 export type { DetailTab, SettingsSection, WizardStep } from './layouts/Layouts';
 export { CARD_FOOTPRINTS, FOOTPRINT_SPAN, FOOTPRINT_BODY, FOOTPRINT_XS_MAX, WidgetFootprint, compactFootprint, dashTracks, footprintSpan, useCardFootprint, type CardFootprint } from './layouts/footprint';
 export { Composed, type Block, type BlockAt, type Blocks, type ComposedProps, type DashboardRest, type DetailRest, type ListDetailRest, type TableRest } from './layouts/composed/Composed';
@@ -145,6 +145,7 @@ export { NumberField, NumberTextField, Select, Combobox, EntityPicker, RadioGrou
 export type { Option, NumberFieldProps, NumberTextFieldProps, SelectProps, ComboboxProps, EntityPickerProps, RadioGroupProps, SecretFieldProps, SecretInputProps, FormProps, FormFooterProps } from './forms/more';
 export { numberFits, useLimitsError, type NumberMeasure } from './forms/numberWords';
 export { Toaster, showToast } from './states/Toast';
+export { useRestartNotice, useStood } from './states/restartNotice';
 export type { ToastContentData } from './states/Toast';
 
 // Basics (keys, links, command steps, states, toasts, navigation controls, QR, widget rows)
@@ -167,6 +168,7 @@ export { CountryFlag } from './controls/CountryFlag';
 export type { CountryFlagProps } from './controls/CountryFlag';
 export { PlaceChoice, PlaceFact, type PlaceChoiceProps, type PlaceFactProps, type PlaceOption } from './purchase/PlaceChoice';
 export { ReasonLine, type ReasonLineProps } from './purchase/ReasonLine';
+export { Receipt, type ReceiptNote, type ReceiptProps, type ReceiptRow } from './purchase/Receipt';
 export { PurchaseChoices, PurchaseDone, PurchaseItem, PurchasePay, type PurchaseDoneProps, type PurchaseItemProps, type PurchaseLater, type PurchasePayProps, type PurchaseWallet } from './purchase/Purchase';
 // CodeLine is exported once and carries both meanings: the inline component (JSX, a value) and
 // CodeBlock's line record (a type). See their doc comments in kit/data/Ids.tsx.
@@ -614,11 +616,18 @@ export { default as mentionStrings } from './mention/strings.en.json';
 export { default as pickStrings } from './pick/strings.en.json';
 export { PickField } from './pick/PickField';
 export { RealmHelp } from './pick/RealmHelp';
+// What a scheduled web request got back: Schedules and Logs show the same runs.
+export { WebCallRuns, type WebCallReads, type WebCallRunsProps } from './webcalls/WebCallRuns';
+export { WebCallArea, type WebCallAreaProps, type WebRequests } from './webcalls/WebCallArea';
+export { requestsOf as webRequestsOf, type CallRun } from './webcalls/runs.pure';
+export { sampleCalls, sampleWebCalls, type SampleCalls } from './webcalls/sample';
+export { default as webCallStrings } from './webcalls/strings.en.json';
 export { mentionWants } from './mention/mention.list';
 export { mentionsIn } from './mention/mention.pure';
 export { mentionsKept } from './mention/mention.kept';
 export { mentionsPacked } from './mention/mention.pure';
 export { mentionsUnpacked } from './mention/mention.pure';
+export { lacks } from './tells';
 export { tilePageAt } from './pageBox';
 export { useInPageBox } from './pageBox';
 export { usePageFocus } from './pageBox';

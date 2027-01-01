@@ -4,7 +4,7 @@
    says anything or can be pressed.
    Which frame: data-hub-first on <html> (public/auth/hub-first.js), 'home' the strip of signs alone, 'area' the strip
    and the open menu. Without it (no script, a page that is leaving) the strip alone.
-   data-hub-first-band: the welcome band comes, its room is left above.
+   data-hub-first-band, which that script still sets, asks for nothing: the welcome lies over the page (SoftLaunchNotice.tsx).
    The parts, in their order in the page (a later one covers an earlier one): menu, top bar, strip, phone bar, the mark,
    the page's title. */
 [data-first-look] {
@@ -15,7 +15,7 @@
   --first-plate: var(--hx-fill);
 
   position: fixed;
-  inset: var(--first-band, 0) var(--hub-side) 0;
+  inset: 0 var(--hub-side);
   overflow: hidden;
   background: var(--hx-bg);
 }
@@ -27,11 +27,6 @@
   inset: 0;
   color: var(--hx-ink);
   background: var(--hx-bg);
-}
-
-/* The welcome band's row, one line of words. */
-:root[data-hub-first-band] [data-first-look] {
-  --first-band: 42px;
 }
 
 [data-first-look] > i {
@@ -127,11 +122,6 @@
   [data-first-look] {
     --first-main: -6px;
     --first-top: var(--topbar-phone, 56px);
-  }
-
-  /* Four lines on a phone. */
-  :root[data-hub-first-band] [data-first-look] {
-    --first-band: 80px;
   }
 
   [data-first-look] > i:nth-child(3) {

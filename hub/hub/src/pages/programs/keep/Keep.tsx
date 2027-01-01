@@ -1,5 +1,5 @@
-// "Keep a program running" (?win=keep), the one window of the Hub that keeps a command of one's own on a computer. The owner
-// chose it on 29 December (drawing window-styles/keep-2, "Everything on one page"). Mounted once by the Programs page and kept
+// "Keep a program running" (?win=keep), the one window of the Hub that keeps a command of one's own on a computer.
+// Everything stands on one page. Mounted once by the Programs page and kept
 // while the page stands, so a send that is still out ends where it began. What is checked, sent, held and checked again is
 // ../sandbox/useAdd; the form is KeepForm.tsx.
 //   - Only the command has to be given. Everything else has an answer already, and says it.

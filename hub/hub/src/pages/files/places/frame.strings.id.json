@@ -20,7 +20,6 @@
   "odd.title": "Tidak dapat dibuka di sini",
   "odd.name": "Hub tidak dapat membuka nama yang mengandung {{sign}}.",
   "odd.alias": "Hub tidak dapat membuka folder dengan nama ini.",
-  "odd.deep": "Letaknya lebih dari 8 folder ke dalam, terlalu dalam untuk dibuka di sini.",
   "odd.long": "Jalurnya terlalu panjang untuk dibuka di sini.",
   "odd.rename": "Ubah nama di terminal",
   "odd.outside": "Buka di tab tersendiri",

@@ -18,8 +18,13 @@
   flex-direction: column;
   min-inline-size: 0;
   min-block-size: 0;
-  background: var(--hx-card);
   clip-path: var(--steps);
+}
+
+/* The open assistant has the card's own ground too: a line number of the editor is a layer of its own and would show through. */
+.inner,
+.assistant {
+  background: var(--hx-card);
 }
 
 /* The views of the script: tabs in the card (the kit's joinedTabs.inCard), with a little room over them. */
@@ -128,6 +133,11 @@
     grid-template-rows: minmax(0, 1fr);
   }
 
+  /* An open assistant has room for its question, two lines of an answer and its buttons: a lower window scrolls. */
+  .grid[data-asking] {
+    min-block-size: 552px;
+  }
+
   .middle {
     min-block-size: 0;
   }
@@ -209,11 +219,12 @@
 }
 
 .assistant {
+  isolation: isolate;
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
   min-block-size: 0;
-  max-block-size: 68%;
+  max-block-size: min(100% - 168px, max(68%, 520px)); /* A third for the code where there is height; never less than its tabs, its own row and three lines. */
   border-block-start: var(--sp-px) solid var(--hx-line);
 }
 
@@ -251,7 +262,6 @@
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  min-block-size: 44px;
   padding-inline: var(--sp-3);
   border-radius: var(--r-2);
 }
@@ -320,6 +330,15 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
+  min-inline-size: 0;
+}
+
+/* A computer's name never breaks inside: one line, and the whole name on hover. */
+.computer bdi {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .doors {
@@ -622,7 +641,7 @@ tr:focus-within .tableName > :first-child > bdi {
 
   .strip .fact:last-child {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: fit-content(100%) minmax(min-content, 1fr); /* the name first: the two buttons stand on two lines before it is cut */
     align-content: center;
   }
 
@@ -630,6 +649,7 @@ tr:focus-within .tableName > :first-child > bdi {
     grid-row: 1 / 3;
     grid-column: 2;
     align-self: center;
+    margin-inline-start: auto;
   }
 }
 

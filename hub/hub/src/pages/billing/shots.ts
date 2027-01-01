@@ -5,8 +5,15 @@ const BUY = '?checkout=buy&plan=fam-plus';
 // Extend rental of n12's rental (fixtures.ts EXT_N12).
 const EXTEND = '?view=wallet&extend=7e0000000000000000000012';
 const RESERVE = '?checkout=reserve&item=mkt_sin_m&days=30';
-// Ticks the consent box, then tabs to the button that buys and presses it.
-const SEND = [{ click: 'text=I understand' }, { press: 'Tab' }, { press: 'Tab' }, { press: 'Enter' }] as const;
+// Presses the button that buys. A purchase opens with its agreement ticked, so the box is left alone (a press would
+// take the tick away and nothing would be sent). A payment for a server one has opens unticked: not for this one.
+// The web's button says "Get Plus for", the terminal's "Buy Plus for".
+const SEND = [{ click: 'role=dialog >> role=button[name=/^((Get|Buy) .+ for|Confirm and pay)/]' }] as const;
+// The web has a closed list of locations, opened by what it says now; the terminal shows them all, and there the first press leaves
+// Automatic as it is. Then Helsinki is picked. By text: a phone's list and the terminal's have no options.
+const PLACES = { click: 'role=dialog >> text=/^Automatic/' } as const;
+const PLACE = 'text=/Helsinki/';
+const CHOOSE = [PLACES, { click: PLACE }, { waitFor: 'role=dialog >> text=/Helsinki/' }] as const;
 // Ticks a reservation's auto-renew box.
 const RENEW = { click: 'text=Renew automatically from my wallet' } as const;
 
@@ -157,13 +164,13 @@ export default [
   { name: 'checkout-baremetal-setup', state: 'checkout-baremetal-setup', path: RESERVE },
   { name: 'checkout-limit', state: 'quote-limit', path: BUY },
   // Where the server goes: every location in view (a full one listed, off), and a refused location.
-  { name: 'checkout-location', path: BUY, extra: ['390-dark'], act: [{ waitFor: 'role=dialog >> label:has-text("Helsinki")' }] },
+  { name: 'checkout-location', path: BUY, extra: ['390-dark'], act: [PLACES, { waitFor: PLACE }] },
   {
     name: 'checkout-location-refused',
     state: 'send-region-full',
     path: BUY,
     extra: ['390-dark'],
-    act: [{ click: 'role=dialog >> label:has-text("Helsinki")' }, { waitFor: 'text=Plus in Helsinki' }, ...SEND, { waitFor: 'text=Nothing was charged' }],
+    act: [...CHOOSE, ...SEND, { waitFor: 'text=Nothing was charged' }],
   },
   { name: 'checkout-location-unread', state: 'regions-error', path: BUY },
   { name: 'checkout-location-full', state: 'regions-all-full', path: BUY, extra: ['390-dark'], act: [{ waitFor: 'text=No location has room right now' }] },
@@ -172,12 +179,12 @@ export default [
     name: 'checkout-location-chosen',
     path: BUY,
     extra: ['390-dark'],
-    act: [{ click: 'role=dialog >> label:has-text("Helsinki")' }, { waitFor: 'text=Plus in Helsinki' }],
+    act: CHOOSE,
   },
   {
     name: 'checkout-location-done',
     path: BUY,
-    act: [{ click: 'role=dialog >> label:has-text("Helsinki")' }, { waitFor: 'text=Plus in Helsinki' }, ...SEND, { waitFor: 'text=Your new server is in' }],
+    act: [...CHOOSE, ...SEND, { waitFor: 'text=Paid until' }],
   },
   { name: 'checkout-upgrade', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' },
   { name: 'checkout-upgrade-choose', path: '?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01' },

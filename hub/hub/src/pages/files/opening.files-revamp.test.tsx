@@ -7,9 +7,17 @@ import { act, render, renderPage, screen, userEvent, waitFor, within } from '@ap
 import { RouterProvider } from '@tanstack/react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDir, addFile, failListingWhile, removeItem, resetFiles, seen, slowListingOnce } from './fixtures';
+import type * as LinksPure from '@kit/path/links.pure';
 import { HOME_WAIT_MS } from './homeFolder';
 import page from './page';
 import { folderRoute, rootRoute } from './routes';
+
+// Each menu of a row asks once for the Board's place of its path (rowMenu.tsx): so many menus were made.
+const menus = vi.hoisted(() => [] as string[]);
+vi.mock('@kit/path/links.pure', async (orig) => {
+  const real = await orig<typeof LinksPure>();
+  return { ...real, boardPlace: (path: string, dir: boolean) => { menus.push(path); return real.boardPlace(path, dir); } };
+});
 
 const ATLAS = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
 const CEDAR = fixtureWorld.computers.find((c) => c.name === 'cedar')!;
@@ -76,6 +84,23 @@ const openAgain = async (r: Page, href = `${A}&ap=%7E`) => {
   await goTo(r, href);
 };
 const lastPath = async (r: Page, path: string | undefined) => { await waitFor(() => expect(search(r).ap).toBe(path), { timeout: 5000 }); };
+
+describe('a folder of 1,100 entries', () => {
+  it('makes the menus of the 50 rows in sight, and one for the others', async () => {
+    const entries = [
+      { name: 'zz\ufffd', is_dir: false, size: 1, modified: 1, type: 'file' },
+      ...Array.from({ length: 1099 }, (_, i) => ({ name: `build-${String(i).padStart(4, '0')}.log`, is_dir: i % 100 === 0, size: i, modified: 1_700_000_000 + i, type: i % 100 === 0 ? 'dir' : 'file' })),
+    ];
+    menus.length = 0;
+    await renderPage(page, { state: 'home', path: `${A}&ap=%2Fsrv%2Fmany`, rules: folderSays(['/srv/many'], answers.ok({ path: '/srv/many', count: entries.length, skipped: [], entries })) });
+    expect(await screen.findByText('build-0000.log')).toBeInTheDocument();
+    await asked();
+    const made = new Set(menus.filter((x) => x.startsWith('/srv/many/')));
+    // The 50 drawn, one menu for all rows like them, and one for the name that can't be opened.
+    expect(made.size).toBeGreaterThanOrEqual(50);
+    expect(made.size).toBeLessThanOrEqual(52);
+  }, LONG);
+});
 
 describe('each folder is asked for once, up to the last picture', () => {
   interface Row { readonly what: string; readonly state: string; readonly rules?: () => readonly FixtureRule[]; readonly asks: readonly string[]; readonly ends: string | undefined; readonly shows: string | RegExp }

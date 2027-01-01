@@ -1,4 +1,4 @@
-// Playwright: the row another page puts on Home (the Feed's). The owner saw it as a loose line at the top of the page, with its
+// Playwright: the row another page puts on Home (the Feed's). It is no loose line at the top of the page with its
 // action at the far edge: it stands under "Ask your agent", as wide as that, and what the press opens stands beside the words.
 import { expect, test } from '@playwright/test';
 import { hubUrl } from '@app/e2e';

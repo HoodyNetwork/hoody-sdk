@@ -1,5 +1,5 @@
 // A live picture in a small frame. The browser's screen takes the size of the frame that shows it, so a tile would shrink the
-// real screen (326 x 181, seen on hoody.com) under the agent that works in it. Here it always gets the size its window was
+// real screen (to 326 x 181, for example) under the agent that works in it. Here it always gets the size its window was
 // started with (inside/start.ts), drawn smaller or larger as a whole, so no edge of the window is cut off.
 import { useCallback, useState, type ReactNode } from 'react';
 import { SCREEN } from './inside/start';

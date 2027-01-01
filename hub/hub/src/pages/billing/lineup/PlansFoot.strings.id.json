@@ -1,5 +1,7 @@
 {
   "docs": "Baca selengkapnya di dokumentasi",
+  "sites": "Hosting situs web tanpa batas",
+  "sites.tip": "Jumlahnya tidak dibatasi: hosting situs web sebanyak kapasitas server Anda. Setiap landing page, aplikasi, dan API mendapat alamat web aman sendiri.",
   "http": "Semuanya HTTP",
   "http.tip": "Setiap terminal, file, desktop, dan aplikasi di komputer Anda memiliki alamat web sendiri. Anda yang menentukan siapa yang dapat membukanya.",
   "api": "API dan SDK lengkap",

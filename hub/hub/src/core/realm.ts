@@ -292,7 +292,7 @@ export function tint(id: string): RealmColor | '' {
 /** Updates the colour assigned to a realm. */
 export function setTint(id: string, c: RealmColor): boolean {
   if (!RE24.test(id) || !(PALETTE as readonly string[]).includes(c)) return false;
-  st.colors[id] = c;
+  st.colors = { ...st.colors, [id]: c }; // a new object: realmSources
   store(COLORS, JSON.stringify(st.colors));
   notice({ kind: 'look' });
   return true;
@@ -365,6 +365,8 @@ export function noAccessRealm(knownRealm: string | null | undefined): string | n
 export function list(): readonly string[] | null { return st.list; }
 /** Reads the current realm aliases. */
 export function aliases(): Readonly<Record<string, string>> { return st.aliases; }
+/** What the realm list with its names, colours and counts is made of (realms.ts). Each is replaced on a change, never changed in place: the same four mean the same list. */
+export function realmSources(): readonly [list: unknown, aliases: unknown, usage: unknown, colors: unknown] { return [st.list, st.aliases, st.usage, st.colors]; }
 /** Reports whether a realm switch is in progress. */
 export function switching(): string | null { return st.switching ? st.switching.target : null; }
 /** Returns the pinned realm for this context. */

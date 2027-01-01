@@ -30,7 +30,9 @@ describe('composer controls on one line', () => {
   });
   it('the conversation approval chip may be cut, its warning icon kept, in the neutral chip look', () => {
     const tsx = src('../../../kit/agent/ApprovalMode.tsx');
-    expect(tsx).toMatch(/icon=\{state === 'everything' \? 'warn' : 'lock'\} literal shrink/);
-    expect(tsx).not.toMatch(/state === 'everything' \? \{ tone: 'danger'/);
+    expect(tsx).toMatch(/<ApprovalChip [^>]*warn=\{state === 'everything'\}/);
+    const chip = src('../../../kit/agent/ApprovalChip.tsx'); // the one chip of every message box
+    expect(chip).toMatch(/icon=\{warn \? 'warn' : 'lock'\} literal shrink nameTooltip/);
+    expect(chip).not.toMatch(/danger/);
   });
 });

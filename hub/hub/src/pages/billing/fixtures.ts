@@ -204,7 +204,7 @@ const ownSubs = (n: number): RawSub[] => [...SUBS, ...Array.from({ length: Math.
 
 // ── Email per plan (GET /mail/plans, the API's example answer, parsed) ─────────────
 
-/** GET /mail/plans `data` as the API answers it (the keys the cards read, at the API's own values: mail-entitlements.ts). */
+/** GET /mail/plans `data` as the API answers it (the keys the cards read, at the API's own values). */
 const MAIL_PLANS_DATA = {
   tiers: {
     no_server: { max_mailboxes: 1, custom_domains_allowed: false, max_custom_domains: 0, sending_mode: 'none', sends_per_account_per_day: 0, storage_per_mailbox_mb: 100, retention_days_max: 30, forwarding_allowed: false, send_ramp_start: null },
@@ -730,6 +730,12 @@ function docsStates(): Record<string, FixtureState> {
 const walletAt = (lines: CheckoutQuote['lines'], cents: number): CheckoutQuote['lines'] =>
   lines.map((l) => (l.label === 'buy.wallet' ? { ...l, cents } : l));
 
+/** Every sample quote with this much in the wallet. */
+const quotesAt = (c: number): FixtureState => Object.fromEntries(
+  Object.entries({ buy: quoteBuy, pay: quotePay, upgrade: quoteUpgrade, rent: quoteRent, reserve: quoteReserve })
+    .map(([k, x]) => [`quote.${k}`, { data: { ...x, balanceCents: c, lines: walletAt(x.lines, c) } }]),
+);
+
 const SEND_FAIL = (code: string, data?: Record<string, unknown>) => only({ confirm: { outcome: 'failed', code, ...(data ? { data } : {}) } });
 
 // ── Billing terms ───────────────────────────────────────────────────────────────────
@@ -1171,6 +1177,21 @@ export default defineFixtures({
       prices: { data: { ...listingPrices, ...Object.fromEntries(PLANS.map((p) => [`buy:${p.id}-sale`, termPrices(p.price_cents_per_month * 0.7)])) } },
       'quote.buyTerms': { data: soldQuotes(PLANS.map((p) => ({ ...p, id: `${p.id}-sale`, price_cents_per_month: p.price_cents_per_month * 0.7 }))) },
     }),
+    // The offer of 40 % with a wallet that covers a year, and one that does not; the same small wallet without a code.
+    ...Object.fromEntries((['500.00', '136.50'] as const).map((general, i) => [i ? 'receipt-short' : 'receipt-enough', only({
+      balance: { data: { general, referral: '0.00', owed: '0.00' } },
+      ...quotesAt(Number(general) * 100),
+      plans: { data: PLANS.map((p) => {
+        const price = p.price_cents_per_month * 0.6;
+        return withPlanTerms({
+          ...p, id: `${p.id}-sale`, price_cents_per_month: price, billing_terms: SOLD_TERMS.map((r) => termView(price, r)),
+          sale: { percent_off: 40, list_price_cents_per_month: p.price_cents_per_month, list_billing_terms: SOLD_TERMS.map((r) => termView(p.price_cents_per_month, r)), code: 'NY40-7KQ4-M9XR' },
+        }) as RawPlan;
+      }) },
+      prices: { data: { ...listingPrices, ...Object.fromEntries(PLANS.map((p) => [`buy:${p.id}-sale`, termPrices(p.price_cents_per_month * 0.6)])) } },
+      'quote.buyTerms': { data: soldQuotes(PLANS.map((p) => ({ ...p, id: `${p.id}-sale`, price_cents_per_month: p.price_cents_per_month * 0.6 }))) },
+    })])),
+    'receipt-small': atSoldTerms(only({ balance: { data: { general: '4.80', referral: '0.00', owed: '0.00' } }, ...quotesAt(480) })),
     // What the plans are for: an account with its free server only (Upgrade a server waits for a paid one), and one with
     // one paid server that can upgrade (n12; fra-7 is held). plans-terms has two (n12 and Singapore M).
     'plans-free-only': walletAccount([S_FREE]),
@@ -1679,7 +1700,7 @@ export default defineFixtures({
     // The account's plans know discount codes; the field stands open.
     'order-code': only({ codeOpen: { data: true }, plans: { data: PLANS.map((p) => ({ ...p, sale: null })) } }),
     // The account holds a code: each plan stands there as its reduced version, 30 % cheaper, in the form GET /subserver-plans
-    // answers it (its `sale` in subserver-plan.routes.ts), read by the page's own parser. The order asks that version's price.
+    // answers it (its `sale`), read by the page's own parser. The order asks that version's price.
     'plans-code': only({
       plans: { data: PLANS.map((p) => {
         const price = p.price_cents_per_month * 0.7;

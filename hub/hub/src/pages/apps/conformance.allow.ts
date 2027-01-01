@@ -40,29 +40,22 @@ export const allow: PageAllow = {
   'layout.explain': {
     'github/Ready.tsx': 1,
     'launch/AppLauncher.tsx': 1,
-    'launch/AppsSection.tsx overlay:apps-launch': 2,
     'launch/FindPane.tsx': 5,
-    'launch/FindPane.tsx overlay:apps-launch': 5,
   },
   'layout.explainGap': {
-    'github/GitHubPane.tsx': 24,
     'launch/AgentsPane.tsx': 2,
-    'launch/AgentsPane.tsx overlay:apps-launch': 2,
     'launch/AppLauncher.tsx': 9, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/AppsSection.tsx': 1,
-    'launch/AppsSection.tsx overlay:apps-launch': 7, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/Dialogs.tsx overlay:apps-dismiss': 4, // 3 -> 4: `t` comes in the launcher's own object, which the rule cannot trace; now reached from one more place
     'launch/Dialogs.tsx overlay:apps-share': 4, // 3 -> 4: as apps-dismiss
     'launch/Dialogs.tsx overlay:apps-stop': 4, // 3 -> 4: as apps-dismiss
     'launch/FindPane.tsx': 5,
-    'launch/FindPane.tsx overlay:apps-launch': 5,
-    'launch/FindPane.tsx overlay:apps-launch-details': 2, // Dynamic or helper-composed text in this region is opaque to static counting.
+    'launch/FindPane.tsx overlay:apps-launch-details': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/harness.tsx': 1, // the Verdict plate is a region of its own (its sentence, next and count lines)
     'launch/LaunchList.tsx': 2, // Dynamic or helper-composed text in this region is opaque to static counting.
     'launch/openWith/OpenWith.tsx': 5,
     'launch/openWith/OpenWith.tsx overlay:apps-open-with': 3,
     'launch/RecentSection.tsx': 2,
-    'launch/RecentSection.tsx overlay:apps-launch': 2,
     'launch/TileHold.tsx': 4,
     'parts/OptionsDrawer.tsx overlay:apps-options': 4, // 3 -> 4: the fields come from useOptionsForm, a property the rule does not follow; now reached from one more place
     'searchFind.ts': 1, // the finds are worked out in a useMemo, a call the rule does not measure; its only text is "Open an app: NAME"
@@ -96,7 +89,7 @@ export const allow: PageAllow = {
     'github/GitHubPane.tsx': 3,
     'launch/AgentsPane.tsx': 2,
     'launch/AppLauncher.tsx': 2,
-    'launch/FindPane.tsx': 4,
+    'launch/FindPane.tsx': 3,
     'launch/LaunchHold.tsx': 1,
     'launch/openWith/OpenWith.tsx': 2,
   },
@@ -113,7 +106,6 @@ export const allow: PageAllow = {
   },
   'ui.pageLook': {
     'github/github.module.css': 7,
-    'github/library.module.css': 1,
     'launch/launch.module.css': 22, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'launch/openWith/openWith.module.css': 3,
     'parts/parts.module.css': 12,

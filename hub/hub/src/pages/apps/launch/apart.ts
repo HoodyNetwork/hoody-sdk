@@ -1,4 +1,4 @@
-// A second copy of an app that keeps to one copy per data folder. Tried on a real computer (29 Dec 2026): a second Firefox
+// A second copy of an app that keeps to one copy per data folder. On a computer a second Firefox
 // shows only "Close Firefox: already running", a second VSCodium puts its window on the FIRST copy's screen and ends. With a
 // data folder of its own each of them opens a real second window; GIMP, Mousepad and PCManFM do so without one. (A settings
 // home by environment is no way for Firefox: with an older ~/.mozilla there it is ignored.) Firefox also refuses a folder

@@ -134,7 +134,7 @@ test('Computers: the paid server and subscription states open on Servers (fra-7 
   };
   const def = await draw('many');
   // fra-7's panel by name (its own read not found) and by id (read alone: no list holds it); the paged subscriptions:
-  // since 12-15 they are rows of the one Servers list (no Subscriptions section), and a list that holds only their first
+  // they are rows of the one Servers list (no Subscriptions section), and a list that holds only their first
   // page says so above it (srv.subsMore).
   for (const [name, says] of [['paidOne404', 'fra-7'], ['paidUnlisted', 'fra-7'], ['subsShortPage', computerStrings['srv.subsMore']]] as const) {
     const f = await draw(name);

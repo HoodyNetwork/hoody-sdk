@@ -15,6 +15,7 @@ export const allow: PageAllow = {
     'parts/inside/overview/Now.tsx': true, // Lit, the same block as on the card, the lamp and the look's rows
     'parts/inside/overview/Version.tsx': true, // the lamp of the menu's row for a new version
     'parts/VersionUpdates.tsx': true, // UpdateBand, the yellow band of a restart that waits, and its words
+    'view.tsx': true, // who has answered (kit/heard), and the page's lead
   },
   'literal.debt': {
     // RealmsLine 1 = the realm chip button (moved here from Bits.tsx RealmIds): the kit
@@ -79,17 +80,16 @@ export const allow: PageAllow = {
     'parts/Firewall.tsx overlay:computers-firewall-confirm-dialog-2': 2,
     'parts/Firewall.tsx overlay:computers-firewall-drawer': 4,
     'parts/Overview.tsx': 6, // 2 -> 6: more text in one place than the rule allows
-    'parts/ProjectDrawers.tsx overlay:computers-project': 1,
     'parts/ProjectPeople.tsx overlay:computers-project-people-confirm-dialog': 15, // permissions tab: the access drawer content is counted in its overlay region
     'parts/ProjectPerms.tsx': 3, // 1 -> 3: more text in one place than the rule allows
     'parts/ProjectPerms.tsx overlay:computers-project-perms': 3, // permissions tab: the access drawer content is counted in its overlay region
     'snapshots/SnapshotsTab.tsx overlay:computers-snapshots-tab-from': 1,
     'snapshots/SnapshotsTab.tsx overlay:computers-snapshots-tab-rename': 1,
-    'view.tsx': 5, // 1 -> 5: more text in one place than the rule allows
+    'view.tsx': 3, // 1 -> 5: more text in one place than the rule allows
     'parts/AccessDrawer.tsx overlay:computers-access': 4, // permissions tab: the access drawer content is counted in its overlay region; 2 -> 4: more text in one place than the rule allows
     'parts/AccessPeople.tsx overlay:computers-access-people-add': 3, // permissions tab: the access drawer content is counted in its overlay region
-    'parts/AccessProject.tsx overlay:computers-access': 4, // permissions tab: the access drawer content is counted in its overlay region
-    'parts/ProjectPerms.tsx overlay:computers-access': 6, // permissions tab: the access drawer content is counted in its overlay region; 2 -> 6: more text in one place than the rule allows
+    'parts/AccessProject.tsx overlay:computers-access': 2, // permissions tab: the access drawer content is counted in its overlay region
+    'parts/ProjectPerms.tsx overlay:computers-access': 4, // permissions tab: the access drawer content is counted in its overlay region; 2 -> 6: more text in one place than the rule allows
     'parts/Drawers.tsx overlay:computers-alias': 2, // more text in one place than the rule allows
     'parts/Features.tsx': 12, // more text in one place than the rule allows
     'parts/Run.tsx': 1, // more text in one place than the rule allows
@@ -115,7 +115,7 @@ export const allow: PageAllow = {
     'parts/ProjectPeople.tsx overlay:computers-project-people-confirm-dialog': 2,
     'parts/ProjectPerms.tsx': 2,
     'parts/ProjectRulesChange.tsx overlay:computers-project-rules-confirm': 1,
-    'parts/Run.tsx overlay:computers-run-confirm': 3,
+    'parts/Run.tsx overlay:computers-run-confirm': 2,
     'parts/ServerAi.tsx': 2,
     // Server control: one row per API command is a map over the server's list, so its text is an unknown multiple;
     // moved here from ServerDetail.tsx (the Section wrapper moved with it), the drawer's total stays 2.
@@ -124,11 +124,10 @@ export const allow: PageAllow = {
     'snapshots/SnapshotsTab.tsx': 1,
     'snapshots/SnapshotsTab.tsx overlay:computers-snapshots-tab-from': 2, // 1 -> 2: the project picker's last line (its `add` prop: the label "New project" and a press)
     'snapshots/ZipBackup.tsx': 1,
-    'snapshots/ZipBackup.tsx overlay:computers-snapshots-tab-zip-add': 1,
     // the ⋯ list in the DetailPage menu (read, fail-closed); text the rule cannot read here (a list over data, a prop, a key chosen at run time).
-    // 16 since 28 Dec, 19 before; may only fall. This list still said 12; the 4 above that are the props of the version line in Overview.tsx.
+    // May only fall. 4 of the 16 are the props of the version line in Overview.tsx.
     'view.tsx': 16,
-    'parts/VersionUpdates.tsx overlay:computers-version-restart': 1, // 1 since 28 Dec, 1 before without a row; may only fall. One line per computer: a list over data
+    'parts/VersionUpdates.tsx overlay:computers-version-restart': 1, // May only fall. One line per computer: a list over data
     'widget.tsx': 6, // OwnServerLabel: the server's own name comes from a hook (useServerName), a call the explain walk does not measure
     'parts/Permissions.tsx': 1, // permissions tab: the access drawer content is counted in its overlay region
     'parts/OpenOn.tsx': 1, // what each row opens, one sentence of the list openUses.ts, said to screen readers only
@@ -144,18 +143,15 @@ export const allow: PageAllow = {
   'layout.landmark': {
     'parts/ComputerCard.tsx': 1,
     'parts/Elsewhere.tsx': 1,
-    'snapshots/ZipBackup.tsx overlay:computers-snapshots-tab-zip-add': 1,
     'parts/projects/ProjectCard.tsx': 1, // the page names the region itself
     'parts/servers/ServerCard.tsx': 1, // the page names the region itself
   },
   'layout.legacy': {
-    'parts/ConnectProxy.tsx overlay:computers-connect-proxy': 1,
     'parts/ProjectPerms.tsx overlay:computers-project-perms': 1,
   },
   'layout.localChrome': {
     'parts/ComputerCard.tsx': 1,
     'parts/Elsewhere.tsx': 1,
-    'snapshots/ZipBackup.tsx': 1,
   },
   'layout.screens': {
     'page.ts': 1,
@@ -231,11 +227,11 @@ export const allow: PageAllow = {
     'parts/AccessDrawer.tsx': 1,
     'parts/AccessPeople.tsx overlay:computers-access-people-confirm-dialog': 2,
     'parts/AccessPeople.tsx overlay:computers-access-people-remove': 4,
-    'parts/Bits.tsx': 6, // includes the list's MoreRealms, which the computer card uses too
+    'parts/Bits.tsx': 5, // includes the list's MoreRealms, which the computer card uses too
     'parts/ComputerCard.tsx': 8,
     'parts/ComputersList.tsx': 5, // 4 -> 5: text in an own element of the page
     'parts/Desktop.tsx': 6,
-    'parts/ExitIp.tsx': 17,
+    'parts/ExitIp.tsx': 16,
     'parts/Firewall.tsx': 2, // 1 -> 2: text in an own element of the page
     'parts/Firewall.tsx overlay:computers-firewall-confirm-dialog-2': 1,
     'parts/Overview.tsx': 1,
@@ -244,7 +240,7 @@ export const allow: PageAllow = {
     'parts/ProjectPeople.tsx': 4,
     'parts/ProjectPeople.tsx overlay:computers-project-people-confirm-dialog': 3,
     'parts/ProjectsView.tsx': 6,
-    'parts/RealmsLine.tsx': 4,
+    'parts/RealmsLine.tsx': 3,
     'parts/Run.tsx': 4,
     'parts/Run.tsx overlay:computers-run-confirm': 1,
     'parts/ServerAi.tsx': 1,

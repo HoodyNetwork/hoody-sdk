@@ -9,13 +9,13 @@ import { PlainPick } from '@kit/pick';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { openHref } from '../getserver/offers.pure';
 import { useOpensWindow } from '../late';
-import { BANDWIDTH_RANGE, CORES_RANGE, DISK_RANGE, DISK_TYPES, PRICE_RANGE, RAM_RANGE, TRAFFIC_RANGE, factsOf, money, ramTypeKey, saleEnds, searchWords, trafficValue } from '../servers/logic';
+import { BANDWIDTH_RANGE, CORES_RANGE, DISK_RANGE, DISK_TYPES, PRICE_RANGE, RAM_RANGE, TRAFFIC_RANGE, factsOf, money, ramTypeKey, rowOf, saleEnds, searchWords, trafficValue } from '../servers/logic';
 import { countryName, localCountryName } from '../servers/parts/words';
 import marketStrings from '../servers/strings.en.json';
 import { useMayBuy } from './MayBuy';
 import { MakerMark, Rack, splitMaker } from './Rack';
 import { RentHead } from './RentHead';
-import { drivesOf, few, type Offer } from './offers.pure';
+import { drivesOf, few, machineCount, type Offer } from './offers.pure';
 import { codeLine, drivesLine, isInstant, notForLine, payLine, readyWords, setupLine, spotName, type W } from './words';
 import page from './lineup.module.css';
 import s from './rent.module.css';
@@ -90,7 +90,10 @@ export function RentList({ w, offers, banned, from, detail, onAsk, months, plan 
     rows: offers, columns: COLUMNS, getRowId: (o) => o.key, sort: 'from', pageSize: PAGE, more: true,
     search: (o) => (o.listing ? searchWords(o.listing, countryName(o.listing.country)) : [o.name]), filters,
   });
-  const open = view.activeId && !view.activeId.includes(':') ? `machine:${view.activeId}` : view.activeId;
+  const asId = view.activeId && !view.activeId.includes(':') ? `machine:${view.activeId}` : view.activeId;
+  // A link to one of several equal machines opens the row they share.
+  const shared = asId && rowOf(offers.flatMap((o) => o.listing ?? []), asId.replace(/^machine:/, ''));
+  const open = shared ? `machine:${shared.id}` : asId;
   useEffect(() => {
     if (open) document.getElementById(`row-${open}`)?.scrollIntoView({ block: 'start' });
   }, [open]);
@@ -100,7 +103,8 @@ export function RentList({ w, offers, banned, from, detail, onAsk, months, plan 
   const shown = view.rows.filter((o) => o.onSale);
   // Not rented for the term chosen in the switch: below the ones that are, under one line that says so.
   const others = shown.filter((o) => o.notFor !== null);
-  const matched = view.matchedRows.filter((o) => o.onSale).length;
+  const found = view.matchedRows.filter((o) => o.onSale);
+  const matched = found.length;
   // On a phone the filters stand behind one button, and the list is cut until the person asks for more: by the button, a
   // search, a filter or a link to one machine.
   const phone = useIsPhone();
@@ -117,7 +121,7 @@ export function RentList({ w, offers, banned, from, detail, onAsk, months, plan 
   const ahead = months === null || months === 1 ? '' : months === 12 ? w('ahead.year') : w('ahead', { count: months });
   const row = (o: Offer) => <Row key={o.key} w={w} o={o} most={most} banned={banned} from={from} isOpen={open === o.key} onOpen={() => view.open(open === o.key ? undefined : o.key, { replace: true })}>{open === o.key ? detail(o) : null}</Row>;
   return (
-    <Area sign="server" id="machines" className={page.anchor} title={w('table')} count={matched === sale.length ? sale.length : w('table.count', { shown: matched, all: sale.length })}>
+    <Area sign="server" id="machines" className={page.anchor} title={w('table')} count={matched === sale.length ? machineCount(sale) : w('table.count', { shown: machineCount(found), all: machineCount(sale) })}>
       <RentHead w={w} instant={instant} raid={raid} plan={plan} />
       {ahead && <p className={page.quiet}>{ahead} <TextButton onPress={() => document.getElementById('plans')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>{w('ahead.change')}</TextButton></p>}
       <div className={s.tools}>
@@ -134,7 +138,7 @@ export function RentList({ w, offers, banned, from, detail, onAsk, months, plan 
         {/* A link to a machine that has gone meanwhile. */}
         {open && !offers.some((o) => o.key === open) && <p className={page.quiet} role="status">{w('table.gone')}</p>}
         {!matched && sale.length > 0 && <p className={page.quiet}>{w('table.none')} <TextButton onPress={view.clearAll}>{w('table.clear')}</TextButton></p>}
-        <ul className={s.rent} aria-label={w('table')}>
+        <ul className={s.rent} data-coded={sale.some((o) => o.code) ? '' : undefined} aria-label={w('table')}>
           {(cut ? (inTerm.length ? inTerm : others).slice(0, FIRST_ON_PHONE) : inTerm).map(row)}
           {!cut && others[0] && <li className={s.others}>{others.every((o) => o.listing?.terms.every((x) => x.days === 30)) ? w('notFor.monthly') : notForLine(w, others[0])}</li>}
           {!cut && others.map(row)}
@@ -148,12 +152,12 @@ export function RentList({ w, offers, banned, from, detail, onAsk, months, plan 
             </li>
           )}
         </ul>
-        {cut && <Button onPress={() => setAsked({ ...asked, rows: true })}>{w('table.all', { count: matched })}</Button>}
+        {cut && <Button onPress={() => setAsked({ ...asked, rows: true })}>{w('table.all', { count: machineCount(found) })}</Button>}
         {!cut && view.canShowMore && matched > shown.length && <Button size="sm" onPress={view.showMore}>{w('table.more', { count: Math.min(PAGE, matched - shown.length) })}</Button>}
         {gone.length > 0 && (
           <div className={s.gone}>
             <Disclosure key={gone.some((o) => o.key === open) ? 'open' : 'shut'} level={3} title={w('gone', { count: gone.length })} defaultExpanded={gone.some((o) => o.key === open)}>
-              <ul className={s.rent} aria-label={w('gone', { count: gone.length })}>{gone.map(row)}</ul>
+              <ul className={s.rent} data-coded={gone.some((o) => o.code) ? '' : undefined} aria-label={w('gone', { count: gone.length })}>{gone.map(row)}</ul>
             </Disclosure>
           </div>
         )}
@@ -171,7 +175,7 @@ function Row({ w, o, most, banned, from, isOpen, onOpen, children }: { w: W; o: 
   const differs = o.firstCents !== o.monthCents || ends || o.code?.today === false;
   return (
     <li id={`row-${o.key}`} className={s.machine} data-open={isOpen ? '' : undefined} data-off={o.onSale ? undefined : ''}>
-      <div className={s.line} data-two-prices={o.monthCents !== null && differs && o.onSale ? '' : undefined}>
+      <div className={s.line} data-coded={o.code ? '' : undefined} data-two-prices={o.monthCents !== null && differs && o.onSale ? '' : undefined}>
         <span className={s.art}><Rack drives={drivesOf(o) ?? 1} /></span>
         <div className={s.who}>
           <h3>{maker && <MakerMark maker={maker} />}<button type="button" className={s.opener} aria-expanded={isOpen} aria-label={o.name} onClick={onOpen}>{model}</button></h3>
@@ -185,7 +189,7 @@ function Row({ w, o, most, banned, from, isOpen, onOpen, children }: { w: W; o: 
         <div className={s.spot}>
           <p>{place ? <><span aria-hidden="true"><CountryFlag code={place.country} quiet /></span><span>{place.city || spotName(place)}{place.city && <span className={SR_ONLY}>{spotName(place).slice(place.city.length)}</span>}</span></> : '-'}</p>
           {isInstant(o) ? <p className={s.now}><Icon name="bolt" size="sm" />{w('ready.instant.short')}</p> : <p className={s.when}>{o.onSale ? readyWords(w, o) : w('tag.soldOut')}</p>}
-          {few(o) && <p>{w('left', { count: o.left ?? 0 })}</p>}
+          {few(o) && <p><b>{w('left', { count: o.left ?? 0 })}</b></p>}
         </div>
         <div className={s.cost} data-code={o.code ? '' : undefined}>
           {o.monthCents !== null && <p><b>{money(o.monthCents)}</b> {o.wasCents !== undefined && <><del>{money(o.wasCents)}</del> </>}{w('month')}</p>}

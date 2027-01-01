@@ -1,9 +1,9 @@
 // Vitest: a schedule in words, on the shared preset model (kit/cron.ts via @kit/pure). The three old
-// presets read as they always did; the other preset shapes now have words too; any other expression (and none) is null,
-// shown as written.
+// presets read as they always did; the other preset shapes have words too; any other expression has those of the Schedules page
+// (kit/cronWords.ts). What neither can say is null, shown as written.
 import { makeT } from '@kit';
 import { describe, expect, it } from 'vitest';
-import { cronOf, saysHour, schedText } from './parts/schedWords';
+import { cronOf, saysHour, schedChange, schedText } from './parts/schedWords';
 import strings from './strings.en.json';
 
 const t = makeT(strings);
@@ -24,13 +24,24 @@ describe('schedText', () => {
     expect(schedText(t, '0 6 15 * *')).toBe('On day 15 of each month at 6:00');
   });
 
-  it('leaves any other expression and no schedule unnamed', () => {
-    expect(schedText(t, '*/7 * * * *')).toBeNull();
-    expect(schedText(t, '0 9 * 1 *')).toBeNull();
-    expect(schedText(t, '@daily')).toBeNull();
+  it('says any other expression as the Schedules page does, on its own clock (UTC)', () => {
+    expect(schedText(t, '* * * * *')).toBe('Every minute');
+    expect(schedText(t, '0 9 * 1 *')).toMatch(/09:00 UTC.*January/);
+  });
+
+  it('leaves what neither can say, and no schedule, unnamed', () => {
+    expect(schedText(t, 'whenever')).toBeNull();
     expect(schedText(t, '')).toBeNull();
     expect(schedText(t, undefined)).toBeNull();
     expect(cronOf(' 0  8 * * * ')).toBe('0 8 * * *');
+  });
+
+  it('says a change in words, and as written where both would read the same', () => {
+    expect(schedChange(t, { before: '0 * * * *', after: '0 8 * * *' })).toEqual({ before: strings['sched.hourly'], after: strings['sched.daily'] });
+    expect(schedChange(t, { before: null, after: '0 8 * * *' })).toEqual({ before: null, after: strings['sched.daily'] });
+    const long = { before: '0 8,10,13,17 * * *', after: '0 8,10,14,18 * * *' };
+    expect(schedText(t, long.before)).toBe(schedText(t, long.after));
+    expect(schedChange(t, long)).toEqual(long);
   });
 
   it('knows which words already say the hour, so the next run is not told twice', () => {

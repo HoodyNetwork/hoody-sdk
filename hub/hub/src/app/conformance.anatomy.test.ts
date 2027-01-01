@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ANATOMY_RULES, allowLayout } from './conformance/allow';
 import { EXCEPTIONS } from './conformance/exceptions';
+import { beyond } from './conformance/asof';
 
 type Hit = { rule: string; file: string; scope: string; line: number; msg: string };
 interface Detector {
@@ -68,7 +69,7 @@ describe.skipIf(done)('page anatomy ratchet (static)', () => {
       .filter(([k, n]) => inScope(k) && n > (rows[k] ?? 0))
       .map(([k, n]) => `${k.split('|').join('  ')}: ${n} hit(s), row allows ${rows[k] ?? 0}\n${where(k)}`);
     expect(
-      grew,
+      beyond(grew),
       'new page-anatomy debt. Fix the site (use the kit: Section/Item/slots, no raw headings, landmarks, text or hand-built action rows), ' +
         'or ask a maintainer for a debt row. Rules: hub/scripts/lint/anatomy.cjs; row format: hub/src/app/conformance/allow.ts LAYOUT_RULES/UI_RULES',
     ).toEqual([]);

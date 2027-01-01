@@ -104,7 +104,8 @@ export function StartNow({ items, onOpen, onFix }: { items: readonly ScriptItem[
       label: t('now.fail', { count: failing.length }),
       bad: true,
       name: worst.name,
-      line: t('bench.ofFailed', { failed: num.format(worst.failed ?? 0), calls: num.format(worst.calls ?? 0) }),
+      // Failing with no failed call: its last run by schedule did.
+      line: worst.failed ? t('bench.ofFailed', { failed: num.format(worst.failed), calls: num.format(worst.calls ?? 0) }) : t('lastRun.failed'),
       onPress: () => onOpen(worst),
       action: fix && <Button size="sm" chip={false} onPress={fix}>{t('bench.fix')}</Button>,
     });

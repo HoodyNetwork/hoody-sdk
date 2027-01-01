@@ -16,8 +16,8 @@ const ACCOUNT = '64f0ada00000000000000001', REALM = 'f1f1f1f1f1f1f1f1f1f1f1f1';
 const slot: Slot = { account: ACCOUNT, project: '6a0000000000000000000001', computer: 'c0a7150000000000000000a1', realm: REALM, name: 'atlas' };
 
 /** How the chat runs. Through Claude a message sent meanwhile waits for the turn's end and is a turn of its own then. Its record names every
- *  turn but proves none (read on our own computers, 28 December 2026); the agent's next build proves those that ended normally, so a chat that
- *  goes on over the update holds both kinds. */
+ *  turn but proves none with an older agent; a newer agent proves those that ended normally, so a chat that
+ *  goes on over an update of the agent holds both kinds. */
 type Way = 'Hoody Free' | 'Claude' | 'Claude, turns proven' | 'Claude, only the later turns proven';
 const WAYS: readonly Way[] = ['Hoody Free', 'Claude', 'Claude, turns proven', 'Claude, only the later turns proven'];
 async function setup(way: Way) {
@@ -49,7 +49,7 @@ const drawn = (e: AskEngine) => {
   return { said: bs.flatMap((b) => (b.k === 'user' ? [b.text || '(empty bubble)'] : [])), replies: bs.flatMap((b) => (b.k === 'reply' ? [b.text] : [])), notes: bs.flatMap((b) => (b.note ? [b.note.text] : [])) };
 };
 
-// Seen on hoody.com on 28 December 2026: Ask on Home, one question, no reload and no second message.
+// The plainest case: Ask on Home, one question, no reload and no second message.
 for (const way of WAYS) {
   it(`${way}: the first question of a new chat, started by a page: question and answer stand once`, async () => {
     const t = await setup(way);

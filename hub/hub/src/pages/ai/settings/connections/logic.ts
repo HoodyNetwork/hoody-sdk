@@ -57,7 +57,8 @@ export function statusOf(raw: unknown, at: { computer: string; realm: string }):
     known,
     whole: known && accounts.length === rows.length,
     health: healthOf(r, anyActive),
-    repoScope: typeof r.has_repo_scope === 'boolean' ? r.has_repo_scope : null,
+    // GitHub names rights only for a classic token: without any named, a false says nothing about a fine-grained one.
+    repoScope: r.has_repo_scope === true ? true : r.has_repo_scope === false && (r.scopes === undefined || (Array.isArray(r.scopes) && r.scopes.length > 0)) ? false : null,
     observed: str(r.login) ? { host: str(r.host) || 'github.com', login: str(r.login) } : null,
     computer: at.computer,
     realm: at.realm,
@@ -109,8 +110,15 @@ export function deviceOf(raw: unknown): DeviceStart | null {
   };
 }
 
-/** A device login's held identity: where it was sent and which accounts the realm had at the press. Never the device code. */
-export interface LoginIdentity { computer: string; realm: string; host: string; before: string[] }
+/** A pasted token as it is sent (spaces and line ends around it cut), or null when it is not one token. */
+export function tokenOf(pasted: string): string | null {
+  const v = pasted.trim();
+  return /^[\x21-\x7e]{1,512}$/.test(v) ? v : null;
+}
+
+/** A login's held identity: where it was sent and which accounts the realm had at the press; `way` only for one made with a
+ *  token. Never the device code or the token. */
+export interface LoginIdentity { computer: string; realm: string; host: string; before: string[]; way?: 'token' }
 /** A switch or log-out's held identity. */
 export interface AccountIdentity { computer: string; realm: string; key: string; login: string }
 

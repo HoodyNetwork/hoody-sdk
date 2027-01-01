@@ -97,8 +97,9 @@ export interface HostEnv {
   /** The WebSocket constructor (web: globalThis.WebSocket); absent or null where the host has none. */
   readonly webSocket?: HostWebSocket | null;
   /** The address this Hub is open at, for a link someone else can open (web: the page's location); absent or null
-   * where the host has no address of its own (a terminal). */
-  readonly pageAddress?: { origin: string; pathname: string; search: string } | null;
+   * where the host has no address of its own (a terminal). `protocol`: the web page's own ('file:' when it was opened
+   * from disk, whose `origin` is "null" in Firefox and "file://" in the others); absent on an address lent to a terminal. */
+  readonly pageAddress?: { origin: string; pathname: string; search: string; protocol?: string } | null;
   /** True only where the Hub runs as a web page (browser APIs such as Notification and matchMedia exist). Never infer
    *  it from pageAddress: a terminal mount may carry the web Hub's address for share links. */
   readonly browserPage?: boolean;
@@ -194,8 +195,8 @@ export const webHostEnv: HostEnv = {
   get secureContext() { return (globalThis as { isSecureContext?: unknown }).isSecureContext === true; },
   get pageAddress() {
     if (typeof window === 'undefined') return null;
-    const { origin, pathname, search } = window.location;
-    return { origin, pathname, search };
+    const { origin, pathname, search, protocol } = window.location;
+    return { origin, pathname, search, protocol };
   },
   get proxyDomain() {
     try { return (globalThis.document && document.documentElement && document.documentElement.getAttribute('data-proxy-domain')) || null; } catch { return null; }

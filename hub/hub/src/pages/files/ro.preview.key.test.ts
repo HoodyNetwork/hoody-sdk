@@ -13,9 +13,8 @@ vi.mock('@core', async (orig) => {
   return {
     ...real,
     // Each read waits until the test answers it, by the file's last path part.
-    download: (_route: unknown, opts: { params: Record<string, string> }) => new Promise((res) => {
-      const parts = Object.values(opts.params);
-      h.gates.set(parts[parts.length - 1]!, (text) => res({ parts: [new TextEncoder().encode(text)] }));
+    download: (_route: unknown, opts: { params: { parts: readonly string[] } }) => new Promise((res) => {
+      h.gates.set(opts.params.parts.at(-1)!,(text) => res({ parts: [new TextEncoder().encode(text)] }));
     }),
   };
 });

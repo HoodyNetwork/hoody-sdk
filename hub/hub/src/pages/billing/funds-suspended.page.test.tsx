@@ -5,6 +5,7 @@
 // "Send the same request again": topup-band-live.test.tsx proves that.
 import { describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { ADD } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -53,7 +54,7 @@ describe("a checkout's funds step and a suspension", () => {
   it('the open funds step stops when the account turns suspended', async () => {
     const { queryClient } = await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=buy&plan=fam-plus' });
     const review = await screen.findByRole('dialog');
-    await userEvent.click(await within(review).findByRole('button', { name: strings.addFunds }));
+    await userEvent.click(await within(review).findByRole('button', { name: ADD }));
     const dialog = await screen.findByRole('dialog');
     await waitFor(() => expect(within(dialog).getByRole('button', { name: strings['top.go'] })).toBeEnabled());
     await ban(queryClient);
@@ -63,8 +64,8 @@ describe("a checkout's funds step and a suspension", () => {
   it('a review short of funds offers no Add funds once the account is suspended', async () => {
     const { queryClient } = await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=buy&plan=fam-plus' });
     const review = await screen.findByRole('dialog');
-    expect(await within(review).findByRole('button', { name: strings.addFunds })).toBeInTheDocument();
+    expect(await within(review).findByRole('button', { name: ADD })).toBeInTheDocument();
     await ban(queryClient);
-    await waitFor(() => expect(within(screen.getByRole('dialog')).queryByRole('button', { name: strings.addFunds })).toBeNull());
+    await waitFor(() => expect(within(screen.getByRole('dialog')).queryByRole('button', { name: /^Add / })).toBeNull());
   });
 });

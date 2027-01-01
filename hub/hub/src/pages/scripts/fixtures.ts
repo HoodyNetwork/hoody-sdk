@@ -5,11 +5,11 @@ import { defineFixtures, type StateOpen } from '@app/fixtures';
 import { agentSignInRoutes, answers, computerHandle, computerReadRoute, fixtureSession, fixtureWorld, projectReadRoute, providers, reply, worldColours, type DraftRecord, type FixtureAnswer, type ScriptAsk } from '@core';
 import { itemId, ROOT } from './logic';
 import { routes as R } from './routes';
-import type { Alias, CompScripts, DeletedEntry, EnvKeys, Failure, Instance, ScriptFile, ScriptRow, Summary, TestsDoc, Usage, Version } from './types';
+import type { Alias, CompScripts, DeletedEntry, EnvKeys, Failure, Instance, ScriptFile, ScriptRow, Summary, TestsDoc, TimerDay, Usage, Version } from './types';
 
 const KEY = 'fakeKEYfakeKEYfakeKEYfakeKEYfakeKEYfakeKEY0';
 
-const CAPS_ALL = { now: Date.UTC(2026, 9, 23, 4, 0), revisions: true, history: true, env: true, executions: true, tests: true, publishable: true };
+const CAPS_ALL = { now: Date.UTC(2026, 9, 23, 4, 0), revisions: true, history: true, env: true, executions: true, tests: true, publishable: true, moves: true };
 const CAPS_OLD = { now: null, revisions: false, history: false, env: false, executions: false, tests: false, publishable: false };
 const AGENT = { templates: true, writer: true, writerOwner: 'fp-atlas', guardedDelete: true };
 
@@ -272,6 +272,7 @@ const mutations = {
   commentsParse: ok({ directives: [], problems: [] }),
   commentsPrint: ok({ edits: [], changed_lines: [], removed_lines: [], verify: { lines: 1 } }),
   remove: ok(),
+  move: ok(),
   removeManaged: ok(),
   instantiate: ok({ path: `${ROOT}notify.ts` }),
   envUpdate: ok(),
@@ -289,7 +290,7 @@ const mutations = {
 };
 
 // The kit's clock (health.now): a New script deploy reads it before it sends (deploy.ts sentAfter).
-const HEALTH = reply(R.health, answers.ok({ now: CAPS_ALL.now, features: ['revisions', 'history', 'env', 'executions', 'tests', 'publishable'] }));
+const HEALTH = reply(R.health, answers.ok({ now: CAPS_ALL.now, built: '2026-12-30T00:00:00Z', features: ['revisions', 'history', 'env', 'executions', 'tests', 'publishable'] }));
 const LEVEL_MODELS = [{ spec: 'hoody-ai/hoody-free', display_name: 'Hoody Free' }, { spec: 'openai/gpt-5', display_name: 'GPT-5', efforts: ['low', 'medium', 'high'] }];
 const LEVEL_RULES = [
   reply(providers.providerRoutes.version, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [{ name: providers.CAPS.sessionEffort, supported: true, available: true }] })),
@@ -305,6 +306,8 @@ const base = {
   files: { data: b.files },
   usage: { data: usages },
   failures: { data: failures },
+  timerFailures: { data: {} as Record<string, Failure[]> },
+  timerDay: { data: {} as Record<string, TimerDay> },
   versions: { data: versions },
   versionRead: { data: olderFiles },
   commentsSchema: { data: schemaDoc },

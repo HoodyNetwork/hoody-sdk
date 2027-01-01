@@ -369,7 +369,7 @@ describe('a held boot token in a body of bytes', () => {
       expect(put(at(token, token.length, 0))).toBe('TERM_CREDENTIAL_CLASS');
       expect(put(at(token, token.length - 1, 0))).toBe(clean);
       expect(put(new Uint8Array(0))).toBe(clean);
-    });
+    }, 60_000); // about 20 MiB are searched letter by letter: more than 5 s on a busy computer
   }
   test('a token with a letter past ASCII is found in the bytes the plain search found it in', () => {
     const w = ready();

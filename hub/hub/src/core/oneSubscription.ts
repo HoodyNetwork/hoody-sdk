@@ -9,8 +9,10 @@
 //   - A reader whose reads change (a computer more or less) moves on: what is on its way goes on, and a read that is polled anyway is asked
 //     at once only when its poll is due, so one computer that starts does not ask all others.
 //   - Few reads are told at once. Of more than FEW the answers are told together, HOLD_MS apart at most: the first at once.
+//   - An answer that says what the last one said draws nothing: only its time is new, and every computer is asked again and again. A
+//     reader that goes by the time of its answers names what it takes from them (`heeds`) and is told when that changes.
 //   - A result is as of its last answer: `isFetching` and `fetchStatus` are not followed (who shows "loading again" uses useQueries alone).
-import { useCallback, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import {
   QueriesObserver, notifyManager, useQueryClient, type Query, type QueryClient, type QueryObserverOptions, type QueryObserverResult,
 } from '@tanstack/react-query';
@@ -21,9 +23,12 @@ const FOLLOWED = ['data', 'dataUpdatedAt', 'error', 'errorUpdatedAt', 'errorUpda
 /** A subscription made by a drawing that React threw away is dropped after this. */
 const UNUSED_MS = 10_000;
 
-type Rows = readonly QueryObserverResult[];
+export type Rows = readonly QueryObserverResult[];
 interface Shared {
-  observer: QueriesObserver; readers: Set<() => void>; rows: Rows; made: number; gone: boolean;
+  observer: QueriesObserver;
+  /** Each reader, and whether an answer that says the same as the last one still says something new to it. */
+  readers: Map<() => void, () => boolean>;
+  rows: Rows; made: number; gone: boolean;
   /** Its first reader comes from another set of reads: `polled` reads are not asked again now. */
   moving: boolean;
   /** It was subscribed before and all its readers left; they can come back to it. */
@@ -36,7 +41,20 @@ const NONE: Rows = [];
 const nothing = () => undefined;
 const byClient = new WeakMap<QueryClient, Map<string, Shared>>();
 
-const changed = new Set<Shared>();
+/** When each read was answered, for a reader to whom every answer counts. */
+export const answerTimes = (rows: Rows): string => rows.map((r) => r.dataUpdatedAt).join();
+
+/** What a failure says. Each one is a new object with a trace id of its own. */
+const failureOf = (e: unknown): string => (e instanceof Error ? JSON.stringify([e.name, e.message, { ...e, traceId: null }]) : JSON.stringify(e) ?? '');
+const sameFailure = (a: unknown, b: unknown): boolean => a === b || (!!a && !!b && failureOf(a) === failureOf(b));
+/** Everything but the times, and how often a read failed beyond the first time. */
+const sameSaid = (a: Rows, b: Rows): boolean => a === b || (a.length === b.length && a.every((x, i) => {
+  const y = b[i]!;
+  return x.data === y.data && x.status === y.status && (x.errorUpdateCount > 0) === (y.errorUpdateCount > 0) && sameFailure(x.error, y.error);
+}));
+
+/** Those with something to tell, and whether that is more than a time. */
+const changed = new Map<Shared, boolean>();
 let toldAt = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 function tellAll(): void {
@@ -47,18 +65,20 @@ function tellAll(): void {
   const now = [...changed];
   changed.clear();
   // `gone`: its readers must draw again though no result changed, so the rows come as a new array.
-  for (const s of now) s.rows = s.gone ? [...s.observer.getCurrentResult()] : s.observer.getCurrentResult();
-  for (const s of now) for (const read of [...s.readers]) read();
+  for (const [s] of now) s.rows = s.gone ? [...s.observer.getCurrentResult()] : s.observer.getCurrentResult();
+  for (const [s, news] of now) for (const [read, heeded] of [...s.readers]) if (news || heeded()) read();
 }
 function tell(s: Shared): void {
+  const rows = s.observer.getCurrentResult(), news = s.gone || !sameSaid(s.rows, rows);
   // Told a step later, or up to HOLD_MS, but never old: a place that draws meanwhile for another reason (the same answer, read by
   // useQueries beside it) sees this answer too. Else one drawing says "1 needs you" and "0 working" of the same chats.
-  if (!s.gone) s.rows = s.observer.getCurrentResult();
-  changed.add(s);
+  if (!s.gone) s.rows = rows;
+  changed.set(s, news || changed.get(s) === true);
   const left = s.rows.length > FEW ? toldAt + HOLD_MS - Date.now() : 0;
   // More than a whole hold left: the clock was set back.
   if (left <= 0 || left > HOLD_MS) notifyManager.schedule(tellAll);
-  else timer ??= setTimeout(tellAll, left);
+  // By the same way as every other answer, so that the pause after a slow drawing (answersTogether.ts) holds for these too.
+  else timer ??= setTimeout(() => { timer = undefined; notifyManager.schedule(tellAll); }, left);
 }
 
 const isOn = (o: { readonly options: { readonly enabled?: unknown } }, q: Query): boolean => {
@@ -77,7 +97,7 @@ function polled(q: Query, every: QueryObserverOptions['refetchInterval']): boole
 function make(client: QueryClient, reads: Map<string, Shared>, sig: string, options: readonly QueryObserverOptions[]): Shared {
   const now = Date.now();
   for (const [k, s] of reads) if (s.readers.size === 0 && !s.end && now - s.made > UNUSED_MS) reads.delete(k);
-  const s: Shared = { observer: undefined as never, readers: new Set(), rows: NONE, made: now, gone: false, moving: false, rested: false, end: null };
+  const s: Shared = { observer: undefined as never, readers: new Map(), rows: NONE, made: now, gone: false, moving: false, rested: false, end: null };
   s.observer = new QueriesObserver(client, options.map((o) => ({
     ...client.defaultQueryOptions(o), notifyOnChangeProps: [...FOLLOWED], _optimisticResults: 'optimistic' as const,
     refetchOnMount: (q: Query) => !(s.moving && polled(q, o.refetchInterval)),
@@ -120,8 +140,8 @@ function start(client: QueryClient, reads: Map<string, Shared>, sig: string, s: 
   };
 }
 
-function join(client: QueryClient, reads: Map<string, Shared>, sig: string, s: Shared, read: () => void, moved: boolean): () => void {
-  s.readers.add(read);
+function join(client: QueryClient, reads: Map<string, Shared>, sig: string, s: Shared, read: () => void, heeded: () => boolean, moved: boolean): () => void {
+  s.readers.set(read, heeded);
   if (!s.end) start(client, reads, sig, s, moved);
   else if (!moved) {
     for (const o of s.observer.getObservers()) {
@@ -138,20 +158,25 @@ function join(client: QueryClient, reads: Map<string, Shared>, sig: string, s: S
 }
 
 /** The results of the reads `options` makes, in their order. `sig` names them wholly: the same sig is the same reads with the same options.
- *  null: nothing is read (the hook stands beside a useQueries of its own). */
-export function useOneSubscription(sig: string | null, options: () => readonly QueryObserverOptions[]): Rows {
+ *  null: nothing is read (the hook stands beside a useQueries of its own). `heeds`: what this place takes from the times of the answers
+ *  (answerTimes: from each of them); without it an answer that says the same as the last one draws nothing here. */
+export function useOneSubscription(sig: string | null, options: () => readonly QueryObserverOptions[], heeds?: (rows: Rows) => unknown): Rows {
   const client = useQueryClient();
   let reads = byClient.get(client);
   if (!reads) byClient.set(client, reads = new Map());
   const s = sig === null ? null : reads.get(sig) ?? make(client, reads, sig, options());
   const mine = reads;
   const held = useRef<string | null>(null);
+  const heeded = useRef<{ heeds: ((rows: Rows) => unknown) | undefined; took: unknown }>({ heeds: undefined, took: undefined });
   const subscribe = useCallback((read: () => void): (() => void) => {
     if (!s || sig === null) return nothing;
     const moved = held.current !== null && held.current !== sig;
     held.current = sig;
-    return join(client, mine, sig, s, read, moved);
+    return join(client, mine, sig, s, read, () => { const h = heeded.current; return !!h.heeds && !Object.is(h.heeds(s.rows), h.took); }, moved);
   }, [client, mine, sig, s]);
   const rows = useCallback(() => (s ? s.rows : NONE), [s]);
-  return useSyncExternalStore(subscribe, rows, rows);
+  const shown = useSyncExternalStore(subscribe, rows, rows);
+  // What the drawing that stands took from the times.
+  useLayoutEffect(() => { heeded.current = { heeds, took: heeds?.(shown) }; });
+  return shown;
 }

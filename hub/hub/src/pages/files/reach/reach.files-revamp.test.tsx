@@ -153,7 +153,6 @@ describe('a mounted storage opens its files', () => {
 
 describe('where its files can’t be opened stands why, and no button', () => {
   const S3 = 'a3'.repeat(8);
-  const deep = `/srv/${'x/'.repeat(12)}end`;
   it.each<[string, Partial<StorageFixture>, string]>([
     ['its folder is opening', { backends: [mega()], mounts: [folder('9a', FIRST, { status: 'mounting' })] }, 'The folder is still opening.'],
     ['its folder failed', { backends: [mega()], mounts: [folder('9a', FIRST, { status: 'error' })] }, 'This folder isn\'t working.'],
@@ -165,9 +164,8 @@ describe('where its files can’t be opened stands why, and no button', () => {
     ['its storage isn’t listed', { backends: [], mounts: [folder('9a', FIRST, { backend_id: S3 })] }, 'Its storage isn\'t listed'],
     ['it has an empty path', { backends: [mega()], mounts: [folder('9a', '')] }, 'The computer gave no path for this folder that the Hub can go to.'],
     ['its path is no whole one', { backends: [mega()], mounts: [folder('9a', 'srv/media')] }, 'The computer gave no path for this folder that the Hub can go to.'],
-    ['the Hub can’t send its name', { backends: [mega()], mounts: [folder('9a', '/srv/odd%dir')] }, 'This folder\'s name has characters the Hub can\'t send yet.'],
+    ['the Hub can’t send its name', { backends: [mega()], mounts: [folder('9a', '/srv/tab\u0009dir')] }, 'This folder\'s name has characters the Hub can\'t send yet.'],
     ['the files program reads its name as a command', { backends: [mega()], mounts: [folder('9a', '/stat/media')] }, 'the files program reads its name as a command.'],
-    ['it lies too deep', { backends: [mega()], mounts: [folder('9a', deep)] }, 'levels deep can\'t be opened here yet.'],
     ['the files program has no such path', { backends: [mega()], mounts: [folder('9a', '/elsewhere/media')] }, 'The computer\'s files program doesn\'t have this folder at its path.'],
   ])('%s', async (_, seed, why) => {
     const r = await show(withStorage(seed));
@@ -748,7 +746,8 @@ describe('the rules', () => {
     expect(pathWhy('/srv/media', undefined)).toBe('wait');
     expect(pathWhy('/srv/media', 'yes')).toBeNull();
     expect(pathWhy('/srv/media', 'refused')).toBe('refused');
-    expect(pathWhy('/srv\\media', 'yes')).toBe('name');
+    expect(pathWhy('/srv\\media', 'yes')).toBeNull();
+    expect(pathWhy('/\\srv/media', 'yes')).toBe('name');
   });
 
   it('only a folder said to be open is open', () => {

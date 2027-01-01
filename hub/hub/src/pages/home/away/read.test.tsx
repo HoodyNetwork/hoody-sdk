@@ -1,8 +1,8 @@
 // read.ts over the sample transport: which reads go out when Home opens, how often, and what is kept for the next visit.
 // drawn: the reads belong to a hook, and which of them go out again is only seen when it is mounted and drawn a second time
 import { act, cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { CoreQueryProvider as wrap, aliasRoutes, answers, bootFixtureCore, botsListRoute, programRoutes, queryClient, reply, usePrefUpdate, type FixtureAnswer } from '@core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CoreQueryProvider as wrap, PATIENCE as ANSWER_MS, aliasRoutes, answers, bootFixtureCore, botsListRoute, programRoutes, queryClient, reply, usePrefUpdate, type FixtureAnswer } from '@core';
 import { containersRoute } from '../data';
 import { parsePrefs, type Prefs } from '../logic';
 import { useAway, type AwayComputer, type AwayRead } from './read';
@@ -24,6 +24,7 @@ const ago = (min: number): string => new Date(Date.now() - min * 60_000).toISOSt
 let reads: string[] = [];
 let events: unknown[] = [];
 let failing = new Set<string>();
+let hanging = new Set<string>();
 let now: AwayRead | undefined;
 let prefs: Prefs | undefined;
 let write: ((fn: (p: Prefs) => Prefs) => boolean) | undefined;
@@ -46,9 +47,10 @@ beforeEach(() => {
   reads = [];
   events = [];
   failing = new Set();
+  hanging = new Set();
   now = undefined;
   prefs = undefined;
-  const said = (what: string, body: () => FixtureAnswer): FixtureAnswer => { reads.push(what); return failing.has(what) ? { status: 500, body: {} } : body(); };
+  const said = (what: string, body: () => FixtureAnswer): FixtureAnswer => { reads.push(what); return failing.has(what) ? { status: 500, body: {} } : { ...body(), ...(hanging.has(what) ? { delayMs: 3_600_000 } : {}) }; };
   bootFixtureCore({
     rules: [
       reply(containersRoute, () => answers.ok({ data: { computers: wire } })),
@@ -69,7 +71,7 @@ beforeEach(() => {
   });
   queryClient.clear();
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe('useAway', () => {
   it('asks each running computer once, only the Bot that did something, and never one that is off', async () => {
@@ -125,5 +127,23 @@ describe('useAway', () => {
     expect(now?.away).toMatchObject({ since: last, missing: [], whole: true });
     expect(prefs?.seen).toMatchObject({ from: last });
     expect(prefs?.seen?.at).toBeGreaterThan(last + FIRST_LOOK / 12);
+  });
+
+  it('names a computer that hangs once its ten seconds are over, instead of reading for as long as it is silent', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    hanging = new Set(['schedules atlas', 'programs atlas', 'schedules fjord']);
+    render(<Page />, { wrapper: wrap });
+    await flush();
+    await act(() => vi.advanceTimersByTimeAsync(ANSWER_MS - 1_000));
+    expect(now?.away).toMatchObject({ reading: true, missing: [] });
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(now?.away).toMatchObject({ reading: false, missing: ['atlas', 'fjord'] });
+    reads = [];
+    hanging = new Set();
+    act(() => now?.again());
+    await flush();
+    await act(() => vi.advanceTimersByTimeAsync(100));
+    expect([...reads].sort()).toEqual(['programs atlas', 'schedules atlas', 'schedules fjord']);
+    expect(now?.away).toMatchObject({ state: 'rows', missing: [] });
   });
 });

@@ -24,7 +24,6 @@
   "odd.title": "Non si può aprire qui",
   "odd.name": "L'Hub non può aprire nomi con {{sign}}.",
   "odd.alias": "L'Hub non può aprire una cartella con questo nome.",
-  "odd.deep": "Si trova a più di 8 cartelle di profondità, troppo per aprirsi qui.",
   "odd.long": "Il percorso è troppo lungo per aprirsi qui.",
   "odd.rename": "Rinomina in un terminale",
   "odd.outside": "Apri in una scheda a sé",

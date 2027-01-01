@@ -572,11 +572,7 @@
   padding: var(--sp-1);
 }
 
-/* Every group has the same title, whoever draws it, and the gap alone parts them. */
-.pickWindow .browseBody [data-hub-heading] {
-  font: var(--t-group);
-}
-
+/* Every group has the same title, whoever draws it (groupHead.module.css, .within), and the gap alone parts them. */
 .pickWindow .browseBody [data-hub-section]::after {
   display: none;
 }

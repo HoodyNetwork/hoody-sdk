@@ -37,7 +37,7 @@
   width: var(--swatch);
   height: var(--swatch);
   border: var(--bw) solid var(--hx-line-strong);
-  border-radius: var(--r-1); /* a square: the owner's window form, 29 December */
+  border-radius: var(--r-1); /* a square, as the other fields of a window */
 }
 
 .swatch[data-hovered] .dot {

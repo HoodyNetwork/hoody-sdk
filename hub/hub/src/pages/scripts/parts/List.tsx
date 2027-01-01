@@ -41,6 +41,15 @@ function LastRun({ children }: { children: ReactNode }) {
   return WEB || place === 'table' ? children : null;
 }
 
+/** Its schedule is written and the computer does not have it, so it never runs: said wherever the list has a line for it, with
+ *  the reason on the word. */
+const notRunning = (t: ReturnType<typeof useStrings<typeof strings>>) => (
+  <RowNote><InfoTip text={t('lastRun.notRunningWhy')} subject={t('lastRun.notRunning')}><bdi className={s.failedN}>{t('lastRun.notRunning')}</bdi></InfoTip></RowNote>
+);
+
+/** What the search reads: texts, not column ids, for the description, the route and the computer have no column of their own. */
+const searched = (r: ScriptItem): readonly (string | null | undefined)[] => [r.name, r.route, r.pattern, r.compName, r.description];
+
 /** The one data view of the table: search, the Status and Computer chips, sort and paging, all kept in the URL. */
 export function useScriptsView(items: ScriptItem[] | undefined, computers: CompScripts[], loading: boolean, error: unknown) {
   const t = useStrings(strings);
@@ -66,6 +75,7 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
                   {item.managed ? <Tag>{t('tag.idea')}</Tag> : null}
                   {phone && item.status ? <span className={b.phoneState}><StatusChip status={item.status} /></span> : null}
                 </span>
+                {phone && item.lastRun === 'notRunning' ? notRunning(t) : null}
                 {item.description && (WEB || place === 'table') && <RowNote cut={table}><bdi>{item.description}</bdi></RowNote>}
               </span>
             </MarkCell>
@@ -76,7 +86,8 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
         cell: ({ row: { original: item } }) => (
           <span className={s.toolText}>
             <StatusChip status={item.status} />
-            {item.lastRun && <LastRun><RowNote><bdi className={item.lastRun === 'failed' ? s.failedN : undefined}>{t(`lastRun.${item.lastRun}`)}</bdi></RowNote></LastRun>}
+            {item.lastRun === 'notRunning' ? notRunning(t)
+              : item.lastRun && <LastRun><RowNote><bdi className={item.lastRun === 'failed' ? s.failedN : undefined}>{t(`lastRun.${item.lastRun}`)}</bdi></RowNote></LastRun>}
           </span>
         ) }),
       col.accessor('calls', {
@@ -145,7 +156,7 @@ export function useScriptsView(items: ScriptItem[] | undefined, computers: CompS
     rows: items,
     columns,
     getRowId: (r) => r.id,
-    search: ['name', 'route', 'pattern', 'compName', 'description'],
+    search: searched,
     filters: [
       {
         id: 'status',

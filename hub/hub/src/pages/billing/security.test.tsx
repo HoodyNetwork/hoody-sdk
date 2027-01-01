@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { ADD } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 import { pressRenew, renewable, renewOf } from './yourServers.testing';
@@ -218,7 +219,7 @@ describe('funds step inside a checkout while a send is in flight', () => {
     fake.submit.mockReturnValueOnce(new Promise<Res>((res) => (answer = res)));
     await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=buy&plan=fam-plus' });
     const review = await screen.findByRole('dialog');
-    await userEvent.click(await within(review).findByRole('button', { name: strings.addFunds }));
+    await userEvent.click(await within(review).findByRole('button', { name: ADD }));
     const dialog = await screen.findByRole('dialog');
     await userEvent.click(await within(dialog).findByRole('button', { name: strings['top.go'] }));
     for (const back of within(dialog).queryAllByRole('button', { name: strings['co.backToCheckout'] })) await userEvent.click(back);

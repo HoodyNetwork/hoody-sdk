@@ -408,7 +408,7 @@ export function Run({ at, feed: listed, feeds, sheet, draft, onSheet, onFeed, on
     if (!g || !place || g === last || g.stands !== 'taken' || !isAnswered(card, g.press) || sinceThen(card, g.press, place, false) !== 'decided') return '';
     return p('back.decided', { value: saidShort(place) });
   };
-  /** A draft has its own title. On a card an agent made before 28 December it stands behind "Ready to look at:", and the sign "Finished"
+  /** A draft has its own title. On a card an older agent made it stands behind "Ready to look at:", and the sign "Finished"
    *  says that already. */
   const named = (card: Card): Card => {
     const title = card.kind === 'result' ? made?.find((m) => m.id === card.made)?.title : undefined;

@@ -1,0 +1,32 @@
+/* The frame of a message box's list (BoxList.tsx). The grounds and the outline are the list's own (--pop-bg, --pop-line, --menu-steps). */
+
+/* In the browser's top layer; its place beside the box is set by boxListPlace.ts. */
+.list[popover] {
+  position: fixed;
+  inset: auto;
+  overflow: visible;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* A border can't follow the steps: the frame's ground is the line, one pixel around the inner ground. */
+.frame,
+.inside {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  clip-path: var(--menu-steps);
+}
+
+.frame {
+  padding: var(--bw);
+  background: var(--menu-rim, var(--pop-line));
+}
+
+.inside {
+  background: var(--pop-bg);
+}

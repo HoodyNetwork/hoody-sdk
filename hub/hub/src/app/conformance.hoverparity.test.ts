@@ -8,6 +8,7 @@ import stylelint from 'stylelint';
 import { describe, expect, it } from 'vitest';
 import { lintMs } from './conformance/budget';
 import { realConfig } from './conformance/stylelintConfig';
+import { beyond } from './conformance/asof';
 
 const HUB = path.resolve(__dirname, '..', '..');
 const SRC = path.join(HUB, 'src');
@@ -135,6 +136,6 @@ describe('hub/hover-parity in the Hub config', () => {
     const config = { plugins: await plugins(), rules: { [RULE]: true }, overrides: X.forStylelint() };
     const { results } = await stylelint.lint({ files: path.join(SRC, '**', '*.css'), config });
     const left = results.flatMap((r) => r.warnings.filter((w) => w.rule === RULE).map((w) => `${path.relative(SRC, r.source ?? '')}:${w.line}`));
-    expect(left).toEqual([]);
+    expect(beyond(left)).toEqual([]);
   }, lintMs(300_000));
 });

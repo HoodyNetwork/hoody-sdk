@@ -5,7 +5,7 @@
 //   - The core state is one small store: the page identity (frozen at boot), the identity the page shows
 //     (from GET /users/auth/me), the realm selection and its generation, the selected computer (target),
 //     the view generation and the sign-out flag. Only core modules write it; React reads it through
-//     subscribe/snapshot (useSyncExternalStore).
+//     subscribe/shownCore (query.ts useCore), other code through subscribe/snapshot.
 //   - capture(target?) takes {account, realm, target, gen, page, view, vgen} when an action starts.
 //   - alive(ctx) is false once: sign-out has started, the realm generation moved (switch, account change,
 //     suspension, sign-out), storage no longer holds ctx.page (or, without a page, the account's session),
@@ -61,6 +61,9 @@ export interface CoreSnapshot {
   readonly vgen: number;
 }
 
+/** What a drawn part of the Hub follows (query.ts useCore): all of the snapshot but the view's number, which moves with every page. */
+export type ShownCore = Omit<CoreSnapshot, 'vgen'>;
+
 interface State {
   page: PageIdentity | null;
   tokenRealm: string | null;
@@ -85,9 +88,11 @@ type BumpListener = (reason: BumpReason, gen: number) => void;
 const listeners = createListeners();
 const bumpListeners = new Set<BumpListener>();
 let snap: CoreSnapshot | null = null;
+let shown: ShownCore | null = null;
 
 function changed(): void {
   snap = null;
+  shown = null;
   listeners.emit();
 }
 
@@ -144,11 +149,14 @@ export function setTarget(t: Target | null): void {
   changed();
 }
 
-/** A view change (the shell's navigation): vgen counts them. */
+/** A view change (the shell's navigation): vgen counts them. Every subscriber is told, but what is drawn from useCore stays as it is:
+ *  nothing it names has changed. Only an account that changed meanwhile without a word (another tab) is taken over here, too. */
 export function setView(view: string): void {
   st.view = view;
   st.vgen++;
-  changed();
+  snap = null;
+  if (shown && shown.account !== snapshot().account) shown = null;
+  listeners.emit();
 }
 
 /** realm.ts only: the selection itself (the generation moves through bump). */
@@ -201,6 +209,16 @@ export function snapshot(): CoreSnapshot {
   return snap;
 }
 
+/** The snapshot as drawn parts follow it: the same object until something it names changes, however many pages one opens. It leaves the
+ *  view's number out, so an old one goes nowhere. */
+export function shownCore(): ShownCore {
+  if (!shown) {
+    const { vgen: _moves, ...rest } = snapshot();
+    shown = Object.freeze(rest);
+  }
+  return shown;
+}
+
 /** The context of an action that starts now. */
 export function capture(t?: Target | null): Ctx {
   return {
@@ -236,4 +254,5 @@ export function resetCore(): void {
     loggingOut: false, switching: null,
   });
   snap = null;
+  shown = null;
 }

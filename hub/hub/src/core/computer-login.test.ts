@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { agentHeld } from './agent-backoff';
 import { api, type HubError } from './api';
 import {
-  ASKED_MS, changeLogin, closeLogin, forgetLogin, loginHeaderFor, loginLapsed, loginPutOff, loginShown, loginWanted, LOGINS_KEY, noteProgramAnswer, onLoginSaved, openLogin, putOffLogin, resetComputerLogin, signIn, useLoginPrompt,
+  ASKED_MS, changeLogin, closeLogin, forgetLogin, fromDisk, loginHeaderFor, loginLapsed, loginPutOff, loginShown, loginWanted, LOGINS_KEY, noteProgramAnswer, onLoginSaved, openLogin, putOffLogin, resetComputerLogin, signIn, useLoginPrompt,
   type LoginPlace, type LoginPrompt,
 } from './computer-login';
 import { setIdentity, snapshot, type Target } from './ctx';
@@ -524,15 +524,29 @@ describe('answers that are not a missing login', () => {
     expect(calls.map((c) => c.credentials)).toEqual(calls.map(() => 'omit'));
     expect(boxes).toEqual([]);
   });
-  it('a Hub opened from disk keeps the browser\'s way for the agent, and only for it', async () => {
-    const env = { ...hostEnv(), pageAddress: { origin: 'null', pathname: '/hub.html', search: '' } };
+  // location.origin as read in the one-file Hub opened from disk: Firefox 157, then Chromium 156 and Safari 26.0.
+  it.each([['null', 'include'], ['file://', 'omit']])('a Hub opened from disk whose origin is %s: its agent calls go out with %s, every other with none', async (origin, sent) => {
+    const env = { ...hostEnv(), pageAddress: { origin, pathname: '/hub.html', search: '', protocol: 'file:' } };
     resetHostEnvForTests({ unresolved: true });
     installHostEnv(env);
     try {
+      expect(fromDisk()).toBe(true);
       await outcome(api(version, {}));
       await outcome(api(logs, {}));
-      expect(calls.map((c) => c.credentials)).toEqual(['include', 'omit']);
-      expect(loginWanted()).toBeNull();
+      expect(calls.map((c) => c.credentials)).toEqual([sent, 'omit']);
+      // A refusal it could read brings no second call with the browser's own either.
+      calls.length = 0;
+      onFetch(() => ({ status: 403, headers: { 'x-hoody-error-code': 'ACCESS_DENIED' } }));
+      await outcome(api(version, {}));
+      expect(calls.map((c) => c.credentials)).toEqual([sent]);
     } finally { resetHostEnvForTests(); }
+  });
+  it('a Hub at a web address is not from disk, nor is a terminal that was lent an address', () => {
+    for (const pageAddress of [{ origin: 'https://api.example.com', pathname: '/auth/home', search: '', protocol: 'https:' }, { origin: 'https://hub.example', pathname: '/auth/home', search: '' }, null]) {
+      const env = { ...hostEnv(), pageAddress };
+      resetHostEnvForTests({ unresolved: true });
+      installHostEnv(env);
+      try { expect(fromDisk()).toBe(false); } finally { resetHostEnvForTests(); }
+    }
   });
 });

@@ -737,7 +737,11 @@ const TEXT_MASKS: Mask[] = [
 /** Redacts sensitive values before displaying text. */
 export function maskSecrets(line: string): string {
   let out = line;
-  for (const [re, to] of TEXT_MASKS) out = typeof to === 'string' ? out.replace(re, to) : out.replace(re, to);
+  for (const [re, to] of TEXT_MASKS) {
+    if (typeof to === 'string') out = out.replace(re, to);
+    // maskJwt, asked for every word: without this start it gives each one back as it is.
+    else if (to !== maskJwt || out.includes('eyJ')) out = out.replace(re, to);
+  }
   return out;
 }
 // Terminal escapes (OSC to its terminator, CSI) out of a bounded window before clean() bounds the text, so a long

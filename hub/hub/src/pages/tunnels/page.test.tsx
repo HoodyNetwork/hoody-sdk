@@ -276,7 +276,7 @@ describe('tunnels: a private computer', () => {
 describe('tunnels: strings', () => {
   it('hold no address', () => {
     const all = Object.values(strings).join('\n');
-    const addresses = ['10\\.', '127\\.', '192\\.168', 'localhost', 'private address', 'hoody\\.[a-z]{2,}'];
+    const addresses = ['10\\.', '127\\.', '192\\.168', 'localhost', 'private address', 'hoody\\.'];
     expect(all).not.toMatch(new RegExp(`\\b(?:${addresses.join('|')})\\b`, 'i'));
   });
 });

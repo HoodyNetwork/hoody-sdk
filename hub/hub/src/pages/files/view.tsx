@@ -6,10 +6,10 @@
 // Each pane picks a computer of the selected realm (its handle in `a` / `b`) and a folder (`ap` / `bp`). Its table
 // is the kit data view under the pane's letter, so its search, Kind filter, sort, page and open row stay in the URL
 // beside the other pane's. Every state says one thing and offers one way on: no computer, stopped, no address,
-// access rules, a refused or missing folder, no answer, an empty folder, a listing too big, a folder too deep or a
-// name core cannot send yet.
+// access rules, a refused or missing folder, no answer, an empty folder, a listing too big, a path too long or a
+// name the Hub does not send.
 import {
-  ActionMenu, AgentHint, Band, Beside, Button, ComputerRequired, DataTable, Drawing, DropArea, EmptyState, ErrorState, Faq, Icon, IconButton, MarkCell, useCellPlace, RowNote, SegmentedControl, ShutOutState, Skeleton, Stack, StatusPill, TextButton, ToolbarScope, UnreachableState, useShutErrors,
+  ActionMenu, AgentHint, Band, Beside, Button, ComputerRequired, DataTable, Drawing, DropArea, EmptyState, ErrorState, Faq, Icon, IconButton, MarkCell, PageLoading, useCellPlace, RowNote, SegmentedControl, ShutOutState, Skeleton, Stack, StatusPill, TextButton, ToolbarScope, UnreachableState, useShutErrors,
   Tabs, Breadcrumbs, Link, artComputerOff, artComputerStarting, artFolder, compareNatural, copyKeyName, createColumnHelper, followPageLink, formatBytes, formatDate, formatDateTime, formatNumber, lazyPanel, useComputerChoice, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useSearchParam, useShellData, useSignInAction, useStrings,
   type ComputerChoice, type DataViewOptions, type DropTarget, type IconName, type Presentation, type RowAction, type RowActionEntry, type RowDrag, type ShellRealm,
 } from '@kit';
@@ -85,7 +85,7 @@ import { TileName } from './places/TileName';
 import { FolderAsk } from './places/FolderAsk';
 import { FolderPanel, useFolderEntries } from './places/FolderPanel';
 import { NewFolder } from './places/NewFolder';
-import { oddOf, oddWords } from './places/odd';
+import { oddsIn, oddWords } from './places/odd';
 import { useThumbs } from './places/thumbs';
 import { TwoPanes } from './twoPanes';
 import { PANE_MIN } from './twoPanes.pure';
@@ -124,7 +124,12 @@ const TWO_PANES_MIN = 2 * PANE_MIN + 80;
 const STORAGE_FOR = { only: 'storage.for', left: 'storage.forLeft', from: 'storage.forFrom' } as const;
 
 /** The page with the places list beside the panes: its code comes with the page and not with the panes, which the terminal draws without it. */
-const PlacesPage = lazyPanel(() => import('./places/PlacesPage'), 'PlacesPage');
+const PlacesPage = lazyPanel(() => import('./places/PlacesPage'), 'PlacesPage', { fallback: <FilesWait /> });
+
+/** Until then the page waits as it did for its own code: the title does not go and come back. */
+function FilesWait() {
+  return <PageLoading title={useStrings(strings)('title')} />;
+}
 
 export default function FilesPage() {
   return placesOn(useSearch()) ? <PlacesPage page={FilesBody} /> : <FilesBody />;
@@ -761,6 +766,7 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
     const child = joinPath(path, e.name);
     return <FileTile entry={e} label={kindName(e)} path={entryOk(e) && !blockedPath(child) ? child : null} thumbs={thumbs} at={at} />;
   }, [path, thumbs, kindName]);
+  const oddIn = useMemo(() => oddsIn(path), [path]);
   const columns = useMemo(() => [
     // Beside the places list a row of two lines has the tile beside both of them.
     ...(framed && !tiles ? [col.display({ id: 'tile', header: t('col.kind'), enableSorting: false, enableHiding: false, cell: (x) => tileOf(x.row.original, 'large'), meta: { list: 'lead' as const, listWraps: true, table: false as const } })] : []),
@@ -774,7 +780,7 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
       cell: (x) => {
         const e = x.row.original;
         // Beside the places list the row says why itself, in plain words; its button is the way out (oddWay).
-        const odd = framed ? oddOf(path, e) : null;
+        const odd = framed ? oddIn(e) : null;
         const lossy = !entryOk(e);
         const blocked = e.dir ? blockedPath(joinPath(path, e.name)) : null;
         const note = odd ? oddWords(tf, odd) : framed ? null : lossy ? t('row.lossy') : blocked ? t('row.closed') : null;
@@ -795,15 +801,15 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
     // A row of two lines says the date, then the size: the time of day only for what changed today. What can't be opened has its
     // reason there instead.
     ...(framed && !tiles ? [
-      col.display({ id: 'when', header: t('col.modified'), enableSorting: false, enableHiding: false, cell: (x) => { const e = x.row.original; return e.modified === null || oddOf(path, e) ? '' : dayWords(e.modified); }, meta: { list: 'meta' as const, table: false as const } }),
-      col.display({ id: 'much', header: t('col.size'), enableSorting: false, enableHiding: false, cell: (x) => { const e = x.row.original; return e.size === null || oddOf(path, e) ? '' : formatBytes(e.size); }, meta: { list: 'meta' as const, table: false as const } }),
+      col.display({ id: 'when', header: t('col.modified'), enableSorting: false, enableHiding: false, cell: (x) => { const e = x.row.original; return e.modified === null || oddIn(e) ? '' : dayWords(e.modified); }, meta: { list: 'meta' as const, table: false as const } }),
+      col.display({ id: 'much', header: t('col.size'), enableSorting: false, enableHiding: false, cell: (x) => { const e = x.row.original; return e.size === null || oddIn(e) ? '' : formatBytes(e.size); }, meta: { list: 'meta' as const, table: false as const } }),
     ] : []),
     col.accessor((e) => e.modified ?? 0, { id: 'modified', header: t('col.modified'), cell: (x) => { const at = x.row.original.modified; return at === null ? '' : framed ? <span title={formatDateTime(at)}>{dayWords(at)}</span> : formatDateTime(at); }, meta: { width: framed ? '112px' : '180px', size: 'fit', fitText: (e) => (e.modified === null ? '' : framed ? dayWords(e.modified) : formatDateTime(e.modified)), priority: framed ? 3 : 2 } }),
     // Folders first: the kind column is the default sort, over rows already in name order.
     col.accessor((e) => (e.dir ? 0 : 1), { id: 'kind', header: t('col.kind'), cell: (x) => kindName(x.row.original), meta: { width: framed ? '128px' : '96px', size: 'fit', fitText: kindName, priority: 4 } }),
     // Last: numbers end at the right, beside nothing they could run into.
     col.accessor((e) => e.size ?? -1, { id: 'size', header: t('col.size'), cell: (x) => (x.row.original.size === null ? '' : formatBytes(x.row.original.size)), meta: { align: 'end', width: framed ? '80px' : '104px', size: 'fit', fitText: (e) => (e.size === null ? '' : formatBytes(e.size)), priority: framed ? 2 : 3 } }),
-  ], [t, tf, path, tiles, kindName, framed, coarse, tileOf]);
+  ], [t, tf, path, oddIn, tiles, kindName, framed, coarse, tileOf]);
   // Beside the places list the mark stands where the order comes from: by name, and by kind when asked, folders first either
   // way round (`down`: the table turns the whole order round for a descending sort, so they are put last for it to turn).
   const down = (search[`${pane}sort`] ?? '').startsWith('-');
@@ -816,11 +822,11 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
       kind: (x, y) => compareNatural(kindName(x), kindName(y)),
     };
     // What can't be opened stands last in every order: the table draws it under a title of its own (below), page by page.
-    const odd = (e: Entry) => oddOf(path, e) !== null;
+    const odd = (e: Entry) => oddIn(e) !== null;
     const order = (id: string) => (x: { original: Entry }, y: { original: Entry }): number =>
       (odd(x.original) !== odd(y.original) ? (odd(x.original) === down ? -1 : 1) : x.original.dir !== y.original.dir ? (x.original.dir === down ? 1 : -1) : by[id]!(x.original, y.original) || compareNatural(x.original.name, y.original.name));
     return columns.map((c) => { const id = c.id ?? ('accessorKey' in c ? String(c.accessorKey) : ''); return by[id] ? { ...c, sortingFn: order(id), ...(id === 'kind' ? { sortDescFirst: false } : {}) } : c; });
-  }, [framed, columns, kindName, down, path]);
+  }, [framed, columns, kindName, down, oddIn]);
 
   const sorted = useMemo(() => (folder.data ? [...folder.data.entries].sort((a, b) => compareNatural(a.name, b.name)) : undefined), [folder.data]);
   const hidden = folder.data?.hidden ?? 0;
@@ -1258,6 +1264,8 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
         view={view}
         {...(read.previewName ? { activeId: read.previewName } : {})}
         actions={actions}
+        // Every row has a ⋯; a button stands only beside what can't be opened here (rowMenu.tsx oddWay).
+        actionsAlike={(e) => { const way = framed ? oddIn(e)?.way : null; return way === 'outside' ? `${way} ${e.name}` : way ?? 'menu'; }}
         fill={false}
         // Picks are for Copy, Move and Delete: a session that cannot change files has nothing to do with one.
         selectable={canCopy}
@@ -1292,7 +1300,7 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
         onRefresh={() => void folder.refetch()}
         noMatch={t('noMatch')}
         noMatchFurther={deeper}
-        {...(framed ? { groupBy: (e: Entry) => (oddOf(path, e) ? 'odd' : undefined), groups: [{ id: 'odd', level: 2 as const, label: tf('odd.title'), count: view.matchedRows.filter((e) => oddOf(path, e)).length }], groupHeader: 'plain' as const, search: tf('search.here'), toolbarNote: deeper && view.matchedRows.length > 0 ? <TextButton literal onPress={deeper.onPress}>{deeper.label}</TextButton> : undefined } : {})}
+        {...(framed ? { groupBy: (e: Entry) => (oddIn(e) ? 'odd' : undefined), groups: [{ id: 'odd', level: 2 as const, label: tf('odd.title'), count: view.matchedRows.filter((e) => oddIn(e)).length }], groupHeader: 'plain' as const, search: tf('search.here'), toolbarNote: deeper && view.matchedRows.length > 0 ? <TextButton literal onPress={deeper.onPress}>{deeper.label}</TextButton> : undefined } : {})}
         countLabel={(n) => (hidden > 0 ? t('countHidden', { items: t('count', { count: n }), hidden: formatNumber(hidden) }) : t('count', { count: n }))}
         storageKey={`files-${pane}`}
         toolbarSize="32"

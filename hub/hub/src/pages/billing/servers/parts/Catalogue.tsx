@@ -139,8 +139,9 @@ export function CatalogueIntro({ compact, delivery, notice }: IntroProps) {
   );
 }
 
-function stockNotice(t: T, { stockLeft }: Listing) {
-  return stockLeft !== null && stockLeft > 0 && stockLeft <= 3
+/** Few are left, or the row stands for several equal machines. */
+function stockNotice(t: T, { stockLeft, same }: Listing) {
+  return stockLeft !== null && stockLeft > 0 && (stockLeft <= 3 || same)
     ? t('chip.left', { n: stockLeft, count: stockLeft })
     : null;
 }

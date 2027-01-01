@@ -163,7 +163,7 @@
   padding: var(--sp-4) var(--inset);
 }
 
-.panel h3 {
+.panel h2 {
   margin-block-end: var(--sp-1);
   font: var(--t-group);
 }
@@ -207,12 +207,12 @@
 }
 
 /* In every look but Studio each title stands on a shade of its own (kit/pro/pro.css), from edge to edge of the panel. */
-:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .panel h3 {
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .panel h2 {
   margin: 0 calc(-1 * var(--inset)) var(--sp-2);
   padding: var(--sp-3) var(--inset);
 }
 
-:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .panel > :first-child > h3 {
+:global(:root:is(:not([data-hx-look="studio"]), [data-hx-skin])) .panel > :first-child > h2 {
   margin-block-start: calc(-1 * var(--sp-4));
 }
 

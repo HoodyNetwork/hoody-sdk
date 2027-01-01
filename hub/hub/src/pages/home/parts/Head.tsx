@@ -4,7 +4,7 @@ import { PageLead } from '@kit/look';
 import type { ReactNode } from 'react';
 import h from './home.module.css';
 
-export function Head({ title, why, more, action, short, children }: { title: string; why?: string; more?: ReactNode; /** The one button of the page. */ action?: ReactNode; short?: string; children?: ReactNode }) {
+export function Head({ title, why, more, action, short, children }: { title: string; why?: ReactNode; more?: ReactNode; /** The one button of the page. */ action?: ReactNode; short?: string; children?: ReactNode }) {
   return (
     <div className={h.head}>
       <PageLead sign="bot" title={title} why={why} more={more} action={action} short={short} />

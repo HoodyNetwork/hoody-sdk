@@ -100,16 +100,21 @@ export function LinkDialog({ c: first, folder: start, onClose }: { c: FilesCompu
     if (!ready) return;
     setBusy(true); setFailed(null); setSkipped(0);
     const jobs = links.map((link) => ({ link, name: wanted(link) }));
-    const left: string[] = [];
+    const left: string[] = [], came = new Set<string>();
     let said: string | null = null, skips = 0, went = 0;
-    const now = taken === 'skip' ? await freshListing(c, folder) : null;
+    // Of several links only a name that stood there before the first one went may be replaced: any other is a download of this press,
+    // also one that waits under a number (big-1.iso) for its own turn to replace. A name that the listing cannot vouch for (the top
+    // folder's never is whole) goes without a replace: were it taken after all, the download keeps a number.
+    const now = taken === 'skip' || (taken === 'replace' && jobs.length > 1) ? await freshListing(c, folder) : null;
     for (const { link, name: want } of jobs) {
-      if (now) {
-        const there = now === 'failed' ? 'unknown' : nameIn(now, want ?? defaultName(link));
-        if (there === 'unknown') { said = t('sent.unread', { folder: displayName(folder) }); left.push(link); continue; }
-        if (there !== 'absent') { skips += 1; continue; }
-      }
       const shown = want ?? defaultName(link);
+      let stood = true;
+      if (now) {
+        const there = now === 'failed' ? 'unknown' : nameIn(now, shown);
+        if (there === 'unknown' && (now === 'failed' || taken === 'skip')) { said = t('sent.unread', { folder: displayName(folder) }); left.push(link); continue; }
+        stood = there !== 'absent' && there !== 'unknown';
+        if (stood && taken === 'skip') { skips += 1; continue; }
+      }
       const r = await send(c, folder, link, shown, want !== null);
       if (STARTED_NOTHING.has(r.state)) {
         // Said here: its line would only say it a second time. With the window gone meanwhile (a switch), that line says it.
@@ -119,7 +124,9 @@ export function LinkDialog({ c: first, folder: start, onClose }: { c: FilesCompu
         continue;
       }
       went += 1;
-      if (r.id) void followUp(c, r.id, { sum: several ? null : sumRead, replace: taken === 'replace' ? shown : null, unpack });
+      // Two links with one name: the second never takes the place of the first, it keeps the number it gets.
+      if (r.id) void followUp(c, r.id, { sum: several ? null : sumRead, replace: taken === 'replace' && stood && !came.has(shown) ? shown : null, unpack });
+      came.add(shown);
       // The page's own line follows only the downloads of the computer it shows: for another place each end is said here.
       if (jobs.length === 1) at.said(shown, r.state === 'accepted' ? 'going' : r.state === 'waiting' ? 'waits' : 'unsure');
     }
@@ -146,16 +153,15 @@ export function LinkDialog({ c: first, folder: start, onClose }: { c: FilesCompu
     go(schedulesLinks.createOn(computerSel(c)));
   }, [toPlan]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Why Download is off, as kit notices: the Hoody Kit check, and changes turned off in this session.
-  let kitNote = null;
-  if (kit.ready === false)
-    kitNote = (
-      <Band tone="warn" size="table" /* noDetails: the read succeeded; this Hoody Kit simply lists no download id. */>
-        {t('kit.old', { computer: c.name })}
-      </Band>
-    );
-  else if (kit.ready === undefined) kitNote = <Band size="table">{t('kit.reading', { computer: c.name })}</Band>;
-  else if (kit.ready === 'failed') kitNote = <Band tone="warn" size="table" error={kit.error} actions={<TextButton onPress={kit.retry}>{t('kit.retry')}</TextButton>}>{t('kit.failed', { computer: c.name })}</Band>;
+  // One notice at a time, what matters most first: why Download is off (changes turned off in this session, the Hoody Kit check), then
+  // the sign-in in a link, then the files left out by the last press.
+  const notice = !canChange ? <Band size="table">{t('result.CHANGES_OFF')}</Band>
+    : kit.ready === false ? <Band tone="warn" size="table" /* noDetails: the read succeeded; this Hoody Kit simply lists no download id. */>{t('kit.old', { computer: c.name })}</Band>
+      : kit.ready === undefined ? <Band size="table">{t('kit.reading', { computer: c.name })}</Band>
+        : kit.ready === 'failed' ? <Band tone="warn" size="table" error={kit.error} actions={<TextButton onPress={kit.retry}>{t('kit.retry')}</TextButton>}>{t('kit.failed', { computer: c.name })}</Band>
+          : links.some(hasSignIn) && !problem ? <Band tone="warn" size="table" /* noDetails: said before anything is sent */>{t('signIn', { computer: c.name })}</Band>
+            : skipped > 0 ? <Band size="table">{t('sent.skipped', { count: skipped })}</Band>
+              : null;
 
   const look = one ? peeks.get(one) : undefined;
   // Before a link is there: the free disk alone, so the line under the field is never empty.
@@ -201,7 +207,7 @@ export function LinkDialog({ c: first, folder: start, onClose }: { c: FilesCompu
           <TextButton isDisabled={busy} onPress={() => { if (several) setText(links[0] ?? ''); setSeveral(!several); }}>{t(several ? 'field.single' : 'field.several')}</TextButton>
         </Row>
       </Stack>
-      {links.some(hasSignIn) && !problem ? <Band tone="warn" size="table" /* noDetails: said before anything is sent */>{t('signIn', { computer: c.name })}</Band> : null}
+      {notice}
       <WherePick at={at} isDisabled={busy} />
       {several ? null : (
         <PathNameField
@@ -216,14 +222,10 @@ export function LinkDialog({ c: first, folder: start, onClose }: { c: FilesCompu
           errorMessage={nameBad ? t('bad.name') : undefined}
         />
       )}
-      {skipped > 0 ? <Band size="table">{t('sent.skipped', { count: skipped })}</Band> : null}
-      {kitNote}
-      {!canChange ? <Band size="table">{t('result.CHANGES_OFF')}</Band> : null}
       <Disclosure title={t('more')} isExpanded={more} onExpandedChange={setMore}>
         <Stack gap={3}>
           <Select<Taken>
             label={t('opt.taken')} value={taken} onChange={setTaken} isDisabled={busy} width="full"
-            {...(taken === 'replace' ? { description: t('opt.replaceHint') } : {})}
             options={(['both', 'replace', 'skip'] as const).map((value) => ({ value, label: t(`opt.${value}`) }))}
           />
           <Checkbox label={t('opt.unpack')} description={t('opt.unpackHint')} isSelected={unpack} onChange={setUnpack} isDisabled={busy} />
@@ -234,9 +236,8 @@ export function LinkDialog({ c: first, folder: start, onClose }: { c: FilesCompu
             />
           )}
           {several ? null : (
-            <div><TextButton isDisabled={busy || !command} onPress={() => { if (!command) return; handCommand(command); setToPlan(true); }}>{t('opt.plan')}</TextButton></div>
+            <Row><TextButton isDisabled={busy || !command} onPress={() => { if (!command) return; handCommand(command); setToPlan(true); }}>{t('opt.plan')}</TextButton></Row>
           )}
-          <RowNote>{t('opt.limits')}</RowNote>
         </Stack>
       </Disclosure>
       {later ? <RowNote>{t('opt.open')}</RowNote> : null}

@@ -111,7 +111,7 @@ describe('the one line', () => {
     expect(takesBack(state(w, [given(a)], { key: 'key-a', untilSent: true }))).toEqual({ is: 'sent', undo: 'key-a', until: 5000 });
     expect(takesBack(state(w, [given(a)]))).toBeNull();
   });
-  // Wrong once (29 December): only "Noted." stood there while the Undo lasted, and nobody saw that the Bot could not be reached.
+  // Wrong once: only "Noted." stood there while the Undo lasted, and nobody saw that the Bot could not be reached.
   test('the Bot cannot be reached: what it is to hear says so beside its Undo, and what stays here does not', () => {
     const a = card('a'), key = { key: 'key-a', untilSent: true };
     const w = work({ state: 'trouble', trouble: 'The Bot could not be reached.' });

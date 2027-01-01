@@ -13,7 +13,7 @@ describe('holdDaysOf: the days a server is held after its rental ends', () => {
 });
 
 const ID = '7e0000000000000000000018';
-// The fields as GET /rentals and the switch's answer send them (rental-auto-renew.ts on the API).
+// The fields as GET /rentals and the switch's answer send them.
 const on = { auto_renew: true, auto_renew_term_days: 30, auto_renew_price_cents: 3500, auto_renew_needs_confirm: false, next_renewal_at: '2026-12-19T12:00:00.000Z' };
 const off = { auto_renew: false, auto_renew_term_days: 30, auto_renew_price_cents: 3500, auto_renew_needs_confirm: false, next_renewal_at: null };
 

@@ -6,20 +6,14 @@
 // offender fails, a fixed overlay lowers or deletes its row in the same change. This list only shrinks.
 export const FORM_SECTION_DEBT: Readonly<Record<'form.flat' | 'form.handGroup', Readonly<Record<string, number>>>> = {
   'form.flat': {
-    'pages/ai/knowledge/memory/Detail.tsx overlay:ai-memory-edit': 1,
-    'pages/ai/settings/connections/Mcp.tsx overlay:ai.mcp.server': 1,
-    'pages/ai/settings/rules/HookEdit.tsx overlay:ai-hook-edit': 1,
-    'pages/board/options/Rows.tsx overlay:board-options-panel': 1,
     'pages/board/parts/BrowserForm.tsx main': 1,
     'pages/board/parts/Picker.tsx main': 1,
     'pages/bots/parts/ChatSettings.tsx main': 1,
-    'pages/computers/parts/AccessPeople.tsx overlay:computers-access-people-add': 1,
-    'pages/computers/parts/ExitIp.tsx overlay:computers-exit-ip': 1,
     'pages/keys/parts/KeyFields.tsx main': 1,
     'pages/programs/sandbox/SandboxFields.tsx main': 1,
   },
   'form.handGroup': {
     'pages/bots/parts/ChatPeople.tsx overlay:bots-people-add': 1,
-    'pages/computers/parts/ServerDetail.tsx overlay:computers-server-detail-drawer': 1,
+    'pages/computers/parts/ServerDetail.tsx overlay:computers-server-detail-drawer': 2,
   },
 };

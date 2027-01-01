@@ -207,6 +207,9 @@ export interface PageManifest<S extends StringTable = StringTable> {
   /** Things of its own that Jump to finds by the typed words (the computer's apps). */
   searchFind?: PageSearchFind;
   layout: PageLayout;
+  /** On a phone a row of the page's own stands above its title, so the page that waits (app/pageRouter.tsx PageWait) shows no
+   *  title there: it would jump down when the page comes. */
+  titleLower?: true;
   /** The page's screens (the page path and the sub-paths below it), read with matchScreen. The anatomy rule
    *  (layout.screens) asks every manifest for them; a view parses no sub-path by hand. */
   screens?: readonly PageScreen[];

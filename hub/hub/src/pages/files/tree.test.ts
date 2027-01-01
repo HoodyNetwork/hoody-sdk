@@ -1,5 +1,6 @@
 // Vitest: the folder copy's tree walk and tree compare (tree.ts), pure.
 import { describe, expect, it } from 'vitest';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 import { compareTrees, manifestOf, walkTree, WALK_MAX_ENTRIES, WALK_MAX_FOLDERS, type Manifest, type Walked } from './tree';
 
 const f = (name: string, size: number, more: Record<string, unknown> = {}) => ({ name, is_dir: false, size, modified: 1, type: 'file', ...more });
@@ -79,23 +80,29 @@ describe('walkTree', () => {
     expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([f('caf�', 1, { name_lossy: true })]) }))).toEqual({ state: 'refused', why: 'names' });
     // The program's own flag is enough, even when the name it shows reads as plain text.
     expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([f('cafe', 1, { name_lossy: true })]) }))).toEqual({ state: 'refused', why: 'names' });
-    expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([f('50%', 1)]) }))).toEqual({ state: 'refused', why: 'names' });
+    expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([f('tab\t', 1)]) }))).toEqual({ state: 'refused', why: 'names' });
     expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([d('x'.repeat(257))]) }))).toEqual({ state: 'refused', why: 'names' });
   });
-  it('a path past the deepest folder core can read, at the source or the destination, refuses it (deep)', () => {
-    const deepSrc = { '/a/b/c/d/e/f/g/h': man([d('i')]) };
-    expect(walkTree('/a/b/c/d/e/f/g/h', '/t/h', at(deepSrc))).toEqual({ state: 'refused', why: 'deep' });
-    // The same tree copied higher up fits at the destination, but not at the source.
-    expect(walkTree('/s', '/t/u/v/w/x/y/z/s', at(SRC))).toEqual({ state: 'refused', why: 'deep' });
+  it('a % or a \\ in a name is read like any other', () => {
+    expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([f('50%', 1), f('c\\d', 2)]) }))).toMatchObject({ state: 'done', files: expect.arrayContaining([{ rel: 'sub/empty/50%', size: 1 }, { rel: 'sub/empty/c\\d', size: 2 }]) });
   });
-  it('a name the Hub cannot read back outranks depth, wherever it sits', () => {
-    expect(walkTree('/a/b/c/d/e/f/g/h', '/t/h', at({ '/a/b/c/d/e/f/g/h': man([f('50%', 1)]) }))).toEqual({ state: 'refused', why: 'names' });
+  it('a path longer than a computer can name, at the source or the destination, refuses it (deep)', () => {
+    expect(walkTree(LONG_DIR, '/t/h', at({ [LONG_DIR]: man([d(TOO_LONG_NAME)]) }))).toEqual({ state: 'refused', why: 'deep' });
+    // The same tree copied higher up fits at the destination, but not at the source.
+    expect(walkTree('/s', `${LONG_DIR}/${TOO_LONG_NAME.slice(1)}`, at(SRC))).toEqual({ state: 'refused', why: 'deep' });
+  });
+  it('how many folders lie above it is no reason', () => {
+    expect(walkTree('/s', `${DEEP_DIR}/s`, at(SRC))).toMatchObject({ state: 'done' });
+    expect(walkTree(DEEP_DIR, '/t/h', at({ [DEEP_DIR]: man([f('a', 1)]) }))).toMatchObject({ state: 'done' });
+  });
+  it('a name the Hub cannot read back outranks a path too long, wherever it sits', () => {
+    expect(walkTree(LONG_DIR, '/t/h', at({ [LONG_DIR]: man([d(TOO_LONG_NAME), f('tab\t', 1)]) }))).toEqual({ state: 'refused', why: 'names' });
   });
   it('a type the Hub does not know is left out, like a pipe (the files program does not copy it)', () => {
     expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([{ name: 'q', is_dir: false, size: 4, type: 'door' }]) }))).toMatchObject({ state: 'done', files: [{ rel: 'a.txt', size: 3 }, { rel: 'sub/b.bin', size: 10 }], left: ['pipe', 'sub/empty/q'] });
   });
   it('a special file needs no address (it is not copied); a file deeper than core reads does', () => {
-    expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([{ name: '50%', is_dir: false, size: 0, type: 'socket' }]) }))).toMatchObject({ state: 'done', left: ['pipe', 'sub/empty/50%'] });
+    expect(walkTree('/s', '/t/s', at({ ...SRC, '/s/sub/empty': man([{ name: 'tab\t', is_dir: false, size: 0, type: 'socket' }]) }))).toMatchObject({ state: 'done', left: ['pipe', 'sub/empty/tab\t'] });
   });
   it('over 2,000 entries or 200 folders is too big, said as soon as it is known', () => {
     const many = (n: number) => man(Array.from({ length: n }, (_, i) => f(`f${i}`, 1)));

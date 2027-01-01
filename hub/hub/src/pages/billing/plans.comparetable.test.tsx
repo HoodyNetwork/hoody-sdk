@@ -258,7 +258,7 @@ describe('the Disk and Network tips', () => {
     const tb = await table();
     const [disk, net] = [strings['buy.resDisk'], strings['buy.resNetwork']].map((label) => within(tb).getAllByRole('button', { name: row(tb, label)[1] })[0]);
     await userEvent.click(disk!);
-    expect(await screen.findByText(/^Disk speed: up to \d+ MiB\/s/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Only SSD and NVMe drives, never hard drives\. Disk speed: up to \d+ MiB\/s/)).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     await userEvent.click(net!);
     expect(await screen.findByText(new RegExp(`^Up to ${row(tb, strings['buy.resNetwork'])[1]}, not guaranteed: the network is shared`))).toBeInTheDocument();

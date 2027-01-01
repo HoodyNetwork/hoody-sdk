@@ -18,7 +18,7 @@
   "link.ask.yes": "仍然复制",
   "link.done": "链接已复制",
   "link.notCopied": "你的浏览器不允许 Hub 复制。请再次选择“复制链接”。",
-  "link.rules": "仅限其访问规则允许的人员。",
+  "link.rules": "谁能打开它由其访问规则决定。",
   "link.unknown": "目前无法确定谁能打开它。",
   "link.none": "此路径没有链接。",
   "one": "仅指向此文件的链接",

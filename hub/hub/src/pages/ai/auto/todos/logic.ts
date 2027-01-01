@@ -47,6 +47,8 @@ export interface TodoList {
   rows: TodoRow[];
   /** The store poll cursor this list was read at. */
   revision: number;
+  /** How many the store lists in all: more than `rows` where this is one page of them. */
+  total: number;
 }
 
 /** The store poll cursor (a realm's listing and getTodosRevision both carry one); anything else throws. */
@@ -66,7 +68,7 @@ export function todoList(raw: unknown, now: number): TodoList {
     if (!t || !str(t.id)) throw new Error('not a todo');
     return todoRow(t, now);
   });
-  return { rows, revision: cursorOf(r.revision) };
+  return { rows, revision: cursorOf(r.revision), total: Math.max(rows.length, int(rec(r.meta)?.total)) };
 }
 
 /** pending_proposals: absent is 0 (the agent omits it when no proposal waits); present, it must be a whole number of at least 0,

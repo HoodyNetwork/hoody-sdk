@@ -7,8 +7,9 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { PickFlag, PlacePick, PlainPick } from '../../../kit/pick';
 import { placeLine } from '../../../kit/purchase/placeWords';
 import { links } from '../links';
+import lineupStrings from '../lineup/strings.en.json';
 import type { useListings } from '../servers/data';
-import { countries, fromTerm, type Listing, money, searchWords } from '../servers/logic';
+import { countries, fromTerm, type Listing, machinesIn, money, oneOfEach, rowOf, searchWords } from '../servers/logic';
 import { countryName, localCountryName } from '../servers/parts/words';
 import { machinesShown, type MachineSort } from './offers.pure';
 import s from './getserver.module.css';
@@ -33,6 +34,7 @@ export function Machines({ read, selected, onSelect, children }: {
   children: ReactNode;
 }) {
   const w = useStrings(strings);
+  const lw = useStrings(lineupStrings);
   // On a phone the facts unfold under the pressed machine.
   const phone = useIsPhone();
   const [country, setCountry] = useState(ANYWHERE);
@@ -40,12 +42,13 @@ export function Machines({ read, selected, onSelect, children }: {
   const [now, setNow] = useState(false);
   const all = read.data?.listings;
   const places = useMemo(() => countries(all ?? [], localCountryName), [all]);
-  const offered = useMemo(() => machinesShown(all ?? [], { country: country === ANYWHERE ? '' : country, now, sort }), [all, country, now, sort]);
+  const offered = useMemo(() => machinesShown(oneOfEach(all ?? []), { country: country === ANYWHERE ? '' : country, now, sort }), [all, country, now, sort]);
   const view = useDataView<Listing>({
     rows: offered, columns: NO_COLUMNS, getRowId: (l) => l.id, param: 'mach',
     search: (l) => [...searchWords(l, countryName(l.country)), localCountryName(l.country)],
   });
   const rows = view.matchedRows;
+  const chosen = rowOf(rows, selected?.id)?.id;
   // Opened on a machine chosen before: its row is in sight. Once, never while the person scrolls or searches.
   const list = useRef<HTMLUListElement>(null);
   const loaded = !!all;
@@ -64,7 +67,7 @@ export function Machines({ read, selected, onSelect, children }: {
           options={(['price', 'ram', 'cores', 'delivery'] as const).map((v) => ({ value: v, label: w(`sort.${v}`) }))} />
       </div>
       <div className={s.findFoot}>
-        <span role="status">{w('find.count', { count: rows.length })}</span>
+        <span role="status">{w('find.count', { count: machinesIn(rows) })}</span>
         <Switch label={w('find.now')} isSelected={now} onChange={setNow} />
         <span className={s.findLinks}>
           <Link variant="nav" href={links.servers()}>{w('find.more')}</Link>
@@ -80,12 +83,12 @@ export function Machines({ read, selected, onSelect, children }: {
               const from = fromTerm(l);
               return (
                 <li key={l.id}>
-                  <button type="button" className={s.machine} aria-current={l.id === selected?.id ? 'true' : undefined} onClick={() => onSelect(l.id)}>
+                  <button type="button" className={s.machine} aria-current={l.id === chosen ? 'true' : undefined} onClick={() => onSelect(l.id)}>
                     <PickFlag code={l.country} place={placeLine(l)} />
-                    <span className={s.words}><b>{machineName(l)}</b><span>{machineLine(w, l)}</span></span>
+                    <span className={s.words}><b>{machineName(l)}</b><span>{[machineLine(w, l), l.same && l.stockLeft ? lw('left', { count: l.stockLeft }) : ''].filter(Boolean).join(' · ')}</span></span>
                     <span className={s.end}>{from ? <><b>{money(from.totalCents)}</b><span>{w('days', { count: from.days })}</span></> : <span>{w('machine.none')}</span>}</span>
                   </button>
-                  {phone && l.id === selected?.id && <div className={s.detail}>{children}</div>}
+                  {phone && l.id === chosen &&<div className={s.detail}>{children}</div>}
                 </li>
               );
             })}

@@ -179,7 +179,7 @@ describe('Starting several browsers', () => {
     expect(pageOf([tab(1, true, 'www.google.com')])).not.toBe(pageOf([tab(1, true, 'news.ycombinator.com')]));
   });
 
-  // As hoody-browser answered on hoody.com, 30 December.
+  // As hoody-browser answers.
   const said = (options: Record<string, unknown>, more: Record<string, unknown> = {}) => startedOf({
     browserName: 'chromium', headless: false, locale: 'en-US', timezoneId: 'UTC', proxy: null, isMobile: null, permissions: [], allowedOrigins: null, viewport: null, ...options, ...more,
     optionSources: { browser: 'default', stealth: 'default', display: 'explicit', showBrowser: 'explicit', viewport: 'explicit', launchArguments: 'explicit', locale: 'default', timezoneId: 'default', proxy: 'default', allowedOrigins: 'default',

@@ -1,6 +1,6 @@
 // The drawn parts of the windows that start something on a computer (Keep a program running, Run a program): the large cards
 // to begin with, the dark command line, two short fields side by side, a part's name with its quiet action, and the fold that
-// says its present answer at the right edge. The owner chose the form on 29 December. The terminal: parts.term.tsx.
+// says its present answer at the right edge. The terminal: parts.term.tsx.
 import { type ReactNode, type Ref, useEffect, useId, useRef } from 'react';
 import { FieldError, Input, Label, TextField as AriaTextField, type TextFieldProps as AriaTextFieldProps } from 'react-aria-components';
 import { Icon } from '../icons';

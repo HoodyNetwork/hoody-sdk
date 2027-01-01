@@ -2,7 +2,10 @@
 // Reads, coverage and actions are the chat list's own (useChats, useAllChats, useRowChat): here is only the order and the look.
 import { Activity, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Button as Press, Link, type PressEvent } from 'react-aria-components';
-import { botKeyOf, capture, computerHandle, rowMeans, useRealms } from '@core';
+import { botKeyOf, capture, computerHandle, rowMeans, usePatience, useRealms } from '@core';
+import { useAnswersHeard } from '@kit/heard';
+import { HeardLine } from '@kit/states/HeardLine';
+import type { Heard } from '@kit/states/heardWords';
 import { ActionMenu, agentLogin, agentSignedOut, endHoverCard, errorSentence, maskId, noServerYet, PixelSign, RowNote, ThingHover, UnreadComputers, useAgentThing, useBotThing, useCopyEntry, useErrorInfo, useNow, useServerStep, useShellData, useStrings, type MenuEntry, type ThingCardProps } from '@kit';
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { Face } from '@kit/chat/Face';
@@ -88,6 +91,25 @@ function useWhole(sources: readonly Source[], places: string): boolean {
   return whole;
 }
 
+const ALL_HEARD: Heard = { reading: false, unread: [] };
+/** `waiting`: the computers whose first answer is still out. Each is waited for, then named. */
+function useFirstAnswers(waiting: readonly { id: string; name: string }[]): Heard {
+  const over = usePatience(waiting.map((c) => c.id));
+  return { reading: waiting.some((c) => !over(c.id)), unread: waiting.filter((c) => over(c.id)).map((c) => c.name) };
+}
+
+/** The computers that have not said once which chats they hold. One that did and is only read again is not among them; one whose read
+ *  failed has said nothing. */
+function useUnheard(all: ReturnType<typeof useAllChats>, places: string): readonly { id: string; name: string }[] {
+  const said = useRef<{ places: string; ids: ReadonlySet<string> }>({ places: '', ids: new Set() });
+  const out = (id: string) => all.sources.some((x) => x.computer === id && (x.kind === 'computer' || x.kind === 'sessions') && x.state === 'pending');
+  const says = (id: string) => all.sources.some((x) => x.computer === id && x.kind === 'sessions' && (x.state === 'complete' || x.state === 'more'));
+  const once = (id: string) => said.current.places === places && said.current.ids.has(id);
+  const followed = all.followed ?? [];
+  useEffect(() => { said.current = { places, ids: new Set(followed.filter((c) => once(c.id) || says(c.id)).map((c) => c.id)) }; });
+  return followed.filter((c) => out(c.id) && !once(c.id) && !all.rows?.some((r) => r.computer === c.id));
+}
+
 interface ListProps extends ChatsMenuProps {
   chats: MenuChat[] | undefined;
   rowChat: RowChat;
@@ -106,6 +128,8 @@ interface ListProps extends ChatsMenuProps {
   unseen?: boolean;
   /** Every chat of every realm was read: an empty list means that there is none yet. */
   whole: boolean;
+  /** Whether each computer has given its first answer: until then an empty list says nothing about chats. */
+  heard?: Heard;
   /** Every computer that runs was read whole: what the list does not show does not work either. */
   seen?: boolean;
   /** Stays mounted whatever the list shows: the readers of the other computers, and who of them does not answer. */
@@ -487,6 +511,8 @@ function Rows(o: ListProps) {
   const sorted = sortChats(loose.flatMap((x) => x.chat ?? []), () => false, t('home')).folders;
   const folders = held && all !== fresh && were.current.length ? stayFolders(were.current, o.chats ?? [], sorted) : sorted;
   useEffect(() => { were.current = folders; });
+  const heard = o.heard ?? ALL_HEARD;
+  const answers = useAnswersHeard();
   // The one folder the person picked, while it still has chats. What waits, works or is pinned stands above it as before.
   const [picked, setPicked] = useState('');
   const only = folders.find((f) => f.key === picked);
@@ -559,15 +585,15 @@ function Rows(o: ListProps) {
         ]} />}
       always={<>
         {o.show !== 'bots' && (o.place ? <div className={s.place}>{o.place}</div> : <>
-          {!o.chats && <p className={s.note} role="status">{t('loading')}</p>}
+          {!o.chats && <p className={s.note}>{heard.unread.length > 0 && !heard.reading ? <HeardLine heard={heard}>{null}</HeardLine> : <span role="status" /* reason: a few words where the first chat will stand; nothing of the list is there yet */>{t('loading')}</span>}</p>}
           {o.failed != null && <NotRead error={o.failed} again={o.refresh} />}
           {o.failed == null && !o.partly && o.chats?.length === 0 && <p className={s.note}>
-            <span>{!o.whole ? p('empty.none') : o.all || !computer ? t('none.yet') : t('none.here', { computer })}</span>
+            {heard.reading ? <span role="status" /* reason: no chats so far, but a computer may still answer; the sentence beside New chat takes its place */>{t('loading')}</span> : <HeardLine heard={heard}>{!o.whole ? p('empty.none') : o.all || !computer ? t('none.yet') : t('none.here', { computer })}</HeardLine>}
             {o.path !== links.newChat && <Link href={links.newChat} onPress={(e) => o.go(links.newChat, e)}>{p('pane.newChat')}</Link>}
           </p>}
           {o.notes}
         </>)}
-        {o.show === 'bots' && !o.bots.length && <p className={s.note}>{t('noBots')}</p>}
+        {o.show === 'bots' && !o.bots.length && <p className={s.note}><HeardLine heard={{ ...answers, unsure: o.botsRead === false }}>{t('noBots')}</HeardLine></p>}
         {o.show === 'bots' && cutLine}
       </>}>
       {(loose.length > 0 || (o.show !== 'bots' && !o.place && !!o.more)) && <>{only || byFolder ? <ul className={s.list}>
@@ -593,7 +619,7 @@ function Rows(o: ListProps) {
 function NotRead({ error, again }: { error: unknown; again: () => void }) {
   const t = useStrings(strings);
   const info = useErrorInfo(error);
-  return <p className={s.note} role="alert"><span>{t('notRead')} {info && errorSentence(info)}</span><Press onPress={again}>{t('notRead.again')}</Press></p>;
+  return <p className={s.note} role="alert" /* reason: one line of the narrow menu with its own Try again; ErrorState is a block for a page */><span>{t('notRead')} {info && errorSentence(info)}</span><Press onPress={again}>{t('notRead.again')}</Press></p>;
 }
 
 function useFaq() {
@@ -665,7 +691,8 @@ function Here({ at, ...o }: ChatsMenuProps & { at: ChatsAt }) {
   const partial = useLate(!coverage(chats.sources), settled(chats.sources), id + '|' + at.realm);
   const proven = useWhole(chats.sources, id + '|' + at.realm);
   const failed = !!chats.error && !out && !off;
-  return <List {...o} chats={own && [...own, ...others]} rowChat={rowChat} all={false} home={id} unseen={(partial && !proven) || silent.length > 0} whole={proven && at.realm === 'all'} failed={failed && !has ? chats.error : undefined} canScope={computers.length > 1} refresh={chats.refetch} more={chats.loadMore} loadingMore={chats.loadingMore}
+  const heard = useFirstAnswers(own ? [] : [{ id, name }]);
+  return <List {...o} heard={heard} chats={own && [...own, ...others]} rowChat={rowChat} all={false} home={id} unseen={(partial && !proven) || silent.length > 0} whole={proven && at.realm === 'all'} failed={failed && !has ? chats.error : undefined} canScope={computers.length > 1} refresh={chats.refetch} more={chats.loadMore} loadingMore={chats.loadingMore}
     // On New the page has the sign-in itself, above the message box: here one line without a button, so it is asked for once.
     place={off ? <ComputerNotice state={off} /> : !out ? undefined
       : o.path === links.newChat ? <p className={s.note}><span>{p(unsure ? 'list.agentUnsure' : 'list.agentOut')}</span></p>
@@ -711,12 +738,13 @@ function All({ at, canScope, ...o }: ChatsMenuProps & { at: ChatsAt; canScope: b
   // One whose first answer is still out has shown nothing yet, neither chats nor a fault.
   const awaited = (all.followed ?? []).some((c) => all.gapOf(c.id)?.kind === 'reading' && !all.rows?.some((r) => r.computer === c.id));
   const places = at.realm + '|' + (all.followed?.map((f) => f.id).join() ?? '');
+  const heard = useFirstAnswers(useUnheard(all, places));
   const whole = useWhole(all.sources, places) && at.realm === 'all';
   // On a computer that does not run nothing can work; one that starts to run is a new place to read.
   const off = unread.filter((c) => !mayWork(c)).map((c) => c.id);
   const seen = useWhole(all.sources.filter((x) => !off.includes(x.computer)), places + '|' + off.join());
   return <List {...o} chats={all.rows ? list : all.error ? [] : undefined} rowChat={rowChat} all home={at.target.container.id} failed={all.rows?.length ? undefined : all.error ?? undefined} canScope={canScope} refresh={all.refetch} more={all.loadMore} loadingMore={all.loadingMore}
-    always={quiet && all.readers} partly={unread.some((c) => c.reason !== 'off')} unseen={!seen && (awaited || unread.some(mayWork))} whole={whole} seen={seen}
+    always={quiet && all.readers} partly={unread.some((c) => c.reason !== 'off')} unseen={!seen && (awaited || unread.some(mayWork))} whole={whole} seen={seen} heard={heard}
     notes={<UnreadComputers computers={unread} place="menu" />} />;
 }
 

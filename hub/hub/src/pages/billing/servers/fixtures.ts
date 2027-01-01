@@ -239,8 +239,13 @@ export const otherTermRows: Listing[] = [
 
 const stockRows = listings.filter((x) => x.kind === 'stock');
 const offerRows = listings.filter((x) => x.kind === 'offer');
-// More listings than one page (50) holds, for the pager and reload tests.
-const longStock = [...stockRows, ...Array.from({ length: 60 }, (_, i) => ({ ...stockRows[i % stockRows.length]!, id: `x${String(i + 1).padStart(2, '0')}`, name: `${stockRows[i % stockRows.length]!.name} ${Math.floor(i / stockRows.length) + 2}` }))];
+/** Equal machines, as a provider lists them (one entry each): seven in Beauharnois, four in Warsaw, the others once. */
+export const equalRows: Listing[] = catalogueRows.flatMap((r) => {
+  const count = r.id === 'p11' ? 7 : r.id === 'p08' ? 4 : 1;
+  return Array.from({ length: count }, (_, i) => (i ? { ...r, id: `${r.id}-${i + 1}`, name: `${r.name}-${i + 1}` } : r));
+});
+// More listings than one page (50) holds, for the pager and reload tests; the memory's speed keeps each a machine of its own.
+const longStock = [...stockRows, ...Array.from({ length: 60 }, (_, i) => ({ ...stockRows[i % stockRows.length]!, ramMhz: 2000 + i, id: `x${String(i + 1).padStart(2, '0')}`, name: `${stockRows[i % stockRows.length]!.name} ${Math.floor(i / stockRows.length) + 2}` }))];
 const rails = { stock: { data: stockRows }, offers: { data: offerRows } };
 const same = { account, balance, rules: reservationRules(reservations), ...rails };
 /** The offsets the 'res-more-slow' and 'res-poll-slow' states were read at (a test empties them first). */
@@ -256,6 +261,8 @@ export default defineFixtures({
     long: { ...same, stock: { data: longStock } },
     /** The sample catalogue (catalogueRows): in stock only, long city names, $29.90 rows, one 7-day term. */
     catalogue: { ...same, stock: { data: catalogueRows }, offers: { data: [] } },
+    /** Several machines of the same kind (equalRows). */
+    equal: { ...same, stock: { data: equalRows }, offers: { data: [] } },
     /** No cheapest first payment buys 30 days (otherTermRows): the header says "From" alone, each price its term. */
     'other-terms': { ...same, stock: { data: otherTermRows }, offers: { data: [] } },
     /** The sample catalogue with one very long disks line (p12: six disk groups, wider than the column's floor). */

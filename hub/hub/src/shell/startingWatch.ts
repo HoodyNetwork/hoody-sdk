@@ -10,7 +10,7 @@
 // - After an hour the checks stop, and `watched` no longer holds the computer: the page asks to come back instead.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { computerStanding, nowRunning, refreshComputerLists, restartListed, startingDueAt, startingPoll } from '@core';
-import { restartsWaitWhile, useVisible } from '@core/shell';
+import { awaitComputers, restartsWaitWhile, useVisible } from '@core/shell';
 import { usePersonBusy } from './personBusy';
 
 interface Row { readonly id: string; readonly name?: string; readonly status?: unknown; readonly server_expired?: unknown }
@@ -62,6 +62,8 @@ export function useStartingWatch(o: StartingWatchInput): StartingWatch {
   // Each answer: who started to start, and who is done. The other lists that show a computer (a page's own) are read once
   // when one is done, so a page that keeps its own list opens too.
   const { rows, scope, account, answeredAt } = o;
+  // The answer that says "running" is told at once, however long the start took.
+  useEffect(() => (watched.size ? awaitComputers(() => [...watched].map((id) => [account, id] as const)) : undefined), [watched, account]);
   useEffect(() => {
     if (!rows) return;
     if (seen.current.scope !== scope) seen.current = { scope, since: new Map(), asked: 0, askedAt: 0 };

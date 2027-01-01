@@ -5,7 +5,7 @@ import { hostEnv } from '@core';
 import { formatAge } from '@kit/pure';
 import { Face } from '@kit/chat/Face';
 import { useMedia } from '@kit/media';
-import { ThingHover, useBotThing } from '@kit/thing';
+import { startsAs, ThingHover, useBotThing } from '@kit/thing';
 import { createContext, Suspense, useCallback, useContext, useId, useState, type ReactNode } from 'react';
 import { StopHere } from '../../bots/links';
 import type { AwayKind } from '../away/rows';
@@ -72,6 +72,7 @@ export function At({ name, id, plain = false }: { name: string; id?: string; pla
   const home = id ?? (same.length === 1 ? same[0]?.id : undefined);
   return <ComputerLink variant="quiet" dots={false} plain={plain} name={name} {...(home ? { id: home } : {})} />;
 }
+startsAs.set(At, ComputerLink);
 
 /** The one row of the page, the same in every list: a sign in its square, the name, one grey line under it, and one thing at the end (a time or a
  *  press). `where`: its computer. `need`:

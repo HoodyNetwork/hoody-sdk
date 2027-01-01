@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider, type QueryObserverOptions } from '@ta
 import { act, cleanup, render } from '@testing-library/react';
 import { Activity, StrictMode, memo, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_MS, useOneSubscription } from './oneSubscription';
+import { HOLD_MS, answerTimes, useOneSubscription, type Rows } from './oneSubscription';
 import { FAILING_POLL_MS, slowerAfter } from './source';
 
 let client: QueryClient;
@@ -72,7 +72,8 @@ describe('useOneSubscription', () => {
     await pass(0);
     expect(asked).toEqual(ids(21));
     for (const d of done) d(0);
-    await pass(HOLD_MS);
+    // And one step more: it is told with the answers.
+    await pass(HOLD_MS + 1);
     expect(seen.a).toHaveLength(21);
     expect(seen.a!.every(Boolean)).toBe(true);
     // Stale by now (15 s), the next poll not due (30 s): only the new one is asked.
@@ -172,6 +173,80 @@ it('one computer more: a read that fails is not asked again before its own pause
   rerender(two(21));
   await pass(0);
   expect(asked).toEqual(['c20']);
+});
+
+describe('an answer that says what the last one said', () => {
+  function Timed({ name, of, heeds }: { name: string; of: readonly string[]; heeds: (rows: Rows) => unknown }) {
+    const rows = useOneSubscription(JSON.stringify([true, of]), () => of.map((id) => optionsOf(id, true)), heeds);
+    drawn[name] = (drawn[name] ?? 0) + 1;
+    seen[name] = rows.map((r) => r.dataUpdatedAt);
+    return null;
+  }
+
+  it('draws nobody but the place that goes by the time of each answer; the rows are as of the new one', async () => {
+    answer = (id) => Promise.resolve({ bots: [id] });
+    const all = ids(100);
+    render(<><Place name="plain" of={all} /><Timed name="timed" of={all} heeds={answerTimes} /></>, { wrapper: wrap });
+    await pass(1_000);
+    const before = { ...drawn }, first = seen.timed![0] as number;
+    asked = [];
+    await pass(60_000);
+    expect(asked.length).toBeGreaterThanOrEqual(200);
+    expect(drawn.plain).toBe(before.plain);
+    expect(drawn.timed).toBeGreaterThan(before.timed!);
+    expect(seen.timed![0]).toBeGreaterThan(first);
+  });
+
+  it('draws a place that takes only one thing from the times when that changes, and not before', async () => {
+    const begun = Date.now();
+    render(<Timed name="a" of={ids(3)} heeds={(rows) => rows.some((r) => r.dataUpdatedAt - begun > 50_000)} />, { wrapper: wrap });
+    await pass(1_000);
+    const before = drawn.a!;
+    await pass(30_000);
+    expect(drawn.a).toBe(before);
+    await pass(30_000);
+    expect(drawn.a).toBe(before + 1);
+    await pass(60_000);
+    expect(drawn.a).toBe(before + 1);
+  });
+
+  it('a new answer among 99 equal ones is drawn', async () => {
+    let word = 'old';
+    answer = (id) => Promise.resolve({ bots: [id === 'c7' ? word : id] });
+    render(<Place name="a" of={ids(100)} />, { wrapper: wrap });
+    await pass(1_000);
+    const before = drawn.a!;
+    word = 'new';
+    await pass(31_000);
+    expect(seen.a![7]).toEqual({ bots: ['new'] });
+    expect(drawn.a).toBe(before + 1);
+  });
+
+  it('a new answer is drawn also when an equal one of another computer comes while it is held', async () => {
+    let word = 'old';
+    answer = (id) => new Promise((r) => { setTimeout(() => r({ bots: [id === 'c1' ? word : id] }), 10 * Number(id.slice(1))); });
+    render(<Place name="a" of={ids(20)} />, { wrapper: wrap });
+    await pass(1_000);
+    word = 'new';
+    await pass(31_000);
+    expect(seen.a![1]).toEqual({ bots: ['new'] });
+  });
+
+  it('a failure after an answer is drawn, and the same failure again is not', async () => {
+    let fails = false;
+    answer = (id) => (fails ? Promise.reject(Object.assign(new Error('silent'), { traceId: String(Math.random()) })) : Promise.resolve('of ' + id));
+    render(<Place name="a" of={ids(3)} />, { wrapper: wrap });
+    await pass(1_000);
+    const before = drawn.a!;
+    fails = true;
+    await pass(30_000);
+    const failed = drawn.a!;
+    expect(failed).toBeGreaterThan(before);
+    asked = [];
+    await pass(60_000);
+    expect(asked.length).toBeGreaterThanOrEqual(3);
+    expect(drawn.a).toBe(failed);
+  });
 });
 
 describe('slowerAfter', () => {

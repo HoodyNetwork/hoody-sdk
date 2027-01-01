@@ -118,13 +118,10 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-btn-small);
-  background: none;
   color: var(--hx-muted);
   cursor: pointer;
-}
 
-:is(.group, .rest) .arrow:hover {
-  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
+  --bare-hover: color-mix(in srgb, var(--hx-ink) 10%, transparent);
 }
 
 .who {
@@ -148,10 +145,11 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-btn-small);
-  background: none;
   color: var(--hx-ink);
   cursor: pointer;
   opacity: 0;
+
+  --bare-hover: color-mix(in srgb, var(--hx-ink) 10%, transparent);
 }
 
 .head:is(:hover, :focus-within) .add {
@@ -226,10 +224,6 @@
 
 :is(.group, .rest) .dots:is(:hover, [aria-expanded='true']) {
   color: var(--hx-ink);
-}
-
-:is(.group, .rest) .add:hover {
-  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
 }
 
 :is(.group, .rest) .rows {
@@ -362,14 +356,18 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-1);
-  background: none;
   color: var(--hx-muted);
   cursor: pointer;
+
+  --bare-hover: color-mix(in srgb, var(--hx-ink) 10%, transparent);
 }
 
 :is(.group, .rest) .rowDots:is(:hover, [aria-expanded='true']) {
-  background: color-mix(in srgb, var(--hx-ink) 10%, transparent);
   color: var(--hx-ink);
+}
+
+:is(.group, .rest) .rowDots[aria-expanded='true'] {
+  --bare-fill: color-mix(in srgb, var(--hx-ink) 10%, transparent);
 }
 
 .rowDots:focus-visible {

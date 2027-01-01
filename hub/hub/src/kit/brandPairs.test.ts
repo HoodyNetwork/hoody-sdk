@@ -213,7 +213,7 @@ const css = (file: string, selector: string, prop: string, value: string): CssBi
 const text = (file: string, t: string): TextBinding => ({ file, text: t });
 
 // Notices, the author of a Support reply, an agent's row, the agent cards of "Use with your agent" and the New schedule
-// window draw a pixel sign (kit/PixelSign.tsx) where the mark stood until 29 December. A pixel sign has colours of its
+// window draw a pixel sign (kit/PixelSign.tsx) where the mark stood before. A pixel sign has colours of its
 // own and is none of the marks held here; a file that draws the mark again fails until it is listed.
 const PLACES: Record<string, Place> = {
   sidebarLockup: {

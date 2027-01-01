@@ -2,7 +2,7 @@
 // folds it; a computer opens in place. With one server there is nothing to group, so the computers stand alone.
 import { useMemo, useState } from 'react';
 import { useGo } from '@kit/nav';
-import { computerHandle, computerHref, computerSel, computersMeant, useKnownVersion, useRooms, whatHere } from '@core';
+import { computerHandle, computerHref, computerSel, computersMeant, useKnownVersion, useRooms, whatHere, type ServerRoom } from '@core';
 import { PixelSign } from '@kit';
 import { RoomMark } from '@kit/chat/RoomMark';
 import { ServerHover } from '@kit/controls/ServerHover';
@@ -46,7 +46,7 @@ function ComputerRow({ computer: c, flag }: { computer: ShellComputer; flag: boo
   const shown = shownStateOf(c), light = useComputerLight()(shown, c.id);
   const sel = computerSel(c);
   // A running one that waits for its restart carries the "!"; any other sign says more and stays. Only what a page has read already.
-  const newer = useKnownVersion(c.id)?.programs?.ready === true && rowStateOf(c, light) === 'running';
+  const newer = useKnownVersion(c.id, (f) => f?.programs?.ready === true) && rowStateOf(c, light) === 'running';
   return (
     <Row id={'computer/' + c.id} computer={c.id} several={data.computers.length >= SEVERAL} name={c.name} shown={<AlikeName name={c.name} all={data.computers.map((x) => x.name)} holds={data.computerId === c.id ? 10 : 15} />} href={'/computers?sel=' + encodeURIComponent(sel)} face={<Square color={c.color} off={!!shown && shown !== 'running'} />} flag={flag ? c.flag : undefined} place={c.place} used={data.computerId === c.id ? a('inUse') : undefined} pin
       state={newer ? 'waits' : rowStateOf(c, light)} word={light && (newer ? `${says(light)}. ${v('version.ready')}` : says(light))} current={path === '/computers' && search.sel === sel}>
@@ -93,7 +93,8 @@ function ServerGroup({ rack, many, typed, page, holds }: { rack: Rack; many: boo
   const add = get && rack.at ? get.href + '&server=' + encodeURIComponent(rack.at) : undefined;
   const dots = useServerDots(rack.at, rack.computers[0]?.id, rack.name, <PixelSign name="server" size={20} />);
   const says = failed.length ? (failed.length > 1 ? a('needsMore', { name: failed[0]?.name ?? '', count: failed.length - 1 }) : failed[0]?.name) : undefined;
-  const here = useRooms().filter((r) => rack.computers.some((c) => r.computers.includes(c.id))).map((r) => r.level);
+  const levelHere = (r: ServerRoom) => rack.computers.some((c) => r.computers.includes(c.id)) && r.level;
+  const here = useRooms(levelHere).map(levelHere);
   const room = here.includes('full') ? 'full' : here.includes('low') ? 'low' : undefined;
   // The card is made from a computer of the very server the head names, one that still stands on it; the card says the place, so
   // the flag does not say it too.

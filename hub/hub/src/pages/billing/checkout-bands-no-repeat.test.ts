@@ -177,10 +177,10 @@ const OWN: Array<[string, CheckoutEvent]> = [
  * Counters count only as zero or not, so the walk closes. Sound for `retryIn` because `tick` changes nothing else and
  * the walk also takes "the countdown runs out" in one step (one tick of 20 gives 19, the same key, so ticks
  * alone never reached zero). Nothing else reads a positive countdown's value; no Band reads `checks`.
- * `agreed` is left out: no Band reads it, only the footer's line (quoteMoved) and whether the next price opens ticked, and
- * the walk takes `consent` both on and off by itself.
+ * `agreed` and `asks` are left out: no Band reads them, only the footer's line (quoteMoved) and whether the next price opens
+ * ticked, and the walk takes `consent` both on and off by itself.
  */
-const keyOf = (s: CheckoutState): string => JSON.stringify({ ...s, agreed: undefined, checks: Math.min(s.checks, 1), retryIn: Math.min(s.retryIn, 1) });
+const keyOf = (s: CheckoutState): string => JSON.stringify({ ...s, agreed: undefined, asks: undefined, checks: Math.min(s.checks, 1), retryIn: Math.min(s.retryIn, 1) });
 
 function runOut(s: CheckoutState): CheckoutState {
   let cur = s;
@@ -204,7 +204,8 @@ const closed = new Map<CheckoutKind, boolean>();
 
 function walk(kind: CheckoutKind): Reached[] {
   const steps: Array<[string, (s: CheckoutState) => CheckoutState]> = [
-    ...[...OWN, ...settleEvents(kind)].map(([label, e]): [string, (s: CheckoutState) => CheckoutState] => [label, (s) => checkoutReducer(s, e)]),
+    // A price comes with the kind it is for, as data.ts sends it: that decides whether the box ticks itself.
+    ...[...OWN.map(([l, e]): [string, CheckoutEvent] => [l, e.type === 'quoted' ? { ...e, kind } : e]), ...settleEvents(kind)].map(([label, e]): [string, (s: CheckoutState) => CheckoutState] => [label, (s) => checkoutReducer(s, e)]),
     ['the countdown runs out', runOut],
   ];
   const seen = new Map<string, Reached>();
@@ -393,15 +394,20 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     const foot = slice('function reviewFooter(', '\n}\n');
     // `reason` is read only there: the parameter, the line's guard, its one of three forms (the agreement's line leads to
     // its box, a short wallet's to Add funds, every other is text) with its words, and Confirm's aria-describedby. (The reasoned Confirm's own `reason=`
-    // prop takes `why`, the gate's words whether or not the body shows them.)
+    // prop takes `why`, the gate's words whether or not the body shows them.) The eleventh is the add button's own slot:
+    // what the money is for, where no notice leads back to this window (`addFirst`).
     const code = foot.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(10);
-    expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(4);
+    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(11);
+    // Two of them ask whether only money is missing: then the add button stands there, under a key of its own (a press begun
+    // on it never ends on Confirm), and neither a lock nor any other reason lets it through.
+    expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(6);
+    expect(code).toMatch(/if \(addStep !== null && !lock && why && SHORT_WORDS\.has\(why\.k\)\) \{\s*return \{ adds: true, [^\n]*primary: <Button key="add" [^\n]*onPress=\{onAdd\}>\{addStep\}<\/Button> \};\s*\}/);
     // A machine whose drives aren't known holds the order first (`lock`), whatever else stands in the way.
     expect(foot).toMatch(/const line = lock \? <span id=\{REASON_ID\}>\{lock\}<\/span> : !reason \? undefined\s*: reason\.k === 'consent' \? <ReasonLine id=\{REASON_ID\} box=\{consentBox\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: reason\.k === 'buy\.addFirst' \|\| reason\.k === 'buy\.noFundsPlain' \? <ReasonLine id=\{REASON_ID\} onPress=\{onFunds\}>\{say\(t, reason\)\}<\/ReasonLine>\s*: <span id=\{REASON_ID\}>\{say\(t, reason\)\}<\/span>;/);
     expect(code).toMatch(/reason: line,/);
     // Above that line, and only when a changed price took the tick back: both prices.
-    expect(code).toMatch(/outcome: moved \? <Stack gap=\{2\}><Outcome\s+wrap alert outcome="not_sent" detail=\{moved\} \/>\{sum \?\? line\}<\/Stack> : sum,/);
+    expect(code).toMatch(/const change = moved && <Outcome\s+wrap alert outcome="not_sent" detail=\{moved\} \/>;/);
+    expect(code).toMatch(/outcome: change \? <Stack gap=\{2\}>\{change\}\{sum \?\? line\}<\/Stack> : sum,/);
     // The Drawer gets the structured parts, or another step's own footer, from one spread.
     expect(drawer).toMatch(/\{\.\.\.\(frame\.foot \?\? \{ footer: frame\.footer, outcome: frame\.outcome \}\)\}/);
     expect(drawer).toMatch(/const reviewStep = \(phase: string\): boolean => phase === 'review' \|\| phase === 'quoting' \|\| phase === 'quote_error';/);
@@ -409,7 +415,7 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // renderFooter draws no reason and no Confirm of its own.
     const other = slice('function renderFooter(', '\n}\n');
     expect(other).not.toMatch(/REASON_ID|ReasonButton|co\.confirm/);
-    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(6);
+    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(7); // the seventh: the add button's own slot (`addFirst`), in the line's place
   });
 
   it('the review body draws the shortfall row once in OrderMoney on shortfall(q) > 0', () => {

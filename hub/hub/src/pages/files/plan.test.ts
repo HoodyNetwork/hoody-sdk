@@ -1,5 +1,6 @@
 // Vitest: the pure change rules: new names, protected subtrees, the one delete planner, and what a read-back proves.
 import { describe, expect, it } from 'vitest';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 import { COPY_SKIPPED_MAX, copyDoneOf, deleteProved, mkdirProved, nameProblem, planDelete, protectedPath, renameProved, renameTyped, foreignDisk, type DeleteItem } from './plan';
 
 const mount = (path: string, label = 'Photos') => ({ path, label });
@@ -25,11 +26,21 @@ describe('nameProblem', () => {
     expect(nameProblem('x'.repeat(257), '/home')).toBe('long');
   });
 
-  it('refuses what core cannot address yet: % in a part, an alias name at the top, the depth bound', () => {
-    expect(nameProblem('50%', '/home')).toBe('chars');
+  it('takes % in any name, and a \\ only in a name an item has already', () => {
+    for (const n of ['50%', '100%25.txt', '%41', 'a%2Fb', '%2e%2e']) expect(nameProblem(n, '/home'), n).toBeNull();
+    expect(nameProblem('a\\b', '/home', [], true)).toBeNull();
+    expect(nameProblem('a\u0007', '/home', [], true)).toBe('chars');
+    // The program reads a path that begins with a \ as another one.
+    expect(nameProblem('\\a', '/', [], true)).not.toBeNull();
+    expect(nameProblem('\\a', '/home', [], true)).toBeNull();
+  });
+
+  it('refuses an alias name at the top, and a path no computer can name', () => {
     expect(nameProblem('copy', '/')).toBe('alias');
     expect(nameProblem('copy', '/home')).toBeNull();
-    expect(nameProblem('h', '/a/b/c/d/e/f/g/h')).toBe('deep');
+    expect(nameProblem('h', DEEP_DIR)).toBeNull();
+    expect(nameProblem(TOO_LONG_NAME.slice(1), LONG_DIR)).toBeNull();
+    expect(nameProblem(TOO_LONG_NAME, LONG_DIR)).toBe('deep');
   });
 
   it('refuses the name already taken in the folder', () => {

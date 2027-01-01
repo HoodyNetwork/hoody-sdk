@@ -5,7 +5,7 @@
 //   - The tabs are read right before each picture, and the picture is of the tab that was open then: name and picture belong
 //     together. A picture of another page than the one named is never shown as if it were that page (`old`).
 //   - Reading tabs and taking a picture count as use in the browser program, so stillDue (logic.ts) ends them where nobody works.
-//   - The list of visited pages does not count as use (tried on hoody.com, 12-30). Its newest row says within seconds that
+//   - The list of visited pages does not count as use. Its newest row says within seconds that
 //     another page was opened, whoever opened it.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { alive, api, capture, defineRoute, download, isRecord, onAuthPurge, onBump } from '@core';

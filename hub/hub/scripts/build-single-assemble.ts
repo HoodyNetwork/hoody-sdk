@@ -4,7 +4,7 @@
 import crypto from 'node:crypto';
 import { FILE_MEMORY_SCRIPT } from '../src/standalone/fileMemory';
 
-/** The file with every language is 27.7 MiB (30 Dec 2026), and the drawings for empty pages and windows add about 0.6 MiB: hence 29.
+/** The file with every language is 27.7 MiB, and the drawings for empty pages and windows add about 0.6 MiB: hence 29.
  *  Before raising it, look at what grew and take out pictures nobody shows any more. */
 export const SIZE_BUDGET = 29 * 1024 * 1024;
 /** How a language block holds its tables: gzip + base64 (smaller file, decoded on use) or the JSON as it is. */

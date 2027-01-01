@@ -5,7 +5,8 @@ import { useTabAir } from '@kit/controls/tabAir';
 import s from './place.module.css';
 import { mark, row, word } from './sideways';
 
-export interface Kind<V extends string> { id: V; label: string; count: number }
+/** `count` is '…' while the list is not read to its end: a number would be too low. */
+export interface Kind<V extends string> { id: V; label: string; count: number | '…' }
 
 export function Kinds<V extends string>({ label, items, value, onChange }: { label: string; items: readonly Kind<V>[]; value: V; onChange: (id: V) => void }) {
   const { ref, fadeClassName } = useStripEdges<HTMLDivElement>(value, '[aria-pressed="true"]');

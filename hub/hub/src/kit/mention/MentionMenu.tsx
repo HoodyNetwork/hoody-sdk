@@ -2,13 +2,15 @@
 // (aria-activedescendant), Enter or Tab takes it (Enter on a gray row the arrows went to: its way out), Escape closes. A press with the mouse or a finger does the same and never takes the
 // focus from the box. A row that opens (a computer, a folder, a section) goes one step in; its other half, "This folder" or "The whole
 // computer", stands first inside. A row that can't be used stays in sight, gray, with the reason and, where there is one, the way out.
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, type MouseEvent, type ReactNode } from 'react';
 import { hostEnv, type ComputerShownState } from '@core';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { ComputerLetter } from '../data/ComputerRow';
 import { useComputerStateWord } from '../data/ComputerRow.pure';
 import { Icon, type IconName } from '../icons';
-import corner from '../overlays/cutCorner.module.css';
+import { BoxList } from '../overlays/BoxList';
+import groupLook from '../overlays/groupHead.module.css';
 import { useStrings } from '../strings';
 import strings from './strings.en.json';
 import s from './mention.module.css';
@@ -50,52 +52,8 @@ export interface MentionMenuProps {
 
 export const mentionRowId = (id: string, index: number): string => `${id}-${index}`;
 
-const GAP = 8;
-const TALL = 416;
-const WIDE = 640;
-
-/** Over the box; under it where the room above is too small and there is more below. In the top layer where the browser has one: it stays
- *  beside the box when that moves or the page scrolls. */
-function Frame({ children }: { children: ReactNode }) {
-  const at = useRef<HTMLDivElement>(null);
-  const [below, setBelow] = useState(false);
-  useLayoutEffect(() => {
-    const el = at.current;
-    const box = el?.parentElement;
-    if (!el || !box || hostEnv().browserPage !== true) return undefined;
-    const room = () => {
-      const r = box.getBoundingClientRect();
-      const bar = Math.min(document.querySelector('header')?.getBoundingClientRect().bottom ?? 0, 120);
-      return { r, over: r.top - bar, under: window.innerHeight - r.bottom };
-    };
-    const first = room();
-    // Chosen once, by the height the full list may take: the first rows may still be on their way.
-    const down = first.over < Math.min(TALL, window.innerHeight * 0.6) + 2 * GAP && first.under > first.over;
-    setBelow(down);
-    if (typeof el.showPopover !== 'function') return undefined;
-    const place = () => {
-      const { r, over, under } = room();
-      Object.assign(el.style, {
-        left: `${r.left}px`, width: `${Math.min(r.width, WIDE)}px`,
-        top: down ? `${r.bottom + GAP}px` : 'auto', bottom: down ? 'auto' : `${window.innerHeight - r.top + GAP}px`,
-        maxHeight: `${Math.max(120, Math.min(TALL, window.innerHeight * 0.6, (down ? under : over) - 2 * GAP))}px`,
-      });
-    };
-    el.setAttribute('popover', 'manual');
-    place();
-    try { el.showPopover(); } catch { el.removeAttribute('popover'); el.removeAttribute('style'); return undefined; }
-    const seen = new ResizeObserver(place);
-    seen.observe(box);
-    window.addEventListener('resize', place);
-    window.addEventListener('scroll', place, true);
-    return () => {
-      seen.disconnect();
-      window.removeEventListener('resize', place);
-      window.removeEventListener('scroll', place, true);
-    };
-  }, []);
-  return <div ref={at} className={s.menu} data-slash-menu="" data-mention-menu="" data-below={below || undefined}><div className={cx(s.frame, corner.outer)}><div className={cx(s.inside, corner.inner)}>{children}</div></div></div>;
-}
+/** The frame, beside the box (overlays/BoxList.tsx). */
+const Frame = ({ children }: { children: ReactNode }) => <BoxList tall={416} wide={640} className={s.menu} data-mention-menu="">{children}</BoxList>;
 
 export function MentionMenu({ id, trail, rows, active, note, busy, onPick, onActive, onBack }: MentionMenuProps) {
   const t = useStrings(strings);
@@ -146,7 +104,7 @@ export function MentionMenu({ id, trail, rows, active, note, busy, onPick, onAct
     <Frame>
       {trail.length > 0 && (
         <div className={s.trail}>
-          <button type="button" tabIndex={-1} className={s.back} onMouseDown={keep} onClick={onBack}><Icon name="arrow-left" size="sm" /><span className={s.srOnly}>{t('key.back')}</span></button>
+          <BareButton tabIndex={-1} className={s.back} onMouseDown={keep} onClick={onBack}><Icon name="arrow-left" size="sm" /><span className={s.srOnly}>{t('key.back')}</span></BareButton>
           <span className={s.path}>{trail.map((x, i) => <Fragment key={i}>{i > 0 && <span className={s.slash}>/</span>}<bdi>{x}</bdi></Fragment>)}</span>
         </div>
       )}
@@ -156,7 +114,7 @@ export function MentionMenu({ id, trail, rows, active, note, busy, onPick, onAct
             ? <Fragment key={`r${g.from}`}>{g.rows.map((r, j) => row(r, g.from + j))}</Fragment>
             : (
               <li key={`g${g.from}`} role="group" aria-labelledby={`${groupId}-${g.from}`} className={s.group}>
-                <span id={`${groupId}-${g.from}`} className={s.header} aria-hidden="true">{g.group}</span>
+                <span id={`${groupId}-${g.from}`} className={cx(groupLook.head, groupLook.stays, s.header)} aria-hidden="true">{g.group}</span>
                 <ul role="none" className={s.rows}>{g.rows.map((r, j) => row(r, g.from + j))}</ul>
               </li>
             )))}

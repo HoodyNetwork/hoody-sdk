@@ -3,13 +3,13 @@
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tellMissingChat } from '@kit/agent/missingChat';
 import type { PageManifest } from '@kit/page';
 import { ChatWait } from './ChatWait';
 import { ShellDataProvider, type ShellData } from './context';
-import { chatAt, forgetChats, useLandOnChat, useToChat } from './lastChat';
+import { chatAt, forgetChats, LatestChat, toLatestChat, useBareChat } from './lastChat';
 import { render } from './menu.testkit';
 import { PagesProvider } from './pageLinks';
 import { Sidebar } from './Sidebar';
@@ -36,13 +36,17 @@ const computer = (id: string, name: string, state = 'running') => ({ id, name, p
 
 let set: (over: Partial<ShellData>) => void = () => undefined;
 let again: () => void = () => undefined;
-let toChat: (to: string) => string = (x) => x;
-async function show(at: string, over: Partial<ShellData> = {}) {
+const toChat = toLatestChat;
+/** How often the frame around the page was drawn since `show`. */
+let drawn = 0;
+async function show(at: string, over: Partial<ShellData> = {}, pages = PAGES) {
   const Frame = () => {
-    const waits = useLandOnChat(PAGES, true);
-    toChat = useToChat(PAGES, true);
+    const waits = useBareChat(true);
+    drawn += 1;
     return waits ? <ChatWait /> : <main id="hub-main">page</main>;
   };
+  drawn = 0;
+  const Still = memo(Frame), Latest = memo(LatestChat);
   const Component = () => {
     const [data, setData] = useState<Partial<ShellData>>(over);
     const [, draw] = useState(0);
@@ -51,8 +55,9 @@ async function show(at: string, over: Partial<ShellData> = {}) {
     return (
       <PagesProvider pages={PAGES}>
         <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [computer(ONE, 'atlas')], computersRead: 'ok', ...data } as unknown as ShellData}>
-          <Sidebar pages={PAGES} collapsed={false} onToggleCollapsed={() => {}} onNavigate={() => {}} />
-          <Frame />
+          <Latest pages={pages} on lands />
+          <Sidebar pages={pages} collapsed={false} onToggleCollapsed={() => {}} onNavigate={() => {}} />
+          <Still />
         </ShellDataProvider>
       </PagesProvider>
     );
@@ -201,7 +206,8 @@ describe('bare /ai', () => {
 
   it('while the chats are being read it says so, and opens nothing empty', async () => {
     const hub = await show('/ai', { counting: true } as Partial<ShellData>);
-    expect(screen.getByRole('status')).toHaveTextContent(words['chat.opening']);
+    // The menu's own list may say beside it that it is reading.
+    expect(screen.getByText(words['chat.opening'])).toHaveAttribute('role', 'status');
     expect(hub.at()).toBe('/ai');
     expect(leads()).toBe('/ai');
     act(() => set({ counting: false } as Partial<ShellData>));
@@ -214,6 +220,54 @@ describe('bare /ai', () => {
     expect(screen.queryByText(words['chat.opening'])).toBeNull();
     expect(hub.at()).toBe('/ai?win=search');
   });
+});
+
+it('the frame around the page is drawn only for bare /ai, not for each chat, visit or parameter the latest chat is found by', async () => {
+  const hub = await show('/bots?view=all');
+  const before = drawn;
+  await hub.go(BOT('scout'));
+  await hub.go(`${BOT('scout')}&tab=files`);
+  world.chats = [chat('c-newest', 99)];
+  act(() => set({ computers: [computer(ONE, 'atlas'), computer(TWO, 'comet')] } as unknown as Partial<ShellData>));
+  await hub.go('/computers');
+  expect(leads()).toBe(decodeURIComponent(BOT('scout')));
+  expect(drawn).toBe(before);
+});
+
+it('it stays the chat last open while the lists change, and goes on to the next one once that chat is deleted', async () => {
+  const hub = await show('/computers');
+  await hub.go(CHAT('c-old'));
+  await hub.go('/computers');
+  world.chats = [chat('c-newest', 99), chat('c-new', 40), chat('c-old', 5)];
+  world.bots = [bot('chief', 98), bot('scout', 97)];
+  act(() => again());
+  expect(leads()).toBe(CHAT('c-old'));
+  world.chats = [chat('c-newest', 99), chat('c-new', 40)];
+  world.gone = ['c-old'];
+  act(() => again());
+  expect(leads()).toBe(CHAT('c-newest'));
+});
+
+it('a second tab has its own last chat, and none is left behind when the frame goes', async () => {
+  const first = await show('/computers');
+  await first.go(CHAT('c-old'));
+  await first.go('/computers');
+  expect(leads()).toBe(CHAT('c-old'));
+  cleanup();
+  expect(toChat('/ai')).toBe('/ai');
+  // A new tab: its own memory, its own session storage.
+  forgetChats();
+  sessionStorage.clear();
+  await show('/computers');
+  expect(leads()).toBe(decodeURIComponent(BOT('chief')));
+});
+
+it('in a load without the first page the sign leads to the latest chat, and follows it', async () => {
+  const hub = await show('/computers', {}, PAGES.filter((p) => p.id !== 'home'));
+  await waitFor(() => expect(decodeURIComponent(sign().getAttribute('href')!)).toContain('chief'));
+  await hub.go(BOT('scout'));
+  await hub.go('/computers');
+  await waitFor(() => expect(decodeURIComponent(sign().getAttribute('href')!)).toContain('scout'));
 });
 
 it('the jump key and the search lead to the same chat', async () => {

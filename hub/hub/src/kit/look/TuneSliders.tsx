@@ -3,6 +3,7 @@
 // (tuneSheet.ts showTune); only its release hands the value on, to be kept. Web only.
 import { type CSSProperties, memo, useEffect, useRef, useState } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { useDisabledPressRef } from '../controls/disabledPress';
 import { useStrings } from '../strings';
 import { DEFAULTS, mainColour, sameTune, TEAL, TUNE_MOST, tuneSwatch, type Mode, type Tune } from '../theme/tune';
 import { READY_TUNES } from './readyTunes';
@@ -67,6 +68,15 @@ function Disc({ tune, mode }: { tune: Tune; mode: Mode }) {
   );
 }
 
+function ReadyColor({ id, name, tune, mode, onHover }: { id: string; name: string; tune: Tune; mode: Mode; onHover: (on: boolean) => void }) {
+  const press = useDisabledPressRef<HTMLButtonElement>();
+  return (
+    <ToggleButton ref={press} id={id} className={s.pick!} aria-label={name} onHoverChange={onHover}>
+      <Disc tune={tune} mode={mode} />
+    </ToggleButton>
+  );
+}
+
 /** The default and the ready colors, one disc each. The line over them names the one under the pointer, else the chosen. */
 export const ReadyColors = memo(function ReadyColors({ own, mode, onPick }: { own: Tune | null; mode: Mode; onPick: (next: Tune | null) => void }) {
   const t = useStrings(strings);
@@ -79,9 +89,7 @@ export const ReadyColors = memo(function ReadyColors({ own, mode, onPick }: { ow
       <ToggleButtonGroup className={s.ready!} aria-label={t('ready')} selectionMode="single" selectedKeys={chosen ? [chosen] : []}
         onSelectionChange={([k]) => { if (k !== undefined) onPick(READY_TUNES.find((r) => r.id === k)?.tune ?? null); }}>
         {all.map((r) => (
-          <ToggleButton key={r.id} id={r.id} className={s.pick!} aria-label={r.name} onHoverChange={(on) => setOver(on ? r.id : null)}>
-            <Disc tune={r.tune} mode={mode} />
-          </ToggleButton>
+          <ReadyColor key={r.id} id={r.id} name={r.name} tune={r.tune} mode={mode} onHover={(on) => setOver(on ? r.id : null)} />
         ))}
       </ToggleButtonGroup>
     </div>

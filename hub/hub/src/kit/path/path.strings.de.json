@@ -18,7 +18,7 @@
   "link.ask.yes": "Trotzdem kopieren",
   "link.done": "Link kopiert",
   "link.notCopied": "Dein Browser hat dem Hub das Kopieren nicht erlaubt. Wähle noch einmal „Link kopieren“.",
-  "link.rules": "Nur Personen, denen die Zugriffsregeln es erlauben.",
+  "link.rules": "Die Zugriffsregeln bestimmen, wer ihn öffnen kann.",
   "link.unknown": "Wer es derzeit öffnen kann, ließ sich nicht feststellen.",
   "link.none": "Zu diesem Pfad gibt es keinen Link.",
   "one": "Link nur zu dieser Datei",

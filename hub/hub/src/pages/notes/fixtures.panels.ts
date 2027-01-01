@@ -1,6 +1,6 @@
 // The windows the Notes program opens inside its frame, for the sample note only (fixtures.page.ts): Comments, Version History and
-// Page settings with Share & Export. Order and words are the program's own (hoody-notes: document-comments.tsx, document-versions.tsx,
-// page-settings-dialog.tsx), which speaks English only. What is changed here holds until the page is loaded again.
+// Page settings with Share & Export. Order and words are the Notes program's own,
+// which speaks English only. What is changed here holds until the page is loaded again.
 interface Reply { who: string; when: string; text: string }
 interface Thread extends Reply { mine: boolean; resolved: boolean; replies: Reply[] }
 interface Version { revision: number; when: string; who: string; body: readonly Node[] }

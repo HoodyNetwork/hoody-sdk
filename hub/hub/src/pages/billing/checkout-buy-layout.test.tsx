@@ -4,13 +4,14 @@
 // - the blocked Band sits above What you get, not between the specs and the price;
 // - a disabled Confirm says why in the footer, as visible text, the first failing gate in confirmGate's order, unless
 //   a Band already says it (the footer never repeats a Band's fact); the reasoned Confirm is described by it either way;
-// - blocked and short at once keep both facts (the blocked Band, the shortfall with Add funds), each once.
+// - short: the main button adds what is missing instead of buying;
+// - blocked and short at once keep both facts (the blocked Band, the shortfall in the receipt), each once.
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { type CheckoutQuote, type CheckoutState, confirmReason, initialCheckout, planInSubtitle } from './checkout-logic';
 import { resetUnknownCheckouts } from './data';
 import { cents } from './logic';
-import { MORE, PAY, lineOf, findPriced } from './order/order.testing';
+import { ADD, MORE, PAY, lineOf, findPriced } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
@@ -20,11 +21,11 @@ vi.setConfig({ testTimeout: 60000 });
 
 const BUY = '/billing?checkout=buy&plan=fam-plus';
 
-async function openBuy(state?: string) {
+async function openBuy(state?: string, button: RegExp = PAY.buy) {
   resetUnknownCheckouts();
   await renderPage(page, { state, path: BUY });
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
-  const confirm = await findPriced(dialog, PAY.buy);
+  const confirm = await findPriced(dialog, button);
   return { dialog, confirm };
 }
 
@@ -130,34 +131,30 @@ describe('Buy a plan drawer', () => {
     expect(band!.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('short: the row says by how much, beside Add funds; the footer says to add it first, and leads there too', async () => {
-    const { dialog } = await openBuy('wallet-short');
-    const first = strings['buy.addFirst'].replace('{{amount}}', cents(120));
+  it('short: the receipt says by how much, and the main button adds it, ticked or not; nothing beside it says it again', async () => {
+    const { dialog } = await openBuy('wallet-short', ADD);
+    const add = () => within(dialog).getByRole('button', { name: ADD });
     expect(within(dialog).getByRole('checkbox')).toBeChecked();
-    expect(footLine(dialog)?.textContent).toBe(first);
-    // Said while the box is unticked as well: money comes first.
+    expect(lineOf(dialog, order.missing)).toHaveTextContent(cents(120));
+    expect(footLine(dialog)).toBeNull();
+    // Money comes first, and adding it needs no agreement.
     await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(footLine(dialog)?.textContent).toBe(first);
-    await userEvent.click(within(dialog).getByRole('checkbox'));
-    expect(confirmNow(dialog)).toHaveAttribute('aria-disabled', 'true');
-    const wallet = lineOf(dialog, order.wallet)!;
-    expect(wallet).toHaveTextContent(order['wallet.missing'].replace('{{amount}}', cents(120)));
-    expect(wallet.parentElement).toHaveAttribute('data-bad');
-    expect(within(wallet).getByRole('button', { name: strings.addFunds })).toBeInTheDocument();
-    expect(footLine(dialog)?.textContent).toBe(first);
-    expect(described(dialog)).toContain(first);
-    // The line leads to Add funds, where the purchase waits.
-    await userEvent.click(within(dialog).getByRole('button', { name: first }));
+    expect(add()).toBeEnabled();
+    expect(add()).not.toHaveAttribute('aria-disabled', 'true');
+    expect(footLine(dialog)).toBeNull();
+    // It leads to Add funds, where the purchase waits.
+    await userEvent.click(add());
     expect((await within(dialog).findAllByRole('button', { name: strings['co.backToCheckout'] })).length).toBeGreaterThan(0);
   });
 
-  it('blocked and short at once keep both facts', async () => {
+  it('blocked and short at once keep both facts, and no button adds money for what can\'t be bought', async () => {
     const { dialog } = await openBuy('quote-noroom-short');
     expect(confirmNow(dialog)).toHaveAttribute('aria-disabled', 'true');
     expect(shownText(dialog, strings['buy.noRoom'])).toHaveLength(1);
     expect(shownText(dialog, strings['buy.noRoom'])[0]!.closest('footer')).toBeNull();
     expect(footText(dialog)).not.toContain(strings['buy.noRoom']);
-    expect(lineOf(dialog, order.wallet)).toHaveTextContent(cents(120));
-    expect(within(dialog).getAllByRole('button', { name: strings.addFunds }).length).toBeGreaterThan(0);
+    expect(lineOf(dialog, order.missing)).toHaveTextContent(cents(120));
+    expect(within(dialog).queryByRole('button', { name: ADD })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: strings.addFunds })).toBeNull();
   });
 });

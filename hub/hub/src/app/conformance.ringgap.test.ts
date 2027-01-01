@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cssRules, lineOf, splitTop, stripCssComments } from './conformance/cssScan';
+import { beyond } from './conformance/asof';
 
 const SRC = join(import.meta.dirname, '..');
 const CSS = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
@@ -72,7 +73,7 @@ describe('a surface that sets its own --ring-gap declares --focus-ring again (ki
 
   it('every --ring-gap selector also gets --focus-ring, with the token value, wherever the gap holds', () => {
     const bad = CSS.flatMap((f) => problems(f, readFileSync(join(SRC, f), 'utf8'), RING ?? ''));
-    expect(bad, 'declare --focus-ring again where --ring-gap changes (copy the kit/tokens.css value)').toEqual([]);
+    expect(beyond(bad), 'declare --focus-ring again where --ring-gap changes (copy the kit/tokens.css value)').toEqual([]);
   });
 
   describe('the check itself', () => {

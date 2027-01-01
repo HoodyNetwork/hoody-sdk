@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
+import { ADD } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
@@ -68,14 +69,14 @@ describe('a kept term the plan no longer sells', () => {
   });
 });
 
-// 'wallet-short': the wallet does not cover the plan, so the review offers Add funds in place.
+// 'wallet-short': the wallet does not cover the plan, so the review's main button adds the money in place.
 describe('the term and the location kept while Add funds is open', () => {
   beforeEach(() => resetUnknownCheckouts());
   const back = async (dialog: HTMLElement) =>
     userEvent.click(within(dialog.querySelector('footer') as HTMLElement).getByRole('button', { name: strings['co.backToCheckout'] }));
   const toFunds = async () => {
     const review = await open('fam-plus', 'wallet-short');
-    await userEvent.click(await within(review).findByRole('button', { name: strings.addFunds }, { timeout: 20000 }));
+    await userEvent.click(await within(review).findByRole('button', { name: ADD }, { timeout: 20000 }));
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: strings['top.go'] }, { timeout: 20000 });
     expect(fx.resume).toBe(12);
@@ -87,7 +88,7 @@ describe('the term and the location kept while Add funds is open', () => {
     await back(dialog);
     await waitFor(() => expect(fx.resume).toBeNull());
     expect(fx.region).toBeNull();
-    expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: strings.addFunds }, { timeout: 20000 })).toBeInTheDocument();
+    expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: ADD }, { timeout: 20000 })).toBeInTheDocument();
   });
   it("the browser's Back out of Add funds, nothing sent: both go too, for no step back to the checkout comes", async () => {
     await toFunds();
@@ -112,11 +113,11 @@ describe('the term and the location kept while Add funds is open', () => {
     fx.region = 'fi-hel';
     await renderPage(page, { state: 'wallet-short', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
     const review = await screen.findByRole('dialog', undefined, { timeout: 20000 });
-    await userEvent.click((await within(review).findAllByRole('button', { name: strings.addFunds }, { timeout: 20000 }))[0]!);
+    await userEvent.click((await within(review).findAllByRole('button', { name: ADD }, { timeout: 20000 }))[0]!);
     const dialog = await screen.findByRole('dialog');
     await within(dialog).findByRole('button', { name: strings['top.go'] }, { timeout: 20000 });
     await back(dialog);
-    expect((await within(await screen.findByRole('dialog')).findAllByRole('button', { name: strings.addFunds }, { timeout: 20000 })).length).toBeGreaterThan(0);
+    expect((await within(await screen.findByRole('dialog')).findAllByRole('button', { name: ADD }, { timeout: 20000 })).length).toBeGreaterThan(0);
     expect(fx.resume).toBe(12);
     expect(fx.region).toBe('fi-hel');
     expect(fx.forgot).toBe(0);
@@ -128,7 +129,7 @@ describe('the term and the location kept while Add funds is open', () => {
     await userEvent.click(go);
     await within(dialog).findByRole('link', { name: strings['top.open'] }, { timeout: 20000 });
     await back(dialog);
-    expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: strings.addFunds }, { timeout: 20000 })).toBeInTheDocument();
+    expect(await within(await screen.findByRole('dialog')).findByRole('button', { name: ADD }, { timeout: 20000 })).toBeInTheDocument();
     expect(fx.resume).toBe(12);
     expect(fx.region).toBe('fi-hel');
   });

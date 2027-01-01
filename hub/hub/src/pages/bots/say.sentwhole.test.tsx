@@ -1,4 +1,4 @@
-// The owner, 30 December 2026: a picture went with a message, and from the press until the Bot's log had it the message stood there
+// The fault this keeps out: a picture went with a message, and from the press until the Bot's log had it the message stood there
 // without it. A message is whole from the press on: its words and its files, the same ones until its own row names them.
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

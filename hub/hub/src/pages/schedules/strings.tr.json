@@ -721,7 +721,6 @@
   "bf.who.commands": "{{count}} tanesi komutlarla",
   "bf.who.web": "{{count}} tanesi web istekleriyle",
   "bf.offMany": "{{count}} bilgisayar kapalı. Üzerlerinde zamanlanmış hiçbir şey çalışmaz.",
-  "bf.log": "Logu",
   "bf.nextIn": "Sonraki: {{when}}",
   "bf.paused": "{{count}} duraklatıldı",
   "faq.group.plan": "Zamanlama",

@@ -24,7 +24,7 @@
 //      realm's list or a page of a long list lacks is not known, and goes on counting.
 //   4. A warning ends by a good reading (`good`), never by a failed or a missing one, and one by the server's own figure only by a
 //      newer figure of its own: the sum knows nothing of snapshots.
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { api, observeRead } from './api';
 import { computerStanding } from './computer';
 import { alive, capture } from './ctx';
@@ -222,12 +222,24 @@ let turns = 0;
 const snapshot = () => { const k = kept(); if (k !== snapshot.kept) { snapshot.kept = k; revision++; } return revision + turns; };
 snapshot.kept = NONE;
 
-/** The rooms of all listed computers. */
-export function useRooms(): readonly ServerRoom[] {
-  const at = useSyncExternalStore(subscribe, snapshot, snapshot);
-  const rows = useSyncExternalStore(subscribe, () => listed, () => listed);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `at` stands for what is kept
-  return useMemo(() => serverRooms(rows), [rows, at]);
+// Worked out once for all who ask, and again after a minute: a reading grows old by itself.
+let worked: { rows: readonly RoomRow[]; at: string; rooms: readonly ServerRoom[] } | undefined;
+function roomsNow(): readonly ServerRoom[] {
+  const at = `${snapshot()}|${Math.floor(Date.now() / 60_000)}|${listedWhole}`;
+  if (worked?.rows !== listed || worked.at !== at) worked = { rows: listed, at, rooms: serverRooms(listed) };
+  return worked.rooms;
+}
+/** The rooms of all listed computers. `shows`: what a part shows of one, if not all of it (nothing: false): it is drawn again only when
+ *  that changes, not with every reading. */
+export function useRooms(shows: (room: ServerRoom) => unknown = (room) => room): readonly ServerRoom[] {
+  const last = useRef<readonly ServerRoom[] | null>(null);
+  const says = (rooms: readonly ServerRoom[]) => JSON.stringify(rooms.map(shows).filter(Boolean));
+  const get = (): readonly ServerRoom[] => {
+    const now = roomsNow();
+    if (last.current !== now && (!last.current || says(last.current) !== says(now))) last.current = now;
+    return last.current;
+  };
+  return useSyncExternalStore(subscribe, get, get);
 }
 /** The room of the server these computers are on. */
 export function useRoomOf(rows: readonly RoomRow[]): ServerRoom | undefined {
@@ -403,5 +415,7 @@ export function useRoomWatch(rows: readonly RoomRow[] | undefined, account: stri
     plan(ROOM_START_MS);
     return () => { live = false; clearTimeout(timer); off(); };
   }, [has, account, scope]);
-  return useRooms();
+  return useRooms(noticeOf);
 }
+/** What a notice rests on (shell/room/RoomWatch.tsx, settleRooms). */
+const noticeOf = (r: ServerRoom) => [r.server, r.level, r.told, r.good, r.exact, r.open, r.told === 'ok' ? 0 : r.toldFree];

@@ -13,7 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { routes } from '../routes';
 import type { Computer } from '../types';
-import { countRoute, folderRoute, MAX_DEPTH, rootRoute } from './files';
+import { countRoute, folderRoute, rootRoute } from './files';
 import { snapshotRows } from './fixtures';
 import { snapshotRoutes } from './routes';
 import { SnapshotsTab } from './SnapshotsTab';
@@ -34,12 +34,12 @@ function snapRules(max: number): FixtureRule[] {
     reply(routes.servers, answers.ok({ data: [{ server: { id: S1, name: C.subserver_name, display_name: C.server_display_name, city: 'Singapore', specs: {} }, status: 'active' }] })),
   ];
 }
-/** A chain of folders /d1/d2/... deeper than the picker reads. */
-function zipRules(): FixtureRule[] {
-  const chain = Array.from({ length: MAX_DEPTH + 1 }, (_, i) => `d${i + 1}`);
+/** 25 folders, one in the other: /d1/d2/... */
+const chain = Array.from({ length: 25 }, (_, i) => `d${i + 1}`);
+function zipRules(counted: string[] = []): FixtureRule[] {
   const subOf = (p: string) => { const n = p.split('/').filter(Boolean).length; return n < chain.length ? [chain[n]!] : []; };
   return [
-    reply(countRoute, () => answers.ok({ total_scanned: 40, truncated: false, entries: [], count: 0 })),
+    reply(countRoute, (r) => { counted.push('/' + r.path.split('?')[0]!.split('/').slice(5).join('/')); return answers.ok({ total_scanned: 40, truncated: false, entries: [], count: 0 }); }),
     reply(rootRoute, () => answers.ok({ breadcrumb: '', paths: [{ path_type: 'Dir', name: chain[0], mtime: 0, size: 0 }], allow_upload: false, allow_delete: false })),
     reply(folderRoute, (r) => {
       const p = '/' + r.path.split('?')[0]!.split('/').slice(4).map(decodeURIComponent).join('/');
@@ -134,14 +134,18 @@ describe('the Download folders section holds its own explanations', () => {
     expect(within(section('zip')).getByRole('button', { name: strings['zip.add'] })).toHaveAccessibleDescription(interpolate(strings['zip.full'], { max: MAX_FOLDERS }));
   }, 30000);
 
-  it('a folder deeper than the list reads can still be typed and added', async () => {
-    bootFixtureCore({ rules: zipRules() });
+  it('a folder many levels deep is listed, picked, added and counted like any other', async () => {
+    const counted: string[] = [];
+    bootFixtureCore({ rules: zipRules(counted) });
     zip();
     await userEvent.click(await within(await drawn('zip')).findByRole('button', { name: strings['zip.add'] }));
     const d = await screen.findByRole('dialog');
-    const deep = `/${Array.from({ length: MAX_DEPTH + 1 }, (_, i) => `d${i + 1}`).join('/')}`;
-    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `${deep}{Escape}`);
+    const deep = `/${chain.join('/')}`;
+    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), `${deep.slice(0, -'d25'.length)}`);
+    await userEvent.click(await screen.findByRole('option', { name: 'd25/' }));
+    await userEvent.type(within(d).getByRole('combobox', { name: strings['zip.field'] }), '{Escape}');
     await userEvent.click(within(d).getByRole('button', { name: strings['zip.add'] }));
     await waitFor(() => expect(within(section('zip')).getAllByText(deep, { exact: false }).length).toBeGreaterThan(0));
+    await waitFor(() => expect(counted).toContain(deep));
   }, 30000);
 });

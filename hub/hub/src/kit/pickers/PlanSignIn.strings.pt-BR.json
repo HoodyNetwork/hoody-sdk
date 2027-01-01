@@ -67,7 +67,7 @@
   "details.hide": "Ocultar detalhes",
   "address": "Endereço de login",
   "window": "Janela de login em {{computer}}",
-  "runs.claude": "Funciona com o Claude em {{computer}}",
+  "runs.claude": "Você usa sua própria conta no Claude Code, o programa da própria Anthropic, em {{computer}}. Os termos da Anthropic permitem isso.",
   "runs.antigravity": "Funciona com o Antigravity em {{computer}}",
-  "terms": "Termos da Anthropic"
+  "terms": "Ler os termos"
 }

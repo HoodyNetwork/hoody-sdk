@@ -2,6 +2,7 @@ export { ThingCard, ThingDots, ThingHover, ThingSign, type ThingAction, type Thi
 export { ThingLink } from './ThingLink';
 export { ownMenu } from './ownMenu';
 export { ComputerNames, type ComputerNamesProps } from '../controls/ComputerNames';
+export { sentence, startsAs } from '../signGap';
 export { ComputerHover } from '../controls/ComputerHover';
 export { ServerHover, type ServerHoverProps } from '../controls/ServerHover';
 export { BotHover, MailboxHover, RealmHover } from './Hovers';

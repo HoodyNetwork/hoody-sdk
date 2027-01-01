@@ -18,7 +18,7 @@
   "link.ask.yes": "Yine de kopyala",
   "link.done": "Bağlantı kopyalandı",
   "link.notCopied": "Tarayıcınız Hub'ın kopyalamasına izin vermedi. “Bağlantıyı kopyala” seçeneğini yeniden seçin.",
-  "link.rules": "Yalnızca erişim kurallarının izin verdiği kişiler.",
+  "link.rules": "Kimlerin açabileceğini erişim kuralları belirler.",
   "link.unknown": "Şu anda kimlerin açabileceği belirlenemiyor.",
   "link.none": "Bu yol için bağlantı yok.",
   "one": "Yalnızca bu dosyanın bağlantısı",

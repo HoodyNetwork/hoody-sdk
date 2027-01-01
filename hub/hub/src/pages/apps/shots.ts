@@ -6,7 +6,7 @@ const BOTH = ['1350-light', '1350-dark', '390-dark'] as const;
 export default [
   { name: 'shelf', extra: BOTH },
   { name: 'shelf-nothing-open', state: 'shelf-new' },
-  { name: 'shelf-failed', state: 'catalog-failed', waitForText: 'The apps could not be loaded' },
+  { name: 'shelf-failed', state: 'catalog-failed', noOutcome: 'the list of apps could not be read; nothing was sent', waitForText: 'The apps could not be loaded' },
   { name: 'shelf-computer-off', state: 'stopped' },
   { name: 'opened', state: 'many', path: '?app=opened', extra: BOTH },
   { name: 'opened-attention', state: 'many', path: '?app=opened&appf=attention' },

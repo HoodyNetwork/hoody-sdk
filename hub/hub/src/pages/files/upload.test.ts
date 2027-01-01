@@ -1,6 +1,7 @@
 // Vitest: Upload's pure rules (upload.ts).
 import { describe, expect, it } from 'vitest';
 import type { FileUploadOutcome } from '@core';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 import { checkOf, LIMITS, MAX_UNKNOWN, metaOf, planOf, sendName, verdictOf, type UploadEntry } from './upload';
 
 const GiB = 1024 ** 3;
@@ -47,11 +48,11 @@ describe('planOf', () => {
     const p = planOf('/tmp', taken, [{ name: 'a.txt', size: 1 }]);
     expect(p.rows[0]).toMatchObject({ taken: true, keepAs: null, bad: 'noKeepName' });
   });
-  it('a folder too deep for core: every name is refused (deep), nothing sent', () => {
-    const deep = '/a/b/c/d/e/f/g/h';
-    const p = planOf(deep, [], [{ name: 'x', size: 1 }]);
-    expect(p.rows[0]!.bad).not.toBeNull();
+  it('a path longer than a computer can name is refused (deep), not sent; many folders deep is fine', () => {
+    const p = planOf(LONG_DIR, [], [{ name: TOO_LONG_NAME, size: 1 }]);
+    expect(p.rows[0]!.bad).toBe('deep');
     expect(sendName(p.rows[0]!, 'keep')).toBeNull();
+    expect(sendName(planOf(DEEP_DIR, [], [{ name: 'x', size: 1 }]).rows[0]!, 'keep')).toBe('x');
   });
   it('the batch limits: empty, over 5,000 files, over 50 GiB; at the limit is fine', () => {
     expect(planOf('/tmp', [], []).problem).toBe('empty');

@@ -4,6 +4,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, waitFor } from '@app/testing';
 import page from './page';
+import './view'; // the page and its windows load on demand: loaded here, a busy computer's first window is not late
+import './windows';
 
 const fx = vi.hoisted(() => ({ api: null as any }));
 

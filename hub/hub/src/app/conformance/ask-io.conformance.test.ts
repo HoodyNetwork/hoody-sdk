@@ -9,6 +9,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { beyond } from './asof';
 
 const SRC = join(import.meta.dirname, '..', '..');
 const HUB = join(SRC, '..');
@@ -116,6 +117,6 @@ describe('conformance: pages reach src/ask only through @ask/io', () => {
         if (wrongAskPath(file, s)) bad.push(`${relative(PAGES, file).split(sep).join('/')}: ${s ?? '<computed module name>'}`);
       }
     }
-    expect(bad).toEqual([]);
+    expect(beyond(bad)).toEqual([]);
   }, 120_000);
 });

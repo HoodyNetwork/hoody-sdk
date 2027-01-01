@@ -139,19 +139,18 @@ describe('Files: Put on Board for one folder or file', () => {
     expect(added()).toEqual({ add: 'files-1', open: 'folder', at: '/srv/media', cid: ATLAS });
   });
 
-  it('a folder core cannot open (a ninth level, a name with %) offers no Put on Board', async () => {
+  it('a folder at the ninth level goes on the Board like any other', async () => {
     S.went = [];
     await renderPage(page, { path: at('/srv/a/b/c/d/e/f/g') });
     const menu = await menuOf(/\bh\b/);
-    expect(within(menu).queryByRole('menuitem', { name: pathWords.board })).toBeNull();
-    await userEvent.keyboard('{Escape}');
-    expect(S.went).toEqual([]);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: pathWords.board }));
+    expect(added()).toEqual({ add: 'files-1', open: 'folder', at: '/srv/a/b/c/d/e/f/g/h', cid: ATLAS });
   });
 
-  it('a folder whose name holds % offers no Put on Board', async () => {
+  it('a folder whose name the Hub does not send offers no Put on Board', async () => {
     S.went = [];
     await renderPage(page, { path: at('/home/ada'), state: 'many' });
-    const menu = await menuOf(/odd%dir/);
+    const menu = await menuOf(/tab\\x09dir/);
     expect(within(menu).queryByRole('menuitem', { name: pathWords.board })).toBeNull();
     expect(S.went).toEqual([]);
   });

@@ -70,13 +70,14 @@ it('handles a mixed barrel, a missing export and classes on renamed public parts
   const button = R.inspect(file, pre + 'xs.map(x => <B className={c} />)', mixed)[0]!;
   expect(button.message).toContain('Use Button:');
   expect(button.message.split('\n')[2]).not.toContain('className');
-  const missing = R.inspect(file, '<h1 style={{width:1}}/>', mixed)[0]!.message;
+  const missing = R.inspect(file, '<h1 style={{width:1}}/>', mixed).find(h => h.rule === 'page.inlineLayout')!.message;
   expect(missing).toContain('HUB-GUIDE.md');
   expect(missing).toContain('How a page is built');
   expect(missing).not.toContain('import');
   for (const [name, code] of Object.entries(R.examples)) {
     expect(code).not.toMatch(/className|\bstyle=|\n/);
-    expect(R.inspect(file, `import { ${name} } from '@kit'; ${code}`)).toEqual([]);
+    // A head's example is told for its use; that a page hands it to its layout is a rule of its own (page.ownHead).
+    expect(R.inspect(file, `import { ${name} } from '@kit'; ${code}`).filter(h => h.rule !== 'page.ownHead')).toEqual([]);
   }
 });
 
@@ -96,7 +97,8 @@ it('joins CSS with importers, refreshes changed JSX and groups only CLI output',
     const read = () => edit(join(hub, sheet), css);
     const initial = read();
     expect(R.inspect(sheet, css, R.readParts(hub))).toEqual(initial);
-    expect(R.scan(hub).hits).toEqual(initial);
+    // The heading the page draws itself is a hit of its own, in its file.
+    expect(R.scan(hub).hits.filter(h => h.rule !== 'page.ownHead')).toEqual(initial);
     expect(initial.slice(0, 3).map(h => h.message.split('\n')[1])).toEqual(
       ['PageHeader', 'PageHeader', 'ListRow'].map(name => `    import { ${name} } from '@kit';`));
     expect(initial[3]!.message).toMatch(/No page uses this class\. Delete it\.$/);

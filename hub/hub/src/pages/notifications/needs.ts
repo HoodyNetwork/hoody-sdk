@@ -18,11 +18,12 @@ export interface NeedNotice {
   about?: 'failed' | 'payment' | 'renew';
 }
 
-/** undefined while they are read. A read that failed names none. */
-export function useNeedNotices(): readonly NeedNotice[] | undefined {
+/** undefined while they are read; null where that failed: which ones there are is not known then. */
+export function useNeedNotices(): readonly NeedNotice[] | null | undefined {
   const unread = useNotices('unread');
   if (unread.isPending) return undefined;
-  return (unread.data?.rows ?? []).flatMap((n): NeedNotice[] => {
+  if (!unread.data) return null;
+  return unread.data.rows.flatMap((n): NeedNotice[] => {
     const ev = eventOf(n);
     if (n.read || ev.level !== 'needs') return [];
     // Auto-renew that is off asks for a switch, not for money; before the paid time is over Billing's row does not speak of it yet. A

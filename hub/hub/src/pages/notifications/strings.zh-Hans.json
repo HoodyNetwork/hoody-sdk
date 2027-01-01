@@ -4,7 +4,6 @@
   "needs.whyFirst": "需要你处理的内容排在最前。其余内容供阅读，按日期排列。",
   "needs.whyMore": "至少 {{n}} 项需要你处理。其余供阅读，按日期排列。",
   "needs.whyNone": "没有需要你处理的事项。其余供阅读，按日期排列。",
-  "needs.whyUnknown": "Hub 无法检查是否有到期付款。",
   "needs.whyAll": "你已读完全部内容。新通知会显示在这里。",
   "bell.rest": "供阅读",
   "needs.more": "再显示 {{n}} 项",

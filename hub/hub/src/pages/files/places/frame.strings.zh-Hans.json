@@ -20,7 +20,6 @@
   "odd.title": "无法在此打开",
   "odd.name": "Hub 无法打开含有 {{sign}} 的名称。",
   "odd.alias": "Hub 无法打开此名称的文件夹。",
-  "odd.deep": "位于 8 层文件夹以下，太深，无法在此打开。",
   "odd.long": "路径太长，无法在此打开。",
   "odd.rename": "在终端中重命名",
   "odd.outside": "在单独的标签页中打开",

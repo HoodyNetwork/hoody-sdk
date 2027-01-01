@@ -1,5 +1,6 @@
 {
   "said": "Started by the schedule {{name}}, {{at}}",
   "title": "Schedule {{name}}, {{at}}",
+  "again": "The last run of the schedule {{name}} failed. Do its task now.",
   "open": "Open the schedule"
 }

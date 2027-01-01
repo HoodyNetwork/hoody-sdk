@@ -3,14 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { filesHref, filesShows, whoOf } from '@kit/path/links.pure';
 import { access } from '../computers/logic';
-import { MAX_DEPTH, blockedPath, startHref } from './logic';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
+import { blockedPath, startHref } from './logic';
 
 const deep = (n: number) => '/' + Array.from({ length: n }, (_, i) => `d${i}`).join('/');
 
 describe("the kit's copies of two page rules", () => {
   it.each([
     '/', '/srv/app', '/srv/my notes.txt', '/srv/a#b', '/srv/Größe.txt', '/srv/文書', '/srv/50% off', '/srv/a\\b', '/srv/a\u0007b', '/srv/a\ufffdb', '/srv/-rf', '/srv/~x',
-    deep(MAX_DEPTH), deep(MAX_DEPTH + 1), '/health', '/grep/x', '/api/v1', '/srv/' + 'x'.repeat(255), '/srv/' + 'x'.repeat(300), '/srv/' + 'ä'.repeat(200), deep(4).replace(/d/g, 'd'.repeat(240)), '/' + Array.from({ length: 8 }, () => 'ä'.repeat(256)).join('/'),
+    deep(8), deep(9), DEEP_DIR, LONG_DIR, `${LONG_DIR}/${TOO_LONG_NAME}`, '/health', '/grep/x', '/api/v1', '/srv/' + 'x'.repeat(255), '/srv/' + 'x'.repeat(300), '/srv/' + 'ä'.repeat(200), deep(4).replace(/d/g, 'd'.repeat(240)), '/' + Array.from({ length: 8 }, () => 'ä'.repeat(256)).join('/'),
   ])('Files shows %s exactly when the menu says so', (path) => {
     expect(filesShows(path)).toBe(blockedPath(path) === null);
   });

@@ -143,6 +143,19 @@ describe('what the server knows', () => {
     page.rerender('stopped');
     expect(knownVersion(id)).toBeUndefined();
   });
+
+  it('an answer that was on its way when the row stopped is not taken for the version after it', async () => {
+    let answer = () => {};
+    const gate = new Promise<void>((done) => { answer = done; });
+    let asked = false;
+    bootFixtureCore({ rules: [reply(projectStatsRoute, async () => { asked = true; await gate; return answers.ok({ data: { stats: [stats] } }); })] });
+    const page = renderHook((status: string) => useNewVersions([{ id, project_id: project, status }]), { initialProps: 'running' });
+    await waitFor(() => expect(asked).toBe(true));
+    page.rerender('stopped');
+    await act(async () => { answer(); await gate; });
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(knownVersion(id)).toBeUndefined();
+  });
 });
 
 it('waits for the page and visibility, groups running computers by project, and refreshes ready answers after a minute', async () => {
@@ -175,9 +188,8 @@ it('waits for the page and visibility, groups running computers by project, and 
   const page = queryClient.fetchQuery({ queryKey: ['version-test'], queryFn: () => new Promise<boolean>((resolve) => { done = () => resolve(true); }) });
   visible.mockReturnValue('visible');
   await front();
-  expect(calls).toEqual([]);
-  await act(async () => { done(); await page; });
-  await waitFor(() => expect(calls).toEqual([project]));
+  // So few projects are asked along with the page's own reads, the first time.
+  await waitFor(() => expect(calls).toEqual([project, 'b'.repeat(24)]));
   await act(async () => { release(); });
   await waitFor(() => expect(result.current.size).toBe(3));
   expect(calls).toEqual([project, 'b'.repeat(24)]);
@@ -189,6 +201,9 @@ it('waits for the page and visibility, groups running computers by project, and 
   expect(calls).toHaveLength(2);
   vi.setSystemTime(Date.now() + 1);
   await front();
+  // Known already: the page's reads go first.
+  expect(calls).toHaveLength(2);
+  await act(async () => { done(); await page; });
   await waitFor(() => expect(calls).toHaveLength(4));
   expect(calls.slice(2)).toEqual(calls.slice(0, 2));
 });

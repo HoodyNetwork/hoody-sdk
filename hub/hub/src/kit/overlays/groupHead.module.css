@@ -1,0 +1,27 @@
+/* The name over a group of choices in a menu, a picker or a window ("Columns", "Newest models", "Needs you 7"): one look for all of
+   them, set here alone. A part gives its heading this class beside its own, which keeps only where the heading stands (its padding).
+   .head: strong words in the title's ink, no ground. .count: the number beside them, quieter. .within: on a box whose headings the
+   kit draws itself (SubSection in the Board's Add window).
+   The terminal draws its own headings: it takes no @supports, so none of this reaches it, and the parts it draws from the same
+   source keep its quiet look in their own class. Named twice, so it holds whichever of the two style files comes first. */
+@supports (display: grid) {
+  .head.head,
+  .within.within [data-hub-section] [data-hub-heading] {
+    background: none;
+    color: var(--hx-title);
+    font: var(--fw-bold) var(--fs-sm)/var(--lh-box-small) var(--font-text);
+  }
+
+  .head.head .count {
+    color: var(--hx-muted-text);
+    font-weight: var(--fw-regular);
+  }
+
+  /* In a list of a message box it stays at the top while its rows scroll under it: one always sees what they are. */
+  .head.stays {
+    position: sticky;
+    z-index: var(--z-raised);
+    inset-block-start: 0;
+    background: var(--pop-bg);
+  }
+}

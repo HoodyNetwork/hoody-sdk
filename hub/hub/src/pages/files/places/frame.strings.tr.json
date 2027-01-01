@@ -22,7 +22,6 @@
   "odd.title": "Burada açılamayanlar",
   "odd.name": "Hub, {{sign}} içeren adları açamaz.",
   "odd.alias": "Hub bu adı taşıyan bir klasörü açamaz.",
-  "odd.deep": "8 klasörden daha derinde, burada açılamayacak kadar derin.",
   "odd.long": "Yolu burada açılamayacak kadar uzun.",
   "odd.rename": "Terminalde yeniden adlandır",
   "odd.outside": "Kendi sekmesinde aç",

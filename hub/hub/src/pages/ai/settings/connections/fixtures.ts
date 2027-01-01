@@ -19,6 +19,8 @@ export interface GitHubOpts {
   seed?: GhFixtureAccount[];
   health?: GhHealth;
   noPush?: boolean;
+  /** GitHub accepts the token and names no rights for it (a fine-grained one). */
+  noRights?: boolean;
   statusFails?: boolean;
   /** The status answers without an accounts list (the list was not read); `() => boolean` decides per read. */
   noList?: boolean | (() => boolean);
@@ -26,6 +28,12 @@ export interface GitHubOpts {
   newLogin?: string;
   login?: Mode | 'expired' | 'denied';
   startLost?: boolean;
+  /** The agent has no GitHub app: it gets no code (today's agents). */
+  noCode?: boolean | 'own';
+  /** How a login with a token ends; without it the token links `newLogin`. */
+  token?: Mode | 'rejected' | 'unchecked';
+  /** Tests only: the token's login answers once this settles. */
+  tokenGate?: Promise<void>;
   active?: Mode;
   logout?: Mode;
   /** The status names this login as the one it checked, not the account in use (a switch between the check and the list). */
@@ -69,8 +77,16 @@ export function githubRules(opts: GitHubOpts = {}): FixtureRule[] {
       case 'invalid': return { ...base, valid: false, reachable: true, code: 'token_invalid', needs_reauth: true };
       case 'forbidden': return { ...base, reachable: true, code: 'token_forbidden' };
       case 'unchecked': return { ...base, reachable: false };
-      default: return { ...base, valid: true, reachable: true, scopes: o.noPush ? ['read:org'] : ['repo', 'read:org', 'workflow'], has_repo_scope: !o.noPush };
+      default: return { ...base, valid: true, reachable: true, scopes: o.noRights ? [] : o.noPush ? ['read:org'] : ['repo', 'read:org', 'workflow'], has_repo_scope: !o.noPush && !o.noRights };
     }
+  };
+  const link = (r: FixtureRequest, lost: boolean): FixtureAnswer => {
+    const st = storeOf(r);
+    const login = o.newLogin ?? 'ada-lab';
+    const a = acct(login, false);
+    if (!st.some((x) => x.key === a.key)) st.push(a);
+    if (rec(r.body).activate === true || !st.some((x) => x.active)) for (const x of st) x.active = x.key === a.key;
+    return lost ? answers.pending5xx() : answers.ok({ status: 'ok', key: a.key, login, host: 'github.com' });
   };
   return [
     reply(githubRoutes.status, async (r) => {
@@ -85,8 +101,16 @@ export function githubRules(opts: GitHubOpts = {}): FixtureRule[] {
     reply(githubRoutes.start, async (r) => {
       o.onSend?.(r, r.body);
       if (o.startGate) await o.startGate;
+      if (o.noCode) return { status: 400, body: { code: o.noCode === 'own' ? 'github_device_flow_unavailable' : 'bad_request', message: 'github: device flow unavailable', details: { needs_pat: true } } };
       if (o.startLost) return answers.pending5xx();
       return answers.ok({ status: 'ok', device_code: 'fixture-device-code', user_code: 'WDJB-MJHT', verification_uri: 'https://github.com/login/device', expires_in: 900, interval: 5 });
+    }),
+    reply(githubRoutes.token, async (r) => {
+      o.onSend?.(r, r.body);
+      if (o.tokenGate) await o.tokenGate;
+      if (o.token === 'rejected') return answers.refused(422, 'github_token_rejected');
+      if (o.token === 'unchecked') return answers.refused(400, 'bad_request');
+      return o.token === 'notApplied' ? answers.pending5xx() : link(r, o.token === 'lost');
     }),
     reply(githubRoutes.poll, async (r) => {
       o.onSend?.(r, r.body);
@@ -94,12 +118,7 @@ export function githubRules(opts: GitHubOpts = {}): FixtureRule[] {
       if (o.login === 'expired') return answers.refused(410, 'github_login_expired');
       if (o.login === 'denied') return answers.refused(403, 'github_login_denied');
       if (o.login === 'notApplied') return answers.pending5xx();
-      const st = storeOf(r);
-      const login = o.newLogin ?? 'ada-lab';
-      const a = acct(login, false);
-      if (!st.some((x) => x.key === a.key)) st.push(a);
-      if (rec(r.body).activate === true || !st.some((x) => x.active)) for (const x of st) x.active = x.key === a.key;
-      return o.login === 'lost' ? answers.pending5xx() : answers.ok({ status: 'ok', key: a.key, login, host: 'github.com' });
+      return link(r, o.login === 'lost');
     }),
     reply(githubRoutes.active, (r) => {
       o.onSend?.(r, r.body);

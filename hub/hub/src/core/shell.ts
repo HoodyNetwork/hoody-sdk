@@ -52,5 +52,9 @@ export { restartsWaitWhile } from './restart';
 // The Hoody API's maintenance: the panel's one source (the status read), and the boot's wiring (web only).
 export { checkMaintenance, maintenanceError, maintenanceSettled, maintenanceState, maintenanceTrigger, onMaintenance, setMaintenanceLift, useMaintenance, type MaintenanceState } from './maintenance';
 export { setMaintenanceHandler } from './api';
+// A person pressed or typed: what arrives in the next moments is drawn sooner than while nobody waits.
+export { personActs, personCalls, personPresses } from './answersTogether';
+// And so is what a computer's reads bring while it starts.
+export { awaitComputers } from './server-refresh';
 // The newer one-file Hub the standalone Hub's Hoody offers: the shell's notice reads it and drops it on Dismiss.
 export { hubFileOffer, offerHubFile, type HubFileOffer } from './origin';

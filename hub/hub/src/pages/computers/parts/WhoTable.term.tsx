@@ -15,7 +15,7 @@ export const WhoTable: typeof Web.WhoTable = ({ label, words, rows }) => (
     label={label}
     items={rows.map((r) => {
       const can = `${words.can} ${r.can.is === 'some' ? texts(r.can.things) : r.can.text}`;
-      const more = [...(r.not.length ? [`${words.not} ${texts(r.not)}`] : []), ...(r.line ? [r.line] : []), ...(r.tip ? [r.tip] : [])].join('. ');
+      const more = [...(r.not.length ? [`${words.not} ${texts(r.not)}`] : []), ...(r.line ? [r.line] : []), ...(r.also ? [r.also] : []), ...(r.tip ? [r.tip] : [])].join('. ');
       return { id: r.id, title: r.who, meta: more ? ([can, more] as const) : ([can] as const) };
     })}
   />

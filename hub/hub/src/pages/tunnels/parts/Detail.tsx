@@ -225,7 +225,7 @@ export function Detail({ row, group, address, computer, on, seen, showPeer, link
           </Line>
         ) : null}
         <Line sign="clock" label={t('open.held')} value={t('open.heldWhy')} />
-        {d?.canSend ? <Line sign="door" label={t('open.end')} value={t('open.endWhy')}><Button size="sm" variant="danger" onPress={d.onDisconnect}>{t('disc.action')}</Button></Line> : null}
+        {d?.canSend ? <Line sign="door" label={t('open.end')} value={t('open.endWhy')}><Button size="sm" tone="danger" onPress={d.onDisconnect}>{t('disc.action')}</Button></Line> : null}
         {/* What only a programmer asks for: folded, never beside what one can do. */}
         {group ? (
           <div className={s.whyLine}>

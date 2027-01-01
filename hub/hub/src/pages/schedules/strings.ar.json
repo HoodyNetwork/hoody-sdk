@@ -805,7 +805,6 @@
   "bf.who.commands": "عبر الأوامر: {{count}}",
   "bf.who.web": "عبر طلبات الويب: {{count}}",
   "bf.offMany": "الأجهزة المتوقفة: {{count}}. لا يُنفّذ أي شيء مجدول عليها.",
-  "bf.log": "سجله",
   "bf.nextIn": "التالي: {{when}}",
   "bf.paused": "متوقفة مؤقتًا: {{count}}",
   "faq.group.plan": "التخطيط",

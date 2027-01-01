@@ -64,6 +64,24 @@ it('where the words of the main button do not fit, its short word is shown and i
   }
 });
 
+it('where nothing fits, a button with `shortStays` still has its short word, also while it is busy: the title gives way', () => {
+  const spies = (['scrollWidth', 'clientWidth'] as const).map((name) => vi.spyOn(HTMLElement.prototype, name, 'get').mockReturnValue(name === 'scrollWidth' ? 400 : 360));
+  try {
+    const head = (busy: boolean, stays: boolean) => <PageLead title="staging-frankfurt-worker-2" short="Restart" shortStays={stays} action={<Button variant="primary" busy={busy}>Restart</Button>} />;
+    const { container, rerender } = render(head(false, true));
+    // The style leaves the word in sight on a row that says `data-keeps` (look.module.css).
+    const kept = () => [container.querySelector('[data-step="2"]')?.hasAttribute('data-keeps'), container.querySelector('[data-short]')?.getAttribute('data-short')];
+    expect(kept()).toEqual([true, 'Restart']);
+    rerender(head(true, true));
+    expect(kept()).toEqual([true, 'Restart']);
+    // Any other button goes down to its sign.
+    rerender(head(false, false));
+    expect(kept()).toEqual([false, undefined]);
+  } finally {
+    spies.forEach((s) => s.mockRestore());
+  }
+});
+
 describe('the buttons behind "..." on a phone', () => {
   let spies: { mockRestore: () => void }[] = [];
   beforeEach(() => {

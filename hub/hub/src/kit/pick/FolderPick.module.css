@@ -92,11 +92,11 @@
   padding: 0 10px;
   border: 1px solid var(--pk-edge);
   border-radius: var(--r-btn-small);
-  background: var(--pk-card);
   font-weight: 510;
-}
 
-.make:hover { background: var(--pk-hover); }
+  --bare-fill: var(--pk-card);
+  --bare-hover: var(--pk-hover);
+}
 
 .list {
   flex: 1;
@@ -134,9 +134,14 @@
   margin-inline-end: calc(-1 * var(--sp-2));
   border-radius: var(--r-btn-small);
   color: var(--pk-muted);
+
+  --bare-hover: var(--pk-line);
 }
 
-.open:hover { background: var(--pk-line); color: var(--pk-ink); }
+.open:hover { color: var(--pk-ink); }
+
+/* A row takes the whole press on a computer: its arrow there is a sign, no button. */
+.sign:hover { background: var(--pk-line); }
 .open:dir(rtl) > svg { rotate: 180deg; }
 
 .said {
@@ -242,5 +247,5 @@
   .make { min-block-size: 44px; margin: 0; }
   .phoneRow { display: flex; align-items: center; }
   .phoneRow > :first-child { flex: 1; min-inline-size: 0; min-block-size: 44px; background: none; }
-  .phoneRow > .open { inline-size: 48px; block-size: 44px; margin: 0; border: 0; background: none; }
+  .phoneRow > .open { inline-size: 48px; block-size: 44px; margin: 0; border: 0; --bare-hover: none; }
 }

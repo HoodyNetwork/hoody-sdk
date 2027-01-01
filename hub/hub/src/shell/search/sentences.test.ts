@@ -1,4 +1,4 @@
-// What people typed into the search on 29 December, word for word, and the place each sentence must lead to: among the first
+// Sentences as a person types them into the search, and the place each one must lead to: among the first
 // three hits, by the words a page keeps with its commands (page.ts `keywords`) and by its questions. A sentence about
 // something the Hub does not have finds nothing. A new sentence goes in here first, then its word into the page.
 import { describe, expect, it } from 'vitest';

@@ -5,8 +5,9 @@
 //   A rail row keeps its detail in a tip and its state at the end. On touch screens the detail stays under the name.
 //   A press goes to the files, or to the place's page when its files can't be opened now. Where the list has the page to itself (a
 // phone) every row that leads somewhere has an arrow, and the page scrolls it to its last row.
-import { IconButton, Row, RowNote, SectionMenuItem, SectionMenuList, Stack, useGo, useMedia, useSearch, useShutErrors, useStrings, type SectionMenuItemProps } from '@kit';
+import { IconButton, PixelSign, Row, RowNote, SectionMenuItem, SectionMenuList, Stack, useGo, useMedia, useSearch, useShutErrors, useStrings, type SectionMenuItemProps } from '@kit';
 import { useEffect, useMemo, type MouseEvent, type ReactNode } from 'react';
+import { StorageMark } from '@kit/data/StorageMark';
 import { isPaused, stateOf, type FilesComputer, type FilesComputers } from '../data';
 import { sharesUiOn } from '../shares/flag';
 import storageStrings from '../storage/strings.en.json';
@@ -157,6 +158,7 @@ function PlaceRow({ place: p, c, shown, arrow, open, current, tail = false }: { 
   return (
     <SectionMenuItem
       {...to(placeHref(searchAt(search, open, c), c, p))}
+      {...(p.kind === 'storage' ? { figure: <StorageMark kind={p.backend?.type ?? ''} size={20} /> } : p.kind === 'shared' ? { figure: <PixelSign name="folder" size={20} /> } : {})}
       {...(pixel ? { pixel } : own ? { monogram: { name: p.name, tintKey: p.tint } } : { icon: p.icon })}
       shown={shown}
       chevron={arrow}

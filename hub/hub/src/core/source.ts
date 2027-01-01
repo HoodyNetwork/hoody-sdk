@@ -33,14 +33,14 @@ import {
 } from '@tanstack/react-query';
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { api, keptDetails, outcomeOf, type HubError, type Outcome } from './api';
-import { alive, capture, snapshot, type CoreSnapshot, type Ctx, type Target } from './ctx';
+import { alive, capture, snapshot, type Ctx, type ShownCore, type Target } from './ctx';
 import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, discard, foreignLock, guarded, heldByOther, heldInstance, heldOfBase, holdOfLock, identityOfLock, isBusy, isPending, letGoConfirmed, lockBase, pendingMark, pendingOf, refusalOf, refusingHold, release, senderOfLock, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow } from './changes';
 import { newKey } from './kit';
 import { answersFor, changeRealm, changeScope, dropUnheld, explicitRealmRefusal, explicitRealmRoute, flight, freeByVerdict, invalidateAfterChange, keyReadsRealm, proveByVerdict, LOCKKEY_THREW, readBackHold, lockRealm, needsLockKey, prefix, queryClient, readBackStates, readsRealm, refreshFresh, subscribeScope, useCore, pressBytes, varsDigest, type FreshRead, type ReadVerdict } from './query';
 import { isChangeRoute, routeOf, type CallInput, type Route } from './routes';
 import { traceIdOf } from './trace-id';
 import { loginCauseOf, type LoginCause } from './loginCause';
-import { useOneSubscription } from './oneSubscription';
+import { useOneSubscription, type Rows } from './oneSubscription';
 import { fixtureModeActive } from './transport';
 
 type Input = Omit<CallInput, 'ctx' | 'signal' | 'scrub' | 'recovers' | 'proven'>;
@@ -298,8 +298,9 @@ export interface CoreSource {
    *  keys them, so invalidate() and a change's read-back see every one. Fixture mode: the fallback's answer
    *  for each item. `away`: this reader goes on while the page is hidden, at the read's whileAway pace (without
    *  one it changes nothing). `shared`: for reads of every computer that many places show: those that ask the same hang on one
-   *  subscription, and many answers are drawn together (oneSubscription.ts); `isFetching` is not followed then. */
-  useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean; shared?: boolean }): UseQueryResult<T, SourceError>[];
+   *  subscription, and many answers are drawn together (oneSubscription.ts); `isFetching` is not followed then, and an answer that
+   *  says what the last one said draws nothing. `heeds`: what this place takes from the times of its answers all the same. */
+  useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean; shared?: boolean; heeds?: ((rows: Rows) => unknown) | undefined }): UseQueryResult<T, SourceError>[];
   useMutation<T, V = void>(key: string): SourceMutation<T, V>;
   /** The hash of the query key useQuery(key, params) reads now: account, realm, generation, the computer a kit or
    *  agent read asks, and the params. One read's identity, for state a page keeps per read (not per params). */
@@ -468,7 +469,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
   for (const [k, c] of Object.entries(changes)) if (c.explicitRealm) { explicitRealmRoute(c.route as Route, !!c.acrossRealms); declareExplicitRealm(c.lock ? lockBase(c.lock) : 's:' + pageId + ':' + k); }
   // Slot 9: the realm the read asks explicitly (input.realm), so a read-back judges its answers in that realm
   // (keyRealm), not the one shown.
-  const keyOf = (s: CoreSnapshot, key: string, params: unknown, target: unknown, realm?: string): QueryKey =>
+  const keyOf = (s: ShownCore, key: string, params: unknown, target: unknown, realm?: string): QueryKey =>
     [...prefix(s), SRC, pageId, key, params === undefined ? null : params, target ?? null, realm ?? null];
   const mine = (keys?: readonly string[]) => (k: QueryKey): boolean =>
     k[0] === 'hub' && k[4] === SRC && k[5] === pageId && (!keys || keys.includes(k[6] as string));
@@ -514,7 +515,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
   type QueryOpts = { enabled?: boolean; refetchInterval?: number | false; away?: boolean; quiet?: boolean };
   // One read's TanStack options: the key (bound to account, realm, generation and, for agent/kit reads, the
   // computer) and a queryFn that carries its context. Shared by useQuery and useQueries.
-  function optionsFor<P>(s: CoreSnapshot, key: string, params: P | undefined, o?: QueryOpts) {
+  function optionsFor<P>(s: ShownCore, key: string, params: P | undefined, o?: QueryOpts) {
     const def = reads[key];
     const input = def?.input ? def.input(params as P) : {};
     const scoped = def && (def.route.scope === 'agent' || def.route.scope === 'kit') ? (input.target || s.target) : null;
@@ -564,7 +565,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
   }
   // The name of a shared set of reads (oneSubscription.ts): all their options are made of. The computer a read asks comes from its input, which may
   // know it only later (bots.ts botTargetOf), so it is part of the name.
-  function sharedName<P>(s: CoreSnapshot, key: string, params: readonly P[], o?: QueryOpts): string {
+  function sharedName<P>(s: ShownCore, key: string, params: readonly P[], o?: QueryOpts): string {
     const def = reads[key];
     return JSON.stringify([...prefix(s), pageId, key, o?.enabled, o?.refetchInterval, o?.away, params.map((p) => {
       const { target, realm } = def?.input ? def.input(p as never) : {};
@@ -572,10 +573,10 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
       return [p, at?.project.id, at?.container.id, at?.container.server_name, realm];
     })]);
   }
-  function useLiveQueries<T, P>(key: string, params: readonly P[], o?: QueryOpts & { shared?: boolean }): UseQueryResult<T, SourceError>[] {
+  function useLiveQueries<T, P>(key: string, params: readonly P[], o?: QueryOpts & { shared?: boolean; heeds?: ((rows: Rows) => unknown) | undefined }): UseQueryResult<T, SourceError>[] {
     const s = useCore();
     // `shared` never changes at one place, but both hooks always run.
-    const shared = useOneSubscription(o?.shared ? sharedName(s, key, params, o) : null, () => params.map((p) => optionsFor(s, key, p, o)) as unknown as QueryObserverOptions[]);
+    const shared = useOneSubscription(o?.shared ? sharedName(s, key, params, o) : null, () => params.map((p) => optionsFor(s, key, p, o)) as unknown as QueryObserverOptions[], o?.heeds);
     const own = useQueries({ queries: o?.shared ? [] : params.map((p) => optionsFor(s, key, p, o)) });
     return (o?.shared ? shared : own) as unknown as UseQueryResult<T, SourceError>[];
   }
@@ -1051,7 +1052,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     useQuery<T, P = void>(key: string, params?: P, o?: { enabled?: boolean; refetchInterval?: number | false; quiet?: boolean }): UseQueryResult<T, SourceError> {
       return queryImpl()<T, P>(key, params, o);
     },
-    useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean; shared?: boolean }): UseQueryResult<T, SourceError>[] {
+    useQueries<T, P>(key: string, params: readonly P[], o?: { enabled?: boolean; refetchInterval?: number | false; away?: boolean; shared?: boolean; heeds?: ((rows: Rows) => unknown) | undefined }): UseQueryResult<T, SourceError>[] {
       if (fixtures()) {
         const r = (fallback as FallbackSource).useQuery<T>(key) as unknown as UseQueryResult<T, SourceError>;
         return params.map((p) => answer(r, key, p, o));

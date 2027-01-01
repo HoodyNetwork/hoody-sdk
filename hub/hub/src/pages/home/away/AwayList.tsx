@@ -2,6 +2,7 @@
 // page: while its sources answer it is one quiet line, and what could not be asked is named at its end.
 import { Icon, Link, Section, TextButton, byLocale, cx, formatShortDateTime, formatTime, hourDigits, useStrings, type IconName } from '@kit';
 import { Face } from '@kit/chat/Face';
+import { fewNames } from '@kit/states/heardWords';
 import { useState } from 'react';
 import type { Away, AwayKind, AwayRow } from './rows';
 import s from './away.module.css';
@@ -14,7 +15,7 @@ const weekday = byLocale((l) => new Intl.DateTimeFormat(l, { weekday: 'short', h
 /** Names in one sentence, as the reader's language lists them. */
 export const names = byLocale((l) => new Intl.ListFormat(l, { type: 'conjunction' }));
 /** The same for a list of any length: up to four are named; of more, three, and how many others there are. */
-export const fewNames = (all: readonly string[]): string => (all.length > 4 ? `${names().format(all.slice(0, 3))} +${all.length - 3}` : names().format(all));
+export { fewNames };
 
 /** A clock time today, with its day before that. */
 export function shortWhen(at: number, now: number): string {

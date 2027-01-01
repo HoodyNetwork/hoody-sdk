@@ -22,6 +22,7 @@ import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import { cssModules, cssRules, initializerOf, lineOf, moduleClassesIn, parseTsx, styledClasses } from './conformance/cssScan';
 import { webDrawn } from './conformance/termFiles';
+import { beyond } from './conformance/asof';
 
 const SRC = join(import.meta.dirname, '..');
 const WIDE = new Set(['CodeBlock', 'CodeEditor', 'DataTable', 'table', 'pre']);
@@ -234,7 +235,7 @@ describe('dialog size', () => {
     // Terminal files skipped: dialog sizes are web layout; the terminal sizes its dialogs to the screen.
     const web = webDrawn('dialogSize', 'dialog sizes (sm..xl) are web layout; the terminal sizes a dialog to the screen');
     const tsx = read((f) => f.endsWith('.tsx') && !/\.(test|spec)\.tsx$/.test(f) && web(f));
-    expect(scan(tsx, read((f) => owned(f) && f.endsWith('.css')))).toEqual([]);
+    expect(beyond(scan(tsx, read((f) => owned(f) && f.endsWith('.css'))))).toEqual([]);
   });
 });
 

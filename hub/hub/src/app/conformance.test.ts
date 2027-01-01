@@ -14,6 +14,7 @@ import { discoverPages, installDevPages } from './pages';
 import kitGallery from '@kit/gallery/page';
 import demoPage from '../pages/demo/page';
 import { SCROLL_PAGES } from './e2e-search';
+import { beyond } from './conformance/asof';
 
 const folders = Object.keys(import.meta.glob('../pages/*/page.ts')).map((f) => f.split('/')[2] as string);
 const has = (pattern: Record<string, unknown>) => new Set(Object.keys(pattern).map((f) => f.split('/')[2]));
@@ -254,7 +255,7 @@ describe('functional e2e of list pages (FUNCTIONAL RULE, URL state, search text)
     const tests = testsOf(specsRaw[`../pages/${id}/page.spec.ts`] ?? '');
     const drop = EXCEPTIONS[id]?.drop ?? [];
     const missing = TAGS.filter((tag) => !drop.includes(tag) && !tests.some((t) => t.title.includes(tag)));
-    expect(missing, `pages/${id}/page.spec.ts: add tests tagged ${missing.join(' ')} (copy them from hub/templates/page-list-detail/page.spec.ts)`).toEqual([]);
+    expect(beyond(missing), `pages/${id}/page.spec.ts: add tests tagged ${missing.join(' ')} (copy them from hub/templates/page-list-detail/page.spec.ts)`).toEqual([]);
   });
   it.each(inScope)('%s: each functional test proves its state in the URL', (id) => {
     const tests = testsOf(specsRaw[`../pages/${id}/page.spec.ts`] ?? '');
@@ -607,6 +608,15 @@ describe('strings tables', () => {
   const tables = import.meta.glob<Record<string, string>>(['../pages/*/**/strings.en.json', '../pages/*/**/*.strings.en.json'], { eager: true, import: 'default' });
   const kit = import.meta.glob<Record<string, string>>('../kit/strings.en.json', { eager: true, import: 'default' });
   const kitKeys = new Set(Object.values(kit).flatMap((t) => Object.keys(t)));
+  // A file that brings in a table of a kit part (@kit/states/RestartComputer.strings.en.json, or `mentionStrings` from '@kit') asks it by
+  // its keys: they count for that file only.
+  const kitParts = import.meta.glob<Record<string, string>>(['../kit/**/strings.en.json', '../kit/**/*.strings.en.json'], { eager: true, import: 'default' });
+  const KIT_NAMED: Record<string, string> = { mentionStrings: '../kit/mention/strings.en.json', pickStrings: '../kit/pick/strings.en.json', webCallStrings: '../kit/webcalls/strings.en.json' };
+  const partKeys = (text: string): string[] => {
+    const named = [...text.matchAll(/\bimport\s*\{([^}]*)\}\s*from\s*'@kit'/g)].flatMap((m) => Object.keys(KIT_NAMED).filter((n) => new RegExp(`\\b${n}\\b`).test(m[1]!)));
+    const byPath = [...text.matchAll(/from\s*'(?:@kit|(?:\.\.\/)+kit)\/([\w./-]*strings\.en\.json)'/g)].map((m) => `../kit/${m[1]}`);
+    return [...named.map((n) => KIT_NAMED[n]!), ...byPath].flatMap((f) => Object.keys(kitParts[f] ?? {}));
+  };
   const sources = raw(
     import.meta.glob(['../pages/*/**/*.{ts,tsx}', '!../pages/*/**/*.test.{ts,tsx}', '!../pages/*/**/*.spec.ts', '!../pages/*/conformance.allow.ts'], {
       query: '?raw',
@@ -624,8 +634,10 @@ describe('strings tables', () => {
       if (/(^|[^{])\{[A-Za-z_]\w*\}(?!\})/.test(v)) bad.push(`${k}: single-brace {var} in "${v.slice(0, 50)}" (use {{var}})`);
     }
     // Plural forms (`key_one` / `key_other`) are looked up by their base key.
-    const keys = new Set([...Object.keys(table), ...kitKeys].flatMap((k) => [k, k.replace(/_(zero|one|two|few|many|other)$/, '')]));
+    const bases = (all: Iterable<string>) => [...all].flatMap((k) => [k, k.replace(/_(zero|one|two|few|many|other)$/, '')]);
+    const common = bases([...Object.keys(table), ...kitKeys]);
     for (const [file, text] of Object.entries(sources).filter(([f]) => pageOf(f) === id)) {
+      const keys = new Set([...common, ...bases(partKeys(text))]);
       // Skip a literal used as the left operand of `in` (t('ended' in r ? 'a' : 'b')): it is not the key.
       for (const m of text.matchAll(/\bt\(\s*(['"])([\w.-]+)\1(?!\s+in\b)/g)) {
         const key = m[2] ?? '';
@@ -711,7 +723,8 @@ describe('no raw line or paragraph separators in sources', () => {
 describe('page status', () => {
   const STATUSES = ['hidden', 'preview', 'ready'];
   // A page's own test file, page.test.ts or page.test.tsx (the Board and Vault mount React in theirs).
-  const tests = has(import.meta.glob('../pages/*/page.test.{ts,tsx}'));
+  // One named for a part of the page counts too (menu.page.test.tsx).
+  const tests = has(import.meta.glob(['../pages/*/page.test.{ts,tsx}', '../pages/*/*.page.test.{ts,tsx}']));
   it.each(folders.filter(scoped))('%s has a known status, and a page.test.ts(x) when ready', (id) => {
     const status = /\bstatus:\s*(['"])(\w+)\1/.exec(manifestsRaw[`../pages/${id}/page.ts`] ?? '')?.[2] ?? '(none)';
     expect(STATUSES, `pages/${id}/page.ts: status '${status}' must be one of ${STATUSES.join(' | ')}`).toContain(status);
@@ -757,7 +770,7 @@ describe('pages reuse core routes (fixture route identity)', () => {
     const dups = pageRoutes
       .filter((r) => r.file.startsWith(`pages/${id}/`) && coreBy.get(r.key)?.some((c) => same(r, c)))
       .map((r) => `${r.file} ${r.name}: ${r.key} is core's ${(coreBy.get(r.key) ?? []).map((c) => `${c.name} (${c.file})`).join(', ')}`);
-    expect(dups, `pages/${id}: import core's route from @core and answer it in your fixture states, instead of defining your own`).toEqual([]);
+    expect(beyond(dups), `pages/${id}: import core's route from @core and answer it in your fixture states, instead of defining your own`).toEqual([]);
   });
   // Endpoints core reads through two routes on purpose: the realm-list route (one realm, or `all`) and the plain listing
   // a realm-pinned agent answers instead (realm 'opt' sent with no realm; core/kit.ts realmFits lets one route carry

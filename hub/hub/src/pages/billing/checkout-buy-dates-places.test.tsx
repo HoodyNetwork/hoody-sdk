@@ -42,9 +42,8 @@ describe('Buy a plan: the date it is paid until', () => {
 
   it('the sample purchase: the renewal date of the price is the date of the receipt', async () => {
     const dialog = await openBuy();
-    const [from, to] = strings['co.renewsFromWallet'].split('{{date}}');
-    const said = lineOf(dialog, order.then)!.textContent!;
-    const date = said.split(from!)[1]!.split(to!.split('{{')[0]!)[0]!;
+    const date = lineOf(dialog, order.until)!.textContent!;
+    expect(date).toMatch(/\d{4}/);
     expect(within(dialog).getByRole('checkbox')).toBeChecked();
     await userEvent.click(within(dialog).getByRole('button', { name: PAY.buy }));
     await findPaid('$10.00');

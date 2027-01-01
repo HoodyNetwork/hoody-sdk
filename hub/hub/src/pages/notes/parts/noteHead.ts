@@ -16,6 +16,8 @@ export interface NoteHead {
   doors: readonly NoteDoor[];
   comments: number | null;
   canShow: boolean;
+  /** Said before Notes had got the last note it was told to show: nobody followed a link to this one. */
+  overtaken?: true;
 }
 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -47,8 +49,10 @@ export const originOf = (address: string): string | null => {
 export interface NoteHeadLink {
   head: NoteHead | null;
   open: (door: NoteDoor) => void;
-  /** Opens another note in the same frame; false when this Notes cannot (an older one, or it has not answered yet). */
-  show: (nodeId: string) => boolean;
+  /** Opens another note in the same frame; false when this Notes cannot (an older one, or it has not answered yet).
+   *  Notes keeps its cursor out of a note that is shown so. `cursor`: it puts it into the text; for the note that stands there
+   *  already it does only that. */
+  show: (nodeId: string, cursor?: boolean) => boolean;
   /** The frame loads another page: what the one before said is over. */
   reset: () => void;
 }
@@ -77,6 +81,9 @@ export function useNoteHead(frame: RefObject<HTMLIFrameElement | null>, src: str
   const host = useRef({ type: 'hoody.notes.host', colorScheme: scheme, look });
   host.current = { type: 'hoody.notes.host', colorScheme: scheme, look };
   const greeted = useRef(false);
+  // The notes Notes was told to show and has not named yet, in their order: it names each one at once, before it draws it.
+  const unnamed = useRef<string[]>([]);
+  const named = useRef<string | null>(null);
   const silent = useRef(onSilent);
   silent.current = onSilent;
   const waits = useRef<{ door: NoteDoor; end: ReturnType<typeof setTimeout> } | null>(null);
@@ -89,12 +96,18 @@ export function useNoteHead(frame: RefObject<HTMLIFrameElement | null>, src: str
       if (!frame.current || e.source !== frame.current.contentWindow || e.origin !== origin()) return;
       if (obj(e.data) && e.data.type === 'hoody.notes.hello') {
         greeted.current = true;
+        unnamed.current = [];
         post(host.current);
         return;
       }
       const h = readHead(e.data);
       if (!h) return;
-      set(h);
+      // One named out of turn: those before it got no answer and are over. Not the note named last, which goes on saying its own.
+      const at = h.nodeId === null ? -1 : unnamed.current.indexOf(h.nodeId);
+      const answers = at === 0 || (at > 0 && h.nodeId !== named.current);
+      if (answers) unnamed.current.splice(0, at + 1);
+      if (answers || !unnamed.current.length) named.current = h.nodeId;
+      set(unnamed.current.length ? { ...h, overtaken: true } : h);
       const door = waits.current?.door;
       if (door === undefined) return;
       stopWaiting();
@@ -123,7 +136,12 @@ export function useNoteHead(frame: RefObject<HTMLIFrameElement | null>, src: str
     }
     if (!post({ type: 'hoody.notes.open', nodeId: at?.nodeId ?? null, door })) silent.current?.();
   }, [frame, post, stopWaiting]);
-  const show = useCallback((nodeId: string) => now.current?.canShow === true && post({ type: 'hoody.notes.show', nodeId }), [post]);
-  const reset = useCallback(() => { greeted.current = false; stopWaiting(); set(null); }, [set, stopWaiting]);
+  const show = useCallback((nodeId: string, cursor = false) => {
+    if (now.current?.canShow !== true || !post({ type: 'hoody.notes.show', nodeId, ...(cursor ? { focus: true } : {}) })) return false;
+    // With the cursor it is the note that stands there: nothing new is waited for.
+    if (!cursor) unnamed.current.push(nodeId);
+    return true;
+  }, [post]);
+  const reset = useCallback(() => { greeted.current = false; unnamed.current = []; stopWaiting(); set(null); }, [set, stopWaiting]);
   return { head, open, show, reset };
 }

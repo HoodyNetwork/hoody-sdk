@@ -1,5 +1,7 @@
 {
   "docs": "Más información en la documentación",
+  "sites": "Aloja sitios web ilimitados",
+  "sites.tip": "No hay límite de cantidad: aloja tantos como quepan en tu servidor. Landing pages, apps, API: cada una recibe su propia dirección web segura.",
   "http": "Todo es HTTP",
   "http.tip": "Cada terminal, archivo, escritorio y app de tus computadoras tiene su propia dirección web. Tú decides quién puede abrirla.",
   "api": "API y SDK completos",

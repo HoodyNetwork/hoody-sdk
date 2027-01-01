@@ -40,7 +40,7 @@ export function OutsideButton({ url }: { url: string }) {
 export function useWhyWords(): (why: WhyNot) => string {
   const t = useStrings(strings);
   const tt = useStrings(filesStrings);
-  return useCallback((why) => (why === 'deep' || why === 'name' || why === 'alias' || why === 'lossy' || why === 'long' ? tt(`blocked.${why}`) : t(`why.${why}`)), [t, tt]);
+  return useCallback((why) => (why === 'name' || why === 'alias' || why === 'lossy' || why === 'long' ? tt(`blocked.${why}`) : t(`why.${why}`)), [t, tt]);
 }
 
 /** What came of something Files did in a folder (`words`), with the way into it. The program answered for that folder, so it is

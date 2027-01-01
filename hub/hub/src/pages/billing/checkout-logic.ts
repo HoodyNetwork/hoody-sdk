@@ -107,7 +107,7 @@ export interface CheckoutState {
   /** The quote the box was ticked on, once another one took the tick back (see quoteMoved). */
   agreed?: CheckoutQuote | null;
   /** The box is the person's own now: false once they ticked it, true once they took the tick away or a send was refused, which
-   *  asks them again. Until then a purchase opens with the box ticked (the owner, 2026-12-31). */
+   *  asks them again. Until then a purchase opens with the box ticked. */
   asks?: boolean;
   /** A line above the review: not sent, price changed, wallet short... */
   notice: Word | null;
@@ -149,7 +149,8 @@ export const initialCheckout: CheckoutState = {
 };
 
 export type CheckoutEvent =
-  | { type: 'quoted'; quote: CheckoutQuote }
+  /** `kind`: what the drawer is open for. Without it the box never stands ticked by itself (opensTicked). */
+  | { type: 'quoted'; quote: CheckoutQuote; kind?: CheckoutKind }
   | { type: 'quoteFailed'; info?: ErrorInfo }
   /** A market row read for new inputs is out: a review built on the earlier row goes back to quoting. */
   | { type: 'marketStale' }
@@ -335,16 +336,16 @@ const agreedOn = (s: CheckoutState): CheckoutQuote | null => (s.consent ? s.quot
 
 /** The box stands ticked by itself on what is shown first and on what the person chose next (planCleared comes before it). What
  *  changed without them is asked: another price, a new version of the plan, a place that is gone. So is a payment for a server
- *  one has. */
-function opensTicked(s: CheckoutState, q: CheckoutQuote): boolean {
-  return !s.asks && !q.subject?.startsWith('pay:') && !agreedOn(s);
+ *  one has, and anything whose kind is not known. */
+function opensTicked(s: CheckoutState, kind: CheckoutKind | undefined): boolean {
+  return !s.asks && !!kind && kind !== 'pay' && !agreedOn(s);
 }
 
-/** Why the box is no longer ticked: the amount agreed to and today's, or 'terms' when another line changed. Null when the
- *  person took the tick away, chose something else or never gave it. */
+/** Why the box is no longer ticked: the amount agreed to and today's, or 'terms' when something else changed (another line, a
+ *  new version of the plan, a place that is gone). Null when the person took the tick away, chose something else or never gave it. */
 export function quoteMoved(s: CheckoutState): { from: number; to: number } | 'terms' | null {
   const was = s.agreed;
-  if (s.phase !== 'review' || s.consent || !s.quote || !was || was.subject !== s.quote.subject || sameMoney(was, s.quote)) return null;
+  if (s.phase !== 'review' || s.consent || !s.quote || !was || sameMoney(was, s.quote)) return null;
   return was.chargeCents === s.quote.chargeCents ? 'terms' : { from: was.chargeCents, to: s.quote.chargeCents };
 }
 
@@ -362,8 +363,8 @@ export function checkoutReducer(s: CheckoutState, e: CheckoutEvent): CheckoutSta
         quote: e.quote,
         // A newer balance is here: the older one never comes back.
         oldBalance: walletOutdated({ quote: e.quote, oldBalance: s.oldBalance }) ? s.oldBalance : null,
-        consent: (s.consent && sameMoney(s.quote, e.quote)) || opensTicked(s, e.quote),
-        agreed: (s.consent && sameMoney(s.quote, e.quote)) || opensTicked(s, e.quote) ? null : agreedOn(s),
+        consent: (s.consent && sameMoney(s.quote, e.quote)) || opensTicked(s, e.kind),
+        agreed: (s.consent && sameMoney(s.quote, e.quote)) || opensTicked(s, e.kind) ? null : agreedOn(s),
         notice: (s.phase === 'review' || s.phase === 'quoting') && !coversNow(s, e.quote) ? s.notice : null,
       };
     case 'quoteFailed':

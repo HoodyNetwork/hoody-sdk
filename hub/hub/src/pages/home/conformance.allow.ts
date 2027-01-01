@@ -5,6 +5,10 @@ import type { PageAllow } from '@app/conformance/allow';
 // and the test that owns the rule fails on a row that is no longer needed (noarg rows excepted: a call that is gone
 // passes, so drop its row when convenient). Delete the file when it is empty.
 export const allow: PageAllow = {
+  'std.deepImport': {
+    // Not exported from the kit's barrel; the row goes when these parts are.
+    'away/AwayList.tsx': true, // fewNames, the names of a few computers in one line, and the face of a Bot
+  },
   'literal.debt': {
     'parts/AskStrip.tsx': 1,
   },
@@ -52,7 +56,6 @@ export const allow: PageAllow = {
     // Needs you and the setup panel: drawn by view.tsx through FullLead (each lead part written once for the default Hub
     // and a theme), whose map the rule does not follow, so it measures them as parts of their own (their join and map),
     // and counts FullLead's map in view.tsx instead.
-    'parts/NeedsYou.tsx': 2,
     'parts/ShortcutsCard.tsx': 1,
     'parts/WidgetFrame.tsx': 1,
     // view.tsx (a theme's Home arrangement): 10 are the kit's <Composed> `arrangement` (7) and `blocks` (3) props,
@@ -68,7 +71,7 @@ export const allow: PageAllow = {
     // 28 -> 34: the stage's three parts (stage/), loaded after the page, which the rule cannot open, each walked twice
     'view.tsx': 34,
     'widgets/WidgetCard.tsx': 1,
-    'parts/StartHere.tsx': 6, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'parts/StartHere.tsx': 4, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'stage/NowLine.tsx': 1, // the sentence about all computers, joined from their states
     'stage/Stage.tsx': 12, // parts loaded on demand, the page's own nodes handed in, and a key chosen by the computer's state
   },
@@ -79,7 +82,6 @@ export const allow: PageAllow = {
     'parts/NeedsYou.tsx': 1,
   },
   'layout.landmark': {
-    'parts/EmptyRealm.tsx': 1,
     'parts/NeedsYou.tsx': 1,
     'stage/Stage.tsx': 1,
     'view.tsx': 4,
@@ -92,7 +94,6 @@ export const allow: PageAllow = {
   'layout.localChrome': {
     'stage/NewSite.tsx': 1,
     'stage/Stage.tsx': 3,
-    'parts/EmptyRealm.tsx': 1,
     'parts/FitsTogether.tsx': 1,
     'parts/NeedsYou.tsx': 1,
     'view.tsx': 4,
@@ -110,7 +111,6 @@ export const allow: PageAllow = {
   },
   'layout.state': {
     'stage/Stage.tsx': 1, // the place of a Bot's question while its part loads
-    'parts/Customize.tsx overlay:home-customize-drawer': 1,
     'parts/EmptyRealm.tsx': 1,
     'view.tsx': 4,
   },

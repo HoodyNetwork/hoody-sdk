@@ -22,15 +22,13 @@ export const allow: PageAllow = {
   },
   'layout.explain': {
     'oneFile/OneFileWindow.tsx overlay:files-one-file': 2, // who gets in, for how long, and that it can be taken back: said before a link is made
-    'places/PlacePage.tsx overlay:files-place-close': 1, // the Storage tab's own sentence, as in its files-storage-close-confirm
     'places/PlacePage.tsx overlay:files-place-remove': 1, // the same, as in its files-storage-remove-confirm
     'Preview.tsx overlay:files-preview': 2, // the reasons a way is off, one line each; the row is counted twice (with its title, and without it on a phone)
     'Several.tsx overlay:files-several': 6,
     'Transfer.tsx overlay:files-transfer': 12, // 6 -> 12: more text in one place than the rule allows
     'Upload.tsx overlay:files-upload-progress': 2,
-    'changes.tsx overlay:files-name': 6, // 3 -> 6: more text in one place than the rule allows
+    'changes.tsx overlay:files-name': 4, // 3 -> 6: more text in one place than the rule allows
     'link/LinkDialog.tsx overlay:files-link-download': 4,
-    'storage/StorageTab.tsx overlay:files-storage-close-confirm': 1,
     'storage/AddStorage.tsx overlay:files-storage-connect': 2, // was 3 in StorageTab.tsx, where the window stood before
     'storage/StorageTab.tsx overlay:files-storage-remove-confirm': 1,
     'Mount.tsx overlay:files-mount': 2, // more text in one place than the rule allows
@@ -42,7 +40,7 @@ export const allow: PageAllow = {
     'DeletePlanner.tsx overlay:files-delete': 2,
     'Extract.tsx overlay:files-extract': 1,
     'Find.tsx overlay:files-find': 1,
-    'Preview.tsx overlay:files-preview': 7, // the same row, with its title and without it on a phone
+    'Preview.tsx overlay:files-preview': 5, // the same row, with its title and without it on a phone
     'Several.tsx overlay:files-several': 6,
     'Upload.tsx overlay:files-upload-progress': 2,
     'link/LinkDialog.tsx overlay:files-link-download': 2,

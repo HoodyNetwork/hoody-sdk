@@ -3,8 +3,8 @@
 //
 // Contract, in plain words:
 //   - The browser never asks by itself: every call to a computer goes out with `credentials: 'omit'` (kit.ts), so a refusal
-//     comes back as an answer instead of the browser's own box. A Hub opened from disk (page origin 'null') is the one
-//     exception: the computer's address answers such a page nothing it can read, so its agent calls keep `include`.
+//     comes back as an answer instead of the browser's own box. A Hub opened from disk in Firefox (page origin
+//     'null') is the one exception: the address gives a page from disk no refusal it can read, so its agent calls keep `include`.
 //   - fetchProgram is transport().fetch for a call to a computer's agent or program. A login leaves only as this call's
 //     Authorization header, only to the address the call's own target gives (hosts.ts programOf, compared whole), and only
 //     once that address asked: it answered 401 with X-Hoody-Error-Code AUTH_REQUIRED (the address's own refusal, made
@@ -30,7 +30,7 @@
 //     call names it too, as "<computer>/<program>" (`loginAt` of its rejection): its notice signs in to that program.
 //     onLoginSaved tells whoever waits that a computer can be read again: a login was kept, or the rule is gone.
 //   - An agent that answers 403 to a call without credentials is asked once more with the browser's own (a cookie an access
-//     rule reads): a 403 never opens the browser's box.
+//     rule reads): a 403 never opens the browser's box. Never from a Hub opened from disk.
 import { useSyncExternalStore } from 'react';
 import { endAgentHold } from './agent-backoff';
 import { loggingOut, snapshot, subscribe as onCore, target as shownTarget, type Target } from './ctx';
@@ -305,9 +305,14 @@ function learn(hit: Hit, was: Kept, k: Kept | null): void {
 export function asksForLogin(res: Response): boolean {
   return res.status === 401 && res.headers.get('x-hoody-error-code') === 'AUTH_REQUIRED';
 }
-/** True on a page opened from disk: a computer's address answers it nothing it can read (see the contract). */
+/** True on a page opened from disk: a computer's address answers it no refusal it can read (see the contract). By the protocol:
+ *  the page's origin is "null" in Firefox and "file://" in Chromium and Safari. */
 export function fromDisk(): boolean {
-  try { return hostEnv().pageAddress?.origin === 'null'; } catch { return false; }
+  try { return hostEnv().pageAddress?.protocol === 'file:'; } catch { return false; }
+}
+/** Whether an agent call takes along what the browser itself holds for the address: only from disk, and only in Firefox. */
+export function withBrowsersOwn(): boolean {
+  return fromDisk() && hostEnv().pageAddress?.origin === 'null';
 }
 function placeOf(url: string, t: Target | null | undefined): LoginPlace | null {
   const program = t ? programOf(url, t) : null;
@@ -458,7 +463,7 @@ export function loginRefused(res: Response): boolean { return asksForLogin(res) 
 /** A 403 of the agent's address to a call without credentials: once more with the browser's own (see the contract). */
 async function ownCredentials(p: LoginPlace, url: string, init: RequestInit, meta: CallMeta, res: Response): Promise<Response> {
   const a = addressOf(p);
-  if (p.program !== 'agent-1' || !isDenied(res) || ownWay.get(a) === false || init.signal?.aborted) return res;
+  if (p.program !== 'agent-1' || fromDisk() || !isDenied(res) || ownWay.get(a) === false || init.signal?.aborted) return res;
   try {
     const own = await transport().fetch(url, { ...init, credentials: 'include' }, meta);
     ownWay.set(a, own.status !== 403);

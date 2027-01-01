@@ -67,7 +67,7 @@
   "details.hide": "隐藏详情",
   "address": "登录地址",
   "window": "{{computer}} 上的登录窗口",
-  "runs.claude": "通过 {{computer}} 上的 Claude 运行",
+  "runs.claude": "你在 {{computer}} 上通过 Anthropic 自己的程序 Claude Code 使用自己的账户。Anthropic 条款允许这样做。",
   "runs.antigravity": "通过 {{computer}} 上的 Antigravity 运行",
-  "terms": "Anthropic 条款"
+  "terms": "阅读条款"
 }

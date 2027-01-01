@@ -1,7 +1,7 @@
 // Vitest: the scripts page's rules and its interaction in the fixture states.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
-import { agentRealmFor, instanceOf, REDACTED, addressOk, addressProblem, approval, approvalHolds, aliasesFor, changesOf, createPreview, deleteBlock, deletePreview, diff, extract, header, instantiateBody, isRootRel, keyProven, logsHref, normRel, pathFor, presetOf, probeRoute, resendNeedsConfirm, riskOf, routeOf, settleDelay, settleView, shareCheck, splitKey, statusOf, suggestAddress, verdictOf, withKey, withoutKey, writable } from './logic';
+import { agentRealmFor, instanceOf, REDACTED, addressOk, addressProblem, approval, approvalHolds, aliasesFor, changesOf, createPreview, deleteBlock, deletePreview, diff, extract, header, instantiateBody, isRootRel, keyProven, logsHref, normRel, pathFor, presetOf, probeRoute, resendNeedsConfirm, riskOf, routeOf, saidOf, settleDelay, settleView, shareCheck, splitKey, statusOf, suggestAddress, verdictOf, withKey, withoutKey, writable } from './logic';
 import { mask, scrubAll, unmask, newKey, checkPersist, detectLiterals, isSensitiveName } from './secrets';
 import page from './page';
 import strings from './strings.en.json';
@@ -106,6 +106,19 @@ describe('status and writability', () => {
     expect(statusOf({ path: 'x' }, sum(10, 0), false)).toBeNull();
     expect(statusOf({ path: 'x' }, { ...sum(10, 9), truncated: true }, true)).toBeNull();
   });
+  it('a script only its schedule runs: its last run by schedule decides, until a later call', () => {
+    const run = (status: string) => ({ at: '2026-12-31T18:25:00Z', status });
+    const on = { path: 'x', magicComments: { schedule: '* * * * *' } };
+    expect(statusOf(on, undefined, true, run('error'))).toBe('failing');
+    for (const s of ['timeout', 'load_error', 'incompatible']) expect(statusOf(on, sum(0, 0), true, run(s)), s).toBe('failing');
+    // A call at an unknown time may have come later: the run says nothing then.
+    expect(statusOf(on, sum(3, 0), true, run('error'))).toBe('working');
+    expect(statusOf(on, sum(0, 0), true, run('ok'))).toBe('working');
+    expect(statusOf(on, sum(0, 0), true, run('skipped_overload'))).toBeNull();
+    expect(statusOf(on, { ...sum(3, 0), lastCallAt: '2026-12-31T18:20:00Z' }, true, run('error'))).toBe('failing');
+    expect(statusOf(on, { ...sum(3, 0), lastCallAt: '2026-12-31T18:30:00Z' }, true, run('error'))).toBe('working');
+    expect(statusOf({ path: 'x', magicComments: { enabled: false } }, undefined, true, run('error'))).toBe('off');
+  });
   it('an unknown owner is never "not managed"', () => {
     const caps = { now: null, revisions: true, history: true, env: true, executions: true, tests: true, publishable: true };
     expect(writable({ managed: null, ownershipUnknown: true }, caps)).toBe('unknown');
@@ -161,6 +174,12 @@ describe('AI proposals', () => {
   it('takes exactly one fenced block and its summary and path', () => {
     const r = extract('Summary: Adds a check.\nPath: /weather\n```ts\nexport default () => 1;\n```\n', true);
     expect(r).toEqual({ summary: 'Adds a check.', route: '/weather', code: 'export default () => 1;\n' });
+  });
+  it('keeps what the agent said instead of code, a typed secret hidden; nothing for an answer with code', () => {
+    expect(saidOf('Which city do you mean?')).toBe('Which city do you mean?');
+    expect(saidOf('Is it tok_synthetic_51c9e2a7?', ['tok_synthetic_51c9e2a7'])).not.toContain('51c9e2a7');
+    expect(saidOf('Here.\n```ts\nexport default () => 1;\n```')).toBe('');
+    expect(saidOf('Here.\n```ts\nstill going')).toBe('');
   });
   it('refuses none, two, unclosed and empty', () => {
     expect(extract('no code here', false)).toEqual({ error: 'no_block' });

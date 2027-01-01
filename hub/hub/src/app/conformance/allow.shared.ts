@@ -28,7 +28,6 @@ export const shared: SharedAllow = {
     'kit/forms/CodeEditor.tsx': 1,
     'kit/forms/Form.tsx': 1,
     // ListDetailPage 1 = the back button's title, which can be a computer's name: debt until the kit table takes literal titles, then its row goes.
-    'kit/layouts/ListDetailPage.tsx': 1,
     'kit/layouts/PageHeader.tsx': 1,
     'kit/overlays/Dialog.tsx': 2,
     'kit/overlays/Drawer.tsx': 3,
@@ -122,7 +121,7 @@ export const shared: SharedAllow = {
     'shell/ComputerRequired.shared.tsx': 5, // the shared component's own row
     'ask/AskPanel.tsx': 11,
     'kit/gallery/kit2.tsx': 10, // the gallery's samples of EmptyState, ErrorState and StateBody
-    'kit/gallery/view.tsx': 5,
+    'kit/gallery/view.tsx': 4,
     'shell/AskDock.tsx': 1,
     'shell/CommandPalette.tsx': 1, // no match, said inside the menu itself (renderEmptyState), where an EmptyState card has no place
     'shell/realmParam.tsx': 1,

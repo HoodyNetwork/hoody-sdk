@@ -37,7 +37,6 @@ describe('no rule asks the whole page', () => {
     const files = (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => f.endsWith('.css'));
     expect(files.length).toBeGreaterThan(100);
     const hits = files.flatMap((f) => rootAsks(readFileSync(join(SRC, f), 'utf8')).map((sel) => `${f.replaceAll('\\', '/')}: ${sel}`));
-    // The note in the corner that steps aside for a window saying the same: measured, taking it out changed nothing.
-    expect(hits.filter((x) => !x.startsWith('kit/states/Toast.module.css: :root:has('))).toEqual([]);
+    expect(hits).toEqual([]);
   });
 });

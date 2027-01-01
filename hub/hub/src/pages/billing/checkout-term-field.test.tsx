@@ -13,6 +13,8 @@ import page from './page';
 import { TermField } from './parts/TermField';
 import { TERM_RADIO_MAX, TERM_SEGMENTS_MAX } from './parts/termPicker';
 import strings from './strings.en.json';
+import './view'; // the page and its windows load on demand: loaded here, a busy computer's first window is not late
+import './windows';
 
 const term = (termMonths: number, freeMonths = 0, discountPercent = 0) => ({ term: { termMonths, freeMonths, discountPercent } });
 const noop = () => undefined;
@@ -66,14 +68,15 @@ const termsOf = (dialog: HTMLElement) => within(dialog).getByRole('radiogroup', 
 const termOf = (dialog: HTMLElement, key: 'term.yearly' | 'term.monthly') => within(termsOf(dialog)).getByRole('radio', { name: new RegExp(`^${strings[key]}`) });
 
 describe('Buy a plan: the term row in the drawer', () => {
-  it('sits above the money it changes, under what you get', async () => {
+  it('sits first, above the money it changes and what you get', async () => {
     resetUnknownCheckouts();
     await renderPage(page, { state: 'plans-terms', path: BUY });
     const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
     const total = await within(dialog).findByText(order.today, undefined, { timeout: 20000 });
     const facts = within(dialog).getByRole('button', { name: MORE });
     expect(termsOf(dialog).compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(facts.compareDocumentPosition(termsOf(dialog)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(termsOf(dialog).compareDocumentPosition(within(dialog).getByRole('list', { name: order.get })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(termsOf(dialog).compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // Each term says its own price and what it saves.
     expect(termOf(dialog, 'term.yearly')).toBeChecked();
     expect(termOf(dialog, 'term.yearly').closest('label')).toHaveTextContent(/\$100\.00 .*free/);
@@ -104,9 +107,9 @@ describe('Upgrade: what to know before paying stands among the lines of the orde
     await renderPage(page, { state: 'checkout-upgrade-fallback', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=fam-pro' });
     const dialog = await screen.findByRole('dialog');
     await findPriced(dialog, PAY.upgrade);
-    expect(lineOf(dialog, order.then)).toHaveTextContent(/doesn't offer yearly billing.*renews monthly \(\$25\.00/);
+    const fallback = within(dialog).getByText(/doesn't offer yearly billing.*renews monthly \(\$25\.00/);
     expect(lineOf(dialog, order.ready)).toHaveTextContent(order['ready.up']);
-    expect(lineOf(dialog, must['must.back'])).toHaveTextContent(must['must.back.text']);
-    expect(lineOf(dialog, order.then)!.compareDocumentPosition(within(dialog).getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(dialog).toHaveTextContent(must['must.back.text']);
+    expect(fallback.compareDocumentPosition(within(dialog).getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -131,6 +131,8 @@ describe('New script flow: Build it', () => {
     await end(1, { outcome: 'done', data: { reply: 'Sorry, I could not.' } });
     expect(await screen.findByText(strings['flow.built.noScript'], undefined, SLOW)).toBeTruthy();
     expect(screen.getByText(strings['ai.err.no_block'])).toBeTruthy();
+    // What it said instead stands there too: often a question the person has to answer.
+    expect(screen.getByText('Sorry, I could not.')).toBeTruthy();
     await user.click(btn('flow.built.again'));
     await waitFor(() => expect(io.starts.map((x) => x.n)).toEqual([1, 2]));
   });

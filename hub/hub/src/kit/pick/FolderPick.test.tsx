@@ -279,7 +279,7 @@ describe('FolderPick', () => {
     await waitFor(() => expect(screen.queryByText(slow)).toBeNull());
   });
 
-  // Wrong once (29 December): let go and asked for in one press, so the host saw no change and read nothing.
+  // Wrong once: let go and asked for in one press, so the host saw no change and read nothing.
   it('"Try again" with the reads of the older path field reads the folder once more', async () => {
     const asked: (string | null)[] = [];
     function Old() {

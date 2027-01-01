@@ -51,14 +51,14 @@ export const allow: PageAllow = {
     'parts/Bots.module.css': 12, // new file: the row of Bots, the open one with its question and what was made, and the strip on a phone: the kit has no such stage
     'feed.module.css': 6, // The marks of a Feed's Bots beside its name, the parts of a card and of the stage: the kit has no part for them.
     'parts/First.module.css': 3, // new file: the sheet of the first draft, its lines and the mark of whoever asks at the line that comes
-    'parts/Run.module.css': 3, // new file: the line of the Bot, the head of the page and the end of the row of cards
+    'parts/Run.module.css': 2, // new file: the line of the Bot, the head of the page and the end of the row of cards
   },
   'layout.cssMargin': {
     'parts/Bots.module.css': 3, // new file: the space under the row of Bots, in both its forms, and the open Bot's place over the line of its panel, so the two are one piece
     // 12 -> 13: with little height the answers scroll, and the ring around the field needs room outside of them. 13 -> 14: the
     // rows under More in Settings keep the two columns of the rows above, where the fold would set them in. 14 -> 15: the space
     // between a Bot's mark and its name inside a sentence. 15 -> 12: the cards of the running Feed have a stylesheet of their own.
-    'feed.module.css': 12,
+    'feed.module.css': 10,
     // new file: the line below the questions stands at the end of its card.
     'parts/First.module.css': 1,
     // new file: the real thing stands a little below the words it belongs to, and an opened page fills its drawer to the edges.
@@ -73,9 +73,9 @@ export const allow: PageAllow = {
   },
   'layout.cssType': {
     'parts/Bots.module.css': 3, // new file: the question of the open Bot and the titles beside it, all from the kit's type tokens
-    'feed.module.css': 4, // The question on a card and the headings beside it, all from the kit's type tokens.
+    'feed.module.css': 3, // The question on a card and the headings beside it, all from the kit's type tokens.
     'parts/First.module.css': 4, // new file: the title of the draft and its lines, wide and on a phone, from the same tokens
-    'parts/Run.module.css': 5, // new file: the question on a card, its answers and the words at the end, all from the kit's type tokens
+    'parts/Run.module.css': 4, // new file: the question on a card, its answers and the words at the end, all from the kit's type tokens
   },
   'layout.explain': {
     // What a Feed does stands under the page's title for all three questions; when the third answer made nothing, the card says why,
@@ -89,7 +89,7 @@ export const allow: PageAllow = {
     // that no sign-in is ready, stand below the question on a phone and at the foot on a wide page. One of the two places shows them, and
     // the rule counts both.
     // 16 -> 19: Begin.tsx can draw the example too; beside a Bot it never does, and the rule cannot see that.
-    'beside.tsx': 19, // 28 December 2026. May only fall: one shared part for that line, drawn in both places, counts once.
+    'beside.tsx': 19, // May only fall: one shared part for that line, drawn in both places, counts once.
     // The small i beside "Put it in" says where the file goes and what it replaces; closed until somebody asks for it.
     'parts/MadeSheet.tsx': 1,
     'parts/MadeSheet.tsx overlay:feed-made-open': 1, // Scoped to this overlay by its literal overlayId.
@@ -100,7 +100,7 @@ export const allow: PageAllow = {
     'parts/SettingsBots.tsx': 12, // the same sign-in (BotWaits.tsx) below the Bots, only after the agent refused one because it is not signed in
     // What this Feed does, on the page of one that is not started; and the sentences of Begin.tsx, which it draws. As in beside.tsx.
     // 16 -> 20: the example, which says that it is one, is drawn where nothing is written yet.
-    'view.tsx': 20, // 28 December 2026. May only fall, with the row of beside.tsx.
+    'view.tsx': 20, // May only fall, with the row of beside.tsx.
   },
   'layout.explainGap': {
     // The same cards beside a Bot (Run.tsx), with the names of its Feeds, which the agent has. 4 -> 37: the questions of a new Feed, its
@@ -112,7 +112,7 @@ export const allow: PageAllow = {
     // 49 -> 50: the small i beside the line about the Bots' work, counted in both places that line can stand (Begin.tsx).
     // 50 -> 90: the example (Example.tsx) and the choice of the Bot (Bots.tsx), which Begin.tsx draws only on the Feed's own page, and
     // the realms to pick from in the kit's sentence about the sign-in (app/AgentSignIn.tsx).
-    'beside.tsx': 90, // 28 December 2026. May only fall: that line as one shared part counts once.
+    'beside.tsx': 90, // May only fall: that line as one shared part counts once.
     // new file: what the Bot did with an answer, in its own words; the line is cut after two lines. 7 -> 8: with the name of what is ready.
     // 8 -> 9: also the words of a Feed that stands still and what follows from them, in the same line.
     'parts/BotLine.tsx': 9,
@@ -151,7 +151,7 @@ export const allow: PageAllow = {
     // 35 -> 37: the frame stands in the line of All realms, and what the small i of that line is about (Tips.tsx).
     // 37 -> 40: the page stands in one line more, "Back to Support desk", with the name of the Bot it was opened beside. 39 -> 53: as in beside.tsx
     // 53 -> 76: the example and the choice of the Bot, which Begin.tsx draws, and the realms to pick from.
-    'view.tsx': 76, // 28 December 2026. May only fall, with the row of beside.tsx.
+    'view.tsx': 76, // May only fall, with the row of beside.tsx.
   },
   'layout.heading': {
     'parts/Bots.tsx': 1, // new file: "Made from your answers" over the right half, beside the question on the left
@@ -160,11 +160,8 @@ export const allow: PageAllow = {
     'parts/Bots.tsx': 3, // new file: the other places of the open Bot, and what was made, on a wide page and as a strip on a phone
     'parts/Panel.tsx': 1,
   },
-  'layout.legacy': {
-    'parts/Lines.tsx': 1,
-  },
   'layout.localChrome': {
-    'parts/Bots.tsx': 3, // the same three: a stage of its own that no kit layout has, the form the owner chose on 30 December 2026
+    'parts/Bots.tsx': 3, // the same three: a stage of its own that no kit layout has
     'parts/Panel.tsx': 1,
   },
   'layout.prose': {
@@ -198,11 +195,10 @@ export const allow: PageAllow = {
   },
   'layout.text': {
     'parts/Bots.tsx': 6, // new file: what stands in the place of a Bot nobody has yet, which Bot asks next, and that nothing was made yet or could not be read
-    'beside.tsx': 1, // new file: what follows from it, under "This Bot is in no Feed"
     'parts/AboutFields.tsx': 1,
     'parts/FeedCard.tsx': 3,
-    'parts/FirstDraft.tsx': 5, // new file: a draft is text to read, written and still faint; it says that it is an example. 4 -> 5: or that nothing is chosen yet
-    'parts/Lines.tsx': 3, // 4 -> 3: the tab of a new Feed without an answer says what to do, with no "not started" beside it
+    'parts/FirstDraft.tsx': 4, // new file: a draft is text to read, written and still faint; it says that it is an example. 4 -> 5: or that nothing is chosen yet
+    'parts/Lines.tsx': 1, // 4 -> 3: the tab of a new Feed without an answer says what to do, with no "not started" beside it
     'parts/LookSheet.tsx overlay:feed-outcome': 1, // new file: the thing could not be read. Scoped to this overlay by its literal overlayId.
     'parts/MadeSheet.tsx': 5,
     // new file: a sheet that was changed again, and an address that does not answer. 2 -> 7: that this is your Bot, what the Bot needs,
@@ -214,7 +210,6 @@ export const allow: PageAllow = {
     'parts/SettingsModels.tsx': 2,
     'parts/Start.tsx': 1, // Moved here from Begin.tsx: the rule for the Bots over Start, beside its small i. 3 -> 1: the rest is folded
     'parts/Waiting.tsx': 1, // new file: "your Bot" beside its name, as on every card
-    'parts/What.tsx': 1, // new file: how many Bots, where their names are not known
     'view.tsx': 1, // All realms: how a realm's own Feeds show, one line over the whole page, which has no slot of the kit there
     'widget.tsx': 1,
   },

@@ -33,4 +33,8 @@ describe('the Vault filters', () => {
     expect(screen.queryByText('db-password')).toBeNull();
     expect(screen.queryByText('github-token')).toBeNull();
   });
+  it('the count under the entries is the realm\'s, by its name, whatever a filter leaves in the list', async () => {
+    await shown('lock=encrypted');
+    expect(await screen.findByText(/^Personal: 4 entries, \d/, {}, { timeout: 10000 })).toBeInTheDocument();
+  });
 });

@@ -1,7 +1,7 @@
 // Every request the logs page may make, declared once. Nothing leaves the page except through a
 // route declared here (core refuses anything else unsent). Every logs kit is
 // `<kit>-1` on the computer; kit reads carry no credentials, the agent's own rows do (core decides).
-import { defineRoute, programRoutes, providers } from '@core';
+import { defineRoute, programRoutes, providers, webCallRunRoute, webCallRunsRoute } from '@core';
 import { FILTER_KEYS } from './rules';
 import { completionOk, LIMITS } from './explain';
 
@@ -41,6 +41,10 @@ export const routes = {
     method: 'POST', path: '/api/v1/exec/logs/read', scope: 'kit', kit: 'exec', index: 1,
     body: ['executionId', 'lines'], maxBytes: 4 * MIB,
   }),
+  // the computer's Curl program: its scheduled web requests, the runs of one, and one run with what came back
+  webRequests: defineRoute({ method: 'GET', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, framed: false, maxBytes: 4 * MIB }),
+  webRuns: webCallRunsRoute,
+  webRun: webCallRunRoute,
   // the computer's agent: its own log (the AI helper source); the agent refuses any realm on /logs*
   helper: defineRoute({
     method: 'GET', path: '/logs', scope: 'agent', realm: 'none',

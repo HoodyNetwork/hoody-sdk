@@ -3,7 +3,7 @@
 // id the market does not offer is not found (never another item's price).
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, waitFor, within } from '@app/testing';
-import { PAY, placeLine } from './order/order.testing';
+import { ADD, PAY, placeLine } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -37,7 +37,7 @@ describe('the fixture listing follows the opened item', { timeout: 30_000 }, () 
     const dialog = await open('rent', 'nope');
     await within(dialog).findByText(strings['mkt.listingGone']);
     expect(within(dialog).queryByText(/Frankfurt|Singapore|Tokyo|Ashburn/)).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: PAY.rent })).toBeNull();
+    for (const name of [PAY.rent, ADD]) expect(within(dialog).queryByRole('button', { name })).toBeNull();
   });
 
   it('a stock id is not an offer: reserving it finds nothing', async () => {
@@ -46,9 +46,10 @@ describe('the fixture listing follows the opened item', { timeout: 30_000 }, () 
     expect(within(dialog).queryByText(/Falkenstein L/)).toBeNull();
   });
 
-  it('a found item can be confirmed (so the not-found tests above look at a real difference)', async () => {
+  it('a found item is priced (so the not-found tests above look at a real difference)', async () => {
     const dialog = await open('rent', 'l01');
-    expect(await within(dialog).findByRole('button', { name: PAY.rent })).toBeInTheDocument();
+    // The sample's wallet does not cover it: once the price is read, the main button adds what is missing.
+    expect(await within(dialog).findByRole('button', { name: ADD }, { timeout: 20_000 })).toBeInTheDocument();
     expect(within(dialog).queryByText(strings['mkt.listingGone'])).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 // What ModelPick draws beside the list itself: the four providers on top, the filters, the choices of one row, the foot. ModelPick decides what they
 // say and do; the terminal has its own drawing of the same parts (ModelPickParts.term.tsx).
 import { useEffect, useRef } from 'react';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { Icon } from '../icons';
 import { ProviderMark } from '../pickers/ProviderMark';
@@ -45,12 +46,12 @@ export function ModelFilters({ label, count, isOpen, onOpen, said, clear }: Mode
   const button = useRef<HTMLButtonElement>(null);
   return (
     <div className={s.filterLine}>
-      <button ref={button} type="button" className={s.quiet} aria-expanded={isOpen} onClick={() => onOpen(!isOpen)}>
+      <BareButton ref={button} className={s.quiet} aria-expanded={isOpen} onClick={() => onOpen(!isOpen)}>
         <Icon name="filter" size="sm" /><span>{count ? `${label} (${count})` : label}</span>
-      </button>
+      </BareButton>
       <span className={s.filterSaid} role="status">{said ?? ''}</span>
       {/* The button goes away with its press: the keyboard goes on at the one that stays. */}
-      {count ? <button type="button" className={s.quiet} onClick={() => { button.current?.focus(); clear.onPress(); }}>{clear.label}</button> : null}
+      {count ? <BareButton className={s.quiet} onClick={() => { button.current?.focus(); clear.onPress(); }}>{clear.label}</BareButton> : null}
     </div>
   );
 }
@@ -104,7 +105,7 @@ export interface ModelFootProps {
 export function ModelFoot({ onward, connect, done }: ModelFootProps) {
   if (done) return <button type="button" className={s.done} onClick={done.onPress}>{done.label}</button>;
   if (onward) return <Onward key={onward.key} why={onward.why} label={onward.label} onPress={onward.onPress} />;
-  return connect ? <button type="button" className={s.quiet} onClick={connect.onPress}>{connect.label}</button> : null;
+  return connect ? <BareButton className={s.quiet} onClick={connect.onPress}>{connect.label}</BareButton> : null;
 }
 
 /** The one press that goes on with a model of another place. The keyboard is on it as soon as the model is marked. */

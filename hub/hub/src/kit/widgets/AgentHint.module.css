@@ -207,8 +207,11 @@
   opacity: 1;
 }
 
-.term .termCopy:hover {
-  background: var(--cmd-hover);
+.term .termCopy {
+  border: 0;
+
+  --words-plate-hover: var(--cmd-hover);
+  --words-plate-press: var(--cmd-hover);
 }
 
 /* ── Access, Can do: one line each, with its sign ── */

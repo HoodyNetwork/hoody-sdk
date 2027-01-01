@@ -433,7 +433,7 @@
   "readers.end.failed": "변경되지 않았어요. 다시 시도하세요",
   "room.title": "내 계정의 저장 공간",
   "room.amount": "{{limit}} MB 중 {{percent}}% 사용",
-  "room.list_other": "이 목록에 항목 {{count}}개, {{size}}",
+  "room.list_other": "{{name}}: 항목 {{count}}개, {{size}}",
   "room.used": "계정 전체: {{limit}}MB 중 {{percent}}% 사용",
   "use.where": "읽는 곳",
   "use.inTerminal": "터미널",

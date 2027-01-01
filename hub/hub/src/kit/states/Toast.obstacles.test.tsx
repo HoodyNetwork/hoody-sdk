@@ -1,5 +1,6 @@
 // The toast column lifts above the controls that sit at the foot of the page on a phone: a dialog's (as before), the
-// page's floating action button ([data-hub-fab]) and the Bot composer ([data-say-dock]), so a toast never covers them.
+// page's floating action button ([data-hub-fab]) and the Bot composer ([data-say-dock]), so a toast never covers
+// them. Any other message box ([data-message-box]) counts only for a toast that asks for it (clearOfBoxes).
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toaster, closeToast, showToast } from './Toast';
@@ -27,7 +28,7 @@ const frame = async () => {
     await new Promise((r) => requestAnimationFrame(() => r(undefined)));
   });
 };
-async function liftWith(obstacle: React.ReactNode) {
+async function liftWith(obstacle: React.ReactNode, clearOfBoxes?: boolean) {
   const view = render(
     <>
       {obstacle}
@@ -36,7 +37,7 @@ async function liftWith(obstacle: React.ReactNode) {
   );
   for (const b of view.container.querySelectorAll('[data-obstacle]')) BOXES.set(b, rect(window.innerWidth - 80, 690, window.innerWidth - 24, 740));
   act(() => {
-    key = showToast({ tone: 'ok', title: 'Saved' });
+    key = showToast({ tone: 'ok', title: 'Saved', clearOfBoxes });
   });
   const region = document.querySelector<HTMLElement>('[data-hub-toasts]')!;
   region.style.insetInlineEnd = '16px';
@@ -55,5 +56,13 @@ describe('Toast lifts above controls at the foot of the page', () => {
   });
   it('the Bot composer', async () => {
     expect(await liftWith(<div data-say-dock=""><textarea aria-label="Say" data-obstacle="" /></div>)).toBeGreaterThan(0);
+  });
+  it('any other message box, only for a toast that asks for it', async () => {
+    const box = <div data-message-box=""><textarea aria-label="Message" data-obstacle="" /></div>;
+    expect(await liftWith(box, true)).toBeGreaterThan(0);
+  });
+  it('any other message box: every other toast stays where it was', async () => {
+    const box = <div data-message-box=""><textarea aria-label="Message" data-obstacle="" /></div>;
+    expect(await liftWith(box)).toBe(0);
   });
 });

@@ -341,10 +341,9 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-1);
-  background: none;
-}
 
-.iconButton:hover { background: var(--pk-hover); }
+  --bare-hover: var(--pk-hover);
+}
 
 .top { flex: none; border-block-end: 1px solid var(--pk-line); }
 .band { flex: none; padding: var(--sp-2) var(--sp-4); border-block-end: 1px solid var(--pk-line); }
@@ -380,10 +379,6 @@
 
 .groupHead {
   padding: var(--sp-4) var(--pk-pad) 6px;
-  color: var(--pk-muted);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
 }
 
 .group:first-child > .groupHead { padding-block-start: var(--sp-2); }
@@ -645,13 +640,12 @@
   padding: 0 var(--sp-2);
   border: 0;
   border-radius: var(--r-btn-small);
-  background: none;
   font-weight: 510;
 }
 
+.add, .quiet { --bare-hover: var(--pk-hover); }
 .pick .add { gap: 14px; padding-inline: 10px; font-weight: 450; }
 .pick .quiet { color: var(--pk-blue); font-weight: 510; }
-.add:hover, .quiet:hover:enabled { background: var(--pk-hover); }
 .quiet:disabled, .done:disabled, .iconButton:disabled { opacity: 0.45; cursor: default; }
 .addNote { color: var(--pk-muted); font-size: 13px; font-weight: 400; }
 .footCount { margin-inline-start: auto; padding-inline: var(--sp-2); color: var(--pk-muted); font-size: 13px; }
@@ -782,7 +776,9 @@
 }
 
 .tiles[data-words] .tile { align-items: flex-start; padding: var(--sp-3) var(--sp-4); }
-.tile[data-hovered]:not([data-disabled]) { border-color: var(--pk-blue); }
+
+/* Under the pointer only a grey frame, as a field: the blue one belongs to the chosen tile. */
+.tile[data-hovered]:not([data-disabled], [data-selected]) { border-color: color-mix(in srgb, var(--pk-muted) 40%, var(--pk-edge)); }
 /* The owner's window form: a blue frame and a blue round tick on the chosen one. */
 .tile[data-selected] { border-color: var(--pk-blue); background: color-mix(in srgb, var(--pk-blue) 6%, var(--pk-card)); }
 .tiles[data-invalid] .tile:not([data-selected]) { border-color: var(--pk-bad); }

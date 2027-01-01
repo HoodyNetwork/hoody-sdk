@@ -48,6 +48,7 @@ vi.mock('@core/shell', async (orig) => {
 });
 
 import { ARRIVAL_GRACE_MS, NoticeRow, SUMMARY_GRACE_MS, resetAnnouncementTimersForTests } from './notices';
+import { toastQueue } from '@kit/states/Toast.store';
 import { SOFT_LAUNCH_SEEN_KEY, __softLaunchSeams } from './SoftLaunchNotice';
 
 let n = 0;
@@ -64,6 +65,8 @@ const mk = (o: Record<string, unknown> = {}): Announcement => {
 const rows = () => Array.from(document.querySelectorAll<HTMLElement>('[data-hub-announce]')).filter((r) => !r.closest('[hidden]'));
 const row = (id: string) => document.querySelector<HTMLElement>(`[data-hub-announce-id="${id}"]`);
 const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+/** The soft-launch welcome is up: a toast over the page, never in the notice row. */
+const welcome = () => toastQueue().visibleToasts.some((x) => x.content.title.startsWith('Thanks for being here early'));
 const set = (b: Announcement[]) => act(() => store.set(b));
 /** The same bar as a new object (what a poll hands). */
 const again = (a: Announcement): Announcement => parseBar(barWire(a))!;
@@ -101,6 +104,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  for (const x of [...toastQueue().visibleToasts]) toastQueue().close(x.key);
   __softLaunchSeams.pretendLive(false);
   setVisibility('visible');
   resetMaintenanceForTests();
@@ -485,20 +489,20 @@ describe('where it is not drawn', () => {
     __softLaunchSeams.pretendLive(true);
     act(() => setMaintenanceForTests({ on: true }));
     shell();
-    expect(document.querySelector('[data-hub-softlaunch]')).toBeNull();
+    expect(welcome()).toBe(false);
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
     act(() => setMaintenanceForTests({ on: false }));
-    expect(document.querySelector('[data-hub-softlaunch]')).not.toBeNull();
+    expect(welcome()).toBe(true);
   });
   it('before the first summary: no soft-launch band and it is not spent; it shows once the summary has no bar', () => {
     __softLaunchSeams.pretendLive(true);
     store.settled = false;
     shell();
-    expect(document.querySelector('[data-hub-softlaunch]')).toBeNull();
+    expect(welcome()).toBe(false);
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
     store.settled = true;
     set([]);
-    expect(document.querySelector('[data-hub-softlaunch]')).not.toBeNull();
+    expect(welcome()).toBe(true);
   });
   it('before the first summary: a summary with a bar shows the bar, the band stays unspent', () => {
     __softLaunchSeams.pretendLive(true);
@@ -508,7 +512,7 @@ describe('where it is not drawn', () => {
     store.settled = true;
     set([a]);
     expect(rows().map((r) => r.dataset.hubAnnounceId)).toEqual([a.id]);
-    expect(document.querySelector('[data-hub-softlaunch]')).toBeNull();
+    expect(welcome()).toBe(false);
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
   });
   it('a summary that never comes holds the soft-launch band SUMMARY_GRACE_MS at most', () => {
@@ -516,9 +520,9 @@ describe('where it is not drawn', () => {
     store.settled = false;
     shell();
     tick(SUMMARY_GRACE_MS - 100);
-    expect(document.querySelector('[data-hub-softlaunch]')).toBeNull();
+    expect(welcome()).toBe(false);
     tick(200);
-    expect(document.querySelector('[data-hub-softlaunch]')).not.toBeNull();
+    expect(welcome()).toBe(true);
   });
   it('focus mode keeps only the incidents nobody may close, and marks the row pinned', () => {
     const [p, m] = [mk({ bar_kind: 'incident', dismissible: false }), mk({ bar_kind: 'maintenance' })];

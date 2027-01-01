@@ -1,11 +1,15 @@
 // In an open Bot: the restart that updates its computer. A block on top of the column at the right, or one row over the message box where
 // there is no such column. It asks first, Later takes it away, and one that goes on or did not help stays, whatever else is shown.
-import { beginRestart, fixtureWorld } from '@core';
-import { fireEvent, renderPage, screen, waitFor, within } from '@app/testing';
+import { answers, beginRestart, computerLifecycleRoute, fixtureSession, fixtureWorld, reply, resetRestarts } from '@core';
+import { act, fireEvent, renderPage, screen, waitFor, within } from '@app/testing';
 import words from '@kit/states/RestartComputer.strings.en.json';
-import { beforeAll, expect, it } from 'vitest';
+import { closeToast, toastQueue } from '@kit/states/Toast.store';
+import { GATHER_MS } from '@kit/states/restartNotice';
+import { afterEach, beforeAll, expect, it } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
+
+afterEach(() => { for (const x of [...toastQueue().visibleToasts]) closeToast(x.key); resetRestarts(); });
 
 beforeAll(async () => {
   await import('./view');
@@ -29,6 +33,46 @@ it('stands first and once, says why, and Restart asks before anything is sent', 
   expect(await screen.findByRole('alertdialog')).toBeVisible();
   expect(part.textContent).toContain(words['update.why']);
 });
+
+it('says it in the chat alone, with no notice beside it', async () => {
+  const { title } = await block();
+  await act(() => new Promise((r) => setTimeout(r, GATHER_MS + 400)));
+  expect(title).toBeVisible();
+  expect(toastQueue().visibleToasts).toHaveLength(0);
+});
+
+it('over the list of Bots a late one is a notice, and its Restart only opens the question', async () => {
+  const sent: string[] = [];
+  await renderPage(page, { path: '/bots?view=all', rules: [reply(computerLifecycleRoute, (r) => { sent.push(r.path); return answers.refused(403, 'FORBIDDEN'); })] });
+  await waitFor(() => expect(toastQueue().visibleToasts.map((x) => x.content.title)).toEqual([TITLE]), { timeout: 8000 });
+  expect(screen.queryByText(new RegExp(TITLE))).toBeNull();
+  const press = async () => {
+    const [notice] = toastQueue().visibleToasts;
+    act(() => { notice!.content.action!.onAction(); closeToast(notice!.key); });
+    const question = await screen.findByRole('alertdialog');
+    await act(() => new Promise((r) => setTimeout(r, GATHER_MS + 400)));
+    expect(toastQueue().visibleToasts).toEqual([]);
+    return question;
+  };
+  // "Not now" is no closing of the notice: it comes back, and asks again.
+  fireEvent.click(within(await press()).getByRole('button', { name: words['ask.later'] }));
+  await waitFor(() => expect(toastQueue().visibleToasts.map((x) => x.content.title)).toEqual([TITLE]), { timeout: 8000 });
+  const again = await press();
+  expect(sent).toEqual([]);
+  // What came of it is said in the line, with its way out, and no notice beside it.
+  fireEvent.click(within(again).getByRole('button', { name: words['ask.go'] }));
+  expect(await screen.findByRole('button', { name: words.again }, { timeout: 8000 })).toBeVisible();
+  await act(() => new Promise((r) => setTimeout(r, GATHER_MS + 400)));
+  expect(toastQueue().visibleToasts).toEqual([]);
+}, 30000);
+
+it('over the list of Bots the line says a late one to whoever may not restart, and no notice comes', async () => {
+  await renderPage(page, { path: '/bots?view=all', rules: [fixtureSession({ kind: 'token', caps: ['computers.read', 'projects.read'] })] });
+  expect(await screen.findByText(words['version.ready'], {}, { timeout: 8000 })).toBeVisible();
+  await act(() => new Promise((r) => setTimeout(r, GATHER_MS + 400)));
+  expect(toastQueue().visibleToasts).toEqual([]);
+  expect(screen.queryByRole('button', { name: 'Restart atlas' })).toBeNull();
+}, 30000);
 
 it('Later takes it away, and a restart that goes on brings it back', async () => {
   const { title, part } = await block();

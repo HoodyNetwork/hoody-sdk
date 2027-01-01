@@ -1,5 +1,5 @@
 // The dialog that deletes a computer says that the agents' memory goes with it. What is deleted can't be brought back, so
-// the rule is (changed 26 December 2026; before, everything but a yes was silence):
+// the rule is:
 //   - this computer keeps it: the line says that it is removed too;
 //   - nobody can say (it is off, its agent does not answer, refuses, takes long or says something else): the line says
 //     "if it is kept on this computer", with the way to be sure where there is one;
@@ -70,7 +70,7 @@ describe('deleting a computer that keeps the agents’ memory', () => {
     expect(within(dialog).getByText(strings['delete.c2'])).toBeInTheDocument();
   }, 40000);
 
-  // Not known is not no. Until 26 December 2026 the dialog said nothing in these cases, and people lost a memory unwarned.
+  // Not known is not no: a dialog that said nothing in these cases would let a person lose a memory unwarned.
   it.each([
     ['only one of its realms is answered', (nth: number) => (nth === 0 ? place({ realm: REALMS[0], state: 'follower', host: borealis.id }) : answers.refused(500, 'SERVER_ERROR'))],
     ['the answer is about a realm it is not in', place({ realm: 'b'.repeat(24) })],

@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { SourceError } from '@core';
 import { computerOf } from './data';
+import { DEEP_DIR } from './deep.fixtures';
 import {
-  MAX_DEPTH, blockedPath, cleanPath, crumbsOf, displayName, entryOk, findByHandle, handleShared, handleUnique, joinPath, keepWindow, listingOf, openLineOf, paneComputer, paneHref, paneOpenOf, paneTarget, panesOf, parentOf, partsOf, problemOf, rootListingOf, startHref,
+  blockedPath, cleanPath, crumbsOf, displayName, entryOk, findByHandle, handleShared, handleUnique, joinPath, keepWindow, listingOf, openLineOf, paneComputer, paneHref, paneOpenOf, paneTarget, panesOf, parentOf, partsOf, problemOf, rootListingOf, startHref,
 } from './logic';
 
 const C = [
@@ -31,10 +32,10 @@ describe('paths', () => {
     expect(cleanPath('/./srv')).toBeNull();
     expect(cleanPath('/' + 'a'.repeat(4097))).toBeNull();
     // Bytes counted as core counts them (UTF-8, parts joined by '/', no leading slash), as blockedPath does. The path is
-    // one core can address (MAX_DEPTH parts, each a valid part), so only its length decides: at the 4096-byte bound it
+    // one core can address (each a valid part), so only its length decides: at the 4096-byte bound it
     // opens in both, one byte more it opens in neither.
-    const at = '/' + [...Array.from({ length: MAX_DEPTH - 1 }, () => '\u20ac'.repeat(170)), '\u20ac'.repeat(173)].join('/');
-    expect(partsOf(at)).toHaveLength(MAX_DEPTH);
+    const at = '/' + [...Array.from({ length: 7 }, () => '\u20ac'.repeat(170)), '\u20ac'.repeat(173)].join('/');
+    expect(partsOf(at)).toHaveLength(8);
     expect(new TextEncoder().encode(at.slice(1)).length).toBe(4096);
     expect(cleanPath(at)).toBe(at);
     expect(blockedPath(at)).toBeNull();
@@ -45,13 +46,16 @@ describe('paths', () => {
   it('opens a folder only when core can address it today', () => {
     expect(blockedPath('/')).toBeNull();
     expect(blockedPath('/srv/app')).toBeNull();
-    expect(blockedPath('/' + Array.from({ length: MAX_DEPTH }, (_, i) => `d${i}`).join('/'))).toBeNull();
-    expect(blockedPath('/' + Array.from({ length: MAX_DEPTH + 1 }, (_, i) => `d${i}`).join('/'))).toBe('deep');
+    // How deep it lies is no reason, up to the longest path there is: 2,048 folders of one character.
+    for (const n of [8, 9, 25, 2048]) expect(blockedPath('/' + Array.from({ length: n }, () => 'd').join('/')), String(n)).toBeNull();
+    expect(blockedPath('/' + Array.from({ length: 2049 }, () => 'd').join('/'))).toBe('long');
+    expect(blockedPath(DEEP_DIR)).toBeNull();
     // The files program reads these first parts as its own commands (core cannot address them yet).
     for (const a of ['stat', 'grep', 'glob', 'realpath', 'append', 'move', 'copy', 'chmod', 'chown', 'health']) expect(blockedPath(`/${a}/x`)).toBe('alias');
     expect(blockedPath('/srv/copy')).toBeNull();
-    expect(blockedPath('/a%b')).toBe('name');
-    expect(blockedPath('/a\\b')).toBe('name');
+    for (const p of ['/a%b', '/100%25.txt', '/a%2Fb', '/%2e%2e', '/a\\b', '/srv/\\a']) expect(blockedPath(p), p).toBeNull();
+    // The files program reads a path that begins with a \ as another one.
+    expect(blockedPath('/\\a')).toBe('name');
     expect(blockedPath('/a\u0007b')).toBe('name');
     // Linux PATH_MAX, counted as core counts it (UTF-8, parts joined by '/'): 4,096 bytes opens, one more is 'long'.
     const at = (n: number) => '/' + Array.from({ length: 5 }, () => '\u20ac'.repeat(256)).join('/') + '/' + 'x'.repeat(n);

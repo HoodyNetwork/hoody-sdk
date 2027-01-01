@@ -54,7 +54,7 @@ export function NameDialog({ c, parent, entry, taken, where, isOff = false, onDo
   const computer = c.name || t('computer.this');
   const refusal = checkFailed ? t('rename.checkFailed') : storage ? t('rename.holdsMount', { name: storage.label || t('delete.aStorage'), computer }) : mountsUnknown ? t('rename.mountsUnknown', { name: computer }) : null;
   const others = entry ? taken.filter((n) => n !== entry.name) : taken;
-  const problem = name === '' && !result ? null : nameProblem(name, parent, others);
+  const problem = name === '' && !result ? null : nameProblem(name, parent, others, name === entry?.name);
   const unchanged = !!entry && name === entry.name;
   const busy = change.state === 'running';
   // A change of this path that may have gone through, sent here or before this dialog opened: its outcome stands and

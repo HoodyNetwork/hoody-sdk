@@ -5,6 +5,7 @@
 import { cloneElement, isValidElement, useEffect, useRef } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { Button, cx } from '../controls/Button';
+import { useDisabledPressRef } from '../controls/disabledPress';
 import { useStripEdges } from '../controls/Tabs';
 import { Icon } from '../icons';
 import { PixelSign } from '../PixelSign';
@@ -37,6 +38,17 @@ function picksOf(filters: readonly FilterChip[], text: (f: FilterChip) => string
   });
 }
 
+function PickChip({ p, label, onPress }: { p: Pick; label: string; onPress: () => void }) {
+  const press = useDisabledPressRef<HTMLButtonElement>();
+  return (
+    <AriaButton ref={press} className={s.pick} data-filter-pick="" aria-label={label} onPress={onPress}>
+      {p.option && hasSign(p.option, p.f.id) ? <OptionSign o={inChip(p.option)} kind={p.f.id} /> : <PixelSign name={signOf(p.f)} size={16} />}
+      <bdi className={s.pickName}>{p.label}</bdi>
+      <Icon name="x" size="sm" className={s.pickX} />
+    </AriaButton>
+  );
+}
+
 /** Stands right beside FiltersButton, in the same box. Empty it draws nothing, but stays: the last chip's press still has to hand on the focus.
  *  `oneRow` (a phone): the chips and "Clear all" stay on one row, which is moved sideways. */
 export function FilterPicks({ filters, onClearAll, oneRow }: { filters: readonly FilterChip[]; onClearAll: () => void; oneRow?: boolean }) {
@@ -58,11 +70,7 @@ export function FilterPicks({ filters, onClearAll, oneRow }: { filters: readonly
   return (
     <span ref={box} className={cx(s.picks, fadeClassName)} data-one-row={oneRow ? '' : undefined} {...(picks.length ? { role: 'group', 'aria-label': t('chosen') } : { 'data-empty': '' })}>
       {picks.map((p, i) => (
-        <AriaButton key={p.key} className={s.pick} data-filter-pick="" aria-label={t('remove', { name: p.f.label, value: p.label })} onPress={() => { next.current = i; p.f.onChange(p.without); }}>
-          {p.option && hasSign(p.option, p.f.id) ? <OptionSign o={inChip(p.option)} kind={p.f.id} /> : <PixelSign name={signOf(p.f)} size={16} />}
-          <bdi className={s.pickName}>{p.label}</bdi>
-          <Icon name="x" size="sm" className={s.pickX} />
-        </AriaButton>
+        <PickChip key={p.key} p={p} label={t('remove', { name: p.f.label, value: p.label })} onPress={() => { next.current = i; p.f.onChange(p.without); }} />
       ))}
       {picks.length > 1 ? <Button size="toolbar" variant="ghost" className={s.clear} onPress={() => { next.current = 0; onClearAll(); }}>{tt('clearAll')}</Button> : null}
     </span>

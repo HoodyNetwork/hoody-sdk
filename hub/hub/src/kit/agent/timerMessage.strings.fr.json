@@ -1,5 +1,6 @@
 {
   "said": "Lancé par la planification {{name}}, {{at}}",
   "title": "Planification {{name}}, {{at}}",
-  "open": "Ouvrir la planification"
+  "again": "La dernière exécution de la planification {{name}} a échoué. Fais sa tâche maintenant.",
+  "open":"Ouvrir la planification"
 }

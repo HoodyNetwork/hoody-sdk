@@ -453,7 +453,8 @@ function curlRow(j: RawCurl): SchedRow {
   });
   r.paused = j.enabled === false;
   r.attention = r.last.k === 'failed';
-  r.can = { pause: true, edit: true, del: true, history: ls !== undefined };
+  // Its runs come from the program's own jobs (kit/webcalls), also where the list does not say how the last one went.
+  r.can = { pause: true, edit: true, del: true, history: true };
   return r;
 }
 

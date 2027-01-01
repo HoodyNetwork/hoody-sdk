@@ -1,7 +1,7 @@
 // The terminal keeps the checkout as it was: a table of words, and the payment in the web Hub.
 import type * as Web from './Order';
 
-export type { OrderTerm, RenewOff, Setup } from './Order';
+export type { OrderSale, OrderTerm, RenewOff, Setup } from './Order';
 
 export const ORDER = false;
 export const orderWindow: typeof Web.orderWindow = undefined;

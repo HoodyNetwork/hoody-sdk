@@ -11,7 +11,7 @@
 // they are.
 // The host moves the core view (ShellView, the shell's setView): when the page shown changes, the new page renders
 // only after the view moved, so what it captures as it mounts belongs to its own view.
-import { Activity, createContext, memo, type ReactNode, useCallback, useContext, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Activity, createContext, memo, type ReactNode, startTransition, useCallback, useContext, useEffect, useInsertionEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { clearSectionHere } from '@kit/layouts/Layouts';
 import { type PageNavHold, PageNavHoldContext } from '@kit/nav';
 import type { PageManifest } from '@kit/page';
@@ -483,7 +483,20 @@ export function useKeepPage(on: Keep): void {
   useEffect(() => {
     if (!boxed) keep?.(on);
   }, [keep, on, boxed]);
+  // What a page says of time ("5 minutes ago") is worked out as it is drawn, and a page that comes back is not drawn for that. One
+  // whose ages are a minute old is, however short it was away: in the background and after its frame, so the way back stays as quick.
+  const [, draw] = useState(0);
+  const aged = useRef(0);
+  useEffect(() => {
+    const now = Date.now();
+    if (aged.current && now - aged.current < AGES_MS) return;
+    if (aged.current) startTransition(() => { draw((n) => n + 1); });
+    aged.current = now;
+  }, []);
 }
+
+/** From here on an age on a page can have changed. */
+const AGES_MS = 60_000;
 
 /** False while the shell keeps this page hidden behind another (useKeepPage), true otherwise. */
 export function usePageShown(): boolean {

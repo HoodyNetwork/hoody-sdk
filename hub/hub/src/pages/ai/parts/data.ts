@@ -33,7 +33,8 @@ export { chatRoutes, SESSION_PAGE, GATE_PAGE, BOTS_MAX, STATE_MS, FEED_MS, SLOW_
 export type { ChatsAt } from './data.pure';
 import type { ChatsAt } from './data.pure';
 import { chatListRealm, chatPlace, chatTickedPlace, markPinned, onPinned, pinnedRev, useChatAttentionRev, useChatNotes, type SourceError } from '@core';
-import { useNow, useShellData } from '@kit';
+import { useShellData } from '@kit';
+import { useChatClock } from './chatClock';
 import { agentSignedOut } from '@kit/pure';
 import { useVisible, useOnline } from './data.web';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -107,7 +108,7 @@ export function useChats(at: ChatsAt, o: { feed?: ChatsFeed; off?: boolean } = {
   const visible = useVisible() && !o.off;
   const online = useOnline();
   // A clock that ticks with the state reads, so day groups and the 30-minute window follow time.
-  const now = useNow(true, STATE_MS);
+  const now = useChatClock();
   const one = at.realm !== 'all';
   // A chat that is open here knows its question before these lists do (the shell's own reading: one for every list and number).
   const { openGates } = useShellData();

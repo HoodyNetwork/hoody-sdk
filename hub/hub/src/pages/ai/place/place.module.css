@@ -98,13 +98,13 @@
 
 /* A place kept for an answer that has none yet (an outcome's live region) takes no gap; it stays in the page for a screen reader.
    What is in it is asked by its name (the outcome's box, the kit's StatusLine without words), never by `*`: behind a :has() that has the
-   browser work out the whole page anew at every change. */
+   browser work out the whole page anew at every change. The blocks of a body or a column carry the answer as a mark (Place.tsx). */
 .notes:not(:has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])),
 .notes:not(:has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])) :is([data-outcome-place], [data-empty]),
-.body > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])),
-.body > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])) :is([data-outcome-place], [data-empty]),
-.col > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])),
-.col > div:not([aria-busy], :has(p:not([data-empty]), span, a, button, svg, h2, [aria-busy])) :is([data-outcome-place], [data-empty]) { display: contents; }
+.body > [data-says-nothing],
+.body > [data-says-nothing] :is([data-outcome-place], [data-empty]),
+.col > [data-says-nothing],
+.col > [data-says-nothing] :is([data-outcome-place], [data-empty]) { display: contents; }
 
 /* Both columns end at the same line, where both have enough to say. */
 .even > :last-child { flex: 1 0 auto; }

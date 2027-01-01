@@ -7,10 +7,11 @@ describe('zip paths', () => {
     expect(zipPath('/root')).toBe('/root');
   });
   it('refuses relative, root, dot parts and unsafe characters', () => {
-    for (const bad of ['', 'home', '/', '//', '/home/../etc', '/./x', '/a\\b', '/a%2f', '/a\u0000', '/' + 'x'.repeat(1024)]) expect(zipPath(bad)).toBeNull();
+    for (const bad of ['', 'home', '/', '//', '/home/../etc', '/./x', '/\\a', '//\\a', '/a\u0000', '/' + 'x'.repeat(1024)]) expect(zipPath(bad)).toBeNull();
   });
   it('builds the address from the program base, each part encoded', () => {
     expect(zipUrl('https://p-c-files-1.n1.example/', '/home/my dir/ü')).toBe('https://p-c-files-1.n1.example/api/v1/files/home/my%20dir/%C3%BC?zip');
+    expect(zipUrl('https://p-c-files-1.n1.example', zipPath('/srv/100%25/a\\b')!)).toBe('https://p-c-files-1.n1.example/api/v1/files/srv/100%2525/a%5Cb?zip');
     expect(zipUrl('', '/root')).toBe('');
     expect(zipUrl('http://x', '/root')).toBe('');
   });

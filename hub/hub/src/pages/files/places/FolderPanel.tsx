@@ -46,7 +46,7 @@ export function FolderPanel({ c, path, items, onDisk }: { c: FilesComputer; path
   return portal(
     <div className={s.panel}>
       <section>
-        <h3 data-card-title="">{t('do.title')}</h3>
+        <h2 data-card-title="">{t('do.title')}</h2>
         <Rows label={t('do.title')}>
           {TILES.map(([id, sign]) => {
             const x = items.find((y): y is Exclude<RowActionEntry, '-'> => y !== '-' && y.id === id);
@@ -60,7 +60,7 @@ export function FolderPanel({ c, path, items, onDisk }: { c: FilesComputer; path
       </section>
       {lent.length > 0 ? (
         <section>
-          <h3 data-card-title="in">{t('lent')}</h3>
+          <h2 data-card-title="in">{t('lent')}</h2>
           <Rows label={t('lent')}>
             {lent.map((r) => {
               const to = shares?.computers.find((x) => x.id === r.targetComputerId);
@@ -70,7 +70,7 @@ export function FolderPanel({ c, path, items, onDisk }: { c: FilesComputer; path
         </section>
       ) : null}
       <section className={s.on}>
-        <h3 data-card-title="in">{t('on')}</h3>
+        <h2 data-card-title="in">{t('on')}</h2>
         {/* The files of a cloud storage are with its service; the computer only opens them. */}
         {root?.service ? (
           <Rows label={t('on')}>

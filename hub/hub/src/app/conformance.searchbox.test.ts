@@ -16,9 +16,8 @@ const HUB = path.resolve(__dirname, '..', '..');
 const require_ = createRequire(import.meta.url);
 // Read as `{}` when absent (an older tree), so the checks below fail on their own assertions, not on the load.
 const { BOX_ALLOW = {} } = require_(path.join(HUB, 'scripts', 'lint', 'eslint-hub.cjs')) as { BOX_ALLOW?: Readonly<Record<string, Row>> };
-/** The starting count. Raised once, on December 30, 2026: every box that had come in unlisted was looked at; the lists among them
- *  took the kit's search (ListSearch on a useDataView), and what stayed is no search over a list's rows (a question, an address line,
- *  words sent elsewhere). Rows and boxes may only go down from here. */
+/** The starting count. A list takes the kit's search (ListSearch on a useDataView); what is counted here is no search over a list's
+ *  rows (a question, an address line, words sent elsewhere). Rows and boxes may only go down from here. */
 const SEED_FILES = 20;
 const SEED_BOXES = 21;
 

@@ -18,7 +18,7 @@
   "link.ask.yes": "Tetap salin",
   "link.done": "Link disalin",
   "link.notCopied": "Browser Anda tidak mengizinkan Hub menyalin. Pilih “Salin link” lagi.",
-  "link.rules": "Hanya orang yang diizinkan oleh aturan aksesnya.",
+  "link.rules": "Aturan aksesnya menentukan siapa yang dapat membukanya.",
   "link.unknown": "Tidak dapat memastikan siapa yang dapat membukanya sekarang.",
   "link.none": "Tidak ada link untuk path ini.",
   "one": "Link hanya ke file ini",

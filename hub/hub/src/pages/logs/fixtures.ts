@@ -4,7 +4,7 @@
 // shows; data.ts answers every read from it through the page's real controller.
 import { defineFixtures } from '@app/fixtures';
 import { answers, containersRoute, fixtureWorld as W, ipLookupRoute, providers, reply, worldColours, type FixtureRequest, type FixtureRule } from '@core';
-import { loadCatalogue7k } from '@kit';
+import { loadCatalogue7k, sampleCalls, sampleWebCalls } from '@kit';
 import type { Row } from './fake-kit';
 import { fixtureApi, type World } from './world';
 import { installFixtureApi } from './fixtureApiSeam';
@@ -330,9 +330,15 @@ const models7k: { readonly items: Model7k[] } = {
   },
 };
 
+/** The Schedules page's sample web requests: the log opened from one is that request's. */
+const webRequests = [
+  { id: 'c1', name: 'ping-api', cron: '0 */5 * * * *', enabled: true, request: { url: 'https://api.example.com/health?token=hidden', method: 'GET' } },
+  { id: 'c2', cron: '0 0 9 * * MON-FRI', enabled: true, request: { url: 'https://hooks.example.org/daily', method: 'POST' } },
+];
+
 function world(kit: Row[], extra: Partial<World> = {}): World {
   return {
-    kit, changes, account, helper, programs, programsOverview, programLogs, runs, runOutput, models, agents: { items: [{ name: 'general', is_configured_default: true }] }, complete: answer,
+    kit, changes, account, helper, programs, programsOverview, programLogs, runs, runOutput, webRequests, webCalls: sampleCalls(sampleWebCalls(NOW)), models, agents: { items: [{ name: 'general', is_configured_default: true }] }, complete: answer,
     helperExport: '', delayMs: 120, ...extra,
   };
 }

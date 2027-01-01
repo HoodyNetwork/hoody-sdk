@@ -2,12 +2,12 @@
 // worth knowing, the checker's verdict), then put it in the editor. Nothing is saved from here: the proposal
 // becomes the editor's text and goes through the same check and Save as a hand edit.
 // Known secrets in the code are masked before anything is sent and restored byte for byte in the answer.
-import { Button, CodeBlock, Drawer, IconButton, InfoTip, LeaveGuard, PixelSign, EmptyState, FormSection, ItemList, ProblemList, Section, Stack, SubSection, TextField, Verdict, VerdictMark, useStrings } from '@kit';
+import { Button, CodeBlock, Drawer, IconButton, InfoTip, LeaveGuard, PixelSign, EmptyState, Facts, FormSection, ItemList, ProblemList, Section, Stack, SubSection, TextField, Verdict, VerdictMark, scrubSecrets, useStrings } from '@kit';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { WriterModel, useWriterModel } from './WriterModel';
 import { useScriptsTarget, useValidate } from '../data';
-import { changesOf, diff, extract, folderOf, verdictOf, type Verdict as CheckVerdict } from '../logic';
-import { detectLiterals, mask, unmask } from '../secrets';
+import { changesOf, diff, extract, folderOf, saidOf, verdictOf, type Verdict as CheckVerdict } from '../logic';
+import { detectLiterals, mask, scrubAll, unmask } from '../secrets';
 import strings from '../strings.en.json';
 import type { CompScripts, Failure, ScriptItem } from '../types';
 import { ChangeBanner } from './Bits';
@@ -55,6 +55,8 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [verdict, setVerdict] = useState<CheckVerdict | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  // The agent's words when it answered without code: shown under that note, gone with the next Send.
+  const [said, setSaid] = useState('');
   // Which proposal's review is current: a verdict that comes back for an older proposal (or after the drawer closed) is not shown.
   const seq = useRef(0);
   // The words the drawer put in itself (a fix's prefill): closing over them untouched loses nothing.
@@ -65,6 +67,10 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   const signIn = useAgentSignIn(comp, () => void sendNow(), isOpen ? 'open' : 'closed');
   const model = useWriterModel(isOpen && target?.container.id === comp.id ? target : null, comp.agentRealm, comp.name, signIn.busy || ask.busy || ask.locked);
 
+  const secrets = useMemo(() => (current ? detectLiterals(current) : []), [current]);
+  // The error may repeat a secret of the code: what is recognised is hidden before it fills the box.
+  const error = useMemo(() => (failure?.error ? scrubAll(scrubSecrets(failure.error), secrets) : ''), [failure?.error, secrets]);
+
   // A fix starts from what failed; the words are the person's to change.
   useEffect(() => {
     if (!isOpen) {
@@ -73,18 +79,17 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
       setProposal(null);
       setVerdict(null);
       setNote(null);
+      setSaid('');
       setText('');
       return;
     }
-    const fill = failing && failure?.error ? t('ai.fixPrefill', { error: failure.error }) : '';
+    const fill = failing && error ? t('ai.fixPrefill', { error }) : '';
     setText((prev) => {
       if (prev && prev !== prefill.current) return prev;
       prefill.current = fill;
       return fill;
     });
-  }, [isOpen, failing, failure, t]);
-
-  const secrets = useMemo(() => (current ? detectLiterals(current) : []), [current]);
+  }, [isOpen, failing, error, t]);
 
   // The answer becomes a proposal (reviewed before it can be used); anything else says why nothing was proposed.
   // `token` is the drawer's sequence when the ask began: an answer that comes in after the drawer closed or another ask began is
@@ -104,7 +109,10 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     const m = r.values as ReturnType<typeof mask> | undefined;
     if (!m || 'error' in m) return setNote(t('ai.err.reopened'));
     const x = extract(r.reply, false, secrets);
-    if ('error' in x) return setNote(t(`ai.err.${x.error}` as never));
+    if ('error' in x) {
+      setSaid(saidOf(r.reply, [...secrets, ...m.map.map((e) => e.value)]));
+      return setNote(t(`ai.err.${x.error}` as never));
+    }
     const u = unmask(x.code, m.map);
     if (u.unknown.length > 0) return setNote(t('ai.err.unknown'));
     const mine = ++seq.current;
@@ -124,6 +132,7 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     setProposal(null);
     setVerdict(null);
     setNote(null);
+    setSaid('');
     const m = mask(current, secrets);
     if ('error' in m) return setNote(t('ai.err.placeholder'));
     const prompt = `${text.trim()}\n\n${t('ai.codeIntro')}\n\`\`\`ts\n${m.text}\n\`\`\``;
@@ -184,6 +193,7 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
     <>
         <ChangeBanner out={ask.out} what="ask" onDismiss={ask.settle} onCheck={checkAsk} onForce={ask.force} />
         {note ? <p className={s.hint} role="status">{note}{/* one-line live hint */}</p> : null}
+        {note && said ? <Facts layout="plain" columns={1} items={[{ label: t('test.answer'), value: <bdi>{said}</bdi> }]} /> : null}
         {proposal ? (
           <Section title={t('ai.proposal')} description={proposal.summary || undefined}>
             <Stack gap={3}>

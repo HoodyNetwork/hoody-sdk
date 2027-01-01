@@ -5,6 +5,7 @@ import { ComputerSign } from '@kit/data/ComputerSign';
 import nameStrings from '@kit/data/UnreadComputers.strings.en.json';
 import { ThingHover, useComputerPlaces, useComputerThing } from '@kit/thing';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { links as computerPages } from '../../computers/links';
 import cardStrings from '../../computers/parts/inside/all/card/strings.en.json';
 import { contextState } from '../logic';
@@ -46,12 +47,14 @@ export function ComputersRow({ places, inUse, children }: ComputersRowProps) {
   // Where the piece for all failed ones stands: right after the one in use.
   const at = many ? list.filter((p) => rank(p) < RANK.bad).length : -1;
   const allFailed = failed.every((p) => p.computer.displayState === 'failed');
-  const [row, fits, rows] = useFits(`${many} ${allFailed} ${list.map((p) => p.computer.id).join()}`);
+  const [row, fits, rows] = useFits(list.length + (many ? 1 : 0));
   if (places.length === 0) return null;
-  const pieces = list.map((p, i) => <Piece key={p.computer.id} place={p} out={i + (many && i >= at ? 1 : 0) >= fits} />);
+  // Only the cells that have room are drawn: with a hundred computers each new answer would draw all the others again, unseen. The piece
+  // for the failed ones stands first or second, so it always has its place.
+  const pieces = list.slice(0, many ? fits - 1 : fits).map((p) => <Piece key={p.computer.id} place={p} />);
   if (many) {
     pieces.splice(at, 0, (
-      <li key="failed" className={s.piece} data-light="bad" inert={at >= fits} data-out={at >= fits ? '' : undefined}>
+      <li key="failed" className={s.piece} data-light="bad">
         <Link variant="plain" className={s.link} href={computerPages.problems}>
           <span className={s.state}>
             <span className={s.dot} aria-hidden="true" />
@@ -71,7 +74,7 @@ export function ComputersRow({ places, inUse, children }: ComputersRowProps) {
   );
 }
 
-function Piece({ place: { computer: c }, place, out }: { place: YardPlace; /** It has no room: not seen and not reached. */ out: boolean }) {
+function Piece({ place: { computer: c }, place }: { place: YardPlace }) {
   const h = useStrings(homeStrings);
   const n = useStrings(nameStrings);
   const g = useStrings(stageStrings);
@@ -91,30 +94,30 @@ function Piece({ place: { computer: c }, place, out }: { place: YardPlace; /** I
     </Link>
   );
   return (
-    <li className={s.piece} data-light={light} inert={out} data-out={out ? '' : undefined}>
+    <li className={s.piece} data-light={light}>
       {card ? <ThingHover thing={card}>{link}</ThingHover> : link}
       {start && <Button variant="secondary" size="xs" onPress={() => start.onPress?.()} aria-label={n('on', { action: start.label, name: c.name })}>{start.label}</Button>}
     </li>
   );
 }
 
-/** How many cells have room, and in how many rows. The browser lays them out; those below the last row stand at its foot, without height. */
-function useFits(of: string): [React.RefObject<HTMLUListElement | null>, number, number] {
+/** How many of `count` cells have room, and in how many rows. The columns are the browser's, however few cells it has; until it has laid
+ *  them out (the page is still hidden) they count as two. */
+function useFits(count: number): [React.RefObject<HTMLUListElement | null>, number, number] {
   const ref = useRef<HTMLUListElement>(null);
-  const [fits, setFits] = useState({ cells: Number.POSITIVE_INFINITY, rows: ROWS });
+  const [across, setAcross] = useState(2);
+  const some = count > 0;
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return undefined;
+    if (!some || !el) return undefined;
     const look = () => {
-      const cells = el.children.length;
-      const across = Math.max(1, getComputedStyle(el).gridTemplateColumns.split(' ').length);
-      const next = { cells: cells > across * ROWS ? across * ROWS : Number.POSITIVE_INFINITY, rows: Math.min(ROWS, Math.ceil(cells / across)) };
-      setFits((was) => (was.cells === next.cells && was.rows === next.rows ? was : next));
+      if (el.clientWidth > 0) setAcross(getComputedStyle(el).gridTemplateColumns.split(' ').length);
     };
     look();
-    const watch = new ResizeObserver(look);
+    // Drawn inside the callback, so that a wider row never shows a frame without its last cells.
+    const watch = new ResizeObserver(() => flushSync(look));
     watch.observe(el);
     return () => watch.disconnect();
-  }, [of]);
-  return [ref, fits.cells, fits.rows];
+  }, [some]);
+  return [ref, across * ROWS, Math.min(ROWS, Math.ceil(count / across))];
 }

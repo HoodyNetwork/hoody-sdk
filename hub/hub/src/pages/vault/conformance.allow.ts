@@ -15,7 +15,7 @@ export const allow: PageAllow = {
     'view.tsx': 4, // 1 -> 4: own markup in a kit place
   },
   'layout.state': {
-    'view.tsx': 2,
+    'view.tsx': 1,
   },
   'layout.explain': {
     'view.tsx': 2, // more text in one place than the rule allows
@@ -25,8 +25,5 @@ export const allow: PageAllow = {
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.actionTwice': {
-    'view.tsx': 1, // openImport is offered by the empty state (no entries) and by More (has entries); the two branches never render together, and the lint sees exclusivity only in a ternary/if
-  },
   // ui:end
 };

@@ -1,10 +1,10 @@
 // What comes after "Get Plus", "Get Pro" or "Get this machine": one calm list from the choice to the price, then how far the
 // server is. The Checkout drawer owns the purchase (its states, its key, its send); here is only how it looks. Every amount is
 // the quote's own; the prices on the terms are the plan's or the machine's.
-import { Button, CountryFlag, Disclosure, Icon, InfoTip, OutcomeBanner, Skeleton, formatDate, useStrings } from '@kit';
+import { Button, CountryFlag, Disclosure, Icon, InfoTip, OutcomeBanner, Receipt, Skeleton, formatDate, useStrings, type ReceiptNote, type ReceiptRow } from '@kit';
 import { PickFlag, PickTiles, Pick as Dropdown } from '../../../kit/pick';
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
-import type { CheckoutKind, CheckoutQuote, CheckoutResult } from '../checkout-logic';
+import type { CheckoutKind, CheckoutQuote, CheckoutResult, QuoteLine } from '../checkout-logic';
 import { useKindsRead, useSubs, type Listing as MarketListing } from '../data';
 import { useMustKnow, type MustKnowLine, type MustKnowOf } from '../getserver/MustKnow';
 import { Machine, type MachineKind } from '../lineup/Machine';
@@ -16,7 +16,7 @@ import { walletAfter, walletNow, paidLater } from '../parts/BuyPlan';
 import { awaitServer } from '../parts/have/awaited';
 import type { LocationFieldProps } from '../parts/LocationField';
 import { placeName, placeParts } from '../plans-regions';
-import { delivery, splitTerm, termFor, termRates, type Listing } from '../servers/logic';
+import { delivery, splitTerm, termRates, type Listing } from '../servers/logic';
 import type { BillingTerm, Word } from '../types';
 import { Folds, WhatYouGet, type Bought } from './Included';
 import { RenewLine } from './Renew';
@@ -32,10 +32,10 @@ export function OrderArt({ kind }: { kind: MachineKind }) {
   return <span className={s.art} data-kind={kind} aria-hidden="true"><Machine kind={kind} /></span>;
 }
 
-/** `under`: a sentence, which stands under its name over the whole width. */
-function Line({ name, tip, children, strong, bad, under }: { name: string; tip?: string | undefined; children: ReactNode; strong?: boolean; bad?: boolean; under?: boolean }) {
+/** `choice`: a dropdown, which stands under its name where it is narrow. */
+function Line({ name, tip, children, choice }: { name: string; tip?: string | undefined; children: ReactNode; choice?: boolean }) {
   return (
-    <div data-strong={strong ? '' : undefined} data-bad={bad ? '' : undefined} data-under={under ? '' : undefined}>
+    <div data-choice={choice ? '' : undefined}>
       <dt>{tip ? <InfoTip text={tip} subject={name}>{name}</InfoTip> : name}</dt>
       <dd>{children}</dd>
     </div>
@@ -44,7 +44,7 @@ function Line({ name, tip, children, strong, bad, under }: { name: string; tip?:
 
 /** A fact that costs data or money later, the details behind its name. */
 const Must = ({ m, children }: { m: MustKnowLine; children: ReactNode }) => (
-  <div data-under={m.id === 'unpaid' ? '' : undefined}>
+  <div>
     <dt><InfoTip text={m.tip} subject={m.name} {...(m.link ? { link: m.link } : {})}>{m.name}</InfoTip></dt>
     <dd>{m.more ? <span className={s.fact}>{children}<small>{m.more}</small></span> : children}</dd>
   </div>
@@ -73,7 +73,7 @@ function Place({ t, value, onChange, read, place, note, refused, focusRef, disab
     : value ? (picked && !picked.available ? t('loc.fullNow') : place && place.region !== value.code ? t('loc.answerSays', { place: placeName(place) }) : null)
       : note ? t(note === 'reset' ? 'loc.reset' : 'loc.dropped') : read.isError ? t('loc.listErr') : read.isPending ? t('loc.loading') : allFull ? t('plans.regionsFull') : null;
   return (
-    <Line name={w('where')} tip={w('where.tip')}>
+    <Line name={w('where')} tip={w('where.tip')} choice={!one}>
       <span ref={box} className={s.place}>
         {one ? <Spot country={one.country} name={placeName(one)} /> : (
           <Dropdown
@@ -118,6 +118,9 @@ function useFocusTo(box: { current: HTMLElement | null }, ref: MutableRefObject<
     return () => { ref.current = null; };
   });
 }
+
+/** A plan at a reduced price. `term`: the chosen term at the normal prices; `named`: the account's own code took it off. */
+export interface OrderSale { term: BillingTerm | null; percentOff: number; named: boolean; note: string | null }
 
 export interface OrderTerm {
   value: number;
@@ -174,12 +177,16 @@ export interface OrderBodyProps {
   holdDays: number | null;
   /** The normal price in cents beside a reduced one. */
   was: number | null;
+  sale: OrderSale | null;
   short: number;
   /** The last read of the wallet failed. */
   onReload: (() => void) | null;
-  onFunds: (() => void) | null;
+  /** What the window's main button adds when the wallet is short; null: not known, or nothing is short. */
+  adds: number | null;
   lock: boolean;
-  /** The discount code's note, then "Have a code?". */
+  /** That a code's price is over. */
+  over?: ReactNode;
+  /** "Have a code?" */
   code: ReactNode;
   /** The plan or the machine whose list of what it includes is shown; null when paying for a server one has. */
   bought: Bought | null;
@@ -188,8 +195,11 @@ export interface OrderBodyProps {
   /** Every fact of the plan or the machine. */
   facts: ReactNode;
   extra: readonly Word[];
-  freeLine: string | null;
+  /** The free server's name, when the account has one and this adds another. */
+  freeServer: string | null;
   renew: ReactNode;
+  /** What each renewal costs (cents) while automatic renewal is ticked in `renew`; null: not ticked, or not offered. */
+  renewsAt: number | null;
   /** Paying for a server whose auto-renew was off: the payment leaves it off, so that is said with the date, or the switch stands there. */
   renewOff: RenewOff | null;
   /** The box about drives nobody counts. */
@@ -198,19 +208,20 @@ export interface OrderBodyProps {
   consent: ReactNode;
 }
 
-export function OrderBody({ t, kind, q, top, failed, term, location, stays, machine, listing, holdDays, was, short, onReload, onFunds, lock, code, bought, name, facts, extra, freeLine, renew, renewOff, drives, consent }: OrderBodyProps) {
+export function OrderBody({ t, kind, q, top, failed, term, location, stays, machine, listing, holdDays, was, sale, short, adds, onReload, lock, over, code, bought, name, facts, extra, freeServer, renew, renewsAt, renewOff, drives, consent }: OrderBodyProps) {
   const w = useStrings(strings);
   const l = useStrings(lineupStrings);
   const market = kind === 'rent' || kind === 'reserve';
-  const own = machine && term ? termFor(machine, String(term.value)) : null;
+  // Only the chosen term's own price: where the list does not have it, no price of other days stands in for it.
+  const own = machine?.terms.find((x) => x.days === term?.value) ?? null;
   // The machine's own read carries the days too, where the list of all machines is not read.
   const hold = market ? (own ? own.holdDays : term ? (listing?.holds?.[String(term.value)] ?? null) : null) : holdDays;
   const of: MustKnowOf = market
     ? { kind: 'machine', holdDays: hold, layout: listing?.layout ?? null, server: listing?.name ?? '', machine: listing?.machine ?? '' }
     : { kind: kind === 'upgrade' ? 'up' : 'plan', holdDays: hold };
-  // A machine says in plain sight that the rental ends by itself, after the days chosen here, then what happens to it.
-  const ends = market && term ? `${w('ends', { count: term.value })} ${hold === null ? w('ends.some') : hold < 1 ? w('ends.none') : hold === 1 ? w('ends.day') : w('ends.days', { days: hold })}` : null;
-  const must = useMustKnow(of).map((m) => (m.id === 'unpaid' && ends ? { ...m, text: ends } : m));
+  const must = useMustKnow(of);
+  // The list of everything included is opened: in the frame it takes the whole width then.
+  const [listOpen, setListOpen] = useState(false);
 
   const at = q ? q.lines.findIndex((l) => l.strong) : -1;
   // With a code the struck price of the same term says it all: the sum above it would start from the reduced monthly price.
@@ -230,6 +241,74 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
   const instant = kind === 'rent' && (!machine || machine.kind === 'stock') && !!listing?.instant;
   const when = machine && !instant ? delivery(machine.deliveryHours) : null;
   const ready = !market ? null : instant ? w('ready.now') : !when || when.k === 'unknown' ? w('ready.unknown') : when.k === 'now' ? w('ready.hours', { count: 1 }) : w(`ready.${when.k}`, { count: when.n });
+
+  // What leads to the sum. Beside a normal price the rental is said at that price, the saving under it, then the setup: they add up to today.
+  const row = (x: QuoteLine): ReceiptRow => ({
+    id: x.label, name: partName(x.label, x.vars), value: `${x.tone === 'ok' ? '−' : ''}${cents(x.cents)}`,
+    ...(x.tone === 'ok' ? { tone: 'ok' } : {}), ...(x.note ? { note: say(t, x.note) } : {}),
+  });
+  const saved = q && was !== null ? was - q.chargeCents : 0;
+  const saving: ReceiptRow = { id: 'saving', name: market && own?.code ? codeLine(l, own.code) : w('save'), value: `−${cents(saved)}`, tone: 'ok' };
+  // A plan's discounts, each with its reason: first the term's ("Yearly · 10% off"), then the code's, from the plain monthly price on.
+  const longer = (cut: number, offer: Word | null | undefined): ReceiptRow => ({
+    id: 'term', name: term?.months && offer ? `${say(t, termName(term.value))} · ${say(t, offer)}` : t('buy.savings'), value: `−${cents(cut)}`, tone: 'ok',
+  });
+  const full = sale?.term && sale.term.listCents - sale.term.savingsCents === was ? sale.term : null;
+  const sum: ReceiptRow[] = !q || was === null || saved <= 0
+    ? split.map((x) => (x.label === 'buy.savings' && x.cents !== null && term?.months ? longer(x.cents, x.note) : row(x)))
+    : sale ? [
+        { id: 'price', name: t('buy.planForTerm', { count: term?.value ?? 1 }), value: cents(full ? full.listCents : was) },
+        ...(full && full.savingsCents > 0 ? [longer(full.savingsCents, termOffer(full))] : []),
+        { ...saving, name: sale.named ? t('sale.off', { pct: sale.percentOff }) : t('term.off', { pct: sale.percentOff }) },
+      ]
+    : split.length > 1 && split[0]!.cents !== null ? [row({ ...split[0]!, cents: split[0]!.cents + saved }), saving, ...split.slice(1).map(row)]
+      : [{ id: 'price', name: w('price'), value: cents(was) }, saving];
+
+  // The price read's sentences as rows: each date and each amount under its own name, on the one right edge.
+  const terms: ReceiptRow[] = [];
+  // What the rows do not say of the code comes first: which one it is, and that the monthly price stays.
+  const notes: ReceiptNote[] = sale?.note ? [{ id: 'code', text: sale.note }] : [];
+  let renews = false;
+  const again = (name: string, value: unknown) => {
+    renews = true;
+    terms.push({ id: 'again', name, tip: w('again.tip'), value: String(value) });
+  };
+  for (const n of later) {
+    const v = (n.v ?? {}) as Record<string, string | number>;
+    if (v.date !== undefined && /^(buy\.paidUntilEff|co\.renewsFromWallet|up\.thenTerm|up\.until|subs\.payLine)/.test(n.k)) {
+      terms.push({ id: 'until', name: w('until'), value: String(v.date), ...(n.k.startsWith('up.') ? { tip: w('until.up.tip') } : {}) });
+    }
+    if (n.k === 'buy.paidUntilEff') terms.push({ id: 'per', name: w('per'), value: String(v.eff) });
+    else if (n.k === 'co.renewsFromWallet' || n.k === 'up.until') again(w('again.month'), v.price);
+    else if (/\.thenTermYearly$/.test(n.k)) again(w('again.year'), v.charge);
+    else if (/\.thenTermQuarterly$/.test(n.k)) again(w('again.months', { months: 3 }), v.charge);
+    else if (/\.thenTerm$/.test(n.k)) again(Number(v.count) === 1 ? w('again.month') : w('again.months', { months: Number(v.count) }), v.charge);
+    else if (n.k === 'subs.payLine') notes.push({ id: 'starts', text: w('note.starts') });
+    else notes.push({ id: n.k, text: say(t, n) });
+  }
+  // The days are the person's own choice: said also where the machine's prices are not in the list.
+  // With automatic renewal ticked it does not end by itself: the row says that it renews, and the next one at which price.
+  if (market && term) terms.push(renewsAt !== null ? { id: 'renews', name: t('subs.autoRenew'), value: w('renew.on') } : { id: 'ends', name: w('ends.row'), value: w('term.days', { count: term.value }) });
+  if (market && term && renewsAt !== null) terms.push({ id: 'longer', name: w('more.row', { count: term.value }), value: cents(renewsAt) });
+  else if (market && own) {
+    terms.push({
+      id: 'longer', name: w('more.row', { count: own.days }), tip: w(kind === 'reserve' && renew ? 'then.tip.renew' : 'then.tip'),
+      value: own.sale && !own.code ? w('then.sale') : cents(own.code?.renewCents ?? rental ?? own.totalCents),
+      ...(own.code && !own.code.today ? { note: codeLine(l, own.code) } : {}),
+    });
+  }
+  if (renews && kind === 'buy') notes.push({ id: 'renew', text: w('note.renew') });
+  if (renewOff && !renewOff.change && !renewOff.on) notes.push({ id: 'off', text: w('note.off') });
+  for (const m of must) {
+    if (m.id === 'unpaid') {
+      notes.push({
+        id: m.id, name: w(market ? 'note.end.machine' : 'note.end'), tip: m.tip,
+        text: hold === null ? w('note.end.some') : hold < 1 ? w('note.end.none') : hold === 1 ? w('note.end.day') : w('note.end.days', { days: hold }),
+      });
+    } else if (!market) notes.push({ id: m.id, name: m.name, tip: m.tip, text: w('note.fact', { text: m.text }) });
+  }
+  // Beside what is paid, never only in the closed list.
+  if (freeServer) notes.push({ id: 'free', text: w('note.free', { server: freeServer }) });
 
   const mustKnow = q && (
     <dl className={`${s.lines} ${s.must}`} aria-label={w('facts')}>
@@ -255,46 +334,40 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
     <>
       {failed ?? (!q ? <div role="status" aria-label={w('reading')}><Skeleton variant="rows" rows={3} /></div> : (
         <>
-          <dl className={s.lines} aria-label={w('today')}>
-            {split.map((l) => <Line key={l.label} name={partName(l.label, l.vars)}>{l.tone === 'ok' ? '−' : ''}{cents(l.cents)}{l.note ? ` (${say(t, l.note)})` : ''}</Line>)}
-            <Line name={w('today')} tip={w('today.tip', { amount: cents(q.chargeCents) })} strong>{was !== null && <><del>{cents(was)}</del> </>}{cents(q.chargeCents)}{market && was !== null && own?.code && <em className={s.code}>{codeLine(l, own.code)}</em>}</Line>
-            {/* Used first, so it stands before the wallet, whose line already counts it. */}
-            {credit && !!credit.cents && <Line name={w('credit')}>{cents(credit.cents)}</Line>}
-            <Line name={w('wallet')} bad={short > 0}>
-              {/* What is missing is known without the split between the wallet and the Referral credit. */}
-              {short > 0 && q.balanceCents !== null ? <>{now !== null && <span>{cents(now)},</span>}<b>{w('wallet.missing', { amount: cents(short) })}</b></>
-                : q.balanceCents === null || now === null ? <span>{w('wallet.unread')}</span>
-                  : after !== null ? w('wallet.after', { now: cents(now), after: cents(after) }) : cents(now)}
-              {short > 0 && onFunds && <Button size="sm" icon="plus" isDisabled={lock} onPress={onFunds}>{w('wallet.add')}</Button>}
-              {q.balanceCents === null && onReload && <Button size="sm" isDisabled={lock} onPress={onReload}>{w('wallet.again')}</Button>}
-            </Line>
-            {market ? (own && (
-              <Line name={w('then.machine')} tip={w(kind === 'reserve' && renew ? 'then.tip.renew' : 'then.tip')}>
-                {own.sale && !own.code ? w('then.sale') : w('then.days', { count: own.days, amount: cents(own.code?.renewCents ?? rental ?? own.totalCents) })}
-                {own.code && !own.code.today && <em className={s.code}>{codeLine(l, own.code)}</em>}
-              </Line>
-            )) : later.length > 0 && <Line name={w('then')} under>{later.map((n) => <span key={n.k} className={s.sentence}>{say(t, n).replace(/\.$/, '')}</span>)}{renewOff && !renewOff.change && !renewOff.on && <span className={s.sentence}>{w('then.off')}</span>}</Line>}
+          <Receipt
+            label={w('today')}
+            parts={sum}
+            total={{ name: w('today'), tip: w('today.tip', { amount: cents(q.chargeCents) }), amount: cents(q.chargeCents) }}
+            wallet={[
+              // Used first, so it stands before the wallet, whose line already counts it.
+              ...(credit && credit.cents ? [{ id: 'credit', name: w('credit'), value: cents(credit.cents) }] : []),
+              {
+                id: 'wallet', name: w('wallet'),
+                value: q.balanceCents !== null && now !== null ? cents(now)
+                  : <>{w('wallet.unread')} {q.balanceCents === null && onReload && <Button size="sm" isDisabled={lock} onPress={onReload}>{w('wallet.again')}</Button>}</>,
+              },
+              // What is missing is known without the split between the wallet and the Referral credit.
+              ...(short > 0 ? [{ id: 'missing', name: w('missing'), value: cents(short), tone: 'short' as const, ...(adds !== null && adds > short ? { note: w('missing.rest', { amount: cents(adds) }) } : {}) }]
+                : after !== null ? [{ id: 'left', name: w('left'), value: cents(after) }] : []),
+            ]}
+            terms={terms}
+            choice={renew}
+            notes={notes}
+          >
             {renewOff?.change && <RenewLine t={t} {...renewOff} lock={lock} />}
-            {/* What happens without a renewal stands beside it, as one more fact of the order. */}
-            {must.filter((m) => m.id === 'unpaid').map((m) => <Must key={m.id} m={m}><span className={s.sentence}>{kind === 'buy' && later.length > 0 && w('renew.may')} {m.text}</span></Must>)}
-          </dl>
-          {/* Its later price stands with the other prices, never under the agreement that stays at the foot. */}
-          {renew && <div className={s.agree}>{renew}</div>}
-          {!market && mustKnow}
-          {/* Beside what is paid, never only in the closed list (owner, 2026-12-31). */}
-          {freeLine && <p className={s.said}>{freeLine}</p>}
+          </Receipt>
         </>
       ))}
     </>
   );
   // Over the whole window: a comparison needs the width.
   const every = bought ? (
-    <Folds t={t} of={bought} name={name} other={kind === 'buy' && !lock} facts={facts}
+    <Folds t={t} of={bought} name={name} other={kind === 'buy' && !lock} facts={facts} onOpen={setListOpen}
       note={market ? <p className={s.said}>{w('same')} {w('adds')}</p> : kind === 'buy' && <p className={s.said}>{w('adds')}</p>} />
-  ) : facts && <Disclosure title={w('more')}>{facts}</Disclosure>;
+  ) : facts && <Disclosure title={w('more')} onExpandedChange={setListOpen}>{facts}</Disclosure>;
 
   return (
-    <div className={s.order} aria-busy={lock || undefined}>
+    <div className={s.order} data-framed={market || bought ? '' : undefined} aria-busy={lock || undefined}>
       {top}
       {term && <Terms t={t} term={term} machine={machine} />}
       {/* What one gets beside what it costs, in one frame; everything in it folds out below both, where a comparison has the width. */}
@@ -302,10 +375,12 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
         <div className={s.frame} data-window-broad="">
           <Half of="what" title={market ? l('open.machine') : w('get')}>{what}</Half>
           <Half of="pay" title={l('open.pay')}>{money}</Half>
-          {every && <div className={s.every}>{every}</div>}
+          {every && <div className={s.every} data-wide={listOpen ? '' : undefined}>{every}</div>}
+          {/* Under what one pays, in the same row: no line of its own between the frame and the agreement. */}
+          {code && <div className={s.every}>{code}</div>}
         </div>
       ) : <>{what}{money}</>}
-      <div className={s.folds}>{code}{!market && !bought && every}</div>
+      <div className={s.folds} data-said={over ? '' : undefined}>{over}{!market && !bought && <>{code}{every}</>}</div>
       {extra.map((n) => <p key={n.k} className={s.said}>{say(t, n)}</p>)}
       {q && drives && <div className={s.agree}>{drives}</div>}
       {q && <div className={s.consent}>{consent}</div>}

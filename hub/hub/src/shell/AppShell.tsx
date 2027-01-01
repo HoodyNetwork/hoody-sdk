@@ -5,7 +5,7 @@
 // The behaviour is the shared shell controller's (controller.ts), the parts are
 // the region components (regions.tsx), and the grid is the ShellGrid renderer's (grid/shellGrid.ts) from a normalized
 // v3 shell (FULL's by default), drawn inside the shell boundaries (shellBoundary.tsx).
-import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { memo, type ReactNode, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { askOn, dropAskDraft, focusAskDock, useAskDock } from '@kit/ask';
 import { cx } from '@kit/controls/Button';
@@ -27,8 +27,8 @@ import { NavTotalsProvider } from './navCount';
 import { ChromeRestore } from './chrome';
 import { ContributionsProvider } from './contributions';
 import { useGlobalKeys } from './keys';
-import { queryClient, useCore } from '@core';
-import { isLocked, setView, snapshot, useLocked } from '@core/shell';
+import { capture, queryClient, useCore } from '@core';
+import { isLocked, personActs, personCalls, personPresses, setView, snapshot, useLocked } from '@core/shell';
 import { pageOfHash } from '@app/pageOfHash';
 import { askHasFocus } from '../ask';
 import { switchTarget, useShellData } from './context';
@@ -41,11 +41,12 @@ import { CoreNotices } from './notices';
 import { RealmWait, useRealmParam } from './realmParam';
 import { ChatWait } from './ChatWait';
 import { TalkWaits } from './arriving/TalkWait';
-import { useLandOnChat, useToChat } from './lastChat';
+import { LatestChat, toLatestChat, useBareChat } from './lastChat';
 import { BotHintPlacement } from './notify/NotifyHint';
 import { AlertRunner } from './notify/AlertRunner';
 import { RowActions } from './rowActions/RowActions';
 import { ComputerLoginDialog } from './ComputerLogin';
+import { HubRoom } from './HubRoom';
 import { OneFileSlot } from './OneFileSlot';
 import { OtpDialog } from './OtpDialog';
 import { SignOutConfirm } from './signOut';
@@ -91,6 +92,7 @@ const StillAlertRunner = memo(AlertRunner);
 const StillRowActions = memo(RowActions);
 const StillOneFile = memo(OneFileSlot);
 const StillToaster = memo(Toaster);
+const StillLatestChat = memo(LatestChat);
 
 // Keep the shell interactive while a first open loads. Retain the component for focus
 // restoration, exit transitions and subsequent opens with a warm search index.
@@ -156,8 +158,33 @@ export function usePageWarmup(pages: readonly PageManifest[], idle?: IdleSchedul
   }, [pages, active, current, busy, idle]);
 }
 
+/** Tells the core when a person waits for what comes (core/answersTogether.ts): the Hub opens or is looked at again, a press, a key, and
+ *  from the call of a page until it stands. */
+function usePersonActs(path: string): void {
+  const before = useRef(path);
+  useLayoutEffect(() => {
+    // One that was loaded may stand already (core setView).
+    if (before.current !== path && capture().view !== path) personCalls();
+    before.current = path;
+  }, [path]);
+  useEffect(() => {
+    personActs();
+    const back = () => { if (document.visibilityState === 'visible') personActs(); };
+    document.addEventListener('pointerdown', personPresses, { passive: true, capture: true });
+    document.addEventListener('keydown', personPresses, { passive: true, capture: true });
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      document.removeEventListener('pointerdown', personPresses, { capture: true });
+      document.removeEventListener('keydown', personPresses, { capture: true });
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, []);
+}
+
 /** The shell over the shown session's live data (realms, computers, account, bell). */
 export function AppShell(props: AppShellProps) {
+  const shownPath = usePathname();
+  usePersonActs(shownPath);
   usePageWarmup(props.pages);
   useReadyWords();
   const page = props.children;
@@ -171,7 +198,6 @@ export function AppShell(props: AppShellProps) {
   // The account's ready-made theme (readyTheme.ts): SIMPLE for "simple", none for Full or on a reset load. A value
   // waiting for a quiet moment is drawn on a route change.
   const ready = useReadyShellTheme();
-  const shownPath = usePathname();
   useEffect(() => {
     routeChanged();
   }, [shownPath]);
@@ -269,8 +295,8 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
   const realmWait = useRealmParam(keysPage ? `${keysPage.path}/shared` : undefined);
   // The menu with areas has one entry AI & Bots, which opens the latest chat; so do the jump key of the Bots and bare /ai.
   const areas = nav === fullShellNav() && !themed;
-  const chatWait = useLandOnChat(pages, areas && !realmWait);
-  const toChat = useToChat(pages, areas);
+  const lands = areas && !realmWait;
+  const chatWait = useBareChat(lands);
   // The switch line, in a row of its own under the top bar (it never covers the page). It is one announcement for
   // both kinds of switch:
   // - a realm the person picked: where the Hub is going, and the realm the page still shows (the page stays usable,
@@ -314,7 +340,7 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
       if (askHasFocus() || document.querySelector('[data-hub-dock]')?.contains(document.activeElement)) return focusPage();
       focusAskDock();
     },
-    go: (to) => go(toChat(areas && to === '/bots' ? '/ai' : to)),
+    go: (to) => go(toLatestChat(areas && to === '/bots' ? '/ai' : to)),
     lastPlace: goLastLeft,
     cancelSwitch: going ? cancelShown : undefined,
   });
@@ -346,7 +372,9 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
           ...gridStyle(ctl.grid),
         }}
       >
+        <StillLatestChat pages={pages} on={areas} lands={lands} />
         <SkipRegion ctl={ctl} />
+        <HubRoom bar={!ctl.focus} />
         {/* While a theme preview draws, the Reset link stays in reach, in its own boundary, whatever the preview's
             shell leaves out, and in Hoody's own colours, whatever its look draws (kit/theme/look/css.ts WAY_BACK). */}
         {previewing && (
@@ -380,7 +408,7 @@ function ShellFrame({ pages, dock, onNewConversation, shell, frame, nav, layout:
         </DockRegion>
         <PartNet><TabbarPart ctl={ctl} pages={pages} nav={nav} /></PartNet>
         <StillChromeRestore />
-        <PartNet><FindHost pages={pages} catalogue={nav === fullShellNav()} themed={themed} toChat={toChat} /></PartNet>
+        <PartNet><FindHost pages={pages} catalogue={nav === fullShellNav()} themed={themed} toChat={toLatestChat} /></PartNet>
         <PartNet>{Shortcuts && <Shortcuts isOpen={shortcuts} onOpenChange={setShortcuts} />}</PartNet>
         <StillOtpDialog />
         <StillComputerLogin />

@@ -56,6 +56,28 @@ it('a line that comes late is read out and takes no room, one that goes leaves i
   expect(at('copy')).not.toHaveAccessibleDescription();
 });
 
+it('a row whose line has gone is marked for its signs, a row of a list never: it draws no line under its name', () => {
+  const off = { isDisabled: true, disabledReason: 'It is starting' };
+  const items = (is: boolean): MenuList => [
+    { ...row('halt'), ...(is ? off : {}) }, row('logs'),
+    { ...row('copy'), list: [{ ...row('id'), value: 'atlas' }, { ...row('address'), value: 'https://atlas', ...(is ? { ...off, value: off.disabledReason } : {}) }] },
+  ];
+  const { rerender } = render(menu(items(true)));
+  expect(at('halt')).not.toHaveAttribute('data-room-kept');
+  rerender(menu(items(false)));
+  expect(at('halt')).toHaveAttribute('data-room-kept');
+  expect(at('logs')).not.toHaveAttribute('data-room-kept');
+  cleanup();
+
+  const list = render(menu(items(true)));
+  press(at('copy'));
+  const address = () => screen.getAllByRole('menuitem').find((e) => e.dataset.key?.endsWith('address'))!;
+  expect(address()).toHaveTextContent('It is starting');
+  list.rerender(menu(items(false)));
+  expect(address()).toHaveTextContent('https://atlas');
+  expect(address()).not.toHaveAttribute('data-room-kept');
+});
+
 it('a note above the rows that holds for none of them any more leaves only its room', () => {
   const off = (id: string) => ({ ...row(id), isDisabled: true, disabledReason: 'Stop it first' });
   const { rerender } = render(menu([off('copy'), off('move'), row('logs')]));

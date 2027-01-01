@@ -1,5 +1,6 @@
 {
   "said": "Dimulai oleh jadwal {{name}}, {{at}}",
   "title": "Jadwal {{name}}, {{at}}",
-  "open": "Buka jadwal"
+  "again": "Proses terakhir jadwal {{name}} gagal. Kerjakan tugasnya sekarang.",
+  "open":"Buka jadwal"
 }

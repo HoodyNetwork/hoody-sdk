@@ -16,9 +16,10 @@ import { type AccessRules, rulesFrom } from './access.logic';
 import type { SiteSources } from './access.sites';
 import { WhoList } from './AccessSites';
 
-/** The groups whose password or key goes with the old rules. An address holds none, and neither do the people a group names
- *  by their Hoody account. */
-export const secretGroups = (r: AccessRules): string[] => r.groups.filter((g) => g.kind !== 'ip' && g.kind !== 'identity').map((g) => maskUrl(g.name));
+/** The groups whose password, key or signed token's secret goes with the old rules. An address holds none, and neither do the
+ *  people a group lets in by their Hoody account. */
+export const secretGroups = (r: AccessRules): string[] =>
+  r.groups.filter((g) => (g.ways ?? [g.kind]).some((k) => k === 'password' || k === 'token' || k === 'jwt')).map((g) => maskUrl(g.name));
 
 /** A document as it will be written, read the way the page reads any other. */
 const afterOf = (body: Record<string, unknown>): AccessRules | null => rulesFrom({ data: { ...body, file_version: 0 } });

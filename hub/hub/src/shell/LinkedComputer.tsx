@@ -11,7 +11,8 @@ import { ComputerRows, type ComputerRowItem } from '@kit/data/ComputerRow';
 import { AnatomySection } from '@kit/layouts/anatomy/Section';
 import { StateBody } from '@kit/layouts/anatomy/StateBody';
 import { PageFrame } from '@kit/layouts/Layouts';
-import { PageHeader, type PageHeaderProps } from '@kit/layouts/PageHeader';
+import { FrameHead } from '@kit/layouts/FrameHead';
+import type { PageHeaderProps } from '@kit/layouts/PageHeader';
 import { usePathname, useSearch, useSearchParam } from '@kit/nav';
 import { useStrings } from '@kit/strings';
 import { useShellData } from './context';
@@ -119,7 +120,7 @@ export function LinkedComputerPage({ link, header }: { link: LinkedComputer; hea
   const name = shell.computers.find((c) => c.id === shell.computerId)?.name;
   return (
     <PageFrame>
-      <PageHeader {...header} />
+      <FrameHead {...header} />
       {link.k === 'reading' ? <StateBody state={{ kind: 'loading', rows: 4 }} /> : null}
       {link.k === 'failed' ? <StateBody state={{ kind: 'failed', title: t('top.computerNotLoaded'), body: t('cr.list.failedBody'), error: link.error, onRetry: link.retry }} /> : null}
       {link.k === 'pick' ? (

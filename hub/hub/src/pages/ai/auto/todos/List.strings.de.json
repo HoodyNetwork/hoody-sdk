@@ -45,6 +45,8 @@
   "error.body": "Die Aufgaben auf {{computer}} konnten nicht gelesen werden. Versuche es erneut.",
   "pollFailed": "Änderungen konnten nicht geprüft werden. Die Anzeige ist möglicherweise veraltet.",
   "retry": "Erneut versuchen",
+  "rest.reading": "Der Rest wird gelesen: bisher {{n}} von {{total}} Aufgaben",
+  "rest.failed": "Nur {{n}} von {{total}} Aufgaben konnten gelesen werden.",
   "t.question": "Ein Agent fragt dich",
   "t.body": "Details",
   "t.thread": "Aktivität",

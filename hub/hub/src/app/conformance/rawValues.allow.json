@@ -6,7 +6,8 @@
     "kit/pick/FolderPick.module.css": 1,
     "kit/shortform/shortform.module.css": 1,
     "kit/states/OffScreen.module.css": 1,
-    "shell/AreasMenu.module.css": 1
+    "shell/AreasMenu.module.css": 1,
+    "kit/diagram/Diagram.module.css": 1
   },
   "hub/no-raw-font-weight": {
     "kit/agent/Conversation.module.css": 12,
@@ -43,7 +44,14 @@
     "shell/bar/bar.module.css": 1,
     "shell/bar/find/find.module.css": 1,
     "shell/bar/now/now.module.css": 1,
-    "shell/rowActions/Picked.module.css": 1
+    "shell/rowActions/Picked.module.css": 1,
+    "kit/agent/things/things.module.css": 1,
+    "kit/chat/side/more/more.module.css": 2,
+    "kit/data/UnreadComputers.module.css": 2,
+    "kit/layouts/Answer.module.css": 1,
+    "kit/layouts/Faq.module.css": 1,
+    "kit/live/live.module.css": 3,
+    "kit/thing/ComputerSide.module.css": 6
   },
   "hub/no-raw-letter-spacing": {
     "kit/calm/calm.module.css": 3,
@@ -54,7 +62,9 @@
     "kit/pick/Pick.module.css": 3,
     "kit/skins.css": 1,
     "kit/states/OffScreen.module.css": 1,
-    "shell/AreasMenu.module.css": 2
+    "shell/AreasMenu.module.css": 2,
+    "kit/look/Gauges.module.css": 1,
+    "kit/thing/ComputerSide.module.css": 1
   },
   "hub/no-raw-line-height": {
     "kit/agent/StepTrail.module.css": 1,
@@ -98,6 +108,12 @@
     "shell/ChatWait.module.css": 1,
     "shell/bar/bar.module.css": 1,
     "shell/bar/now/now.module.css": 1,
-    "shell/rowActions/Picked.module.css": 1
+    "shell/rowActions/Picked.module.css": 1,
+    "kit/chat/side/more/more.module.css": 1,
+    "kit/layouts/Answer.module.css": 1,
+    "kit/layouts/Faq.module.css": 2,
+    "kit/live/live.module.css": 3,
+    "kit/thing/ComputerSide.module.css": 3,
+    "kit/widgets/Widgets.module.css": 1
   }
 }

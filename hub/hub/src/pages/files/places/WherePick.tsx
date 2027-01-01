@@ -1,7 +1,6 @@
 // "Where" as a choice, for a window that makes or saves something: the computer and the folder, each with the Hub's own chooser (kit/pick).
 // What is chosen is placeChoice.ts's. A copy or a move stays on its computer: there only the folder is chosen (ToPick).
 import { useStrings } from '@kit';
-import { StorageMark } from '../../../kit/data/StorageMark';
 import { PlaceFields } from '../../../kit/path/PlaceLine';
 import placeStrings from '../../../kit/path/placeLine.strings.en.json';
 import { ComputerPick } from '../../../kit/pick/ComputerPick';
@@ -11,7 +10,7 @@ import type { FilesComputer } from '../data';
 import { displayName } from '../logic';
 import type { DeleteItem } from '../plan';
 import { whyNot } from './FolderAsk';
-import { signOf } from './FolderPath';
+import { placeFace } from './FolderPath';
 import { useReadOnly, useRootsOn } from './frame';
 import frameStrings from './frame.strings.en.json';
 import type { PlaceChoice } from './placeChoice';
@@ -25,7 +24,7 @@ function FolderField({ c, folder, onFolder, refuse, isDisabled }: { c: FilesComp
     <FolderPick
       key={c.id} label={t('folder')} absolute value={folder} onChange={onFolder} reads={host.reads}
       computer={c.id} computerName={c.name} isDisabled={isDisabled} {...(refuse ? { refuse } : {})}
-      places={roots.filter((x) => x.path !== '/').map((x) => ({ id: x.path, label: x.name, dir: chooserDir(x.path), ...(x.service ? { mark: <StorageMark kind={x.service} size={16} /> } : { sign: signOf(x) }) }))}
+      places={roots.filter((x) => x.path !== '/').map((x) => ({ id: x.path, label: x.name, dir: chooserDir(x.path), ...placeFace(x) }))}
     />
   );
 }

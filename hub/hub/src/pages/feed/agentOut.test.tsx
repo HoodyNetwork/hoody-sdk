@@ -1,5 +1,5 @@
-// The Feed on a computer whose agent is not signed in to Hoody (GET /feeds answered 503 restriction_unknown on a computer of our
-// own, 25 December 2026): the shared sign-in stands there, with the sentence and the button Bots has, never "could not be read".
+// The Feed on a computer whose agent is not signed in to Hoody (GET /feeds answers 503 restriction_unknown):
+// the shared sign-in stands there, with the sentence and the button Bots has, never "could not be read".
 // The terminal does not draw the Feed (page.ts `handoff`), so there is no twin of this there.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import signIn from '@app/agentSignIn.strings.en.json';

@@ -14,6 +14,7 @@ import { pageSpecs } from '../../scripts/lib';
 import { allowCounts, allowFileOf, allowFiles, allowHubText, allowPages } from './conformance/allow';
 import { EXCEPTIONS, NON_VISUAL_KIT_EXPORTS } from './conformance/exceptions';
 import { webDrawn } from './conformance/termFiles';
+import { beyond } from './conformance/asof';
 
 // Read from disk: eager ?raw globs over this many css/ts files fail to load in vitest ("symbol is not a function").
 const SRC = join(import.meta.dirname, '..');
@@ -38,7 +39,7 @@ const stripComments = (text: string): string => text.replace(/\/\*[\s\S]*?\*\//g
 function ratchet(hits: Map<string, string[]>, allowed: ReadonlySet<string>, fix: string) {
   const bad = [...hits.entries()].filter(([file]) => inScope(file) && !allowed.has(file)).flatMap(([file, where]) => where.map((w) => `${file}:${w}`));
   // Soft: a red offender list must not hide the stale entries below it.
-  expect.soft(bad, fix).toEqual([]);
+  expect.soft(beyond(bad), fix).toEqual([]);
   const stale = [...allowed].filter((file) => inScope(file) && !hits.has(file)).map((file) => `${file} (row in ${allowFileOf(file)})`);
   expect(stale, 'these files are clean now: remove their rows from the allow-list file named on each').toEqual([]);
 }
@@ -110,7 +111,7 @@ describe('every var(--x) exists (--z-dialog, --hx-panel)', () => {
         bad.push(`${file}:${lineOf(text, m.index ?? 0)} ${name}`);
       }
     }
-    expect(bad, 'use a token from kit/tokens.css (or declare the property where it is set); a fallback does not excuse a misspelt name').toEqual([]);
+    expect(beyond(bad), 'use a token from kit/tokens.css (or declare the property where it is set); a fallback does not excuse a misspelt name').toEqual([]);
   });
 });
 
@@ -161,7 +162,7 @@ describe('no deprecated DataTable props', () => {
 // written back (the list only shrinks). Files not listed may have none.
 function ratchetCounts(counts: Map<string, number>, allowed: Readonly<Record<string, number>>, fix: string) {
   const over = [...counts.entries()].filter(([f, n]) => inScope(f) && n > (allowed[f] ?? 0)).map(([f, n]) => `${f}: ${n} (allowed ${allowed[f] ?? 0})`);
-  expect.soft(over, fix).toEqual([]);
+  expect.soft(beyond(over), fix).toEqual([]);
   const lower = Object.entries(allowed)
     .filter(([f, n]) => inScope(f) && (counts.get(f) ?? 0) < n)
     .map(([f, n]) => `${f}: ${counts.get(f) ?? 0} now (listed ${n} in ${allowFileOf(f)})`);

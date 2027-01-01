@@ -43,6 +43,8 @@
   "error.body": "Gagal membaca tugas di {{computer}}. Coba lagi.",
   "pollFailed": "Gagal memeriksa perubahan. Informasi yang ditampilkan mungkin sudah tidak mutakhir.",
   "retry": "Coba lagi",
+  "rest.reading": "Membaca sisanya: sejauh ini {{n}} dari {{total}} tugas",
+  "rest.failed": "Hanya {{n}} dari {{total}} tugas yang dapat dibaca.",
   "t.question": "Agen bertanya kepada Anda",
   "t.body": "Detail",
   "t.thread": "Aktivitas",

@@ -2,6 +2,7 @@
 // it where there is more room: pickRoom.ts), and the full sheet on a phone. What stands in the field and in the window is the caller's.
 import { type KeyboardEvent, type ReactNode, type Ref, useCallback, useLayoutEffect, useRef } from 'react';
 import { Button as AriaButton, Dialog as AriaDialog, DialogTrigger, Heading, Modal, ModalOverlay, Popover as AriaPopover } from 'react-aria-components';
+import { BarePress } from '../controls/BarePress';
 import { cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
 import { useFieldLock } from '../forms/lock';
@@ -114,7 +115,7 @@ function Sheet({ label, isOpen, onOpenChange, children }: { label: string; isOpe
             <>
               <header className={s.sheetHead}>
                 <Heading slot="title" className={s.sheetTitle}>{label}</Heading>
-                <AriaButton className={s.iconButton} aria-label={t('close')} onPress={close}><Icon name="x" /></AriaButton>
+                <BarePress className={s.iconButton} aria-label={t('close')} onPress={close}><Icon name="x" /></BarePress>
               </header>
               {children(close)}
             </>

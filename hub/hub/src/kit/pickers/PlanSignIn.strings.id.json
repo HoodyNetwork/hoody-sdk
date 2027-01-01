@@ -67,7 +67,7 @@
   "details.hide": "Sembunyikan detail",
   "address": "Alamat untuk masuk",
   "window": "Jendela masuk di {{computer}}",
-  "runs.claude": "Berjalan dengan Claude di {{computer}}",
+  "runs.claude": "Anda menggunakan akun Anda sendiri di Claude Code, program milik Anthropic sendiri, di {{computer}}. Ketentuan Anthropic mengizinkan ini.",
   "runs.antigravity": "Berjalan dengan Antigravity di {{computer}}",
-  "terms": "Ketentuan Anthropic"
+  "terms": "Baca ketentuannya"
 }

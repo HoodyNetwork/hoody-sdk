@@ -201,6 +201,7 @@ const LIT = "the lit head of an area: a quiet share of the yellow or the green, 
 const LIT_COUNT = 'a lit count in one of two pairs set here together: the yellow with its dark ink, the green with --hx-on-ink; each pair is judged as its ground (--hx-acc, --hx-ok)';
 const LAMP_COUNT = "a number on a lamp: .count sets the lamp and its ink in colours of its own, read in theme.tokens-contrast.test.ts; the names of the plain lamp's green do not reach it";
 const STEP = 'the line colour under the pointer, on a small arrow of a picker';
+const RUNLINE = "the run list's own line colour under the pointer (10% of the ink there, set in run.module.css), not the theme's token of that name";
 const PICKNAMES = "the picker's own names for its colours, painted by its parts, which are named below where they carry a tint";
 const PICKED = "a chosen tile: 6% of the picker's own blue over its card";
 const SKIN = 'the names of a look (its windows and buttons), painted by the parts that read them';
@@ -412,7 +413,7 @@ const CENSUS: Readonly<Record<string, Row>> = {
   "shell/TopBar.module.css | .parts [data-hub-topbar-part='billing:free'] button": { on: [], bare: { '--hx-topbar-line': EDGE } },
   'shell/notices.module.css | .annGoodNews': { none: BAR },
   'standalone/FirstRun.module.css | .barLink[aria-current="page"]': { on: ACC },
-  // Named on 30 December 2026, in the order of the files: what the Hub has painted since this list was last whole.
+  // In the order of the files.
   'ask/Ask.module.css | .userWrap:not([data-incoming]) .user:has(> :only-child, > [data-sent-page]:last-child)': { on: ME },
   'kit/agent/Conversation.module.css | .table th': { on: ME },
   'kit/agent/Conversation.module.css | .proseSent': { on: ME },
@@ -435,7 +436,6 @@ const CENSUS: Readonly<Record<string, Row>> = {
   'kit/agent/SessionView.module.css | .work[data-phase=lost] .workMark': { on: ME },
   'kit/agent/SlashMenu.module.css | .menu': { on: [], bare: { '--menu-line': FRAME } },
   "kit/agent/SlashMenu.module.css | :root[data-hx-theme='dark'] .menu": { on: [], bare: { '--night-pop-line': FRAME } },
-  'kit/agent/SlashMenu.module.css | .frame': { none: LINE },
   'kit/agent/SlashMenu.module.css | .item[data-focused]::before': { none: BAR },
   'kit/agent/boxEdge.module.css | .edge:focus-visible::after': { none: FOCUS },
   "kit/agent/slim/slim.module.css | .dot[data-state='running']": { none: DOT },
@@ -445,9 +445,10 @@ const CENSUS: Readonly<Record<string, Row>> = {
   'kit/chat/before/before.module.css | .row[data-on]': { on: ME },
   'kit/chat/bubbles.module.css | .chat [data-reading] > :is([data-mine], [data-waiting-message])': { on: [], bare: { '--me-bg': SAID, '--me-line': SAID } },
   'kit/chat/bubbles.module.css | .chat [data-mine] > [dir=auto]': { on: ME },
-  'kit/chat/run/run.module.css | .all:hover': { none: LINE },
+  'kit/chat/run/run.module.css | .all': { on: [], bare: { '--run-line': RUNLINE } },
   'kit/chat/side/side.module.css | .benchHead::before': { on: [], bare: { '--me-bg': TABS, '--hx-acc': TABS, '--hx-ok-t': TABS, '--hx-ok': TABS, '--pop-line': TABS, '--menu-line': TABS, '--night-pop-line': TABS, '--hx-line': TABS } },
   'kit/chat/stateNote.module.css | .start:hover': { on: ME },
+  'kit/controls/BareButton.module.css | .bare:hover:not(:disabled)': { on: [], bare: { '--run-line': RUNLINE, '--menu-sep': STEP, '--night-pop-sep': STEP } },
   'kit/controls/CountBadge.module.css | .badge': { on: [], bare: { '--me-bg': COUNT } },
   'kit/controls/joined.module.css | .row': { none: LINE },
   "kit/controls/joined.module.css | .tab.tab:is([data-selected], [aria-selected='true'], [aria-current], [aria-pressed='true'])::after": { none: LINE },
@@ -532,8 +533,8 @@ const CENSUS: Readonly<Record<string, Row>> = {
   'kit/mention/mention.module.css | .menu': { on: [], bare: { '--menu-line': FRAME } },
   'kit/mention/mention.module.css | :root[data-hx-theme="dark"] .menu': { on: [], bare: { '--night-pop-line': FRAME } },
   'kit/mention/mention.module.css | :root[data-hx-skin] .menu': { on: [], bare: { '--menu-line': FRAME } },
-  'kit/mention/mention.module.css | .frame': { none: LINE },
   'kit/mention/mention.module.css | .line[data-focused]::before': { none: BAR },
+  'kit/overlays/BoxList.module.css | .frame': { none: LINE },
   "kit/overlays/HoverCard.module.css | .dot[data-tone='on']": { none: DOT },
   'kit/overlays/InfoTipLabel.module.css | .card[data-placement]': { on: [], bare: { '--hx-line': EDGE } },
   'kit/overlays/Menu.module.css | .popover, .tray, .bubble': { on: [], bare: { '--menu-line': FRAME, '--menu-sep': FRAME } },
@@ -546,7 +547,8 @@ const CENSUS: Readonly<Record<string, Row>> = {
   'kit/path/PlaceLine.module.css | .box': { on: ME },
   'kit/person/GroupMenu.module.css | .item[data-focused]::before': { none: BAR },
   'kit/person/PersonButton.module.css | .face': { on: BLUEBAR },
-  'kit/pick/FolderPick.module.css | .open:hover': { on: [], bare: { '--menu-sep': STEP, '--night-pop-sep': STEP } },
+  'kit/pick/FolderPick.module.css | .open': { on: [], bare: { '--menu-sep': STEP, '--night-pop-sep': STEP } },
+  'kit/pick/FolderPick.module.css | .sign:hover': { on: [], bare: { '--menu-sep': STEP, '--night-pop-sep': STEP } },
   'kit/pick/OneLine.module.css | .dot[data-tone="ok"]': { none: DOT },
   'kit/pick/Pick.module.css | .pick': { on: [], bare: { '--menu-sep': PICKNAMES, '--menu-line': PICKNAMES, '--hx-blue': PICKNAMES, '--hx-ok': PICKNAMES } },
   'kit/pick/Pick.module.css | :root[data-hx-theme="dark"] .pick': { on: [], bare: { '--night-pop-sep': PICKNAMES, '--night-pop-line': PICKNAMES, '--night-blue': PICKNAMES } },

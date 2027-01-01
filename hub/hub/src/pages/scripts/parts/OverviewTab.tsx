@@ -1,7 +1,7 @@
 // The Overview tab: how the script did in the last 24 hours, what failed, and the public links that open it.
 import { useEffect, useState } from 'react';
 import { computerSel } from '@core';
-import { hubLocale, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, ErrorState, Facts, IconButton, Notice, PageLinkTo, PropagatingNote, RestartLine, RowNote, Skeleton, Sparkline, Stack, StatTile, SubSection, Switch, TextButton, When, Why, usePageLink, useStrings, type FaqItem } from '@kit';
+import { hubLocale, Band, Button, ComputerLink, ConfirmDialog, CopyButton, Dialog, EmptyState, ErrorState, Facts, IconButton, Notice, PageLinkTo, PropagatingNote, RestartLine, RowNote, Skeleton, Sparkline, Stack, StatTile, SubSection, Switch, Tag, TextButton, When, Why, usePageLink, useStrings, type FaqItem } from '@kit';
 import { HeldElsewhere } from './Bits';
 import { ScriptAddress } from './ScriptAddress';
 import { LinkNameField, useLinkName } from './LinkName';
@@ -20,6 +20,9 @@ import { HELD_BY_OTHER, forScript, heldByOther, ofIdentity, readBackOf, useChang
 import s from './parts.module.css';
 
 const hourCalls = (h: number | { calls?: number }): number => (typeof h === 'number' ? h : (h.calls ?? 0));
+
+/** A count, "1,000+" when the computer read only part of them, and a dash when that part held none. */
+const atLeast = (n: number, more: boolean): string => (more && n === 0 ? '—' : `${n.toLocaleString(hubLocale())}${more ? '+' : ''}`);
 
 /** Why the schedule can't be changed from here now, or null: the same gates as Settings' fields. */
 export function schedWhy(item: Pick<ScriptItem, 'managed' | 'ownershipUnknown'>, comp: Pick<CompScripts, 'state' | 'caps' | 'instances'>): 'off' | 'old' | 'unknown' | 'managed' | null {
@@ -47,8 +50,10 @@ export function runWhy(item: Pick<ScriptItem, 'keyed'>, comp: Pick<CompScripts, 
 export function OverviewTab({ windowRoute, item, comp, onChanged, linkFaq, onSetSchedule, onOpenSettings, onRunNow, runShown = true, now = Date.now(), bench = false }: { /** On the bench: how it did comes first, and what How it runs says beside it is left out. */ bench?: boolean; windowRoute?: WindowRoute; item: ScriptItem; comp: CompScripts; onChanged: () => unknown; linkFaq?: FaqItem; onSetSchedule?: () => void; onOpenSettings?: (() => void) | undefined; onRunNow?: () => void; runShown?: boolean; now?: number }) {
   const t = useStrings(strings);
   const can = !!comp.caps?.executions;
-  const usage = useUsage(item.id, can);
-  const failures = useFailures(item.id, can);
+  const usage = useUsage(item.id, can, !!item.schedule);
+  const failures = useFailures(item.id, can, !!item.schedule);
+  // Its runs by schedule are no calls: they have numbers of their own, and then the calls say that they are calls.
+  const day = usage.day;
   const create = useAliasCreate();
   const state = useAliasState();
   const remove = useAliasRemove();
@@ -191,7 +196,14 @@ export function OverviewTab({ windowRoute, item, comp, onChanged, linkFaq, onSet
       </SubSection>
   );
   const last24 = (
-      <SubSection title={t('overview.last24')} {...(logs && logsPage ? { actions: { secondary: [{ id: 'script-open-logs', label: t('overview.openLogs'), href: logs }] as const } } : {})}>
+      // Read, and no failed call in these 24 hours: the link would open an empty list.
+      <SubSection title={t('overview.last24')} {...(logs && logsPage && (!can || usage.isError || usage.data?.coverage?.complete === false || (usage.data?.totals.failed ?? 0) > 0) ? { actions: { secondary: [{ id: 'script-open-logs', label: t('overview.openLogs'), href: logs }] as const } } : {})}>
+        {day ? (
+          <div className={s.stats}>
+            <StatTile label={t('overview.runs')} value={atLeast(day.runs, day.more)} />
+            <StatTile label={t('overview.runsFailed')} value={atLeast(day.failed, day.more)} tone={day.failed > 0 ? 'danger' : 'neutral'} />
+          </div>
+        ) : null}
         {!can ? (
           <EmptyState size="sm" icon="info" title={t('overview.noUsage', { computer: comp.name?.trim() || t('computer.this') })} body={<RestartLine computer={comp} onReady={onChanged}>{t('overview.noUsageBody')}</RestartLine>} />
         ) : usage.isPending ? (
@@ -211,8 +223,8 @@ export function OverviewTab({ windowRoute, item, comp, onChanged, linkFaq, onSet
         ) : (
           <>
             <div className={s.stats}>
-              <StatTile label={t('overview.calls')} value={(usage.data.totals.calls ?? 0).toLocaleString(hubLocale())} />
-              <StatTile label={t('overview.failed')} value={(usage.data.totals.failed ?? 0).toLocaleString(hubLocale())} tone={(usage.data.totals.failed ?? 0) > 0 ? 'danger' : 'neutral'} />
+              <StatTile label={t(item.schedule ? 'overview.callsAddress' : 'overview.calls')} value={(usage.data.totals.calls ?? 0).toLocaleString(hubLocale())} />
+              <StatTile label={t(item.schedule ? 'overview.callsFailed' : 'overview.failed')} value={(usage.data.totals.failed ?? 0).toLocaleString(hubLocale())} tone={(usage.data.totals.failed ?? 0) > 0 ? 'danger' : 'neutral'} />
               <StatTile label={t('overview.median')} value={usage.data.totals.p50Ms != null ? `${usage.data.totals.p50Ms} ms` : '—'} />
             </div>
             <Sparkline points={usage.data.hours.map(hourCalls)} label={t('overview.hours')} />
@@ -225,14 +237,15 @@ export function OverviewTab({ windowRoute, item, comp, onChanged, linkFaq, onSet
         <SubSection title={t('overview.failures')} state={{ kind: 'ready' }}>
           <ul className={s.versionList}>
             {failures.data.map((f) => {
-              const href = logsHref({ computerHandle: compSel, rootRel: item.path, status: 'failed', executionId: f.executionId });
+              // A run by schedule is no call: Logs has none to show, Schedules has the run.
+              const href = f.timer ? schedules : logsHref({ computerHandle: compSel, rootRel: item.path, status: 'failed', executionId: f.executionId });
               return (
                 <li key={f.executionId}>
                   <span>
-                    <strong>{f.status}</strong> <span className={s.faint}><When at={f.receivedAt} /></span>
+                    {f.timer ? <Tag>{t('overview.schedule')}</Tag> : <strong>{f.status}</strong>} <span className={s.faint}><When at={f.receivedAt} /></span>
                     {f.error ? <span className={s.errLine}>{f.error}</span> : null}
                   </span>
-                  {href ? <PageLinkTo href={href}>{t('overview.seeCall')}</PageLinkTo> : null}
+                  {href ? <PageLinkTo href={href}>{t(f.timer ? 'overview.openSchedules' : 'overview.seeCall')}</PageLinkTo> : null}
                 </li>
               );
             })}

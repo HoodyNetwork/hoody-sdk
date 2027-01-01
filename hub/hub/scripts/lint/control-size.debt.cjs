@@ -80,14 +80,6 @@ module.exports = {
       why: 'the info tip trigger floors at a literal 24 px; the ctl-h tokens change reads --ctl-h-xs there',
     },
     {
-      file: 'kit/overlays/Menu.module.css',
-      selector: '.menu[data-pictures] .lead',
-      prop: 'width',
-      value: '22px',
-      fixBy: 'keep',
-      why: 'the menu lead column: an icon slot sized for a 22 px picture, not a control box',
-    },
-    {
       file: 'kit/states/Toast.module.css',
       selector: '.toast',
       prop: 'width',

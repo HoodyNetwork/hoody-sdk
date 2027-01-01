@@ -40,9 +40,11 @@ describe('Everything in the plan, in the plan checkout', () => {
     expect(planSays(facts, 'ai')).toBe(strings['plans.aiMultStandard'].replace('{{n}}', '2'));
     // The price stands in the order already.
     expect(planSays(facts, 'price')).toBeNull();
-    // The fold stands above what you pay, with what you get.
+    // The fold is the last row of the frame, under what you get and what you pay, and stands before the agreement.
     const total = within(dialog).getByText(order.today);
-    expect(trigger.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(total.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(dialog.querySelector('[data-window-broad]')!.lastElementChild!.contains(trigger)).toBe(true);
+    expect(trigger.compareDocumentPosition(within(dialog).getByRole('checkbox', { name: /^I understand/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('an upgrade lists the plan it moves to', async () => {

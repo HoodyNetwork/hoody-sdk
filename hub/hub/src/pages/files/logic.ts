@@ -4,17 +4,17 @@
 // Contract, in plain words:
 //   - A path is '/' or '/part/part', parts exactly as the computer has them. cleanPath reads one from the URL and
 //     refuses '.', '..', a relative path and anything over 4,096 bytes; it never trims or rewrites a name.
-//   - blockedPath says why a folder cannot be opened yet, or null. Core's path params hold one part each and refuse
-//     '%', '\', control characters and parts over 256 characters (core/routes.ts), so there is one route per depth up
-//     to MAX_DEPTH, and the files program reads some first parts as its own commands. A name
-//     holding U+FFFD was made lossy by the files program: opening it would ask for another name. Core multi-part paths
-//     and a command-safe first part would lift 'deep', 'name' and 'alias'. 'long' is a path over MAX_PATH_BYTES (Linux PATH_MAX), which no computer can
-//     name: it stays.
+//   - blockedPath says why a folder cannot be opened yet, or null. How deep it lies is no
+//     reason: every read and change takes the whole path (core's `*parts`), at any depth. 'name': a part with a
+//     control character or over 256 characters, or a first part that begins with '\'. '%' and any other '\' are fine. 'alias': the files program reads some first parts as its own commands.
+//     A name holding U+FFFD was made lossy by the files program: opening it would ask for another name. Core could send
+//     'name' and 'alias' today; the Hub does not yet. 'long' is a path over MAX_PATH_BYTES (Linux PATH_MAX), which no
+//     computer can name: it stays.
 //   - The PC mount lines (pc/PcPanel.tsx) name a folder under ~/hoody/ and one folder of the computer. mountFolderName
 //     keeps a computer name or path leaf as is unless it could leave ~/hoody/ ('.', '..', a '/' or '\'): then the
 //     handle's id tail stands in (a dot-folder such as .config keeps its name: it stays inside ~/hoody/). mountPathOk says whether a path may be a folder-only mount
 //     line: one blockedPath lets through, with no ' (the lines are POSIX-quoted, and pasted into PowerShell a '\''
-//     would end the quoted path) and no control character.
+//     would end the quoted path), no '%' or '\' (the mount line was never tried with one) and no control character.
 //   - listingOf reads GET /api/v1/files/<folder> ({entries: [{name, is_dir, size, modified, type?, mode?}]}; type and
 //     mode only for Open with: what the entry is and its execute bit, apps execHint); rootListingOf reads
 //     the top folder from listRootDirectory, GET /?json (a DirectoryListing: {paths: [{name, path_type, mtime, size}]},
@@ -42,14 +42,12 @@
 import { computerByHandle, computerHandle, computersByHandle, computerSel, namesOneComputer, reachOf, type SourceError } from '@core';
 import { execHint } from '../apps/links';
 
-/** The deepest path the page opens (blockedPath answers 'deep' past it); ro.routes.ts declares one route per depth up to it. */
-export const MAX_DEPTH = 8;
 /** The longest path the Hub sends. */
 export const MAX_PATH_BYTES = 4096;
 /** First parts the files program takes as its own commands on GET. */
 export const ALIAS_FIRST: ReadonlySet<string> = new Set(['stat', 'grep', 'glob', 'realpath', 'append', 'move', 'copy', 'chmod', 'chown', 'health']);
 
-export type Blocked = 'deep' | 'name' | 'alias' | 'lossy' | 'long';
+export type Blocked = 'name' | 'alias' | 'lossy' | 'long';
 export type Problem = 'access' | 'denied' | 'refused' | 'gone' | 'tooBig' | 'unreadable' | 'unreachable' | 'failed';
 /** A computer's proxy access rules as the computer list says: set, open (none), or not known. */
 export type Rules = 'set' | 'open' | 'unknown';
@@ -75,8 +73,8 @@ export type EntryType = 'file' | 'dir' | 'symlink' | 'other';
 const typeOf = (v: unknown): EntryType | undefined => (v === 'file' || v === 'dir' || v === 'symlink' ? v : typeof v === 'string' ? 'other' : undefined);
 
 const LOSSY = '�';
-// What core refuses in one path param (core/routes.ts buildRequest).
-const BAD_PART = /[/\\%\u0000-\u001f\u007f]/;
+// What the Hub refuses in one name: '%' and '\' are characters like any other, sent encoded (core/files-path.ts).
+const BAD_PART = /[/\u0000-\u001f\u007f]/;
 const enc = new TextEncoder();
 
 export function partsOf(path: string): string[] {
@@ -111,18 +109,18 @@ export function partOk(s: string): boolean {
 export function blockedPath(path: string): Blocked | null {
   const parts = partsOf(path);
   if (parts.some((p) => p.includes(LOSSY))) return 'lossy';
-  if (parts.some((p) => !partOk(p))) return 'name';
+  // The files program reads a path that begins with '\' as an absolute one and refuses it (core 'leading_backslash').
+  if (parts.some((p) => !partOk(p)) || parts[0]?.startsWith('\\')) return 'name';
   // Over Linux PATH_MAX the computer can never name it: core's `*parts` refuses it unsent (ROUTE_PARAMS, core
   // files-path.ts), and the Hub says why up front instead (parts joined by '/', as core counts them).
   if (enc.encode(parts.join('/')).length > MAX_PATH_BYTES) return 'long';
-  if (parts.length > MAX_DEPTH) return 'deep';
   if (parts.length && ALIAS_FIRST.has(parts[0]!)) return 'alias';
   return null;
 }
 
 /** Whether `path` may be the folder of a folder-only PC mount line (see the contract). */
 export function mountPathOk(path: string): boolean {
-  return blockedPath(path) === null && !/['\u0000-\u001f\u007f]/.test(path);
+  return blockedPath(path) === null && !/['%\\\u0000-\u001f\u007f]/.test(path);
 }
 
 /** The PC folder under ~/hoody/ for a computer name or path leaf: `name` as is, or `fallback` (the handle's id tail)
@@ -222,6 +220,14 @@ export function problemOf(err: unknown, rules: Rules): Problem {
   // (core: 'server' with no status).
   if (e.kind === 'server' && (st === null || (st >= 200 && st < 300))) return 'unreadable';
   return reachOf(err) === 'unreachable' ? 'unreachable' : 'failed';
+}
+
+const SHUT: ReadonlySet<Problem> = new Set(['access', 'denied', 'refused', 'gone']);
+/** What a folder's read may still show beside the open one (the columns, the tree). Once the folder itself is closed to this person, or
+ *  gone, nothing of an earlier answer; one that only got no answer this time keeps what was read. `failed`: there is nothing to show. */
+export function stillShown(q: { readonly data?: { readonly entries: readonly Entry[] } | undefined; readonly isError: boolean; readonly error: unknown } | undefined, rules: Rules): { entries: readonly Entry[] | undefined; failed: boolean } {
+  const entries = q?.isError && SHUT.has(problemOf(q.error, rules)) ? undefined : q?.data?.entries;
+  return { entries, failed: q?.isError === true && entries === undefined };
 }
 
 // ── The URL ───────────────────────────────────────────────────────────────────────────

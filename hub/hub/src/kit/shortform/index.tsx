@@ -11,6 +11,7 @@
 // What it tells instead of asks, and the name over a small choice: told.tsx.
 export * from './told';
 import { type KeyboardEvent, type ReactNode, useId } from 'react';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { Switch } from '../forms/fields';
 import { PixelSign } from '../PixelSign';
@@ -159,8 +160,8 @@ export const ShortBase = ({ said, set, start, children }: { said?: ReactNode; se
  *  new thing may do; a press leads to where that is set or told. */
 export const ShortMore = ({ label, isOpen, controls, onPress, rights }: { label: string; isOpen: boolean; controls: string; onPress: () => void; rights?: { text: string; name: string; onPress: () => void } }) => (
   <div className={s.moreAndRights}>
-    <button type="button" className={s.more} aria-expanded={isOpen} aria-controls={controls} onClick={onPress}>{label}<Icon name="chevron-down" size="sm" /></button>
-    {rights ? <button type="button" className={cx(s.more, s.rights)} aria-label={rights.name} onClick={rights.onPress}><PixelSign name="shield" size={16} />{rights.text}</button> : null}
+    <BareButton className={s.more} aria-expanded={isOpen} aria-controls={controls} onClick={onPress}>{label}<Icon name="chevron-down" size="sm" /></BareButton>
+    {rights ? <BareButton className={cx(s.more, s.rights)} aria-label={rights.name} onClick={rights.onPress}><PixelSign name="shield" size={16} />{rights.text}</BareButton> : null}
   </div>
 );
 

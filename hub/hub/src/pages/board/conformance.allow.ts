@@ -27,13 +27,12 @@ export const allow: PageAllow = {
     'parts/livePlaces.ts': 1,
   },
   'noarg.allowed': {
+    'parts/BoardView.tsx': { 'appLink.settle()': 'board appLink.ts useAppLink: forgets the asked app once it is on the Board, no hold of a sent change' },
     'parts/Tile.tsx': { 'power.dismiss()': 'board lifecycle.ts wrapper: computerLifecycle.dismiss({ id, op }) (hold required by tsc)' },
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
     'broadcast/Broadcast.tsx': 5,
-    'options/Panel.tsx': 1,
-    'options/Rows.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
     'parts/BrowserForm.tsx': 2,
     'parts/Chips.tsx': 1,
     'parts/EmptySlot.tsx': 2,
@@ -41,11 +40,11 @@ export const allow: PageAllow = {
     'parts/ProgramView.tsx': 1,
     'parts/SshForm.tsx': 2,
     'parts/Strip.tsx': 1,
-    'parts/Tile.tsx': 3,
+    'parts/Tile.tsx': 2,
   },
   'layout.cssGap': {
     'broadcast/broadcast.module.css': 1,
-    'options/options.module.css': 3,
+    'options/options.module.css': 2,
     'parts/board.module.css': 4, // Page CSS sets grid or flex spacing for its bespoke layout.
   },
   'layout.cssMargin': {
@@ -59,7 +58,7 @@ export const allow: PageAllow = {
     'parts/board.module.css': 1,
   },
   'layout.explain': {
-    'broadcast/Broadcast.tsx': 12,
+    'broadcast/Broadcast.tsx': 11,
     'parts/BoardView.tsx overlay:board-change-tile': 4, // Scoped to this overlay by its literal overlayId.
     'parts/DevToolsDialog.tsx overlay:board-devtools': 1, // Scoped to this overlay by its literal overlayId.
     'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
@@ -70,8 +69,8 @@ export const allow: PageAllow = {
     'broadcast/Broadcast.tsx': 3,
     'navCount.ts': 1,
     'options/Panel.tsx': 1,
-    'options/Panel.tsx overlay:board-options-panel': 33, // Scoped to this overlay by its literal overlayId.
-    'options/Rows.tsx overlay:board-options-panel': 104, // Scoped to this overlay by its literal overlayId.
+    'options/Panel.tsx overlay:board-options-panel': 17, // Scoped to this overlay by its literal overlayId.
+    'options/Rows.tsx overlay:board-options-panel': 5, // Scoped to this overlay by its literal overlayId.
     'options/ShellRow.tsx overlay:board-options-panel': 8, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/ProgramView.tsx overlay:board-pick-another': 14, // Scoped to this overlay by its literal overlayId.
     'parts/RestartDialog.tsx overlay:board-restart-terminal': 1, // Scoped to this overlay by its literal overlayId.
@@ -81,7 +80,6 @@ export const allow: PageAllow = {
     'parts/Picker.tsx': 1,
   },
   'layout.legacy': {
-    'parts/Picker.tsx': 1,
     'parts/Strip.tsx': 1,
   },
   'layout.localChrome': {
@@ -97,9 +95,7 @@ export const allow: PageAllow = {
   },
   'layout.slot': {
     'broadcast/Broadcast.tsx': 1,
-    'options/Panel.tsx': 1,
     'options/Panel.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
-    'parts/EmptySlot.tsx': 2, // the welcome is the kit EmptyState with Add (a Popover), Open a terminal and the recent picks as its action
     'parts/Picker.tsx': 3,
     'parts/Tile.tsx': 1,
     'parts/TileCard.tsx': 1,
@@ -108,7 +104,6 @@ export const allow: PageAllow = {
     'broadcast/Broadcast.tsx': 4,
     'options/Panel.tsx overlay:board-options-panel': 2, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 1,
-    'parts/EmptySlot.tsx': 1, // the Board's welcome is the kit EmptyState outside a Section
     'parts/Picker.tsx': 18,
     'parts/ProgramView.tsx': 2,
     'parts/SshForm.tsx': 1,
@@ -117,7 +112,6 @@ export const allow: PageAllow = {
   'layout.text': {
     'broadcast/Broadcast.tsx': 21,
     'options/Preview.tsx overlay:board-options-panel': 8, // Scoped to this overlay by its literal overlayId.
-    'options/Rows.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 1,
     'parts/Picker.tsx': 3,
     'parts/ProgramView.tsx': 1,
@@ -135,14 +129,12 @@ export const allow: PageAllow = {
   'ui.kitClass': {
     'broadcast/Broadcast.tsx': 1, // Kit component positioned via a page layout class.
     'options/Panel.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
-    'options/Rows.tsx overlay:board-options-panel': 1, // Scoped to this overlay by its literal overlayId.
     'parts/BoardView.tsx': 1,
     'parts/Picker.tsx': 3,
-    'parts/Tile.tsx': 1,
   },
   'ui.pageLook': {
     'broadcast/broadcast.module.css': 18,
-    'options/options.module.css': 17,
+    'options/options.module.css': 13,
     'options/Preview.tsx overlay:board-options-panel': 13, // Scoped to this overlay by its literal overlayId.
     'parts/board.module.css': 107, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
     'parts/ConvTile.module.css': 2,

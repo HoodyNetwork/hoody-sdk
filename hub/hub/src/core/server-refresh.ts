@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { Query } from '@tanstack/query-core';
 import { snapshot } from './ctx';
 import { hostEnv } from './host-env';
-import { invalidateAfterChange, queryClient, useCore } from './query';
+import { awaitReads, invalidateAfterChange, queryClient, useCore } from './query';
 import { sourceReads } from './source';
 
 const channel = 'hub-server-updates';
@@ -70,6 +70,18 @@ const standingReads = [
   sourceReads('scripts', 'containers'),
 ];
 const standingRoute = /^GET (realm|base) \/(computers(\/:id)?|projects\/:pid\/computers)$/;
+const saysStanding = (k: readonly unknown[]): boolean => (k[4] === 'src' ? standingReads.some((matches) => matches(k)) : typeof k[4] === 'string' && standingRoute.test(k[4]));
+
+/** What the lists and the reads of these computers bring is waited for while something is under way there (they start, stop, restart or
+ *  are being made), also long after the press. `of`: account and computer, asked with each answer. */
+export function awaitComputers(of: () => readonly (readonly [account: string | null, id: string])[]): () => void {
+  return awaitReads((k) => {
+    const now = of().filter(([account]) => account !== null && k[0] === 'hub' && k[1] === account);
+    if (!now.length) return false;
+    const said = JSON.stringify(k);
+    return saysStanding(k) || now.some(([, id]) => said.includes(id));
+  });
+}
 
 /** A computer's state changed by itself (it finished starting): the lists that answered before `since` are read again, once.
  *  Only those on screen send a request; a list that already answered after it is left alone. */
@@ -77,7 +89,7 @@ export function refreshComputerLists(account: string | null, since: number): Pro
   if (!account || snapshot().account !== account) return Promise.resolve();
   return invalidateAfterChange(({ queryKey: k, state }) => {
     if (k[0] !== 'hub' || k[1] !== account || state.dataUpdatedAt >= since) return false;
-    return k[4] === 'src' ? standingReads.some((matches) => matches(k)) : typeof k[4] === 'string' && standingRoute.test(k[4]);
+    return saysStanding(k);
   });
 }
 

@@ -67,7 +67,7 @@
   "details.hide": "세부 정보 숨기기",
   "address": "로그인 주소",
   "window": "{{computer}}의 로그인 창",
-  "runs.claude": "{{computer}}의 Claude로 실행돼요",
+  "runs.claude": "{{computer}}에서 Anthropic의 자체 프로그램인 Claude Code를 본인의 계정으로 사용해요. Anthropic 이용 약관에서 허용하는 방식이에요.",
   "runs.antigravity": "{{computer}}의 Antigravity로 실행돼요",
-  "terms": "Anthropic 이용 약관"
+  "terms": "약관 읽기"
 }

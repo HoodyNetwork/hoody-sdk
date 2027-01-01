@@ -304,10 +304,19 @@ export function useGoLastLeft(): () => boolean {
 
 export interface WayBackNow { here?: Place; back: readonly Place[]; ahead: readonly Place[]; go: (p: Place) => void }
 
+let addresses: { of: Trail | null; list: readonly string[] } = { of: null, list: [] };
+/** The same list for as long as it names the same addresses: a page opening tells its name, its sign and its scroll one after the other. */
+function lastPlaces(): readonly string[] {
+  if (addresses.of === trail) return addresses.list;
+  const list = [...new Set([...(trail?.list ?? [])].sort((a, b) => b.at - a.at).filter((p) => p.to && !p.gone).map((p) => p.to))];
+  const same = list.length === addresses.list.length && list.every((x, i) => x === addresses.list[i]);
+  addresses = { of: trail, list: same ? addresses.list : list };
+  return addresses.list;
+}
+
 /** The addresses one was at in this tab, the latest first, for the search window. */
 export function useLastPlaces(): readonly string[] {
-  const now = useSyncExternalStore(listen, () => trail, () => trail);
-  return useMemo(() => [...new Set([...(now?.list ?? [])].sort((a, b) => b.at - a.at).filter((p) => p.to && !p.gone).map((p) => p.to))], [now]);
+  return useSyncExternalStore(listen, lastPlaces, lastPlaces);
 }
 
 /** What a place is called from where one stands: the same page on another computer or in another realm goes by that. */

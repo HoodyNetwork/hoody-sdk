@@ -1,19 +1,20 @@
 // The shared look of a Hoody page. README.md has every part with an example.
-import { Fragment, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { Fragment, isValidElement, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
 import { BotMark } from '../BotMark';
 import { ComputerLink } from '../controls/ComputerLink';
 import { CountryFlag } from '../controls/CountryFlag';
 import { Link } from '../controls/Link';
-import { IconButton } from '../controls/Button';
+import { Button, IconButton } from '../controls/Button';
 import { ComputerSign } from '../data/ComputerSign';
 import { FigureWords } from '../data/FigureWords';
 import { QuestionsSlot } from '../layouts/headQuestions';
 import { toolbarSizeProps } from '../layouts/PageHeader';
 import { rowContentSig, useMedia, useRowFit } from '../media';
+import helpWords from '../overlays/headHelp.strings.en.json';
 import { useHoverTip } from '../overlays/hoverTip';
 import { InfoTip, plainText } from '../overlays/InfoTip';
-import { HeadNameMenu, MarkOpens, NameMenuScope, NameOpens, useFoldedMenu } from '../overlays/NameMenu';
+import { HeadNameMenu, MarkOpens, NameMenuScope, NameOpens, useFoldedMenu, useHasNamedMenu, useLendHelp } from '../overlays/NameMenu';
 import { Popover } from '../overlays/Popover';
 import overlayWords from '../overlays/strings.en.json';
 import { useStrings } from '../strings';
@@ -62,6 +63,8 @@ export interface PageLeadProps {
   /** One short word for `action` ("New", "Share"), translated: a phone shows it where the button's own words don't fit, before
    *  it leaves only the sign. The button keeps its full name for a screen reader. */
   short?: string;
+  /** For a button whose sign alone says nothing (an arrow): it never goes below `short`, and the title gives way instead. */
+  shortStays?: boolean;
   /** Quiet buttons before it. The "..." of the one thing the page is about is a `NamedMenu` (kit/overlays/NameMenu): the title and
    *  its sign open it too. */
   more?: ReactNode;
@@ -79,10 +82,13 @@ export interface PageLeadProps {
   children?: ReactNode;
 }
 
+/** Whether the page head is the phone's one: for what waits in its place (the loading page) or chooses it (layouts/FrameHead). */
+export const usePhoneHead = (): boolean => useMedia('(width < 768px)');
+
 /** The one page head of the Hub: 72 px, or 56 px with `low`. */
 export function PageLead(props: PageLeadProps) {
   useNamesPage();
-  const phone = useMedia('(width < 768px)');
+  const phone = usePhoneHead();
   return <HeadNameMenu>{phone ? <PhoneLead {...props} /> : <WideLead {...props} />}</HeadNameMenu>;
 }
 
@@ -172,37 +178,61 @@ function closeAfter(e: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLEle
   window.addEventListener('blur', drop);
 }
 
+/** About nine letters of a phone's title (20 px): a name that would break with less in a line takes the room of the "?". */
+const NAME_LEAST = 92;
+
+/** What a phone's row needs: its scroll width; at the last step also what a broken or cut name lacks of NAME_LEAST. */
+function phoneNeed(row: HTMLElement): number {
+  const title = row.dataset.step === '2' ? row.querySelector('h1') : null;
+  if (!title) return row.scrollWidth;
+  const words = title.querySelector<HTMLElement>('[data-name-words], button > span') ?? title;
+  const whole = words.clientHeight <= 30 && words.scrollHeight <= words.clientHeight + 2;
+  return Math.max(row.scrollWidth, whole ? 0 : row.clientWidth + NAME_LEAST - words.clientWidth);
+}
+
 /** On a phone: ONE line of 52 px under the 52 px bar, the same on every page. The title keeps its words: first the quiet
- *  buttons go behind "...", then the yellow button goes down to its `short` word, then to its sign. The sentence is behind the "?": the questions say it where the page has
+ *  buttons go behind "...", then the yellow button goes down to its `short` word, then to its sign; a name still too narrow
+ *  sends the "?" behind the "..." as Help. The sentence is behind the "?": the questions say it where the page has
  *  some, else a button of its own. One that must be known (`must`) stands under the title. */
-function PhoneLead({ title, signed, why, must, action, short, more, tabs, mark, children }: PageLeadProps) {
+function PhoneLead({ title, signed, why, must, action, short, shortStays, more, tabs, mark, children }: PageLeadProps) {
   const t = useStrings(overlayWords);
+  const th = useStrings(helpWords);
   const behind = (!must && wordsOf(why)) || undefined;
   const [asked, setAsked] = useState(false);
   /** Something opened from behind the "..." stands over its window. */
   const [under, setUnder] = useState(false);
   const row = useRef<HTMLDivElement>(null);
-  const fit = useRowFit(row, short ? 3 : 2, title, true, undefined, rowContentSig);
-  // The step of the short word is one of its own between "1" and the last, "2".
-  const step = short && fit > 1 ? fit - 1 : fit;
-  const brief = Boolean(short) && fit === 2;
-  const places = useContext(PagePlacesContext);
-  const take = places?.take;
-  useLayoutEffect(() => take?.(), [take]);
   // One sign alone (the page's own "...") never goes behind another "...".
   const quiet = useRef<HTMLDivElement>(null);
   const [single, setSingle] = useState(false);
   useLayoutEffect(() => {
     if (quiet.current) setSingle(quiet.current.offsetWidth <= 48);
   });
+  // The "?" can go behind the "..." only where a page's questions stand in it and there is a "..." that takes the row Help.
+  const named = useHasNamedMenu();
+  const mayTuck = asked && Boolean(more) && (!single || named);
+  const last = short ? 3 : 2;
+  const found = useRowFit(row, mayTuck ? last + 1 : last, title, true, phoneNeed, rowContentSig);
+  const tucked = found > last;
+  const fit = Math.min(found, last);
+  const help = useCallback(() => row.current?.querySelector<HTMLElement>('[data-head-questions] button')?.click(), []);
+  // The step of the short word is one of its own between "1" and the last, "2".
+  const step = short && fit > 1 ? fit - 1 : fit;
+  const keeps = Boolean(short) && shortStays === true && step === 2;
+  const brief = Boolean(short) && (fit === 2 || keeps);
+  const places = useContext(PagePlacesContext);
+  const take = places?.take;
+  useLayoutEffect(() => take?.(), [take]);
   const folded = step > 0 && !single;
+  // Folded, the head's own window has the button Help.
+  useLendHelp(tucked && !folded ? help : null);
   /** The window behind the "...": opened by the dots, or by the name (then it stands under the name). */
   const [sheet, setSheet] = useState<'dots' | 'name' | null>(null);
   if (sheet && !folded) setSheet(null);
   const nameAt = useFoldedMenu(folded, sheet !== null, () => setSheet('name'));
   return (
     <header className={cx(s.phoneLead, tabs ? joined.host : undefined)} data-phone-lead="">
-      <div ref={row} className={s.phoneRow} data-step={step}>
+      <div ref={row} className={s.phoneRow} data-step={step} data-keeps={keeps ? '' : undefined} data-tucked={tucked ? '' : undefined}>
         <BackArrow />
         {mark != null && <MarkOpens className={s.leadMark}>{mark}</MarkOpens>}
         <h1 className={s.title} tabIndex={-1} data-hub-title="">
@@ -220,12 +250,12 @@ function PhoneLead({ title, signed, why, must, action, short, more, tabs, mark, 
             {(close) => (
               // The page's menu in here has its own "..." only: the name opens this window.
               <NameMenuScope off>
-                <div className={s.phoneSheet} onClickCapture={(e) => closeAfter(e, close, () => setUnder(true))} onKeyDownCapture={(e) => closeAfter(e, close, () => setUnder(true))}>{more}</div>
+                <div className={s.phoneSheet} onClickCapture={(e) => closeAfter(e, close, () => setUnder(true))} onKeyDownCapture={(e) => closeAfter(e, close, () => setUnder(true))}>{more}{tucked && <Button icon="help" aria-haspopup="dialog" onPress={help}>{th('help')}</Button>}</div>
               </NameMenuScope>
             )}
           </Popover>
         ))}
-        {/* The "?": always mounted and never behind the "...", its questions lend it their button from below. */}
+        {/* The "?": always mounted, its questions lend it their button from below. Out of sight (`tucked`) it is what Help presses. */}
         {behind && !asked && <InfoTip subject={title} text={behind} />}
         <QuestionsSlot about={behind} onFilled={setAsked} />
         {action && <div className={s.phoneMain} data-short={brief ? short : undefined} style={brief ? { '--short': JSON.stringify(short) } as CSSProperties : undefined}>{action}</div>}

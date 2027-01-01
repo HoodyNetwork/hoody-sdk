@@ -22,7 +22,7 @@ export function fileLink(c: LinkComputer, path: string, kind: LinkKind): string 
   const parts = partsOf(path);
   // What blockedPath refuses (a lossy name, a part core can't send) is refused here too; only depth is no limit for
   // a link.
-  if (parts.length === 0 || parts.some((p) => p.includes(LOSSY) || !partOk(p))) return '';
+  if (parts.length === 0 || parts[0]!.startsWith('\\') || parts.some((p) => p.includes(LOSSY) || !partOk(p))) return '';
   const enc = parts.map(encodeURIComponent);
   const root = base.replace(/\/+$/, '');
   if (kind === 'zip' || kind === 'download') {
@@ -128,8 +128,9 @@ export function findQuery(raw: string): string | null {
   return q;
 }
 
-/** One match: its full path, and an Entry named by its path below the searched folder. */
-export interface Found extends Entry { readonly path: string }
+/** One match: its full path, and an Entry named by its path below the searched folder. `twin`: another match has the
+ *  same path, so nobody can say which of the two it opens. */
+export interface Found extends Entry { readonly path: string; readonly twin?: true }
 const obj = (v: unknown): Record<string, unknown> | undefined => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
 const count = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 
@@ -139,20 +140,29 @@ export function foundOf(raw: unknown, base: string): { items: Found[]; capped: b
   const norm = (p: string) => '/' + partsOf(p).join('/');
   // The answer names the folder it searched; another folder's answer is not this search's, even when empty.
   if (norm(d.path) !== norm(base)) return null;
-  const prefix = base === '/' ? '/' : `${norm(base)}/`;
+  // The files program up to 0.43 writes every '\' of a match's path as '/' (a folder's listing and the search in files
+  // keep it). So the searched folder is looked for by its real name and as written there, and its real name goes back in front.
+  const own = base === '/' ? '/' : `${norm(base)}/`;
+  const slashed = norm(own.replaceAll('\\', '/')) + (base === '/' ? '' : '/');
   const items: Found[] = [];
+  const times = new Map<string, number>();
   for (const e of d.entries) {
     const x = obj(e);
     if (!x || typeof x.name !== 'string' || typeof x.is_dir !== 'boolean') return null;
     const parts = partsOf(x.name);
     if (!x.name.startsWith('/') || parts.some((p) => p === '.' || p === '..')) return null;
-    const path = '/' + parts.join('/');
+    const said = '/' + parts.join('/');
+    const prefix = said.startsWith(own) ? own : slashed;
     // Matches come back as paths from the computer's top; one outside the searched folder is no answer to this search.
-    if (!path.startsWith(prefix) || path.length === prefix.length) return null;
+    if (!said.startsWith(prefix) || said.length === prefix.length) return null;
+    const name = said.slice(prefix.length), path = own + name;
     const secs = count(x.modified);
-    items.push({ path, name: path.slice(prefix.length), dir: x.is_dir, size: x.is_dir ? null : count(x.size), modified: secs === null ? null : secs * 1000, lossy: path.includes(LOSSY) });
+    times.set(path, (times.get(path) ?? 0) + 1);
+    items.push({ path, name, dir: x.is_dir, size: x.is_dir ? null : count(x.size), modified: secs === null ? null : secs * 1000, lossy: path.includes(LOSSY) });
   }
-  return { items, capped: d.entries.length >= FIND_CAP };
+  // `c\d.txt` and `c/d.txt` come back as one path twice: whatever matches the first matches the second, so a file that
+  // really has the path is never alone here while the other one is in the answer too.
+  return { items: items.map((f) => (times.get(f.path)! > 1 ? { ...f, twin: true as const } : f)), capped: d.entries.length >= FIND_CAP };
 }
 
 /** One line of a file that holds the text looked for. `size` is not in the answer. */

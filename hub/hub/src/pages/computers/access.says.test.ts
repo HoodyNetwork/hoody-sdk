@@ -105,6 +105,56 @@ describe('any other rules are shown as they stand', () => {
   it('a range the rules can\'t match counts for nobody, and says so', () => {
     expect(whoRows(doc({ six: { type: 'ip', range: '2001:db8::/32' } }, { six: { '*': false } }, { default: 'allow' }), { me: null, from, beside: 'no', t })[0]?.line).toBe('acc.who.rangeBad');
   });
+  it('a group that an address is enough for names every range, in sight', () => {
+    const any = { type: 'hoody-identity' }, home = { type: 'ip', range: '203.0.113.7/32' }, bad = { type: 'ip', range: '2001:db8::/32' };
+    const row = (team: unknown, beside: Beside = 'no') => { const [w] = whoRows(doc({ team }, { team: { files: true } }), { me: null, from, beside, t }); return [w!.who, w!.line]; };
+    for (const beside of ['no', 'may', 'own'] as const) {
+      expect(row([any, office], beside)).toEqual(['acc.who.anyAccountOr team', 'acc.who.ipToo 198.51.100.0/24']);
+      expect(row([office, pass, home], beside)).toEqual(['acc.who.mixed team', 'acc.who.ipToo 198.51.100.0/24, 203.0.113.7']);
+      // Ranges and nothing else: no sign-in is spoken of.
+      expect(row([office, home], beside)).toEqual(['acc.who.ip 198.51.100.0/24, 203.0.113.7', undefined]);
+      // One that matches no address is not said to let anybody in.
+      expect(row([bad, pass], beside)).toEqual(['acc.who.mixed team', undefined]);
+      expect(row([bad, pass, office], beside)).toEqual(['acc.who.mixed team', 'acc.who.ipToo 198.51.100.0/24']);
+      // None of several that does: as one alone.
+      expect(row([{ type: 'ip', range: '2001:db8::/48' }, { type: 'ip', range: '010.0.0.0/8' }], beside)).toEqual(['acc.who.ip 2001:db8::/48, 010.0.0.0/8', 'acc.who.rangeBad']);
+      expect(row([all, office, pass], beside)).toEqual(['acc.who.everyone', undefined]);
+    }
+    const many = Array.from({ length: 12 }, (_, i) => ({ type: 'ip', range: `10.${i}.0.0/16` }));
+    expect(row([pass, ...many])[1]).toBe(`acc.who.ipToo ${many.map((x) => x.range).join(', ')}`);
+  });
+  it('a group whose rule opens nothing is not said to get in without a sign-in', () => {
+    for (const cells of [{ '*': false }, { files: null }, {}]) {
+      const [w] = whoRows(doc({ kept: [office, pass] }, { kept: cells }, { default: 'allow' }), { me: null, from, beside: 'no', t });
+      expect([w!.who, w!.line], JSON.stringify(cells)).toEqual(['acc.who.mixed kept', 'acc.who.ip 198.51.100.0/24']);
+    }
+  });
+  it('a group of the project whose addresses are not told: that an address is enough is said, and whose accounts count is not told', () => {
+    const account = { type: 'hoody-identity' }, home = { type: 'ip', range: '203.0.113.7/32' };
+    /** The project's group as the API answers it. `own`: the computer has a rule for it too, and so its name. */
+    const row = (team: unknown, files = true, own = false) => {
+      const project = { groups: { team }, permissions: { team: { files } }, default: 'deny' };
+      const e = effectiveFrom({ data: effectiveSample(own ? { permissions: { team: { terminal: true } }, default: 'inherit' } : null, project) })!;
+      const [w] = whoRows(e.rules, { me: null, from, beside: 'no', t });
+      return [w!.who, w!.line, w!.also, w!.sign];
+    };
+    expect(row([pass, office])).toEqual(['acc.who.project.mixed', 'acc.say.hidden', undefined, 'key']);
+    expect(row([pass, office], true, true)).toEqual(['acc.who.mixed team', 'acc.say.hidden', undefined, 'key']);
+    expect(row([office, account])).toEqual(['acc.who.project.mixed', 'acc.say.hidden', 'acc.who.project.identity', 'key']);
+    expect(row([office, account], true, true)).toEqual(['acc.who.mixed team', 'acc.say.hidden', 'acc.who.project.identity', 'key']);
+    // Its rule opens nothing: nobody gets in by it.
+    expect(row([pass, office], false)).toEqual(['acc.who.project.mixed', undefined, undefined, 'key']);
+    // Addresses and nothing else: no sign-in is spoken of.
+    expect(row([office, home])).toEqual(['acc.who.project.ip', undefined, undefined, 'list']);
+    expect(row([office, all, pass])).toEqual(['acc.who.everyone', undefined, undefined, 'web']);
+    expect(row([pass, { type: 'token', param: 'k', value: 'x' }])).toEqual(['acc.who.project.mixed', undefined, undefined, 'key']);
+  });
+  it('a group of the project with Hoody accounts among its ways in says that whose is not told', () => {
+    const project = { groups: { team: [pass, { type: 'hoody-identity' }] }, permissions: { team: { files: true } }, default: 'deny' };
+    const e = effectiveFrom({ data: effectiveSample(null, project) })!;
+    const [w] = whoRows(e.rules, { me: null, from, beside: 'no', t });
+    expect([w!.who, w!.line]).toEqual(['acc.who.project.mixed', 'acc.who.project.identity']);
+  });
   it('a sign-in with any Hoody account is said as that', () => {
     expect(rows(doc({ team: { type: 'hoody-identity' } }, { team: { files: true } }))[0]?.[0]).toBe('acc.who.anyAccount');
     expect(rows(doc({ team: { type: 'hoody-identity', users: ['a'] } }, { team: { files: true } }))[0]?.[0]).toBe('acc.who.identity');

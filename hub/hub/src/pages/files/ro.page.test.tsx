@@ -7,6 +7,7 @@ import { interpolate } from '@kit';
 import pathWords from '@kit/path/path.strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
+import { DEEP_DIR } from './deep.fixtures';
 import { findAsked } from './ro.fixtures';
 import { failListingWhile, loseListingWhile, seen } from './fixtures';
 
@@ -202,6 +203,15 @@ describe('find by name', () => {
     await userEvent.type(within(d2).getByRole('searchbox', { name: strings['find.field'] }), 'proj{Enter}');
     await userEvent.click(await within(d2).findByRole('button', { name: fill(strings['find.openOne'], { name: 'ada/projects' }) }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: '/home/ada/projects' }));
+  });
+
+  it('names a folder 25 levels deep by its first and its last folder in the title, and finds in it', async () => {
+    await renderPage(page, { path: at(DEEP_DIR) });
+    await table();
+    await userEvent.click(within(paneA()).getByRole('button', { name: strings['action.find'] }));
+    const d = await screen.findByRole('dialog', { name: fill(strings['find.title'], { folder: '/srv/…/n25' }) });
+    await userEvent.type(within(d).getByRole('searchbox', { name: strings['find.field'] }), 'photo{Enter}');
+    expect(await within(d).findByText('photo-001.jpg')).toBeInTheDocument();
   });
 
   it('searches again on every ask, also for the same words and for words asked a moment ago', async () => {

@@ -7,7 +7,6 @@
   "port": "Port {{port}}",
   "none.command": "Its output isn't kept, only start, end and exit code.",
   "none.line": "Its output isn't kept.",
-  "none.call": "Its answers can't be matched to this schedule yet.",
   "none.bot": "Only calls to a web address are logged, and this Bot has none.",
   "output": "Output of {{name}}"
 }

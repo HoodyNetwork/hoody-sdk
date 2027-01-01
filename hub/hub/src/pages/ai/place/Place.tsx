@@ -5,7 +5,7 @@
 // kit's ListDetailPage, DetailPage, DetailHeader, DetailBody and SubSection, so a screen says what it has and this says how it looks.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import {
-  Button, ComputerRequired, Faq, IconButton, joinedTabs, StateBody, useFieldAboveFoot, useGo, useIsPhone, useMedia, useSearchParam, useStrings,
+  Button, ComputerRequired, Faq, IconButton, joinedTabs, lacks, StateBody, useFieldAboveFoot, useGo, useIsPhone, useMedia, useSearchParam, useStrings,
   type EmptySpec, type FaqSpec, type IconName, type MenuEntry, type PixelSignName, type SectionState,
 } from '@kit';
 import { Area, Areas, LookPage, PageLead } from '@kit/look';
@@ -14,6 +14,9 @@ import { hostEnv } from '@core';
 import { Inside, useHasInside } from './Inside';
 import strings from './place.strings.en.json';
 import s from './place.module.css';
+
+/** On a body or a column: which of its blocks has nothing to show yet (place.module.css gives it no gap then). */
+const saysNothing = lacks('data-says-nothing', 'div', '[aria-busy]', 'p:not([data-empty]), span, a, button, svg, h2, [aria-busy]', ['data-empty', 'aria-busy']);
 
 interface Primary { label: string; icon?: IconName; onPress?: () => void; isDisabled?: boolean }
 
@@ -202,7 +205,7 @@ export function OpenedHead({ title, status, meta, actions, main, menu, menuLabel
 
 /** What stands under it, 28 px apart. */
 export function OpenedBody({ children }: { children?: ReactNode }) {
-  return <div className={s.body}>{children}</div>;
+  return <div ref={saysNothing} className={s.body}>{children}</div>;
 }
 
 export interface OpenedProps {
@@ -230,7 +233,7 @@ export function Opened({ header, notice, footer, children }: OpenedProps) {
  *  have about as much to say; `split` other than 2-1 where neither leads. */
 export function Cols({ main, side, even, split = '2-1' }: { main: ReactNode; side: ReactNode; even?: boolean; split?: '2-1' | '1-1' }) {
   const col = even ? `${s.col} ${s.even}` : s.col;
-  return <Areas split={split}><div className={col}>{main}</div><div className={col}>{side}</div></Areas>;
+  return <Areas split={split}><div ref={saysNothing} className={col}>{main}</div><div ref={saysNothing} className={col}>{side}</div></Areas>;
 }
 
 export interface PartProps {

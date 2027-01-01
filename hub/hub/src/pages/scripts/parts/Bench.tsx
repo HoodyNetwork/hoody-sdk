@@ -74,7 +74,7 @@ export function HowItRuns({ item, comp, onSchedule, onSettings, onLinks, now = D
       <FactRow label={t('secrets.title')} tip={t('secrets.body')} value={t('bench.manage')} onPress={onSettings} />
       <div className={b.fact}>
         <span className={b.factLabel}>{t('fact.computer')}</span>
-        <button type="button" className={b.factGo} aria-label={t('computer.open', { name: comp.name })} onClick={() => go(computerLinks.item(computerSel(comp)))}><span className={b.factValue}><span className={b.computer}><ComputerSquare comp={comp} /><bdi>{comp.name}</bdi></span></span></button>
+        <button type="button" className={b.factGo} aria-label={t('computer.open', { name: comp.name })} onClick={() => go(computerLinks.item(computerSel(comp)))}><span className={b.factValue}><span className={b.computer}><ComputerSquare comp={comp} /><bdi data-tip={comp.name}>{comp.name}</bdi></span></span></button>
         <ComputerDoors comp={comp} />
       </div>
     </div>
@@ -92,13 +92,15 @@ export interface BenchProps {
   children: ReactNode;
   /** The assistant's place, at the foot of the code. */
   assistant?: ReactNode;
+  /** The assistant is open: it needs more height than the code alone. */
+  asking?: boolean;
   /** The request; its answer goes to the given place. */
   run: (answerAt: HTMLElement | null) => ReactNode;
   facts: ReactNode;
 }
 
 /** Places the parts of one script. */
-export function Bench({ head, notice, view, onView, failed, save, children, assistant, run, facts }: BenchProps) {
+export function Bench({ head, notice, view, onView, failed, save, children, assistant, asking, run, facts }: BenchProps) {
   const t = useStrings(strings);
   const [answerAt, setAnswerAt] = useState<HTMLElement | null>(null);
   return (
@@ -111,7 +113,7 @@ export function Bench({ head, notice, view, onView, failed, save, children, assi
           {facts}
         </div>
       </section>
-      <div className={b.grid}>
+      <div className={b.grid} data-asking={asking || undefined}>
         <section className={cx(b.surface, b.middle)} aria-label={t('bench.script')}>
           <div className={b.inner}>
             <Tabs<BenchView>

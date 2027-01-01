@@ -17,6 +17,8 @@ const MAY: Record<string, readonly string[]> = {
   billing: ['servers/listing.ts', 'servers/logic.ts'],
   bots: ['parts/sentAnswers.ts', 'reportWords.ts', 'reports.strings.en.json'],
   computers: [
+    // Reads one number again, on a press (1.3 KB).
+    'countsAgain.ts',
     // Who can open a link: its two hooks stand in links.ts. What works the rules out (parts/access.logic.ts) is loaded when one is used.
     'access.data.ts', 'linkWho/index.ts', 'linkWho/strings.en.json', 'parts/access.own.ts',
     'beside.strings.en.json', 'beside.ts',
@@ -33,6 +35,7 @@ const MAY: Record<string, readonly string[]> = {
   mail: ['navCount.ts', 'summary.ts'],
   // The first screens of a person without a computer.
   onboarding: [
+    'FirstPicture.tsx', 'WaitPicture.tsx', // which picture stands there, by name; the drawings come later (kit/illus)
     'GetServer.module.css', 'GetServer.tsx', 'Included.tsx', 'Offers.tsx', 'OrLine.tsx', 'ServerCards.tsx', 'arrival.module.css', 'arrival.tsx',
     'data.ts', 'features.ts', 'logic.ts', 'offers.ts', 'options.tsx', 'routes.ts', 'strings.en.json',
   ],

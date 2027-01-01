@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAY, placeField, placeLine } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
+import './view'; // the page and its windows load on demand: loaded here, a busy computer's first window is not late
+import './windows';
 
 const C1 = `${'a'.repeat(16)}deadbeef`;
 const C2 = `${'b'.repeat(16)}deadbeef`;

@@ -1,8 +1,9 @@
 // Vitest: editable Tabs (as on the Board): rename by double-click, F2 or the menu; reorder by drag, by
 // Alt+Shift+Arrow and by the menu's Move left/right (mouse, keyboard and touch parity); a per-tab ⋯ menu.
-import { cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { installTypingStays } from '../overlays/typingStays';
 import { Tabs } from './Tabs';
 
 const VIEWS = [
@@ -165,6 +166,34 @@ describe('Tabs, editable', () => {
     screen.getByRole('tab', { name: 'Overview' }).focus();
     await userEvent.keyboard('{F2}{Escape}');
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Overview' })));
+  });
+
+  it('a frame that takes the keyboard in the middle of a name: the rename goes on, and the whole name is kept once', async () => {
+    const stop = installTypingStays();
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    frame.tabIndex = 0;
+    try {
+      const { onRename } = setup();
+      await userEvent.dblClick(screen.getByText('Builds'));
+      const input = screen.getByRole('textbox', { name: /Rename Builds/ });
+      await userEvent.keyboard('Dep');
+      act(() => frame.focus());
+      await waitFor(() => expect(document.activeElement).toBe(input));
+      await userEvent.keyboard('loys');
+      expect(input).toHaveValue('Deploys');
+      expect(onRename).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      expect(onRename.mock.calls).toEqual([['b', 'Deploys']]);
+    } finally { frame.remove(); stop(); }
+  });
+
+  it('leaving the field for nothing in particular keeps the name', async () => {
+    const { onRename } = setup();
+    await userEvent.dblClick(screen.getByText('Builds'));
+    await userEvent.keyboard('Deploys');
+    act(() => screen.getByRole('textbox').blur());
+    await waitFor(() => expect(onRename.mock.calls).toEqual([['b', 'Deploys']]));
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('a menu opened on a tab gives focus back to the open tab, never the ⋯ button or another tab', async () => {

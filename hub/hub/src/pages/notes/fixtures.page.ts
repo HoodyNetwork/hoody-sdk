@@ -36,7 +36,7 @@ code,pre{font:14px/1.6 "Geist Mono",ui-monospace,monospace;background:var(--fill
 header.own b{flex:none;display:grid;place-items:center;width:20px;height:20px;background:#a1a1aa;color:#fff;font-size:12px}header.own span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header.own button{padding:0;width:28px;height:28px;font-size:17px}nav.own{display:flex;gap:4px;padding:32px 0 0 82px}nav.own button{opacity:.7;font-size:14px}nav.own~main{padding-top:14px}@media(max-width:1023px){nav.own{padding-left:58px}}@media(max-width:500px){nav.own{padding:14px 0 0 8px}}`;
 
 // The Notes people have on their computers today, in the samples borealis: its own bar with the title and a gear, Versions and Comments
-// over the text, its own black, and not a word to the Hub. Heights and colours are taken from the owner's picture of 30 December.
+// over the text, its own black, and not a word to the Hub. Heights and colours are taken from a picture of it.
 const OLDER = new Set(['Staging release notes', 'User feedback', 'Launch timeline', 'Open questions']);
 const OLD_BAR = (title: string): string =>
   `<header class="own"><b>${title.slice(0, 1)}</b><span>${title}</span><button type="button" data-door="settings" aria-label="Page settings">⚙</button></header><nav class="own"><button type="button" data-door="versions">Versions</button><button type="button" data-door="comments">Comments</button></nav>`;

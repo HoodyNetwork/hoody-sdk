@@ -1,6 +1,6 @@
 // The line of computers: the one in use first, many failed ones as one piece, and a computer that gives no answer never looks well.
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@app/testing';
+import { cleanup, render, screen, within } from '@app/testing';
 import type { YardPlace } from '../parts/useYard';
 import { ComputersRow } from './ComputersRow';
 
@@ -49,6 +49,16 @@ describe('the line of computers', () => {
     const seen = row([place('well', 'running'), place('mute', 'running', 'failed')]);
     expect(seen[0]).toBe('silent:muteNo answer');
     expect(seen[1]).toContain('on:well');
+  });
+
+  it('of a hundred computers only the cells that have room are drawn, the failed ones among them', () => {
+    const many = Array.from({ length: 100 }, (_, i) => place(`c${i}`, 'running'));
+    expect(row(many, 'c60')).toHaveLength(8);
+    cleanup();
+    const seen = row([...many, place('f1', 'failed'), place('f2', 'failed'), place('f3', 'failed')], 'c60');
+    expect(seen).toHaveLength(8);
+    expect(seen[0]).toContain('c60');
+    expect(seen[1]).toBe('bad:3 failed');
   });
 
   it('no computer: nothing', () => {

@@ -172,6 +172,8 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
       'useKeptPlace',
       'useKeysHeld',
       'useLevelName',
+      // The red line of a number outside its limits; NumberField draws it.
+      'useLimitsError',
       'useLinkedComputer',
       'useListPane',
       'useLiveLocation',
@@ -205,6 +207,8 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
       // RestartFrame draws the words and the button the first one gives; the second keeps a page while its computer restarts.
       'useRestartComputer',
       'useRestartGoesOn',
+      // A restart known after the rows are drawn: the notice at the edge is the toast, which has its specimens, and which rows stood from the start.
+      'useRestartNotice',
       'useRevealGuard',
       'useRouteRendered',
       'useRowFit',
@@ -221,6 +225,7 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
       'useSignInAction',
       'useSizeClass',
       'useStarter',
+      'useStood',
       // The warned Stop tracking question's binding to the attempt shown; its dialog is drawn by the HeldBand and
       // OutcomeBanner specimens.
       'useStopQuestion',
@@ -426,6 +431,7 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
       'normalizeHexColor',
       'normalizeTime',
       'notifyAlert',
+      'numberFits',
       'openShortcutsSheet',
       'otpDigits',
       'ownerStep',
@@ -532,6 +538,10 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
   {
     why: "the class names of a row of tabs joined to its page, for a row a page draws itself: no markup; the Tabs specimen shows the look, a Bot's places and the rows inside an AI place use them, and kit/controls/joined.test.ts and Tabs.toolbarrow.test.tsx exercise them",
     names: ['joinedTabs'],
+  },
+  {
+    why: "writes on a box's parts, as an attribute for their CSS, that they have nothing to show yet: it draws nothing itself; the places of the AI page call it, and kit/tells.test.tsx exercises it",
+    names: ['lacks'],
   },
   {
     why: "puts the keyboard on a waiting question's card or in its answer field: it draws nothing itself; the kit gate card, the conversations, the Ask pane and the Bot page call it, and kit/agent/focusCard.test.ts and pages/bots/gate.focus.page.test.tsx exercise it",

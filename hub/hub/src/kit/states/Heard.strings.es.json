@@ -1,0 +1,5 @@
+{
+  "reading": "Recuperando novedades…",
+  "missing": "No se pudo revisar {{names}}",
+  "due": "El Hub no pudo revisar si hay un pago pendiente."
+}

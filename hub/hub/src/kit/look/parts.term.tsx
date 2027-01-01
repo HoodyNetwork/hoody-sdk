@@ -37,6 +37,9 @@ export const LookPage: typeof Web.LookPage = ({ children }) => <Box dir="column"
 /** Terminal Areas — stack the areas a wide web page sets side by side. */
 export const Areas: typeof Web.Areas = ({ children }) => <Box dir="column" gap={useGapRows()} shrink={0}>{children}</Box>;
 
+/** A terminal has the one head, at every width. */
+export const usePhoneHead: typeof Web.usePhoneHead = () => false;
+
 /** Terminal PageLead — name the page, say what it is for and offer its actions. */
 export const PageLead: typeof Web.PageLead = ({ title, why, action, more, tabs, mark, children }) => {
   const field = !none(children);

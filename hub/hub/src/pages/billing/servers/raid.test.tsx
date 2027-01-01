@@ -11,7 +11,7 @@ import { interpolate } from '@kit';
 import { listingRules } from '@core';
 import know from '../getserver/strings.en.json';
 import words from '../lineup/strings.en.json';
-import { MORE, PAY } from '../order/order.testing';
+import { ADD, MORE } from '../order/order.testing';
 import page from '../page';
 import { resetPrefillForTests, takePrefill } from '../../support/links';
 import billingStrings from '../strings.en.json';
@@ -125,7 +125,8 @@ describe('RAID 0 in the rent and reserve checkout', () => {
   const open = async (kind: 'rent' | 'reserve', item: string) => {
     await renderPage(page, { path: `/billing?checkout=${kind}&item=${item}&days=30` });
     const dialog = await screen.findByRole('dialog', undefined, SLOW);
-    await within(dialog).findByRole('button', { name: PAY.rent }, SLOW);
+    // The wallet does not cover these two machines: the main button adds the money.
+    await within(dialog).findByRole('button', { name: ADD }, SLOW);
     await userEvent.click(within(dialog).getByRole('button', { name: MORE }));
     return dialog.querySelector<HTMLElement>('[data-disclosure-panel]')!;
   };

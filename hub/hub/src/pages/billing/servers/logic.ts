@@ -81,6 +81,56 @@ export interface Listing {
   /** What the score measures ('geekbench_multi', 'geekbench_single', 'passmark'), when the row says. */
   cpuScoreType: string | null;
   terms: Term[];
+  /** Where a list shows equal machines as one row (oneOfEach): the ids of all of them, this one's included. */
+  same?: readonly string[];
+}
+
+/** How many machines a row stands for. */
+export const units = (l: Pick<Listing, 'same'> | undefined): number => l?.same?.length ?? 1;
+
+/** How many machines these rows are. */
+export const machinesIn = (rows: readonly Pick<Listing, 'same'>[]): number => rows.reduce((n, l) => n + units(l), 0);
+
+// The equals each machine was last listed with. When the one an opened row offers is rented, the row stays open with the others.
+const equals = new Map<string, readonly string[]>();
+
+/** The row that stands for this machine: its own, the one of its equals, or, once it is gone, the one of those left. */
+export const rowOf = (rows: readonly Listing[], id: string | undefined): Listing | undefined => {
+  if (id === undefined) return undefined;
+  const has = (l: Listing, x: string) => l.id === x || !!l.same?.includes(x);
+  return rows.find((l) => l.id === id) ?? rows.find((l) => has(l, id)) ?? rows.find((l) => equals.get(id)?.some((x) => has(l, x)));
+};
+
+// Which one of equal machines a row offers differs from visit to visit, so that two people do not both go for the same one while
+// others stand beside it. Within a visit it stays the same while the same machines are there.
+const VISIT = Math.floor(Math.random() * 0x7fffffff);
+const drawn = (id: string): number => [...id].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 0x01000193), VISIT) >>> 0;
+
+/**
+ * Equal machines as one row that says how many there are: equal in everything a row, the opened machine and the order say.
+ * The id, the provider's own name and the data center are left out of the comparison; the row keeps those of the machine it offers.
+ * Each row stands where the first of its machines stood.
+ */
+export function oneOfEach(list: readonly Listing[]): Listing[] {
+  const groups = new Map<string, Listing[]>();
+  for (const l of list) {
+    const key = JSON.stringify({ ...l, id: '', name: '', datacenter: '', stockLeft: l.stockLeft === 0 ? 0 : null });
+    const group = groups.get(key);
+    if (group) group.push(l);
+    else groups.set(key, [l]);
+  }
+  return [...groups.values()].map((group) => {
+    if (group.length === 1) {
+      equals.delete(group[0]!.id);
+      return group[0]!;
+    }
+    const same = group.map((l) => l.id);
+    for (const id of same) equals.set(id, same);
+    const pick = group.reduce((a, b) => (drawn(b.id) < drawn(a.id) ? b : a));
+    // A row in stock is one machine unless it says more; a pre-order that names no number stays without one.
+    const each = group.map((l) => l.stockLeft ?? (l.kind === 'stock' ? 1 : null));
+    return { ...pick, same, stockLeft: each.includes(null) ? null : each.reduce<number>((n, x) => n + (x ?? 0), 0) };
+  });
 }
 
 /**
@@ -257,6 +307,10 @@ export function diskTypesOf(disks: readonly unknown[], summary: string): DiskTyp
   if (!found.size) for (const w of summary.split(/[^A-Za-z]+/)) add(w);
   return DISK_TYPES.filter((d) => found.has(d));
 }
+
+/** Every machine names all its drives, and none is a hard drive (HDD, SAS): then a page may say "only SSD and NVMe". */
+export const ssdOnly = (machines: readonly (Pick<Listing, 'diskTypes' | 'disks'> | undefined)[]): boolean =>
+  machines.length > 0 && machines.every((l) => !!l?.diskTypes.length && l.diskTypes.every((d) => d === 'SSD' || d === 'NVMe') && l.disks.every((d) => !!d.type));
 
 /** A RAM type as the filter keys it: one spelling whatever the row's case or spacing ("ddr4  ecc" = "DDR4 ECC"). */
 export const ramTypeKey = (s: string): string => s.trim().replace(/\s+/g, ' ').toUpperCase();

@@ -16,6 +16,7 @@ import { ChangeBanner } from './Bits';
 import { forScript, ofPath, readBackOf, useChange } from './ops';
 import { sentOf, useOpCheck } from './opcheck';
 import { olderSaidAbove } from './readOnly';
+import { schedChange } from './schedWords';
 
 const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n));
 const table = strings as Record<string, string>;
@@ -424,7 +425,8 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   // The unseen-key line: this panel's held send first, then a held send it was remounted over, then a key a warned close left.
   const heldMark = setting.out?.kind === 'pending' ? (heldKeyPlaces.get(place)?.kind ?? null) : null;
   const unseen: UnseenKind | null = keyUnseen ? (sentBeside.current ? 'beside' : 'whole') : (heldMark ?? (liveUnseen && keys !== 0 ? liveUnseen.kind : null));
-  const lines = reviewed ? reviewed.dry.changes.map((k) => changeLine(k, reviewed.dry.current, reviewed.dry.proposed)) : [];
+  // The schedule is said as everywhere else on the page, never as its expression where words say it.
+  const lines = reviewed ? reviewed.dry.changes.map((k) => changeLine(k, reviewed.dry.current, reviewed.dry.proposed)).map((l) => (l.key === 'schedule' ? schedChange(t, l) : l)) : [];
   // An empty preview still names the settings sent for review. Values in the patch can be secrets.
   const noPreview = reviewed !== null && lines.length === 0 && reviewed.dry.ignored.length === 0;
   const warnings = read.data?.warnings ?? [];

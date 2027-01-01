@@ -130,7 +130,7 @@ describe('ListDetailPage single pane (both pane minimums do not fit)', () => {
     expect(css).not.toMatch(/566px/);
   });
 
-  // Measured on 30 December in a Bot's chat of 500 messages: one letter typed made 8 rounds of style work without this row, 1 with it.
+  // In a Bot's chat of 500 messages one letter typed made 8 rounds of style work without this row, 1 with it.
   it('gives the panes a row of its own, so that none is measured by its content first', () => {
     const css = readFileSync(join(import.meta.dirname, 'ListDetailPage.module.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(/\n\.split\s*\{([^}]*)\}/.exec(css)?.[1]).toContain('grid-template-rows: minmax(0, 1fr);');

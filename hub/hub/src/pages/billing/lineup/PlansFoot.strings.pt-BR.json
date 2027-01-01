@@ -1,5 +1,7 @@
 {
   "docs": "Saiba mais na documentação",
+  "sites": "Hospede sites ilimitados",
+  "sites.tip": "Não há limite de quantidade: hospede quantos couberem no seu servidor. Landing pages, apps, APIs: cada um recebe um endereço web próprio e seguro.",
   "http": "Tudo é HTTP",
   "http.tip": "Cada terminal, arquivo, desktop e app nos seus computadores tem um endereço web próprio. Você decide quem pode abri-lo.",
   "api": "API e SDK completos",

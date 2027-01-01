@@ -19,11 +19,7 @@ export const allow: PageAllow = {
     'parts/HeldTopUp.tsx': 2, // on purpose: the same action as a button when there is room and in the menu when there is not
   },
   'ui.kitClass': {
-    'parts/BareBand.tsx': 2, // a kit part placed or shaped by a class of the page
     'parts/Funds.tsx': 2, // a kit part placed or shaped by a class of the page
-    'parts/PlanOffer.tsx': 1, // a kit part placed or shaped by a class of the page
-    'servers/View.tsx': 2, // a kit part placed or shaped by a class of the page
-    'servers/parts/Catalogue.tsx': 1, // a kit part placed or shaped by a class of the page
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
@@ -32,7 +28,7 @@ export const allow: PageAllow = {
   'layout.cssGap': {
     'parts/parts.module.css': 5,
     'servers/View.module.css': 1,
-    'concept/Showroom.module.css': 9, // own distances
+    'concept/Showroom.module.css': 3, // own distances
     'servers/parts/Catalogue.module.css': 1, // own distances
   },
   'layout.cssMargin': {
@@ -41,16 +37,20 @@ export const allow: PageAllow = {
   },
   'layout.explain': {
     'parts/HeldTopUp.tsx overlay:billing-held-topup-forget': 1,
-    'view.tsx': 16, // 4 -> 16: more text in one place than the rule allows
-    'servers/parts/Detail.tsx': 6, // more text in one place than the rule allows
+    'servers/parts/Detail.tsx': 5, // more text in one place than the rule allows
+    // the shared plan facts explain vCPU, cores, RAM, storage, snapshots, mailboxes and own domains in tips
+    'getserver/Window.tsx overlay:billing-getserver': 31,
+    'lineup/Brief.tsx': 42,
+    'lineup/ServersPage.tsx': 61,
+    'parts/PlansSection.tsx': 5,
+    'order/Order.tsx': 52,
   },
   'layout.explainGap': {
     'parts/CheckoutDrawer.tsx': 39, // kept until the anatomy rule reads Ledger regions; the Buy a plan plate (the note call, keepsFree) and the Ledger total/attach props are kit props the rule does not read yet; 33 -> 39: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/CheckoutDrawer.tsx overlay:billing-checkout-drawer': 3,
     'parts/CheckoutDrawer.tsx overlay:billing-checkout-rent-again': 1,
     'parts/UsageSection.tsx': 2,
-    'view.tsx': 20, // 4 -> 20: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'view.tsx overlay:billing-topup-drawer': 2,
+    'view.tsx': 1, // 4 -> 20: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'widget.tsx': 1,
     'parts/BuyPlan.tsx': 8, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/ExtendDialog.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
@@ -58,18 +58,12 @@ export const allow: PageAllow = {
     'parts/HeldTopUp.tsx overlay:billing-resend-held-topup': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/LocationField.tsx': 7, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/PayWays.tsx': 3, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-  },
-  'layout.heading': {
-    'parts/Bits.tsx': 1,
-    'parts/WalletRail.tsx': 1,
-  },
-  'layout.landmark': {
-    'parts/Bits.tsx': 2,
-    'parts/WalletRail.tsx': 1,
-  },
-  'layout.localChrome': {
-    'parts/Bits.tsx': 1,
-    'parts/WalletRail.tsx': 1,
+    // the shared plan facts explain vCPU, cores, RAM, storage, snapshots, mailboxes and own domains in tips
+    'getserver/Window.tsx overlay:billing-getserver': 60,
+    'lineup/Brief.tsx': 135,
+    'lineup/ServersPage.tsx': 181,
+    'parts/PlansSection.tsx': 84,
+    'order/Order.tsx': 527,
   },
   'layout.looseFaqLink': {
     'parts/ReferralLines.tsx': 1, // known debt in the referral lines
@@ -80,13 +74,11 @@ export const allow: PageAllow = {
   'layout.slot': {
     'parts/Bits.tsx': 1, // debt until billing writes no value directly into a slot that takes no text: such a value must be one the check can read
     'parts/CheckoutDrawer.tsx': 4, // a value written directly in a slot that takes no text must be one the check can read
-    'parts/FreeBadge.tsx': 2,
+    'parts/FreeBadge.tsx': 1,
     'parts/SubscriptionsSection.tsx': 3,
     'parts/UsageSection.tsx': 6, // debt until those helpers return no raw markup: raw <span> and <Button> that same-file helpers return into DataTable cells
     'servers/View.tsx': 5, // debt until withOverview returns no raw markup: withOverview's raw <div> (filling the list pane), which the detector reads through the call; 4 -> 5: own markup in a kit place
     'servers/parts/Detail.tsx': 1,
-    'view.tsx': 1,
-    'view.tsx overlay:billing-topup-drawer': 1, // debt until billing writes no value directly into a slot that takes no text: such a value must be one the check can read
     'widget.tsx': 1,
   },
   'layout.state': {
@@ -95,14 +87,13 @@ export const allow: PageAllow = {
     'parts/Funds.tsx': 3,
     'parts/PlansSection.tsx': 3,
     'parts/TermSwitchDialog.tsx': 5, // the dialog's own Skeleton, ErrorState and EmptyState for the subscriptions read and the switch quote: a dialog holds no Section state
-    'parts/UsageSection.tsx': 3,
-    'parts/WalletRail.tsx': 2,
+    'parts/UsageSection.tsx': 2,
     'servers/View.tsx': 6,
     'widget.tsx': 8,
   },
   'layout.text': {
     'parts/Bands.tsx': 5, // 4 -> 5: text in an own element of the page
-    'parts/CheckoutDrawer.tsx': 5, // 4 -> 5: text in an own element of the page
+    'parts/CheckoutDrawer.tsx': 4, // 4 -> 5: text in an own element of the page
     'parts/FreeBadge.tsx': 1,
     'parts/Funds.tsx': 2,
     'parts/HeldTopUp.tsx': 3,
@@ -111,7 +102,6 @@ export const allow: PageAllow = {
     'widget.tsx': 1,
   },
   'layout.cssReach': {
-    'concept/Showroom.module.css': 4, // page style that reaches into a part of the page itself
     'parts/Funds.module.css': 4, // page style that reaches into a part of the page itself
   },
   'layout.cssType': {
@@ -122,14 +112,11 @@ export const allow: PageAllow = {
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.nativeTitle': {
-    'parts/UsageSection.tsx': 2,
-  },
   'ui.pageLook': {
     'parts/parts.module.css': 20,
-    'servers/View.module.css': 7, // 3 -> 7: own font, colour or fill set by the page
+    'servers/View.module.css': 5, // 3 -> 7: own font, colour or fill set by the page
     'widget.module.css': 3,
-    'concept/Showroom.module.css': 55, // own font, colour or fill set by the page
+    'concept/Showroom.module.css': 18, // own font, colour or fill set by the page
     'parts/Funds.module.css': 36, // own font, colour or fill set by the page
     'servers/parts/Catalogue.module.css': 40, // own font, colour or fill set by the page
     'servers/parts/Detail.module.css': 9, // own font, colour or fill set by the page

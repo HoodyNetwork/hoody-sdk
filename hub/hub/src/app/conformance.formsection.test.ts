@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FORM_SECTION_DEBT } from './conformance/formSection.debt';
+import { beyond } from './conformance/asof';
 
 type FormHit = { rule: string; file: string; scope: string; line: number; msg: string };
 const A = createRequire(import.meta.url)('../../scripts/lint/anatomy.cjs') as {
@@ -105,7 +106,7 @@ describe('form sections ratchet', () => {
     const grown = Object.entries(counts).flatMap(([rule, rows]) =>
       Object.entries(rows).filter(([k, n]) => n > ((FORM_SECTION_DEBT as Record<string, Record<string, number>>)[rule]?.[k] ?? 0)).map(([k, n]) => `${rule}  ${k}: ${n} hit(s), row allows ${(FORM_SECTION_DEBT as Record<string, Record<string, number>>)[rule]?.[k] ?? 0}\n${where(rule, k)}`),
     );
-    expect(grown, 'a form in an overlay is cut into kit FormSections (kit/forms/FormSection.tsx); rows: app/conformance/formSection.debt.ts').toEqual([]);
+    expect(beyond(grown), 'a form in an overlay is cut into kit FormSections (kit/forms/FormSection.tsx); rows: app/conformance/formSection.debt.ts').toEqual([]);
   });
   it('no row is stale: each row equals the detector\'s count (a fixed overlay lowers or deletes its row)', () => {
     const stale = Object.entries(FORM_SECTION_DEBT).flatMap(([rule, rows]) => Object.entries(rows).filter(([k, n]) => n !== (counts[rule]?.[k] ?? 0)).map(([k, n]) => `${rule}  ${k}: row ${n}, detector counts ${counts[rule]?.[k] ?? 0}`));

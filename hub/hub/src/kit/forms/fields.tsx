@@ -37,6 +37,7 @@ import { isOwnEnter } from './ime';
 import { pageErrorProps } from './pageError';
 import { FieldLabel, FieldNotes } from './FieldShell';
 import { useHintCut } from './hintFit';
+import { hiddenFill } from './noFill';
 import { useWipeOn } from './wipe';
 
 /** A field's width: a fixed size from the --field-w-* scale, or `full`, the whole line. `fill` and `grow` share a wrapping
@@ -142,6 +143,8 @@ export function TextField({ label, description, errorMessage, className, placeho
     undefined,
     rest.type === 'password',
   );
+  // And no browser fills a saved login into it (a sign-in code, the lock): noFill.
+  const fill = multiline ? null : hiddenFill(rest.type, rest.autoComplete);
   const boxed = Boolean(prefix || suffix);
   const line = appearance === 'line' && !multiline && !boxed;
   const inputClass = cx(boxed ? s.boxInput : cx(b.box, s.input), multiline && s.textarea, multiline && rest.isReadOnly && rows <= 2 && s.readCompact, mono && s.mono, line && b.line);
@@ -153,12 +156,12 @@ export function TextField({ label, description, errorMessage, className, placeho
     // Words before the value ("/", "+") stay beside it: where the value reads from the left, the whole box does.
     <div {...(boxed ? framePress(ref) : {})} dir={typeof prefix === 'string' && dir === 'ltr' ? 'ltr' : undefined} className={boxed ? cx(b.box, s.slotBox) : s.control}>
       {prefix && <div className={s.prefix}>{prefix}</div>}
-      {multiline ? <TextArea ref={ref} dir={dir} className={inputClass} placeholder={placeholder} rows={rows} data-long-text={rows >= 8 || undefined} /> : <Input ref={ref} dir={dir} className={inputClass} placeholder={placeholder} />}
+      {multiline ? <TextArea ref={ref} dir={dir} className={inputClass} placeholder={placeholder} rows={rows} data-long-text={rows >= 8 || undefined} /> : <Input ref={ref} dir={dir} className={inputClass} placeholder={placeholder} {...fill?.hints} />}
       {suffix && <div className={s.suffix}>{suffix}</div>}
     </div>
   );
   return (
-    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} onKeyDown={passKeys(onKeyDown)} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
+    <AriaTextField data-field-control="" {...pageErrorProps(invalid)} {...rest} {...(fill ? { autoComplete: fill.autoComplete } : {})} onKeyDown={passKeys(onKeyDown)} {...describedProps(description)} isDisabled={isDisabled} isInvalid={invalid} className={cx(s.field, fieldWidthClass(width), action && s.withAction, line && s.line, className)}>
       <FieldLabel>{label}</FieldLabel>
       {control}
       {/* A sibling of the box, not a wrapper around it: an action that comes or goes never remounts the input (focus,

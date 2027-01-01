@@ -742,7 +742,6 @@
   "bf.who.commands": "{{count}} por comandos",
   "bf.who.web": "{{count}} por solicitudes web",
   "bf.offMany": "{{count}} computadoras están apagadas. No se ejecuta nada de lo programado en ellas.",
-  "bf.log": "Su registro",
   "bf.nextIn": "El próximo: {{when}}",
   "bf.paused": "{{count}} en pausa",
   "faq.group.plan": "Programar",

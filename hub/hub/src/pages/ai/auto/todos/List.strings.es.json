@@ -47,6 +47,8 @@
   "error.body": "No se pudieron leer las tareas de {{computer}}. Vuelve a intentarlo.",
   "pollFailed": "No se pudo comprobar si hubo cambios. Es posible que la información no esté actualizada.",
   "retry": "Reintentar",
+  "rest.reading": "Leyendo el resto: {{n}} de {{total}} tareas hasta ahora",
+  "rest.failed": "Solo se pudieron leer {{n}} de {{total}} tareas.",
   "t.question": "Un agente te pregunta",
   "t.body": "Detalles",
   "t.thread": "Actividad",

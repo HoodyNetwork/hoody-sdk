@@ -1,10 +1,11 @@
 import { buyerFixtures, loginFixtures } from '@core';
 // Fake files-program answers for the Files page (hub:dev, hub:shots, tests, specs). Computers come from core's
 // fixtureWorld (atlas running, cedar stopped, fjord paused in Personal). atlas has a small tree: a 120-photo folder
-// for paging, an empty folder, names the Hub cannot open yet, a tree deeper than the routes reach, and a folder the
+// for paging, an empty folder, names the Hub cannot open yet, a tree 25 folders deep, and a folder the
 // program refuses. Every other running computer lists a short tree. A path the tree lacks answers 404.
 import { agentHomeRoute, answers, computerRuntimeRoute, containersRoute, defineFixtures, fixtureSession, fixtureWorld, reply, worldColours, type FixtureAnswer, type FixtureRequest, type FixtureRule } from '@core';
 import { copyRoute, deleteRoute, fileHeadRoute, folderRoute, hashRoute, mkdirRoute, mountsRoute, moveRoute, putRoute, realpathRoute, renameRoute, rootRoute, sinceRoute, versionRoute, versionsRoute } from './routes';
+import { DEEP } from './deep.fixtures';
 import { findAsked, roRules } from './ro.fixtures';
 import { linkRules, resetLinks, type LinkMode } from './link/fixtures';
 import { replaceRoute } from './link/routes';
@@ -22,7 +23,6 @@ const T0 = 1_761_200_000; // 2025-10-23, seconds
 /** A folder: its folders, its files (name, bytes), and links and pipes/sockets the program lists by type. */
 type Node = { dir: string[]; files?: [string, number][]; links?: string[]; special?: string[] };
 const photos: [string, number][] = Array.from({ length: 120 }, (_, i) => [`photo-${String(i + 1).padStart(3, '0')}.jpg`, 180_000 + i * 7_919]);
-const deep = ['srv', 'a', 'b', 'c', 'd', 'e', 'f', 'g'];
 export const ATLAS_TREE: Record<string, Node> = {
   '/': { dir: ['bin', 'copy', 'etc', 'home', 'root', 'srv', 'tmp', 'usr', 'var'] },
   '/bin': { dir: [], files: [['bash', 1_265_648], ['ls', 151_344], ['cat', 44_016]] },
@@ -32,7 +32,13 @@ export const ATLAS_TREE: Record<string, Node> = {
   // A name past the 32 characters a tile keeps: the terminal's Icons view draws it whole (icons-rows.term.test.tsx).
   '/usr/share': { dir: [], files: [['a-file-with-a-rather-long-name-for-icons.txt', 1_024]] },
   '/home': { dir: ['ada'] },
-  '/home/ada': { dir: ['projects', 'odd%dir', 'caf�'], files: [['notes.txt', 1_204], ['report.pdf', 482_113], ['bell\u0007.txt', 3], ['hosts-link', 220]] },
+  // Names that are like any other to the Hub: a decoded or a slashed one would be the file beside it.
+  '/home/ada/odd%dir': { dir: ['a', 'a\\b', '100%25'], files: [['100%.txt', 11], ['100%25.txt', 22], ['a\\b.txt', 33]] },
+  '/home/ada/odd%dir/a': { dir: ['b'], files: [['b.txt', 44]] },
+  '/home/ada/odd%dir/a/b': { dir: [], files: [['wrong.txt', 1]] },
+  '/home/ada/odd%dir/a\\b': { dir: [], files: [['right.txt', 2]] },
+  '/home/ada/odd%dir/100%25': { dir: [], files: [['inside.txt', 5]] },
+  '/home/ada': { dir: ['projects', 'odd%dir', 'tab\u0009dir', 'caf�'], files: [['notes.txt', 1_204], ['report.pdf', 482_113], ['bell\u0007.txt', 3], ['hosts-link', 220]] },
   '/home/ada/projects': { dir: ['site'], files: [['README.md', 2_048]] },
   '/home/ada/projects/site': { dir: [], files: [['deploy.sh', 812], ['config.yaml', 340]] },
   '/srv': { dir: ['media', 'a', 'app'] },
@@ -46,8 +52,8 @@ export const ATLAS_TREE: Record<string, Node> = {
   '/etc/nginx': { dir: [], files: [['nginx.conf', 2_656]] },
   '/etc/ssh': { dir: [], files: [['sshd_config', 3_223]] },
 };
-// /srv/a/…/g, eight parts deep, holds h: a ninth level the routes cannot open.
-for (let i = 2; i <= deep.length; i++) ATLAS_TREE['/' + deep.slice(0, i).join('/')] = { dir: [i === deep.length ? 'h' : deep[i]!] };
+// deep.fixtures.ts: 25 folders, one in the other; the last holds a text and a picture.
+for (let i = 2; i <= DEEP.length; i++) ATLAS_TREE['/' + DEEP.slice(0, i).join('/')] = i === DEEP.length ? { dir: [], files: [['checklist.md', 512], ['photo-001.jpg', 187_919]] } : { dir: [DEEP[i]!] };
 // What the change routes work on: a copy of atlas's tree, put back by resetFiles() (tests call it before each).
 const clone = (t: Record<string, Node>) => Object.fromEntries(Object.entries(t).map(([k, n]) => [k, { dir: [...n.dir], ...(n.files ? { files: n.files.map((f) => [...f] as [string, number]) } : {}), ...(n.links ? { links: [...n.links] } : {}), ...(n.special ? { special: [...n.special] } : {}) }]));
 let live = clone(ATLAS_TREE);
@@ -398,6 +404,8 @@ function holding(r: FixtureRequest, answer: () => FixtureAnswer): FixtureAnswer 
 /** Tests only: change a file's bytes (its content id), as another writer would. */
 /** Tests only: a file appears at `path` (another writer), its folder's cached listing left as it was. */
 export function addDir(path: string): void { const [p, n] = split(path); const d = live[p]; if (d && !has(d, n)) { (d.dir ??= []).push(n); live[path] ??= { dir: [] }; } }
+/** A folder with every folder above it. */
+export function addPath(path: string): void { const parts = path.split('/').filter(Boolean); parts.forEach((_, i) => addDir('/' + parts.slice(0, i + 1).join('/'))); }
 export function addFile(path: string, size = 1): void { const [p, n] = split(path); const d = live[p]; if (d && !has(d, n)) (d.files ??= []).push([n, size]); }
 export function rewriteFile(path: string): void { contents.set(path, `rewritten:${path}:${Math.random()}`); }
 /** Tests only: a file of `size` bytes at `path` in atlas's live tree

@@ -43,6 +43,8 @@
   "error.body": "{{computer}}上のToDoを読み取れませんでした。再試行してください。",
   "pollFailed": "変更を確認できませんでした。表示内容が古い可能性があります。",
   "retry": "再試行",
+  "rest.reading": "残りを読み込んでいます: ToDo {{total}}件中{{n}}件を読み込みました",
+  "rest.failed": "ToDo {{total}}件のうち{{n}}件しか読み取れませんでした。",
   "t.question": "エージェントからの質問",
   "t.body": "詳細",
   "t.thread": "アクティビティ",

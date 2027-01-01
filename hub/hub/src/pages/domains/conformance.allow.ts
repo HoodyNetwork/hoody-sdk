@@ -13,7 +13,6 @@ export const allow: PageAllow = {
     'parts/Checkout.tsx overlay:domains-checkout': 12, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/Checkout.tsx overlay:domains-quote': 3, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/Collection.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'parts/Point.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/Prices.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/Renewal.tsx overlay:domains-renew': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'view.tsx': 5, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)

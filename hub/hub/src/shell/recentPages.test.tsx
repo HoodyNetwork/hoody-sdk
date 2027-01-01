@@ -62,10 +62,18 @@ function Two(): ReactElement {
   useKeepPage('recent');
   return <><h1 data-hub-title tabIndex={-1}>Two</h1><p>{useSubPath('/two').length > 0 ? 'the talk' : 'the list'}</p></>;
 }
+let ages = 0;
+/** A page that says how long ago something was, worked out as it is drawn. */
+function Ages(): ReactElement {
+  useKeepPage('recent');
+  ages += 1;
+  return <><h1 data-hub-title tabIndex={-1}>Ages</h1><p data-testid="age">{Math.floor((Date.now() - SINCE) / 60_000)} minutes ago</p></>;
+}
+const SINCE = Date.now();
 const strings = { title: 'Page' } as const;
-const page = (id: string, component: () => ReactElement): PageManifest =>
+const page =(id: string, component: () => ReactElement): PageManifest =>
   definePage({ id, path: `/${id}`, title: 'title', layout: 'settings', load: async () => ({ default: component }), status: 'ready', sensitive: false, strings });
-const PAGES = [page('list', List), page('home', plain('Home')), page('one', plain('One', true)), page('two', Two), page('three', plain('Three', true))];
+const PAGES = [page('list', List), page('home', plain('Home')), page('one', plain('One', true)), page('two', Two), page('three', plain('Three', true)), page('ages', Ages)];
 
 let switchTo: (who: string) => void = () => undefined;
 let views: string[] = [];
@@ -103,6 +111,41 @@ const rounds = () => act(async () => { for (let i = 0; i < 8; i += 1) await new 
 
 beforeEach(() => { answers = []; mounts = 0; running = 0; draws = 0; extra = () => null; views = []; });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); document.body.innerHTML = ''; });
+
+describe('ages on a page that comes back', () => {
+  it('are right again after a minute away, and a quick way back draws nothing for them', async () => {
+    const { go } = await open('/ages');
+    expect(screen.getByTestId('age')).toHaveTextContent('0 minutes ago');
+    await go('/home');
+    const drawn = ages;
+    await go('/ages');
+    expect(ages).toBe(drawn);
+    await go('/home');
+    const real = Date.now.bind(Date);
+    vi.spyOn(Date, 'now').mockImplementation(() => real() + 5 * 60_000);
+    await go('/ages');
+    await waitFor(() => expect(screen.getByTestId('age')).toHaveTextContent('5 minutes ago'));
+    expect(ages).toBe(drawn + 1);
+  });
+
+  it('are right again after a long stay on the page and a moment on another, and after many short hops', async () => {
+    const { go } = await open('/ages');
+    const real = Date.now.bind(Date);
+    let later = 5 * 60_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => real() + later);
+    await go('/home');
+    await go('/ages');
+    await waitFor(() => expect(screen.getByTestId('age')).toHaveTextContent('5 minutes ago'));
+    // Never away for a whole minute, but the ages were drawn more than one ago.
+    for (let i = 0; i < 2; i += 1) {
+      later += 20_000;
+      await go('/home');
+      later += 20_000;
+      await go('/ages');
+    }
+    await waitFor(() => expect(screen.getByTestId('age')).toHaveTextContent('6 minutes ago'));
+  });
+});
 
 describe('the pages last visited', () => {
   it('the way back shows the page as it was, before any answer, with its typed text', async () => {

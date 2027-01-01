@@ -149,4 +149,22 @@ describe('useNow', () => {
     act(() => void vi.advanceTimersByTime(1));
     expect(result.current).toBe(before + 5000);
   });
+
+  it('together: readers that start one after the other move in the same moment, by one timer for each period, which ends with its last reader', () => {
+    const first = renderHook(() => useNow(true, 5000, true));
+    act(() => void vi.advanceTimersByTime(2000));
+    const second = renderHook(() => useNow(true, 5000, true));
+    const slower = renderHook(() => useNow(true, 60_000, true));
+    expect(second.result.current).toBe(T0 + 2000);
+    expect(vi.getTimerCount()).toBe(2);
+    act(() => void vi.advanceTimersByTime(3000));
+    expect([first.result.current, second.result.current, slower.result.current]).toEqual([T0 + 5000, T0 + 5000, T0 + 2000]);
+    first.unmount();
+    act(() => void vi.advanceTimersByTime(5000));
+    expect(second.result.current).toBe(T0 + 10_000);
+    second.unmount();
+    expect(vi.getTimerCount()).toBe(1);
+    slower.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

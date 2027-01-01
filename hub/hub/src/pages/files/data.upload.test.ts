@@ -3,6 +3,7 @@
 // batch holds back.
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type * as Core from '@core';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 
 const held: { lock: string; meta: unknown; inFlight: false | 'here' | 'elsewhere' }[] = [];
 const changes: { identity: unknown }[] = [];
@@ -69,12 +70,15 @@ describe('blockingUploadsOn (what an upload batch holds back)', () => {
 
 describe('uploadCall', () => {
   const C = { id: 'c1', name: 'atlas', project: 'p1', server: 'sv1' } as never;
-  it('one route per depth; a path core refuses (or too deep) has none', () => {
+  it('at any depth; a path the Hub does not send, or no computer can name, has none', () => {
     expect(uploadCall(C, '/tmp/a.txt')).not.toBeNull();
-    expect(uploadCall(C, '/a/b/c/d/e/f/g/h/i')).toBeNull();
+    expect(uploadCall(C, `${DEEP_DIR}/a.txt`)).not.toBeNull();
+    expect(uploadCall(C, '/tmp/50%.txt')).not.toBeNull();
+    expect(uploadCall(C, '/tmp/c\\d.txt')).not.toBeNull();
+    expect(uploadCall(C, `${LONG_DIR}/${TOO_LONG_NAME}`)).toBeNull();
     expect(uploadCall(C, '/')).toBeNull();
-    // within depth, but a name core refuses in a path param, or a lossy one
-    expect(uploadCall(C, '/tmp/50%.txt')).toBeNull();
+    // a name the Hub does not send, or a lossy one
+    expect(uploadCall(C, '/tmp/tab\t.txt')).toBeNull();
     expect(uploadCall(C, '/tmp/caf\ufffd.txt')).toBeNull();
   });
 });

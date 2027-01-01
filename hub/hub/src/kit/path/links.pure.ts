@@ -78,12 +78,11 @@ export function filesHref(handle: string, path: string, more: { cid?: string; se
   return `${FILES}?${q.toString()}`;
 }
 
-/** The deepest path the Files page opens, and what it can't send as one part. */
-const DEPTH = 8;
-const BAD_PART = /[/\\%\u0000-\u001f\u007f]/;
+/** What the Files page doesn't send as one part of a path (a `\` at the very start is refused by pathPartsProblem). */
+const BAD_PART = /[/\u0000-\u001f\u007f]/;
 export function filesShows(path: string): boolean {
   const parts = partsOfPath(path);
-  if (!parts || pathPartsProblem(parts) !== null || parts.length > DEPTH) return false;
+  if (!parts || pathPartsProblem(parts) !== null) return false;
   if (parts.some((p) => p.length > 256 || BAD_PART.test(p) || lossyName(p))) return false;
   return !(parts.length > 0 && (FILES_ALIASES.includes(parts[0]!) || parts[0] === 'health'));
 }

@@ -9,7 +9,7 @@
   "gives.other": "Model {{provider}} di chat dan Bot",
   "about.anthropic": "Cara akun Claude Anda digunakan",
   "about.google": "Cara akun Google Anda digunakan",
-  "runs.anthropic": "Anda menjalankan Claude Code, program milik Anthropic sendiri, di {{computer}}. Itu komputer cloud Anda sendiri, yang disewa melalui Hoody. Anda masuk dengan akun Claude Anda sendiri.",
+  "runs.anthropic": "Anda menjalankan Claude Code, program milik Anthropic sendiri, di {{computer}}. Itu komputer cloud Anda sendiri, yang disewa melalui Hoody. Anda masuk dengan akun Claude Anda sendiri. Ketentuan Anthropic mengizinkan ini.",
   "runs.google": "Dengan akun Google Anda, Hoody menjalankan Antigravity, program milik Google sendiri, di {{computer}}. Anda masuk dengan akun Anda sendiri.",
   "more": "Baca",
   "terms.anthropic": "Ketentuan Anthropic",

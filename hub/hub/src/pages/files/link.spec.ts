@@ -12,6 +12,8 @@ import xs from './transfers/transfers.strings.en.json';
 const TMP = '/files?a=atlas.00a1&ap=%2Ftmp';
 const LINK = 'https://downloads.example/big.iso?token=SECRET';
 const paneA = (page: Page) => page.getByRole('region', { name: strings['pane.a'] });
+/** The download on Transfers: its name, and under it "Download to tmp on atlas". */
+const rowOf = (page: Page) => page.locator('#files-transfers').getByRole('listitem').filter({ hasText: 'big.iso' }).filter({ hasText: 'to tmp on atlas' });
 async function axeClean(page: Page) {
   const b = new AxeBuilder({ page }).include('#hub-main');
   if (await page.getByRole('dialog').count()) b.include('[role="dialog"]');
@@ -46,7 +48,7 @@ test('download from link: accepted, followed to done, the file listed; the link 
   expect(await page.content()).not.toContain('SECRET');
   await page.getByRole('button', { name: ls['notice.open'] }).click();
   await expect(page.getByRole('heading', { level: 1, name: xs['tab.transfers'] })).toBeVisible();
-  await expect(page.getByRole('row', { name: /big\.iso → tmp/ }).getByText(xs['state.done'], { exact: true })).toBeVisible();
+  await expect(rowOf(page).getByText(xs['state.done'], { exact: true })).toBeVisible();
   await axeClean(page);
 });
 
@@ -56,7 +58,7 @@ test('download from link: a lost answer is held with Check again, which finds it
   await axeClean(page);
   expect(await page.content()).not.toContain('SECRET');
   await page.getByRole('button', { name: ls['notice.open'] }).click();
-  const row = page.getByRole('row', { name: /big\.iso → tmp/ });
+  const row = rowOf(page);
   await expect(row.getByText(xs['state.unknown'], { exact: true })).toBeVisible();
   await axeClean(page);
   await row.getByRole('button', { name: /check again/i }).click();

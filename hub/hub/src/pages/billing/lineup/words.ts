@@ -3,7 +3,7 @@ import { byLocale, formatMemory, formatNumber, formatStorage, type Translate } f
 import { listingRules } from '@core';
 import { factsOf, money, saleEnds, termRates, withoutCode, type Delivery, type Term, type TermCode } from '../servers/logic';
 import { localCountryName } from '../servers/parts/words';
-import { BARE_AI, drivesOf, type Offer, type Spot } from './offers.pure';
+import { BARE_AI, drivesOf, machineCount, type Offer, type Spot } from './offers.pure';
 import type strings from './strings.en.json';
 
 export type W = Translate<typeof strings>;
@@ -106,7 +106,7 @@ export function longerLine(w: W, sale: readonly Offer[]): string {
   const days = own[0]?.firstDays;
   if (!days) return '';
   const pct = Math.max(0, ...own.map((o) => termRates(o.listing!.terms).get(days)?.savePercent ?? 0));
-  return w(pct ? 'longer.less' : 'longer', { count: own.length, all: sale.length, pct, days });
+  return w(pct ? 'longer.less' : 'longer', { count: machineCount(own), all: machineCount(sale), pct, days });
 }
 
 /** The longest saving by the offer's own prices, where there is no switch that shows it. */

@@ -81,8 +81,7 @@
 .output > .command > pre { color: var(--run-quiet); overflow-wrap: anywhere; }
 .note { margin: 0; padding: var(--sp-2) var(--sp-3); color: var(--run-quiet); }
 
-.all { display: block; box-sizing: border-box; inline-size: 100%; min-block-size: max(var(--ctl-h-compact), var(--touch-min)); padding: 0 var(--sp-3); border: 0; background: var(--run-soft); color: var(--hx-ink); font: var(--t-body); text-align: start; cursor: pointer; }
-.all:hover { background: var(--run-line); }
+.all { display: block; box-sizing: border-box; inline-size: 100%; min-block-size: max(var(--ctl-h-compact), var(--touch-min)); padding: 0 var(--sp-3); border: 0; color: var(--hx-ink); font: var(--t-body); text-align: start; cursor: pointer; --bare-fill: var(--run-soft); --bare-hover: var(--run-line); }
 
 /* A command that is set up somewhere, on one line; open, whole. Its face is the place's own, or the quiet one (FoldCommand). */
 .fold { display: block; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; padding: 0; border: 0; background: none; text-align: start; }
@@ -97,8 +96,8 @@ button.fold:focus-visible { border-radius: var(--r-1); outline: none; box-shadow
 @media (forced-colors: active) { button.fold:focus-visible { outline: var(--bw-2) solid Highlight; } }
 
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin-inline-start: calc(-1 * var(--sp-2)); }
-.acts .act { display: inline-flex; align-items: center; gap: var(--sp-2); min-block-size: max(var(--ctl-h-compact), var(--touch-min)); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-1); background: none; color: var(--run-quiet); font: var(--t-body); cursor: pointer; }
-.acts .act:hover { background: var(--run-soft); color: var(--hx-ink); }
+.acts .act { display: inline-flex; align-items: center; gap: var(--sp-2); min-block-size: max(var(--ctl-h-compact), var(--touch-min)); padding: 0 var(--sp-2); border: 0; border-radius: var(--r-1); color: var(--run-quiet); font: var(--t-body); cursor: pointer; --plate-cut: 0px; --words-plate: transparent; --words-line: transparent; --words-line-hover: transparent; --words-plate-hover: var(--run-soft); --words-plate-press: var(--run-soft); }
+.acts .act:hover { color: var(--hx-ink); }
 .when { margin-inline-start: auto; color: var(--run-quiet); }
 .acts .wrapAct { flex: none; }
 .acts .wrapAct:not(.when + .wrapAct) { margin-inline-start: auto; }

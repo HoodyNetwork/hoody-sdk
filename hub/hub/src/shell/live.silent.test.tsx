@@ -4,7 +4,7 @@ import '@app/fixtures'; // the shell reads the chats of the computers that run (
 import { QueryClientProvider, type Query } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { answers, bootFixtureCore, fixtureWorld, queryClient, reply } from '@core';
+import { answers, bootFixtureCore, computerStatsRoute, fixtureWorld, queryClient, reply, useNewVersion } from '@core';
 import { containersRoute } from '@core/shell';
 import { useComputerLight, useShellData, type ShellData } from './context';
 import { LiveShellData } from './live';
@@ -82,4 +82,25 @@ it('one that falls silent draws its dot, and the data of the shell stays the sam
   await noAnswer(IDS[2]!);
   await waitFor(() => expect(dots()).toBe('silent silent silent'));
   expect(changedSince(before)).toEqual([]);
+});
+
+it('a computer that answers again after a silence is asked when it started: it may have been restarted from elsewhere', async () => {
+  let started_at = '2024-12-24T10:00:00Z', reads = 0;
+  bootFixtureCore({ rules: [
+    reply(containersRoute, answers.ok({ data: { computers: rows } })),
+    reply(computerStatsRoute, () => { reads++; return answers.ok({ data: { started_at, started_at_exact: true } }); }),
+  ] });
+  function Since() { return <p data-testid="since">{useNewVersion(IDS[0], true).fact?.started ?? 'not known'}</p>; }
+  render(<QueryClientProvider client={queryClient}><LiveShellData><Since /><Dots /></LiveShellData></QueryClientProvider>);
+  await waitFor(() => expect(screen.getByTestId('since').textContent).toBe(started_at), { timeout: 10_000 });
+  await waitFor(() => expect(readOf(IDS[0]!)).toBeTruthy());
+  await noAnswer(IDS[0]!);
+  await waitFor(() => expect(dots()).toMatch(/^silent /));
+  const old = started_at, before = reads;
+  started_at = '2024-12-24T11:30:00Z';
+  expect(screen.getByTestId('since').textContent).toBe(old);
+  await act(async () => { queryClient.setQueryData(readOf(IDS[0]!).queryKey, { items: [], bots: [], suspended: 0, hasMore: false, counted: true }); });
+  await waitFor(() => expect(dots()).not.toMatch(/^silent /));
+  await waitFor(() => expect(screen.getByTestId('since').textContent).toBe(started_at), { timeout: 10_000 });
+  expect(reads).toBe(before + 1);
 });

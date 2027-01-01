@@ -5,6 +5,7 @@
 import { useNewVersion, useFreePlanStatus, handoff, providers, useCurrentComputer, type HandoffResult } from '@core';
 import { usePageShown, NewVersionLine, useShellData, Button, ComputerLink, ComputerRequired, Disclosure, ErrorState, Faq, SettingsPage, Skeleton, scrollSettingsSection, useGo, useLiveRoute, usePathname, useSearch, useSearchParam, useStringParts, useStrings } from '@kit';
 import { Area, LookPage, PageLead } from '@kit/look';
+import { sentence } from '@kit/thing';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { links } from './links';
 import { useAiApi, waitScale } from './data';
@@ -225,7 +226,7 @@ export default function AiPage() {
             )}
             <Sec id="default">
               {/* What the computer uses now in one sentence: "atlas uses Hoody Free for everything". */}
-              <Area title={tc('now.title')} {...(m.summary ? { note: <>{m.summary(NAME).split(NAME).flatMap((words, i) => (i === 0 ? [words] : [m.computer?.name ? <ComputerLink key={i} name={m.computer.name} id={m.computer.id} /> : t('name.computer'), words]))}</> } : {})}>{m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} />}</Area>
+              <Area title={tc('now.title')} {...(m.summary ? { note: sentence(...m.summary(NAME).split(NAME).flatMap((words, i) => (i === 0 ? [words] : [m.computer?.name ? <ComputerLink key={i} name={m.computer.name} id={m.computer.id} /> : t('name.computer'), words]))) } : {})}>{m.firstLoad ? <Skeleton variant="rows" rows={2} /> : <DefaultSection key={ctxKey} />}</Area>
             </Sec>
             {/* Hoody AI, then the person's own in the order of every model choice: Claude, Google (Antigravity), OpenAI, all three equal.
                 `?section=claude`, `antigravity` and `chatgpt` open that one's settings. */}

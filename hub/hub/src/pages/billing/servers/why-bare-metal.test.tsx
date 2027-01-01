@@ -6,7 +6,7 @@ import { PLAN_REALMS } from '@core';
 import { formatNumber, makeT } from '@kit';
 import { sellsInstant, whyStats } from './parts/Detail.pure';
 import { listings } from './fixtures';
-import { MORE, PAY } from '../order/order.testing';
+import { ADD, MORE } from '../order/order.testing';
 import page from '../page';
 import included from '../parts/included/strings.en.json';
 import strings from './strings.en.json';
@@ -50,7 +50,7 @@ describe('why bare metal', () => {
   it('the checkout leaves them out: its total stays on the first screen of a 120x40 terminal', async () => {
     await renderPage(page, { path: '/billing?checkout=rent&item=l01&days=30' });
     const dialog = await screen.findByRole('dialog', {}, WAIT);
-    await within(dialog).findByRole('button', { name: PAY.rent }, { timeout: 20_000 });
+    await within(dialog).findByRole('button', { name: ADD }, { timeout: 20_000 }); // the wallet does not cover this machine
     await userEvent.click(within(dialog).getByRole('button', { name: MORE }));
     const facts = dialog.querySelector<HTMLElement>('[data-disclosure-panel]')!;
     const labels = [...facts.querySelectorAll('dt')].map((d) => d.textContent);

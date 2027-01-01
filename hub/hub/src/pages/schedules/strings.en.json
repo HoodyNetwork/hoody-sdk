@@ -721,7 +721,6 @@
   "bf.who.commands": "{{count}} by commands",
   "bf.who.web": "{{count}} by web requests",
   "bf.offMany": "{{count}} computers are off. Nothing scheduled on them runs.",
-  "bf.log": "Its log",
   "bf.nextIn": "Next one {{when}}",
   "bf.paused": "{{count}} paused",
   "faq.group.plan": "Planning",

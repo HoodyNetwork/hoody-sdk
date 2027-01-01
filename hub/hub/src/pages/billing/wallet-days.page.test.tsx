@@ -10,8 +10,9 @@ const day = new Date(Date.now() + 6 * 86_400_000).toLocaleDateString('en-US', { 
 it('one press shows the single servers of a day, another closes them', { timeout: 60000 }, async () => {
   await renderPage(page, { path: '/billing?view=wallet', state: 'many26' });
   const line = await screen.findByRole('list', { name: 'The next 60 days' }, { timeout: 20000 });
-  const entry = (words: RegExp) => within(line).getAllByRole('listitem').filter((li) => words.test(li.textContent ?? ''));
-  const jan4 = entry(new RegExp(`^\\s*${day}(?!\\d)`));
+  // The date alone: the line's whole text runs on into "6 servers", and the date has its year only in another year than today's.
+  const on = new RegExp(`^${day}(?!\\d)`);
+  const jan4 = within(line).getAllByRole('listitem').filter((li) => on.test(li.querySelector('time')?.textContent ?? ''));
   expect(jan4.map((li) => within(li).queryByRole('button')?.textContent ?? 'alone')).toEqual(['alone', 'alone', '6 servers']);
   expect(jan4[1]).toHaveTextContent('Staging 5');
   expect(jan4[2]).toHaveTextContent('\u2212$150.00');

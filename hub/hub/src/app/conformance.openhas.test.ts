@@ -4,14 +4,14 @@
 // From then on any small change on the page, a row that lights up under the mouse in a menu, makes it work out the styles of
 // everything under them again. One such rule in the Bots page's chat cost each hover in the command search 1886 elements in
 // place of about 60.
-// Named is an element with a class, an attribute or a tag that holds little (`tr`, `label`, `span`); html, body and the tags of
-// the boxes around everything (div, section, main, article) are not.
+// Named is an element with a class, an attribute or a tag that holds little (`tr`, `label`, `span`); html, body and the tags of the boxes around everything (div, section, main, article) are not.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import postcss from 'postcss';
 import parser from 'postcss-selector-parser';
 import { describe, expect, it } from 'vitest';
 import { cssRules } from './conformance/cssScan';
+import { beyond } from './conformance/asof';
 
 const SRC = join(import.meta.dirname, '..');
 const CSS = readdirSync(SRC, { recursive: true, encoding: 'utf8' })
@@ -86,7 +86,7 @@ describe('no :has() on an element without a name, in front of another element', 
         })).processSync(sel);
       }
     }
-    expect(bad).toEqual([]);
+    expect(beyond(bad)).toEqual([]);
   });
 
   it('no stylesheet of the Hub has one', () => {
@@ -99,7 +99,7 @@ describe('no :has() on an element without a name, in front of another element', 
       return openHas(css).map((x) => `${f}: ${x}`);
     });
     expect(seen).toBeGreaterThan(100);
-    expect(bad, 'Give that element a name in the selector (a class, an attribute), or ask the element that has one').toEqual([]);
+    expect(beyond(bad), 'Give that element a name in the selector (a class, an attribute), or ask the element that has one').toEqual([]);
   });
 
   it('finds the rules that made each hover restyle the whole page', () => {

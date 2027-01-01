@@ -7,12 +7,12 @@ import strings from '../strings.en.json';
 import type * as Web from './Room';
 
 /** Terminal Room — show how full the vault's storage is. */
-export const Room: typeof Web.Room = ({ stats }) => {
+export const Room: typeof Web.Room = ({ stats, name }) => {
   const t = useStrings(strings);
   const used = t('room.used', { percent: Math.round(stats.usedPercent), limit: stats.limitMb });
   return (
     <Box dir="row" wrap gapX={2} shrink={0}>
-      <Text colour="muted">{t('room.list', { count: stats.totalKeys, size: formatBinaryBytes(stats.totalBytes) })}</Text>
+      <Text colour="muted">{t('room.list', { name, count: stats.totalKeys, size: formatBinaryBytes(stats.totalBytes) })}</Text>
       {gaugeTone({ share: stats.usedPercent }) ? <StateWord tone="wait" label={used} /> : <Text colour="muted">{used}</Text>}
     </Box>
   );

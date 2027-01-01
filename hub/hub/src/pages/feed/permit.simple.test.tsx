@@ -1,4 +1,4 @@
-// A Bot that waits for the person's yes. Wrong once (29 December, for real): the page said "Page maker is making a small page" for eight
+// A Bot that waits for the person's yes. Wrong once: the page said "Page maker is making a small page" for eight
 // minutes while it waited, because the agent's card of the kind "approval" was dropped without a word.
 // Then "Earlier cards" and the tabs, as somebody meets them who has just opened the page again.
 import { CoreQueryProvider, answers, botsListRoute, fixtureWorld, reply } from '@core';
@@ -66,7 +66,7 @@ describe('a permission that waits', () => {
     await expect.poll(() => now()?.getAttribute('data-feed-card'), SOON).toBe('approval');
   }, LONG);
 
-  // Wrong once (29 December): the line named the second Bot, and beside it stood the figure and the chat of the first.
+  // Wrong once: the line named the second Bot, and beside it stood the figure and the chat of the first.
   it.each(['a question', 'a permission'])('%s of the second Bot of the Feed: the line names it, and "Open the chat" leads to that Bot', async (what) => {
     const first = await renderPage(page, { state: 'asksPhoto', path: '/feed' });
     let { router } = first;

@@ -18,7 +18,7 @@
 //   part that could not load for another reason → a neutral banner with Reload. Not while a panel above shows (the
 //   offline banner has its own Reload; the screens cover the app).
 // - The standalone Hub whose Hoody offers a newer file (core/origin.ts hubFileOffer, kept by standalone/appStart.ts) →
-//   FileOfferBand, a band in the notice row under the bars or the soft-launch band, so it pushes the shell down and
+//   FileOfferBand, a band in the notice row under the bars, there from the first drawing, so it pushes the shell down and
 //   covers nothing: the version, Download (the Hoody's download address, a new tab) and Dismiss, which drops it for this
 //   page load. Not in focus mode or under maintenance (like the row's other bands); never on the served Hub (core keeps no
 //   offer there).
@@ -28,8 +28,8 @@
 // a notice), one row each, above the top bar and the sidebar. Data: core/announcements.ts (the summary poll's bars,
 // closing, views); this file draws them.
 //   - Where: NoticeRow is the shell's first grid row (AppShell `notice`). It owns --shell-notice-h on :root (its own height,
-//     whatever it holds), so the overlaying Ask dock starts below the top bar. It holds the bars, else the soft-launch band
-//     (SoftLaunchNotice yields while a bar shows). The bars push the app down, never cover it.
+//     whatever it holds), so the overlaying Ask dock starts below the top bar. The bars push the app down, never cover it.
+//     With no bar up the soft-launch welcome may show, as a toast over the page (SoftLaunchNotice): it takes no room here.
 //   - Look: the kit Band in the bar's tone (incident danger, maintenance warn, good news ok, notice neutral) with a label
 //     pill (kit StatusPill: the kind's word and icon; a pulsing dot on an incident nobody may close) in place of the icon,
 //     the operator's one sentence as plain text (dir="auto", never markup), at most one link (a Hub page this load
@@ -527,7 +527,7 @@ export interface NoticeRowProps {
   hidden?: boolean;
 }
 
-/** The shell's first row: the announcement bars, else the soft-launch band; under them the newer-file band. Owns
+/** The shell's first row: the announcement bars; under them the newer-file band. With no bar up the welcome may show, over the page. Owns
  *  --shell-notice-h. */
 export function NoticeRow({ hidden = false }: NoticeRowProps) {
   const bars = useDrawnBars(hidden);

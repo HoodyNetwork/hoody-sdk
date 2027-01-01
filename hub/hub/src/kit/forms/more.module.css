@@ -214,12 +214,9 @@
   margin-top: var(--sp-1);
 }
 
-/* The one group label shape: Menu groups, Select sections, PickerPanel groups. */
+/* Where a section's name stands; its look: overlays/groupHead.module.css. */
 .sectionHead {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
-  background: var(--hx-table-head-bg);
-  color: var(--hx-ink);
-  font: var(--t-group);
 }
 
 .more {
@@ -289,10 +286,6 @@
 
 .comboList .sectionHead {
   padding-block: var(--sp-4) 6px;
-  background: none;
-  color: var(--hx-muted);
-  font-size: 12px;
-  font-weight: var(--fw-regular);
 }
 
 .option {
@@ -841,7 +834,7 @@
   }
 }
 
-/* ── The chosen card (the owner's window form, 29 December) ── a blue frame and a blue round tick in the corner, no dot
+/* ── The chosen card ── a blue frame and a blue round tick in the corner, no dot
    and no grey box; with a picture beside the words where every card of the row has one (CardPicture.tsx). */
 .radioCard,
 .panelCards .radioCard {

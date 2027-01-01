@@ -1,5 +1,7 @@
 {
   "docs": "Read more in the docs",
+  "sites": "Host unlimited websites",
+  "sites.tip": "There is no limit on the number: host as many as your server has room for. Landing pages, apps, APIs: each gets its own secure web address.",
   "http": "Everything is HTTP",
   "http.tip": "Every terminal, file, desktop and app on your computers has a web address of its own. You decide who can open it.",
   "api": "Full API and SDK",

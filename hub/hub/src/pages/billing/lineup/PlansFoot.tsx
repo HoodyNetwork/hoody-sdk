@@ -9,6 +9,7 @@ import s from './plansFoot.module.css';
 const StarLink = lazyPanel(loadStarLink, 'StarLink', { failed: 'nothing', ahead: false, fallback: <span aria-hidden="true" /> });
 
 const FACTS = [
+  { id: 'sites', sign: 'window', docs: 'https://docs.hoody.com/start/website/' },
   { id: 'http', sign: 'web', docs: 'https://docs.hoody.com/understand/addresses/' },
   { id: 'api', sign: 'code', docs: 'https://docs.hoody.com/developers/sdk/' },
   { id: 'agents', sign: 'bot', docs: 'https://docs.hoody.com/reference/for-agents/' },

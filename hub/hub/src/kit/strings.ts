@@ -4,8 +4,9 @@
 //
 //   {{name}} placeholders; plurals are `key_one` / `key_other`, picked by vars.count through
 //   Intl.PluralRules and looked up as t('key', { count }).
-import { Fragment, createElement, useMemo, type ReactElement, type ReactNode } from 'react';
+import { useMemo, type ReactElement, type ReactNode } from 'react';
 import { byLocale, hubDir, pluralReadsInEnglish } from './lang';
+import { sentence } from './signGap';
 
 export type StringTable = Readonly<Record<string, string>>;
 export type StringVars = Readonly<Record<string, string | number>>;
@@ -155,7 +156,7 @@ export function useStringParts<S extends StringTable>(table: S): (key: StringKey
   return useMemo(
     () => (key, vars) => {
       const parts = lookupParts(table, key, vars);
-      return parts.every((p) => typeof p === 'string') ? parts.join('') : createElement(Fragment, null, ...parts);
+      return parts.every((p) => typeof p === 'string') ? parts.join('') : sentence(...parts);
     },
     [table],
   );

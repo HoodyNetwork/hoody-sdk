@@ -12,7 +12,7 @@
 // a Check again bound to a rename that is no longer the held one (an old toast, a read that lost the race) settles
 // nothing and changes nothing. A token session pinned to one realm cannot rename (core refuses it): no entry anywhere,
 // and useRenameRealms() is null.
-import { type KeyboardEvent, type ReactNode, useEffect, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 import type { RealmColor } from '@core';
 import { REALM_PALETTE, realmShortId } from '@core/shell';
@@ -67,6 +67,9 @@ function RenameRealmsDialog({ isOpen, onOpenChange, first, holds }: DialogProps)
     checkHeld, penBack, setPenBack, edit, cancelEdit, save,
   } = useRenameForm(first, holds);
   const notYet = t('rename.notYet');
+  // The window stands closed beside every page: its rows are made once it opens, and stay while it closes.
+  const [opened, setOpened] = useState(isOpen);
+  if (isOpen && !opened) setOpened(true);
   // After the form closes with the pen usable again (Escape, Cancel, a Save that finished), focus goes back to that
   // row's pen; the kit's own rescue covers a row that went away.
   const rowEls = useRef(new Map<string, HTMLLIElement>());
@@ -107,7 +110,7 @@ function RenameRealmsDialog({ isOpen, onOpenChange, first, holds }: DialogProps)
         {status || settledStatus}
       </p>
       <ul className={s.list}>
-        {rows.map((r) => {
+        {opened && rows.map((r) => {
           const shownName = nameOf(r.id);
           const isHeld = hold?.id === r.id;
           return (

@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { SAMPLE_FACTS, listingRules } from '@core';
 import { listings } from './fixtures';
-import { MORE, PAY, findPriced } from './order/order.testing';
+import { ADD, MORE } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
@@ -20,7 +20,8 @@ const W = listingRules.listingFactWords;
 const open = async (kind: 'rent' | 'reserve', item: string) => {
   await renderPage(page, { path: `/billing?checkout=${kind}&item=${item}&days=30` });
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
-  await findPriced(dialog, PAY.rent);
+  // The sample's wallet covers none of these machines: once the price is read, the main button adds what is missing.
+  await within(dialog).findByRole('button', { name: ADD }, { timeout: 20000 });
   return dialog;
 };
 
@@ -34,10 +35,11 @@ describe('What you get, in the rent and reserve checkout', () => {
   it('a stock server lists every fact, each disk group with its kind and the RAM type, and the instant promise', async () => {
     const dialog = await open('rent', 'l03');
     const { facts } = await openFacts(dialog);
-    for (const label of [W['fact.cpu'], W['fact.cores'], W['fact.ram'], W['fact.ramType'], W['fact.disks'], W['fact.diskTotal'], W['fact.location']]) {
+    for (const label of [W['fact.cpu'], W['fact.cores'], W['fact.ram'], W['fact.ramType'], W['fact.disks'], W['fact.diskTotal'], W['fact.bandwidth'], W['fact.location']]) {
       expect(within(facts).getByText(label), label).toBeInTheDocument();
     }
-    expect(facts).not.toHaveTextContent(/bit\/s/);
+    // Every server shows the bandwidth of its listing, bare metal included.
+    expect(facts).toHaveTextContent(/1\sGbit\/s/);
     expect(within(facts).getByText('2 × 1.92 TB NVMe (PCIe)')).toBeInTheDocument();
     expect(within(facts).getByText('2 × 8 TB HDD (SATA, Toshiba MG08)')).toBeInTheDocument();
     expect(within(facts).getByText('DDR4 ECC')).toBeInTheDocument();
@@ -57,14 +59,17 @@ describe('What you get, in the rent and reserve checkout', () => {
   });
 });
 
-describe('the long list of facts is closed at first, near the top', () => {
-  it.each([['rent', 'l01'], ['reserve', 'o01']] as const)('%s: the fold is above the total, and the consent box stays last', async (kind, item) => {
+describe('the long list of facts is closed at first, in the frame of the order', () => {
+  it.each([['rent', 'l01'], ['reserve', 'o01']] as const)('%s: the fold is the last row of the frame, under what you get and the total, and the consent box stays last', async (kind, item) => {
     const dialog = await open(kind, item);
     const total = within(dialog).getByText(order.today);
     const facts = within(dialog).getByRole('button', { name: MORE });
     expect(facts).toHaveAttribute('aria-expanded', 'false');
-    expect(facts.compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(total.compareDocumentPosition(within(dialog).getByRole('checkbox', { name: /^I understand/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(total.compareDocumentPosition(facts) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const frame = dialog.querySelector('[data-window-broad]')!;
+    expect(frame.lastElementChild!.contains(facts)).toBe(true);
+    expect(frame.contains(total)).toBe(true);
+    expect(facts.compareDocumentPosition(within(dialog).getByRole('checkbox', { name: /^I understand/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 

@@ -45,6 +45,8 @@
   "error.body": "{{computer}} bilgisayarındaki yapılacak işler okunamadı. Tekrar deneyin.",
   "pollFailed": "Değişiklikler kontrol edilemedi. Gösterilen bilgiler güncel olmayabilir.",
   "retry": "Tekrar dene",
+  "rest.reading": "Kalanlar okunuyor: şu ana kadar {{total}} yapılacak işten {{n}} tanesi",
+  "rest.failed": "{{total}} yapılacak işten yalnızca {{n}} tanesi okunabildi.",
   "t.question": "Bir ajan size soruyor",
   "t.body": "Ayrıntılar",
   "t.thread": "Etkinlik",

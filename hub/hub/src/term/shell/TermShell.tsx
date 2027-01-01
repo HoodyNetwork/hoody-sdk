@@ -18,6 +18,7 @@
 import { useRouter, useRouterState } from '@tanstack/react-router';
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { setStylePane } from '../jsx/style';
+import { pageOpens } from '@core';
 import { setView, isLocked } from '@core/shell';
 import type { PageManifest } from '@kit/page';
 import { Toaster } from '@kit/states/Toast';
@@ -337,6 +338,9 @@ function ShellFrame({ pages, keymap, onQuit, onSuspend, children }: TermShellPro
   const router = useRouter();
   const current = useRouterState({ select: (s) => s.matches[s.matches.length - 1]?.staticData.pageId });
   const pagePath = useRouterState({ select: (s) => s.location.pathname });
+  // As on the web (shell/controller.ts): until the page called stands, what the Hub reads for itself keeps still.
+  const calledBefore = useRef(pagePath);
+  useLayoutEffect(() => { if (calledBefore.current !== pagePath) { pageOpens(pagePath, calledBefore.current); calledBefore.current = pagePath; } }, [pagePath]);
   const { width } = useTerminalSize();
   const page = pages.find((p) => p.id === current);
   const [palette, setPalette] = useState(false);

@@ -43,6 +43,8 @@
   "error.body": "无法读取 {{computer}} 上的待办事项。重试。",
   "pollFailed": "无法检查更改，当前显示的内容可能已过时。",
   "retry": "重试",
+  "rest.reading": "正在读取其余项：目前已读取 {{n}} / {{total}} 个待办事项",
+  "rest.failed": "只读取到 {{total}} 个待办事项中的 {{n}} 个。",
   "t.question": "智能体向你提问",
   "t.body": "详情",
   "t.thread": "活动",

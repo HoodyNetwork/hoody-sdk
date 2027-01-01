@@ -16,9 +16,10 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   agentHeld, botNeedsYou, botTasksWaiting, chatListReads, chatListRealm, chatPlace, chatWaits, computerBotsRead, computerHandle, coreSource, everyRealmBotsRead, markPinned, onPinned, pinnedAt, pinnedRev,
-  recentComputers, recentFirst, useAgentBackoffRev, useCore, useRealms, useVisible, type BotList, type ChatGatePage, type ChatListIn, type ChatSessionPage, type Target,
+  PATIENCE, recentComputers, recentFirst, useAgentBackoffRev, useCore, usePatience, useRealms, useVisible, type BotList, type ChatGatePage, type ChatListIn, type ChatSessionPage, type Target,
 } from '@core';
 import { chatTitle } from '@kit/ask.pure';
+import type { ChatsUnheard } from './context';
 import { waitingRows, type WaitingRow } from './waitingChats.logic';
 
 const bots = coreSource('bots', { reads: { computerBots: computerBotsRead, everyRealmBots: everyRealmBotsRead } });
@@ -28,7 +29,7 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '');
 
 export const READ_MAX = 8;
 export const LIST_MS = 60_000;
-export const PATIENCE = 10_000;
+export { PATIENCE };
 /** What a list says of who works and waits holds this long: three of the shell's own readings. */
 export const NOW_MS = 3 * LIST_MS;
 
@@ -87,7 +88,7 @@ export function useMoreChats(hosts: readonly Host[] | undefined, asked: number):
 /** `hosts`: the running computers, undefined while their list is read (an empty list would pass for "all have answered"). `extra`: the
  *  chats the shell's own look found waiting on the top bar's computer. `asks`: the open chats that wait now (context.tsx openGates).
  *  `far`: the running computers that are only in other realms, as far as the list read holds them. Mounted once (live.tsx). */
-export function useRealmChats(hosts: readonly Host[] | undefined, far: readonly Host[], extra: readonly WaitingRow[], asks: ReadonlySet<string>): RealmChats {
+export function useRealmChats(hosts: readonly Host[] | undefined, far: readonly Host[], extra: readonly WaitingRow[], asks: ReadonlySet<string>): { chats: RealmChats; /** Kept apart from `chats`, which stay the same object while computers fall silent. */ unheard: ChatsUnheard } {
   const core = useCore();
   const visible = useVisible();
   useAgentBackoffRev();
@@ -140,6 +141,16 @@ export function useRealmChats(hosts: readonly Host[] | undefined, far: readonly 
     ...read.map((x, i) => [sessionsOf(x), lists[i]]),
     ...beyond.flatMap((x, i) => (!x.near || cannotBeyond(i) ? [] : [[sBeyond[i], gBeyond[i], bBeyond[i]]])),
   ].map((said) => (said.every((q) => !!q?.data && !q.isError) ? 'yes' : said.every((q) => !!q?.data || !!q?.isError) ? 'failed' : 'waits'));
+  /** Whose answer each of `answered` is. */
+  const asked = [...read.map((x) => x.h), ...beyond.flatMap((x, i) => (!x.near || cannotBeyond(i) ? [] : [x.h]))];
+  // Each computer has its own wait: one that starts later is asked first, and is not called silent while its first read is on its way.
+  // One that did not answer stays so while it is asked again, until it answers: its name does not come and go with every try.
+  const lost = useRef<{ place: string; ids: ReadonlySet<string> }>({ place, ids: new Set() });
+  const wasLost = (id: string) => lost.current.place === place && lost.current.ids.has(id);
+  const isOver = usePatience(asked.filter((h, i) => answered[i] === 'waits' && !wasLost(h.id)).map((h) => `${place}|${h.id}`));
+  const isLost = (h: Host, i: number) => answered[i] === 'failed' || (answered[i] === 'waits' && (wasLost(h.id) || isOver(`${place}|${h.id}`)));
+  const lostNow = new Set(asked.filter(isLost).map((h) => h.id));
+  lost.current = { place, ids: lostNow };
   // Which place the wait is over in, and which one is known. Once known it stays so: a computer that starts later adds to the number.
   const [late, setLate] = useState('');
   useEffect(() => {
@@ -195,6 +206,13 @@ export function useRealmChats(hosts: readonly Host[] | undefined, far: readonly 
     late: late === place,
     atLeast: hosts === undefined || open.length > read.length || answered.some((a) => a !== 'yes'),
   };
-  const key = JSON.stringify(now);
-  return useMemo(() => now, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` is all of it: the same rows keep the same list
+  const unheardNow: ChatsUnheard = {
+    unread: [...new Set([...lostNow, ...(hosts ?? []).filter((h) => !open.includes(h)).map((h) => h.id)])].sort(),
+    unasked: open.filter((h) => !read.some((x) => x.h.id === h.id)).map((h) => h.id).sort(),
+    asking: asked.some((h, i) => answered[i] === 'waits' && !lostNow.has(h.id)),
+  };
+  const key = JSON.stringify(now), unheardKey = JSON.stringify(unheardNow);
+  const same = useMemo(() => now, [key]); // eslint-disable-line react-hooks/exhaustive-deps -- `key` is all of it: the same rows keep the same list
+  const unheard = useMemo(() => unheardNow, [unheardKey]); // eslint-disable-line react-hooks/exhaustive-deps -- as above
+  return { chats: same, unheard };
 }

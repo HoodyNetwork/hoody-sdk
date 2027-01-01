@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { resetFiles } from '../fixtures';
 import page from '../page';
 import { imageDataUrl, ROW_THUMB_SIZE } from '../ro';
-import { thumbRoutes } from '../ro.routes';
+import { thumbRoute } from '../ro.routes';
 import filesWords from '../strings.en.json';
 import { samplePhoto } from '../thumbs.fixtures';
 import { AT_ONCE, forgetThumbs, thumbsOf, type Photo } from './thumbs';
@@ -79,7 +79,7 @@ describe('a folder of photos', () => {
     const paths: string[] = [];
     allInSight();
     const answer = (r: FixtureRequest) => { sizes.push(String(r.query.size)); paths.push(r.path); return answers.bytes(samplePhoto(0), 'image/png'); };
-    await renderPage(page, { state: 'thumbsOn', path: at(MEDIA), rules: thumbRoutes.map((x) => reply(x, answer)) });
+    await renderPage(page, { state: 'thumbsOn', path: at(MEDIA), rules: [reply(thumbRoute, answer)] });
     const row = await rowOf('photo-001.jpg');
     await waitFor(() => expect(within(row).getAllByRole('img', { name: 'Image' })[0]!.tagName).toBe('IMG'), { timeout: 10_000 });
     expect(new Set(sizes)).toEqual(new Set([ROW_THUMB_SIZE]));
@@ -98,7 +98,7 @@ describe('a folder of photos', () => {
   it('asks only for what is in sight', async () => {
     const see = eyes();
     const asked: string[] = [];
-    await renderPage(page, { state: 'thumbsOn', path: at(MEDIA), rules: thumbRoutes.map((x) => reply(x, (r) => { asked.push(r.path); return answers.bytes(samplePhoto(0), 'image/png'); })) });
+    await renderPage(page, { state: 'thumbsOn', path: at(MEDIA), rules: [reply(thumbRoute, (r) => { asked.push(r.path); return answers.bytes(samplePhoto(0), 'image/png'); })] });
     const row = await rowOf('photo-007.jpg');
     expect(asked).toEqual([]);
     await see(row.querySelector('[data-file-tile]')!, true);
@@ -110,7 +110,7 @@ describe('a folder of photos', () => {
   it('Icons shows the photos too, asked for the same way: in sight only, once, and none again after the list had them', async () => {
     const see = eyes();
     const asked: string[] = [];
-    await renderPage(page, { state: 'thumbsOn', path: at(MEDIA), rules: thumbRoutes.map((x) => reply(x, (r) => { asked.push(`${r.path} ${String(r.query.size)}`); return answers.bytes(samplePhoto(0), 'image/png'); })) });
+    await renderPage(page, { state: 'thumbsOn', path: at(MEDIA), rules: [reply(thumbRoute, (r) => { asked.push(`${r.path} ${String(r.query.size)}`); return answers.bytes(samplePhoto(0), 'image/png'); })] });
     const inList = await rowOf('photo-007.jpg');
     await see(inList.querySelector('[data-file-tile]')!, true);
     await waitFor(() => expect(inList.querySelector('img')).not.toBeNull());
@@ -129,7 +129,7 @@ describe('a folder of photos', () => {
 
   it('the page before asks for none', async () => {
     const asked: string[] = [];
-    await renderPage(page, { state: 'thumbsOn', path: `/files?files=old&a=${HANDLE}&ap=${encodeURIComponent(MEDIA)}`, rules: thumbRoutes.map((x) => reply(x, (r) => { asked.push(r.path); return answers.refused(403, 'ACCESS_FORBIDDEN'); })) });
+    await renderPage(page, { state: 'thumbsOn', path: `/files?files=old&a=${HANDLE}&ap=${encodeURIComponent(MEDIA)}`, rules: [reply(thumbRoute, (r) => { asked.push(r.path); return answers.refused(403, 'ACCESS_FORBIDDEN'); })] });
     const row = await rowOf('photo-001.jpg');
     expect(row.querySelector('[data-file-tile], img')).toBeNull();
     expect(asked).toEqual([]);
@@ -204,13 +204,14 @@ describe('what can’t be opened', () => {
     const all = await names();
     const title = place(all, "Can't be opened here");
     expect(title).toBeGreaterThan(Math.max(place(all, 'notes.txt'), place(all, 'projects'), place(all, 'report.pdf')));
-    for (const x of ['caf', 'odd%dir', 'bell']) expect(place(all, x)).toBeGreaterThan(title);
+    for (const x of ['caf', 'tab\\x09dir', 'bell']) expect(place(all, x)).toBeGreaterThan(title);
+    expect(place(all, 'odd%dir')).toBeLessThan(title);
     expect(all).toHaveLength(title + 4);
   }, 90_000);
 
   it('has a warning sign and one short reason, and no such title stands where all can be opened', async () => {
     const r = await renderPage(page, { state: 'placesFive', path: at(HOME) });
-    expect(plain((await rowOf('odd%dir')).textContent)).toContain("The Hub can't open names with %.");
+    expect(plain((await rowOf('tab\\x09dir')).textContent)).toContain('Its name has a broken character.');
     r.unmount();
     await renderPage(page, { state: 'placesFive', path: at('/srv/app') });
     await rowOf('server.js');

@@ -7,7 +7,6 @@
   "port": "Port {{port}}",
   "none.command": "Die Ausgabe wird nicht gespeichert, nur Beginn, Ende und Exit-Code.",
   "none.line": "Die Ausgabe wird nicht gespeichert.",
-  "none.call": "Die Antworten lassen sich diesem Zeitplan noch nicht zuordnen.",
   "none.bot": "Nur Aufrufe einer Webadresse werden protokolliert, und dieser Bot hat keine.",
   "output": "Ausgabe von {{name}}"
 }

@@ -78,6 +78,8 @@
 //     catalogue's own checks (extensionParams), named after the extension (its NAME part for a typed id). Nothing is
 //     installed from here. A computer that stops while the list is open says so; the typed form stays.
 import { AnatomySection, CardGrid, PickCard, StatusPill, SubSection, type TilePage, useIsPhone, useMedia } from '@kit';
+import { cx } from '@kit/controls/Button';
+import groupLook from '@kit/overlays/groupHead.module.css';
 import { ComputerPick } from '../../../kit/pick';
 import { PickerRail, type RailPart } from './PickerRail';
 import { RowCard, ShotCard, type ShotName } from './Shot';
@@ -826,7 +828,7 @@ export function Picker({ computers, failed, complete = true, error, onRetry, rec
   // where the computer's step shows it).
   const kitLine = [...(!programsOnly && convs.available ? [t('program.agent')] : []), ...OFFERED.map(({ program }) => t('program.' + program))].join(' · ');
   // A group's title: of a list's group (which names itself with it, aria-label), and of a computer's Apps.
-  const groupTitle = (text: string) => <div className={s.groupTitle} role="presentation">{text}</div>;
+  const groupTitle = (text: string) => <div className={cx(groupLook.head, s.groupTitle)} role="presentation">{text}</div>;
   // The step's list of options (one per step; a computer's step puts its Apps under it).
   const list = (gs: Group[], id: string, label: string) => {
     if (!gs.length) return null;

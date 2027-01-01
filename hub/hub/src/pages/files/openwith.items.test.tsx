@@ -43,6 +43,15 @@ beforeEach(() => {
 });
 
 describe("Files' Open with items", () => {
+  it('shortens a name only when something opens, not for each menu a list makes', () => {
+    const cut = vi.spyOn(Intl.Segmenter.prototype, 'segment');
+    const rows = actions().rowActions(entry({ name: '\u00fcber \u202Ex.txt', type: 'file' }));
+    expect(cut).not.toHaveBeenCalled();
+    void act(() => item(rows, 'ow-with').onAction());
+    expect((S.opened[0] as { file: { label: string } }).file.label).toBe('\u00fcber \\u202Ex.txt');
+    expect(cut).toHaveBeenCalled();
+    cut.mockRestore();
+  });
   it('a file: Open with… after a separator; Run only for a regular file with its execute bit', () => {
     const a = actions();
     expect(ids(a.rowActions(entry({ type: 'file', exec: false })))).toEqual(['preview', 'tab', 'link', '-', 'download', 'edit', '-', 'ow-with']);

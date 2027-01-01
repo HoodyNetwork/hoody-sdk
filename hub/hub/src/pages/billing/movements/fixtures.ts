@@ -93,7 +93,7 @@ const later = (from: string, days: number, months: number) => {
   return d.toISOString();
 };
 
-/** The lines of a row's document and what it is about, in the API's words (hoody-api billing-document-items.ts). */
+/** The lines of a row's document and what it is about, in the words the API answers with. */
 function saleOf(r: Row, when: string, servers: Readonly<Record<string, Server>>) {
   const line = (type: string, description: string, amount: number, over: object = {}) => ({ type, description, details: [], period_start: null, period_end: null, quantity: null, unit: null, amount, ...over });
   if (r.type === 'payment') return { items: [line('funding', 'Hoody wallet top-up (prepaid account credit)', r.amount)], service: null };

@@ -24,7 +24,8 @@ export const openableArchive = (name: string): boolean => OPENABLE.test(name);
 const STRIP = /\.(tar\.(gz|bz2|xz)|zip|tar|tgz|tbz2?|txz)$/i;
 const NAME_MAX = 99;
 export function extractFolderName(archive: string, taken: readonly string[], parent: string): string | null {
-  const base = archive.replace(STRIP, '') || archive;
+  // A new folder never gets a `\` in its name (plan.ts nameProblem), also when the archive has one.
+  const base = (archive.replace(STRIP, '') || archive).replaceAll('\\', '_');
   for (let n = 1; n <= NAME_MAX; n++) {
     const cand = n === 1 ? base : `${base} (${n})`;
     const p = nameProblem(cand, parent, taken);

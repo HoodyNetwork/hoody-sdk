@@ -3,7 +3,6 @@
 // (Transfer.tsx, Several.tsx), which show From and To in full, look at the names that are there already, and send.
 import { Dialog, useStrings } from '@kit';
 import { useState } from 'react';
-import { StorageMark } from '../../../kit/data/StorageMark';
 import { FolderBrowse, type FolderBrowseState } from '../../../kit/pick/FolderPick';
 import { chooserAbs, chooserDir, useFileChooserHost } from '../chooser';
 import type { FilesComputer } from '../data';
@@ -11,7 +10,7 @@ import { middleName } from '../kind';
 import { displayName, parentOf } from '../logic';
 import { transferBlock, type DeleteItem } from '../plan';
 import type { TransferKind } from '../Transfer.pure';
-import { signOf } from './FolderPath';
+import { placeFace } from './FolderPath';
 import { useReadOnly, useRootsOn } from './frame';
 import strings from './frame.strings.en.json';
 
@@ -52,7 +51,7 @@ export function FolderAsk({ how, c, folder, items, onPick, onClose }: { how: Tra
     >
       <FolderBrowse
         label={t(how === 'copy' ? 'to.copy' : 'to.move')} start={chooserDir(parentOf(folder))} reads={reads} computer={c.id} computerName={c.name}
-        places={roots.filter((x) => x.path !== '/').map((x) => ({ id: x.path, label: x.name, dir: chooserDir(x.path), ...(x.service ? { mark: <StorageMark kind={x.service} size={16} /> } : { sign: signOf(x) }) }))}
+        places={roots.filter((x) => x.path !== '/').map((x) => ({ id: x.path, label: x.name, dir: chooserDir(x.path), ...placeFace(x) }))}
         refuse={refuse} onState={setNow} onChoose={(path) => onPick(chooserAbs(path))}
       />
     </Dialog>

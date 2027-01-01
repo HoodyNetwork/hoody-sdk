@@ -1,5 +1,7 @@
 {
   "docs": "En savoir plus dans la documentation",
+  "sites": "Hébergez des sites web illimités",
+  "sites.tip": "Leur nombre n’est pas limité : hébergez-en autant que votre serveur peut en accueillir. Landing pages, applications, API : chacune reçoit sa propre adresse web sécurisée.",
   "http": "Tout est en HTTP",
   "http.tip": "Chaque terminal, fichier, bureau et application de vos ordinateurs a sa propre adresse web. Vous décidez qui peut l’ouvrir.",
   "api": "API et SDK complets",

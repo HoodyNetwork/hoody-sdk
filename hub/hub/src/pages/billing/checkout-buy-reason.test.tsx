@@ -7,7 +7,7 @@ import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testin
 import { queryClient } from '@core';
 import { resetUnknownCheckouts } from './data';
 import { cents } from './logic';
-import { PAY } from './order/order.testing';
+import { ADD, PAY } from './order/order.testing';
 import page from './page';
 import drawer from './parts/CheckoutDrawer.tsx?raw';
 import moved from './parts/ExtendDialog.strings.en.json';
@@ -73,10 +73,14 @@ describe('Buy a plan: a Confirm that cannot act says why and sends nothing', () 
     await expectReasoned(dialog, strings['buy.noRoom']);
   });
 
-  it('short: described by what to do about it, with the box ticked too', async () => {
+  it('short: no Confirm at all; the main button adds the money, and a press on it buys nothing', async () => {
     const dialog = await openBuy('wallet-short');
     expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).toBeChecked();
-    await expectReasoned(dialog, strings['buy.addFirst'].replace('{{amount}}', cents(120)));
+    const add = await within(dialog).findByRole('button', { name: ADD });
+    expect(within(dialog).queryByRole('button', { name: PAY.buy })).toBeNull();
+    await userEvent.click(add);
+    expect((await within(dialog).findAllByRole('button', { name: strings['co.backToCheckout'] })).length).toBeGreaterThan(0);
+    expect(within(dialog).queryByRole('button', { name: strings['action.done'] })).toBeNull();
   });
 
   it('an unreadable balance: described by the balance words, with the box ticked too', async () => {

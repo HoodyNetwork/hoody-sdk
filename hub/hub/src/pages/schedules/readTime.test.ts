@@ -1,5 +1,5 @@
 // Vitest: the time in a person's words. The AI reads it; this page takes nothing but its own fixed forms, exactly.
-import { answers, bootFixtureCore, reply } from '@core';
+import { answers, bootFixtureCore, onPending, reply } from '@core';
 import { describe, expect, it, vi } from 'vitest';
 import type * as Core from '@core';
 import { readBody, readBodyOk, readText, timeOf } from './readTime';
@@ -66,6 +66,10 @@ describe('the call', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({ model: 'openai/gpt-5' });
     bootFixtureCore({ rules: [reply(routes.readTime, () => answers.lost())] });
+    // A question changes nothing: no note that "a change may have gone through" (it also covered the button on a phone).
+    const notes = vi.fn(), off = onPending(notes);
     expect(await askTime('openai/gpt-5', 'every morning at 8', NOW, 'UTC', new AbortController().signal)).toBeNull();
+    expect(notes).not.toHaveBeenCalled();
+    off();
   });
 });

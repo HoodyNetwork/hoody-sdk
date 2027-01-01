@@ -94,7 +94,10 @@ import {
   fromDollars,
   fromTerm,
   money,
+  machinesIn,
+  oneOfEach,
   overdue,
+  rowOf,
   searchWords,
   termFor,
   factsOf,
@@ -238,7 +241,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const banned = seen || !!held?.banned;
   const suspension = seenRejection ?? (held?.banned ? held.rejection : null);
   // The classic market's Featured order is the list's order until a column header sorts it.
-  const all = useMemo(() => (list.data ? featuredOrder(list.data.listings) : undefined), [list.data]);
+  const all = useMemo(() => (list.data ? oneOfEach(featuredOrder(list.data.listings)) : undefined), [list.data]);
 
   // The one line over the table: bare metal's "from", read from the live listings alone.
   const bareFrom = useMemo(() => (!OVERVIEW_FIRST && list.data ? bareFromCents(list.data.listings) : null), [list.data]);
@@ -446,7 +449,8 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   const activeExtra = advanced.filter((chip) => !!chip.value).length;
   const shopping = { ...view, chips: inlineFilters ? primaryChips : [...primaryChips, ...advanced] };
   const hardwareChips = (...ids: string[]) => advanced.filter((chip) => ids.includes(chip.id));
-  const current = all?.find((l) => l.id === view.activeId);
+  const current = all && rowOf(all, view.activeId);
+  const matched = machinesIn(view.matchedRows);
 
   // Applying a second filter or clearing the group can remove the focused trigger.
   // Leave focus alone if the menu has already returned it to an existing control.
@@ -567,7 +571,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
           icon: phone ? undefined : 'server',
           label: t('tab.listings'),
           // The phone toolbar folds its result count before it folds the view switch.
-          count: phone && tab === 'listings' && !banned && all && !list.error ? view.matched : undefined,
+          count: phone && tab === 'listings' && !banned && all && !list.error ? matched : undefined,
         },
         // No count here: the list's Pending filter chip carries it, beside the total.
         { id: 'reservations', icon: phone ? undefined : 'calendar', label: t('tab.reservations') },
@@ -736,7 +740,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
       noMatch={t('nomatch.title')}
       presentChoice={OVERVIEW_FIRST ? { value: present, onChange: setPresent } : undefined}
       search={phone ? true : t('search')}
-      countLabel={(count) => t('count', { count })}
+      countLabel={(count) => t('count', { count: count === view.matched ? matched : count })}
       onRetry={() => void list.refetch()}
       onRefresh={() => void list.refetch()}
       toolbarNote={slot === 'toolbar' ? (
@@ -905,7 +909,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
           height="fit"
           cancel={false}
           secondary={view.isFiltered ? <Button variant="secondary" onPress={view.clearAll}>{t('clear')}</Button> : undefined}
-          primary={<Button variant="primary" onPress={() => showHardware(false)}>{all && !list.error ? t('filter.show', { count: view.matched }) : t('filter.results')}</Button>}
+          primary={<Button variant="primary" onPress={() => showHardware(false)}>{all && !list.error ? t('filter.show', { count: matched }) : t('filter.results')}</Button>}
         >
           {/* One edge: each group's name over its filters. The button says how many servers are left. */}
           <Stack gap={5}>

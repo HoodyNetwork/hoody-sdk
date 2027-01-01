@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { EXEC_DEFAULT, handleOfSel, hostEnv, namesOneComputer, useAgentScopeFacts } from '@core';
 import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrites, useOverview, useScriptsTarget } from './data';
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
-import { execOf, itemAfterRename, itemId, itemKey, lifecycleOf, newKeyEnabled, parseItemId, writable } from './logic';
+import { execOf, itemAfterRename, itemId, itemKey, lifecycleOf, movedAway, newKeyEnabled, parseItemId, writable } from './logic';
 import { useScriptVerb } from './entries';
 import { DeletedDrawer } from './parts/DeletedDrawer';
 import { pageFaq } from './faq';
@@ -92,7 +92,11 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
   const sel = view.activeId;
   const select = (id: string | undefined) => view.open(id);
   const onVerb = useScriptVerb(exec, select);
-  const found = items?.find((i) => i.id === sel) ?? itemAfterRename(items, sel);
+  // The last move sent from here. Its answer can be lost: the list then says where the script is.
+  const sentMove = useRef<{ from: string; to: string } | null>(null);
+  const [win, setWin] = useSearchParam('win');
+  const followed = movedAway(items, sel, sentMove.current);
+  const found = items?.find((i) => i.id === sel) ?? followed ?? itemAfterRename(items, sel);
   // A script is read and changed on the computer the shell shows. One of another computer turns the shell to it first; when the
   // person picks another computer with a script open, that pick counts and the script closes (its typed code is kept in drafts).
   const selComp = sel === undefined ? undefined : computers.find((c) => c.id === found?.compId || sel.startsWith(`${c.handle}~`));
@@ -111,8 +115,13 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
   // same script stays open with its unsaved settings, so nobody is asked about them (`gone`).
   const openView = view.open;
   const renamedTo = selected && selected.id !== sel ? selected.id : undefined;
+  const closeWin = !!followed && win === 'rename';
   useEffect(() => {
-    if (renamedTo) openView(renamedTo, { replace: true, gone: true });
+    if (!renamedTo) return;
+    // Its window goes first: it would open again on the script at its new place.
+    if (closeWin) setWin(undefined, { replace: true, keepScroll: true, gone: true });
+    openView(renamedTo, { replace: true, gone: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per new place
   }, [renamedTo, openView]);
   const selHere = !!selComp && !selComp.brief;
   useEffect(() => {
@@ -122,7 +131,9 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per script opened and per computer shown
   }, [sel, away, selHere]);
   // Its computer is being turned to, or its scripts are still being read: neither there nor gone.
-  const waits = sel !== undefined && !selected && (!!away || !!selComp?.reading);
+  // So is one just renamed here, until the list has been read again.
+  const [movedTo, setMovedTo] = useState<string>();
+  const waits = sel !== undefined && !selected && (!!away || !!selComp?.reading || sel === movedTo);
   // The script open NOW, for an answer that comes late (a delete's end, a Check in a toast): undefined on the list, in New
   // script and once the page is left. With its folder: the id leaves it out, so health.ts of folder 1 and of folder 3 share one.
   const openId = sub[0] === 'new' ? undefined : (selected?.id ?? sel);
@@ -332,6 +343,14 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
                 // `gone` asks nothing about unsaved changes: only the deleted script is closed by it, never one opened since.
                 if (openNow.current === `${exec}|${selected.id}`) view.open(undefined, { gone: true });
                 reload();
+              }}
+              onMoving={(to) => { sentMove.current = to === null ? null : { from: selected.id, to: itemId(comp.handle, to) }; }}
+              onMoved={(to) => {
+                const next = itemId(comp.handle, to);
+                forms.delete(itemKey(selected));
+                // Only the script that was moved is followed, never one opened since.
+                if (openNow.current === `${exec}|${selected.id}`) { setMovedTo(next); view.open(next, { replace: true, gone: true }); }
+                void Promise.resolve(reload()).finally(() => setMovedTo(undefined));
               }}
             />
           ) : waits ? (

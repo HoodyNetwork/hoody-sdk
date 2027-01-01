@@ -3,7 +3,8 @@ import { QueryObserver } from '@tanstack/query-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answers, api, knownVersion, bootFixtureCore, computerLifecycle, computerLifecycleRoute, computerReadRoute, computerStatsRoute, noteComputerRows, queryClient, reply, versionRoute, type FixtureAnswer, type FixtureRule } from './index';
 import { restartGroup, beginRestart, cancelRestart, checkRestart, followRestart, offerRestart, resetRestarts, restartHeld, restartTaken, restartTaking, restartView, RESTART_ASK_MS, RESTART_COUNTS_MS, RESTART_DOWN, RESTART_FIRST_MS, RESTART_HELD_MS, RESTART_LOOK_MS, RESTART_OLD, RESTART_REALM_MS, RESTART_STEADY, subscribeRestart } from './restart';
-import { restartOff, restartSilent, watchRestart, RESTART_ENDS_MS, RESTART_OFF_MS } from './restart';
+import { REMEMBERED_WAIT_MS, restartOff, restartSilent, watchRestart, RESTART_ENDS_MS, RESTART_OFF_MS } from './restart';
+import { versionRemembered } from './newVersion';
 import { bump, snapshot, type Target } from './ctx';
 import { CHANGE_STORE_KEY } from './change-store';
 
@@ -58,6 +59,72 @@ beforeEach(async () => {
 afterEach(() => {
   resetRestarts();
   vi.useRealTimers();
+});
+
+describe('a new version that only an earlier visit knows of', () => {
+  /** The next visit on the same device: what this computer says itself comes after `delayMs`. */
+  const nextVisit = async (ready: boolean, delayMs: number) => {
+    await api(computerStatsRoute, { params: { id } });
+    await bootFixtureCore({ keepStorage: true, rules: [reply(computerStatsRoute, () => ({ ...answers.ok({ data: {
+      hoody_programs: { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: ready },
+    } }), delayMs })), ...rules()] });
+    expect(knownVersion(id)).toBeUndefined();
+    expect(versionRemembered(id)).toBe(true);
+  };
+
+  it('restarts nothing when the computer then says that it is up to date', async () => {
+    await nextVisit(false, 6_000);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(restartView(id)).toMatchObject({ at: 'working', doing: 'looking' });
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(restartView(id)).toMatchObject({ at: 'ready', current: true });
+    await asks(5);
+    expect(sent).toEqual([]);
+    expect(versionRemembered(id)).toBe(false);
+  });
+
+  it('is restarted as soon as the computer has said so itself', async () => {
+    await nextVisit(true, 6_000);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(sent).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1_500);
+    await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  });
+
+  it('without an answer within ten seconds nothing was sent, and the person\'s next press restarts it', async () => {
+    await nextVisit(true, 60 * 60_000);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(REMEMBERED_WAIT_MS - 500);
+    expect(restartView(id)).toMatchObject({ at: 'working', doing: 'looking' });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(restartView(id)).toEqual({ at: 'notSent' });
+    expect(sent).toEqual([]);
+    // The place it was pressed in still stands, with Retry.
+    expect(versionRemembered(id)).toBe(true);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  });
+
+  it.each([['says that it is up to date', 100], ['says nothing', 60 * 60_000]] as const)('a Restart for another reason (a computer that failed) goes out at once, also when the computer %s', async (_what, delayMs) => {
+    await nextVisit(false, delayMs);
+    held = 500;
+    void beginRestart(target, 'restart', null);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  });
+
+  it('the window for several says the same of each', async () => {
+    await nextVisit(false, 1_000);
+    const steps: unknown[] = [];
+    const group = restartGroup([target], () => knownVersion(id)?.programs?.ready !== false, (_c, step) => steps.push(step));
+    await vi.advanceTimersByTimeAsync(10_000);
+    await group;
+    expect(steps).toEqual(['looking', 'current']);
+    expect(sent).toEqual([]);
+  });
 });
 
 describe('a press that never got to leave (another tab holds the lock and hangs)', () => {

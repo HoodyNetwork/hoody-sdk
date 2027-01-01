@@ -124,6 +124,12 @@ describe('the browser path', () => {
     } finally { if (real) Object.defineProperty(nav, 'locks', real); else delete (nav as unknown as Record<string, unknown>).locks; }
   });
 
+  it('the page address is the window\'s own, its protocol too: by that a Hub opened from disk is known', () => {
+    const { origin, pathname, search, protocol } = window.location;
+    expect(protocol).toMatch(/^https?:$/);
+    expect(webHostEnv.pageAddress).toEqual({ origin, pathname, search, protocol });
+  });
+
   it('storage events carry the key (null for a clear) and the area', () => {
     const got: Array<[string, string | null]> = [];
     const off = hostEnv().onExternalChange((area, key) => { got.push([area, key]); });

@@ -1,6 +1,6 @@
 // Vitest: a table that picks its form by its width (auto, with rail rows as its list) keeps the form it picked. The table
 // keeps room for its scroll bar and the rail list keeps none: measured with that difference, some widths have room for a
-// table only while the list is drawn, and the two forms change places without end (Web addresses at 1024 px, 31 Dec 2026).
+// table only while the list is drawn, and the two forms change places without end (Web addresses at 1024 px).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, render } from '@testing-library/react';

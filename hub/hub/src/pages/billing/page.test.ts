@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
-import { PAY } from './order/order.testing';
+import { ADD, PAY } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -72,10 +72,12 @@ describe('checkout drawer', () => {
     expect(confirmNow()).not.toHaveAttribute('aria-disabled');
   });
 
-  it('keeps Confirm off while the wallet is short, and offers to add funds in place', async () => {
-    const { dialog, confirm } = await openReview('wallet-short');
-    expect(confirm).toHaveAttribute('aria-disabled', 'true');
-    expect(within(dialog).getAllByRole('button', { name: strings.addFunds }).length).toBeGreaterThan(0);
+  it('offers no purchase while the wallet is short: the main button adds the missing money in place', async () => {
+    resetUnknownCheckouts();
+    await renderPage(page, { state: 'wallet-short', path: BUY });
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByRole('button', { name: ADD }, { timeout: 8000 })).toBeEnabled();
+    expect(within(dialog).queryByRole('button', { name: PAY.buy })).toBeNull();
   });
 
   it('shows done only after the answer', async () => {

@@ -6,13 +6,14 @@ import { EXEC_DEFAULT, aliasLock, api, buildPortUrl, capture, computerHandle, co
 
 type ReadVerdict = 'applied' | 'not_applied' | undefined;
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useSearchParam } from '@kit';
-import { ALIASES_FOR, agentRealmFor, aliasListOf, aliasesOf, tagAliasesRead, typedBodyKind, type BodyKind, caps, execOf, extract, instanceOf, parseItemId, settleView, toItems, type SettleView } from './logic';
+import { scrubSecrets, useSearchParam } from '@kit';
+import { ALIASES_FOR, NOT_TAKEN_AGAIN, SCHEDULE_SETTLE, agentRealmFor, notTaken, aliasListOf, aliasesOf, tagAliasesRead, typedBodyKind, type BodyKind, caps, execOf, extract, instanceOf, parseItemId, settleView, timerDayOf, timerOutcome, toItems, type SettleView } from './logic';
 import { readDraftRecord } from './new/records';
 import { readBody, readText } from './new/readTime';
 import { routes as R } from './routes';
+import { scrubError } from './secrets';
 import { advance, agentCapsOf, asksVersion, attemptOf, attemptPath, cancelRun, cancelTurn, claimAnswer, closeAsk, haltRun, joinedOf, markJoined, openRun, placeFits, projectOk, replyOf, restoreRun, resume, runOf, receiptOf, startRun, userPromptOf, storedAsk, subscribeAsks, valuesOf, type AiAnswer, type AiVars, type Place, type Receipt, type ViewSignal, type WriterRun } from './writer';
-import type { CommentsDry, CommentsRead, CompScripts, CompState, DeletedEntry, EnvKeys, Failure, Instance, ResolveAnswer, ScriptFile, ScriptItem, ScriptRow, ScriptsOverview, Summary, TestsDoc, Usage, Validation, Version, WriteResult } from './types';
+import type { CommentsDry, CommentsRead, CompScripts, CompState, DeletedEntry, EnvKeys, Failure, Instance, ResolveAnswer, ScriptFile, ScriptItem, ScriptRow, ScriptsOverview, Summary, TestsDoc, TimerDay, TimerRun, Usage, Validation, Version, WriteResult } from './types';
 /** Core's read-back of one held send: readBackNow({ hold }) (core/source.ts) reads back only the change holding that token; the
  *  hook's published type names only the bare form, and core/storage/runner.ts calls it the same way. */
 type ReadBackOne = (only: { hold: string }) => Promise<boolean>;
@@ -87,6 +88,7 @@ const reads = {
   // only when the folder is the change's own).
   list: { route: R.list, input: (p?: InFolder) => ({ query: { recursive: true, metadata: true, include_comments: true }, index: p?.exec ?? EXEC_DEFAULT }), select: (raw: unknown, p?: InFolder): Listed => { const exec = p?.exec ?? EXEC_DEFAULT; return { exec, rows: rowsOf(raw, exec), whole: listWhole(raw) }; } },
   summary: { route: R.summary, input: (p?: InFolder) => ({ index: p?.exec ?? EXEC_DEFAULT }) },
+  timers: { route: R.timers, input: (p?: InFolder) => ({ index: p?.exec ?? EXEC_DEFAULT }) },
   // The same three of the realm's other computers. Keys of their own: a change's read-back takes every answer of its keys as
   // evidence, and a list of another computer proves nothing about this one.
   otherHealth: { route: R.health, input: (p: OnOther) => ({ index: p.exec, target: p.target }), staleTime: 30_000 },
@@ -122,6 +124,19 @@ const reads = {
     route: R.executions,
     input: (p: { id: string; path: string }) => ({ query: { scriptPath: p.path, status: 'failed', limit: 5 }, ...at(p.path) }),
     select: (raw: unknown, p: { id: string }) => one<Failure[]>(p.id, arr(raw, 'executions', 'items') as Failure[]),
+  },
+  // The same for its runs by schedule, which no caller sees: the failed ones of the last 20.
+  timerFailures: {
+    route: R.timerRuns,
+    input: (p: { id: string; path: string }) => ({ query: { scriptPath: p.path, limit: 20 }, ...at(p.path) }),
+    select: (raw: unknown, p: { id: string }) => one<Failure[]>(p.id, arr(raw, 'entries').map(rec).filter((x) => str(x.ts) !== '' && timerOutcome({ at: str(x.ts), status: str(x.status) }, undefined) === 'failed')
+      .map((x) => ({ executionId: str(x.runId) || str(x.ts), timer: true, receivedAt: str(x.ts), ...(str(x.error) ? { error: scrubError(scrubSecrets(str(x.error))) } : {}) }))),
+  },
+  // How many such runs the last 24 hours had: `usage` above counts calls to the address only.
+  timerDay: {
+    route: R.timerRuns,
+    input: (p: { id: string; path: string }) => ({ query: { scriptPath: p.path, limit: 1000, since: new Date(Date.now() - 86_400_000).toISOString(), includeRotated: true }, ...at(p.path) }),
+    select: (raw: unknown, p: { id: string }) => one<TimerDay>(p.id, timerDayOf(raw)),
   },
   versions: {
     route: R.history,
@@ -173,6 +188,11 @@ const listPaths = (answers: readonly (readonly unknown[])[], exec: number): stri
 };
 const inList = (id: unknown, answers: readonly (readonly unknown[])[]): boolean => { const p = underRoot((id as { path: string }).path); const ps = listPaths(answers, folderOfRel(p)); return !!ps && ps.includes(p); };
 const goneFromList = (id: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => { const p = underRoot((id as { path: string }).path); const ps = listPaths(answers, folderOfRel(p)); return ps && !ps.includes(p) ? 'applied' : undefined; };
+/** A move is proved by one whole list with the new path and without the old one; anything else proves nothing. */
+const movedInList = (id: unknown, answers: readonly (readonly unknown[])[]): ReadVerdict => {
+  const to = (id as { to?: unknown }).to;
+  return goneFromList(id, answers) === 'applied' && typeof to === 'string' && inList({ path: to }, answers) ? 'applied' : undefined;
+};
 
 const changes = {
   // validate, resolve and settle send nothing that changes the script; a lost answer must not jam them, so each has a recovery read.
@@ -192,6 +212,8 @@ const changes = {
   commentsParse: { route: R.commentsParse, input: (v: { text: string; exec: number }) => ({ body: { text: v.text }, index: v.exec }), lockKey: () => 'commentsParse', reads: ['health'], proves: NOTHING_CHANGED },
   commentsPrint: { route: R.commentsPrint, input: (v: { text: string; set: Record<string, unknown>; exec: number }) => ({ body: { text: v.text, set: v.set }, index: v.exec }), lockKey: () => 'commentsPrint', reads: ['health'], proves: NOTHING_CHANGED },
   remove: { route: R.remove, input: (v: { path: string; ifRevision: string; opId: string; keepCopy: boolean; target?: Target }) => ({ query: { path: v.path, confirm: true, ifRevision: v.ifRevision, opId: v.opId, keepCopy: v.keepCopy }, ...at(v.path), ...(v.target ? { target: v.target } : {}) }), lockKey: (v: { path: string }) => ({ path: v.path }), reads: ['list', 'deleted'], proves: goneFromList },
+  move: { route: R.move, input: (v: { path: string; to: string; target?: Target }) => ({ body: { from: v.path, to: v.to }, ...at(v.path), ...(v.target ? { target: v.target } : {}) }), lockKey: (v: { path: string }) => ({ path: v.path }),
+    identity: (v: { path: string; to: string }) => ({ path: v.path, to: v.to }), reads: ['list', 'timers', 'summary'], proves: movedInList },
   instantiate: {
     route: R.instantiate,
     // `idem`: a New script deploy names its request's Idempotency-Key itself (stored in the draft record before the send);
@@ -216,7 +238,7 @@ const changes = {
   // One lock with Schedules' run: a run pending there holds this one (no blind second press). A run has nothing to read
   // back: no read frees the lock (a health read proves nothing about a run). Only the person's warned Dismiss does (settle); its runs are where to look (runsHref).
   // `target` binds the run to the computer it was pressed for: a Try again after a computer switch still runs there.
-  trigger: { route: R.trigger, input: (v: { path: string; target?: Target }) => ({ body: { scriptPath: v.path }, ...at(v.path), ...(v.target ? { target: v.target } : {}) }), lock: 'exec.script.run', lockKey: (v: { path: string }) => ({ path: v.path }) },
+  trigger: { route: R.trigger, input: (v: { path: string; target?: Target }) => ({ body: { scriptPath: v.path }, ...at(v.path), ...(v.target ? { target: v.target } : {}) }), lock: 'exec.script.run', lockKey: (v: { path: string }) => ({ path: v.path }), reads: ['timers', 'timerFailures', 'timerDay'] /* shows how it ended; without proves no read frees the lock */ },
   aliasCreate: { route: R.aliasCreate, lock: aliasLock.lock, input: (v: { compId: string; target: string; alias?: string; exec: number }) => ({ body: { computer_id: v.compId, program: 'exec', index: v.exec, target_path: v.target, allow_path_override: false, ...(v.alias ? { alias: v.alias } : {}) } }),
     // The lock is the computer and the script's address, never the name: a second name cannot be sent while the first is out (or may have gone
     // through), in this mount, another mount or another tab. The name is what the held change shows and the proof reads, as `name` (never
@@ -321,6 +343,11 @@ function sumsOf(raw: unknown): Record<string, Summary> {
   for (const x of arr(raw, 'scripts').map(rec)) if (str(x.scriptPath)) out[str(x.scriptPath)] = x as unknown as Summary;
   return out;
 }
+function timersOf(raw: unknown): Record<string, TimerRun> {
+  const out: Record<string, TimerRun> = {};
+  for (const x of arr(raw, 'schedules').map(rec)) if (str(x.scriptRel) && str(x.lastFireAt)) out[str(x.scriptRel)] = { at: str(x.lastFireAt), status: str(x.lastFireStatus) };
+  return out;
+}
 const unreadable = (error: unknown) => ({ ...NOTHING_READ, readError: error, err: (error as { kind?: string } | null)?.kind === 'forbidden' ? 'private' as const : 'unreachable' as const });
 
 /** How many of the other computers are asked at first; each one that answers, or fails, lets the next one in. */
@@ -390,6 +417,27 @@ function useLiveOverview(exec: number) {
   const health = source.useQuery<unknown, InFolder>('health', folder, on);
   const list = source.useQuery<Listed, InFolder>('list', folder, on);
   const summary = source.useQuery<unknown, InFolder>('summary', folder, on);
+  // Asked only where a script is on a schedule.
+  const timed = listedRows(list.data, exec)?.some((r) => !!r.magicComments?.schedule) === true;
+  const [askEvery, setAskEvery] = useState<number | false>(false);
+  const timers = source.useQuery<unknown, InFolder>('timers', folder, { enabled: running && timed, refetchInterval: askEvery });
+  // The scripts with a schedule that hoody-exec did not take. It takes one after it has answered a move or a change of the
+  // settings, and an older read does not know it: a script missing from its list is asked about once more before anything is said.
+  const missingSince = useRef<{ of: string; since: Map<string, number> }>({ of: '', since: new Map() });
+  const untaken = useMemo(() => {
+    if (missingSince.current.of !== `${cid}|${exec}`) missingSince.current = { of: `${cid}|${exec}`, since: new Map() };
+    const read = rec(timers.data).schedules;
+    if (!Array.isArray(read)) return { known: undefined, waits: false };
+    const taken = new Set(read.map((x) => str(rec(x).scriptRel)));
+    const missing = (listedRows(list.data, exec) ?? []).filter((r) => !!r.magicComments?.schedule && r.magicComments.enabled !== false && !taken.has(r.path))
+      .map((r) => ({ path: r.path, as: `${r.magicComments?.schedule}|${str(rec(rec(r).metadata).modified)}` }));
+    const known = notTaken(missingSince.current.since, missing, timers.dataUpdatedAt, Date.now());
+    return { known, waits: known.length < missing.length };
+  }, [cid, exec, list.data, timers.data, timers.dataUpdatedAt]);
+  // And it is asked on while one stands as not taken: a program that has just started answers before it has loaded every script,
+  // which takes minutes when a package is installed first.
+  const askAgain = !running ? false : untaken.waits ? SCHEDULE_SETTLE + 500 : untaken.known?.length ? NOT_TAKEN_AGAIN : false;
+  useEffect(() => { setAskEvery(askAgain); }, [askAgain]);
   // The agent's script routes name one realm. "All realms" has none, so the computer's only realm is used; a computer in
   // several realms waits for the user to pick one (agentRealm null).
   const compRealms = arr(row?.realm_ids).map(str);
@@ -431,6 +479,8 @@ function useLiveOverview(exec: number) {
       ownerRealm,
       rows,
       summary: sumsOf(summary.data),
+      timers: timersOf(timers.data),
+      ...(untaken.known?.length ? { notRunning: untaken.known } : {}),
       instances: inst,
       // Why ownership is unknown, for the reason a blocked action shows: still reading, or the agent's read failed (and how).
       ...(inst ? {} : { ownerRead: instances.isError ? { k: 'failed' as const, kind: String((instances.error as { kind?: unknown } | null)?.kind ?? 'server'), error: instances.error } : { k: 'reading' as const } }),
@@ -441,7 +491,7 @@ function useLiveOverview(exec: number) {
       ...(deleted.isError ? { deletedError: deleted.error } : {}),
     };
     return c;
-  }, [exec, row, cid, target, agentRealm, ownerRealm, containers.isSuccess, whole, health.isPending, health.data, list.isPending, list.isError, list.error, list.data, summary.data, instances.isSuccess, instances.isError, instances.error, instances.data, version.isSuccess, version.isPending, version.data, authStatus.isSuccess, authStatus.isPending, authStatus.data, account, aliases.data, deleted.data, deleted.isError, deleted.error]);
+  }, [exec, row, cid, target, agentRealm, ownerRealm, containers.isSuccess, whole, health.isPending, health.data, list.isPending, list.isError, list.error, list.data, summary.data, timers.data, untaken, instances.isSuccess, instances.isError, instances.error, instances.data, version.isSuccess, version.isPending, version.data, authStatus.isSuccess, authStatus.isPending, authStatus.data, account, aliases.data, deleted.data, deleted.isError, deleted.error]);
   // Nothing to show before the first computer has answered; from then on each one comes in by itself.
   const data = useMemo<ScriptsOverview | undefined>(() => {
     if (shown === null) return { computers: [] };
@@ -463,8 +513,8 @@ function useLiveOverview(exec: number) {
       // only refresh what the page shows. A later page of the computers that failed is read again too: the row may be on it.
       if (further.failed) further.retry();
       // The other computers' answers only refresh the list: nobody waits for them here.
-      void source.invalidate(['otherList', 'otherHealth', 'otherSummary']);
-      const [f] = await Promise.all([refreshFresh(sourceReads('scripts', 'list', { computer: cid })), containers.refetch(), summary.refetch(), version.refetch(), authStatus.refetch(), instances.refetch(), aliases.refetch(), deleted.refetch(), health.refetch()]);
+      void source.invalidate(['otherList', 'otherHealth', 'otherSummary', 'timerFailures', 'timerDay']);
+      const [f] = await Promise.all([refreshFresh(sourceReads('scripts', 'list', { computer: cid })), containers.refetch(), summary.refetch(), ...(timed ? [timers.refetch()] : []), version.refetch(), authStatus.refetch(), instances.refetch(), aliases.refetch(), deleted.refetch(), health.refetch()]);
       // Only this folder's list answers; none of them means nothing was read for it (absent proves nothing).
       const mine = f.state === 'fresh' ? f.answers.map((a) => listedRows(a.data, exec)).filter((x): x is ScriptRow[] => x !== null) : [];
       return mine.length > 0 && row ? { [computerHandle({ name: str(row.name), id: cid })]: mine.flatMap((rows) => rows.map((x) => x.path)) } : null;
@@ -507,14 +557,26 @@ export function useFile(id: string | undefined) {
   return { ...q, data: id ? q.data?.[id] : undefined };
 }
 
-export function useUsage(id: string | undefined, enabled: boolean) {
-  const q = source.useQuery<Record<string, Usage>, { id: string; path: string } | undefined>('usage', useParams(id), { enabled: enabled && !!id });
-  return { ...q, data: enabled && id ? (q.data?.[id] ?? null) : undefined };
+/** A script's calls of the last 24 hours, and `day`: its runs that nobody called, when it has a schedule (`timed`); undefined
+ *  until they are read, and on a computer that can't say them. */
+export function useUsage(id: string | undefined, enabled: boolean, timed = false) {
+  const params = useParams(id);
+  const q = source.useQuery<Record<string, Usage>, { id: string; path: string } | undefined>('usage', params, { enabled: enabled && !!id });
+  const runs = source.useQuery<Record<string, TimerDay>, { id: string; path: string } | undefined>('timerDay', params, { enabled: enabled && timed && !!id });
+  return { ...q, data: enabled && id ? (q.data?.[id] ?? null) : undefined, day: enabled && timed && id ? runs.data?.[id] : undefined };
 }
 
-export function useFailures(id: string | undefined, enabled: boolean) {
-  const q = source.useQuery<Record<string, Failure[]>, { id: string; path: string } | undefined>('failures', useParams(id), { enabled: enabled && !!id });
-  return { ...q, data: enabled && id ? (q.data?.[id] ?? []) : undefined };
+/** The newest failures of a script, its runs by schedule among them when it has one (`timed`). */
+export function useFailures(id: string | undefined, enabled: boolean, timed = false) {
+  const params = useParams(id);
+  const q = source.useQuery<Record<string, Failure[]>, { id: string; path: string } | undefined>('failures', params, { enabled: enabled && !!id });
+  const runs = source.useQuery<Record<string, Failure[]>, { id: string; path: string } | undefined>('timerFailures', params, { enabled: enabled && timed && !!id });
+  const data = useMemo(() => {
+    if (!enabled || !id) return undefined;
+    const calls = q.data?.[id] ?? [], byTimer = timed ? (runs.data?.[id] ?? []) : [];
+    return byTimer.length ? [...calls, ...byTimer].sort((a, b) => (Date.parse(b.receivedAt) || 0) - (Date.parse(a.receivedAt) || 0)).slice(0, 5) : calls;
+  }, [enabled, id, timed, q.data, runs.data]);
+  return { ...q, data };
 }
 
 export function useVersions(id: string | undefined, enabled: boolean) {
@@ -576,6 +638,7 @@ export const useCommentsPrint = () => source.useMutation<unknown, { text: string
 export const useRestore = () => source.useMutation<WriteResult, { compId: string; path: string; version: string | number; ifRevision: string | null; opId: string; target?: Target; still?: () => boolean }>('restore');
 export const useSetComments = () => source.useMutation<WriteResult, { compId: string; path: string; ifRevision: string; opId: string; comments: Record<string, unknown> }>('comments');
 export const useRemoveManaged = () => source.useMutation<unknown, { compId: string; realm?: string; path: string; ifRevision: string; opId: string; keepCopy: boolean }>('removeManaged');
+export const useMove = () => source.useMutation<unknown, { compId: string; path: string; to: string; target?: Target }>('move');
 export const useRemove = () => source.useMutation<unknown, { compId: string; path: string; ifRevision: string; opId: string; keepCopy: boolean }>('remove');
 export const useInstantiate = () => source.useMutation<{ path: string }, { compId: string; realm?: string; name: string; path: string; vars: Record<string, string>; callerKey?: string; target?: Target; still?: () => boolean; idem?: string }>('instantiate');
 export const useEnvUpdate = () => source.useMutation<unknown, { compId: string; path: string; scope: string; set?: Record<string, string>; unset?: string[]; ifRevision: string | null; opId: string }>('envUpdate');
@@ -678,8 +741,10 @@ function useLiveRunTest(compId: string, exec: number, script: RunScript, asking?
         throw e;
       }
       const data: RunData = { status: a.status, ms: Date.now() - t0, body: a.body, headers: a.headers, size: a.size };
-      // A 5xx may be the script's own answer or a proxy's: it is shown, but the request may not have run once, so it locks like a lost answer.
-      if (a.status >= 500) {
+      // A 5xx with hoody-exec's execution id is the script's own answer: it ran once and failed, and may be tried again after its repair.
+      // Without the id it may be a proxy's, and at a 504 the script's time was up while its work may go on: shown, but it locks
+      // like a lost answer.
+      if (a.status >= 500 && (a.executionId === null || a.status === 504)) {
         shown.current = data;
         throw { kind: 'pending', code: `HTTP_${a.status}` };
       }
@@ -860,7 +925,8 @@ export function useReadTime(): (model: string, text: string, signal: AbortSignal
   const m = buildsFx && fixtureModeActive() ? buildsFx.useMutation<Record<string, unknown>[]>('readTime') : null;
   return async (model, text, signal) => {
     try {
-      if (!m) return readText(await api(R.readTime, { ctx: capture(null), body: readBody(model, text), signal } as never));
+      // A question to a model changes nothing of the person's (recovers; a model's use may still count): unanswered, the page asks the person; no note says a change may have gone through.
+      if (!m) return readText(await api(R.readTime, { ctx: capture(null), body: readBody(model, text), signal, recovers: true } as never));
       // A sample answers with the first of its times whose words stand in the text.
       const res = await m.mutateAsync();
       return JSON.stringify((res.data ?? []).find((x) => text.includes(String(x.words))) ?? { repeat: 'none' });

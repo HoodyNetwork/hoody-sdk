@@ -281,7 +281,7 @@ export function memoryOf(raw: unknown): Memory | null {
   const memory = isRecord(raw) && isRecord(raw.data) && isRecord(raw.data.memory) ? raw.data.memory : null;
   return memory && natural(memory.usage) && natural(memory.total) && memory.total > 0 ? { used: memory.usage, total: memory.total } : null;
 }
-/** What one browser takes with a page or two open, in bytes: nine of them took 11.7 GB on 29 December. */
+/** What one browser takes with a page or two open, in bytes: nine of them take about 11.7 GB. */
 export const EACH = 1.3 * 1024 ** 3;
 /** Less left than these browsers take, or less than a tenth. */
 export const memoryTight = ({ used, total }: Memory, more = 1) => total - used < Math.max(more * EACH, total / 10);

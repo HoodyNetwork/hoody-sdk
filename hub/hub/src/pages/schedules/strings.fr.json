@@ -742,7 +742,6 @@
   "bf.who.commands": "{{count}} par des commandes",
   "bf.who.web": "{{count}} par des requêtes web",
   "bf.offMany": "{{count}} ordinateurs sont éteints. Rien de ce qui y est planifié ne s’exécute.",
-  "bf.log": "Ses journaux",
   "bf.nextIn": "Prochain : {{when}}",
   "bf.paused": "En pause : {{count}}",
   "faq.group.plan": "Planifier",

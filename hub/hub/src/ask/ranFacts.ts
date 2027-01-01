@@ -85,13 +85,22 @@ export function resultFacts(name: string, r: Record<string, unknown>, was?: RanF
   const exit = named ?? Number(tail?.[1] ?? 0);
   const said = tail ? r.output.slice(0, tail.index) + (tail[2] ?? '') : r.output;
   // Characters that never show go before a line is masked: one inside a name would hide that a secret follows it.
-  const whole = clean(plain(scrubSecrets(said)), 0, { code: true }).text.split('\n').map(mask).join('\n').replace(/\s+$/u, '');
+  // Masked from the end up, as far as is kept: the lines before that are only counted (a mask never adds or takes a line break).
+  const lines = clean(plain(scrubSecrets(said)), 0, { code: true }).text.split('\n'), ends: string[] = [];
+  let left = lines.length, size = -1;
+  while (left > 0 && size <= OUT_MAX) {
+    const line = mask(lines[--left]!), kept = ends.length ? line : line.replace(/\s+$/u, '');
+    if (kept === '' && !ends.length) continue;
+    ends.push(kept);
+    size += kept.length + 1;
+  }
+  const end = ends.reverse().join('\n');
   // Cut at a whole line; one line longer than what is kept shows its own end, marked.
-  const long = whole.length > OUT_MAX;
-  const next = long ? whole.indexOf('\n', whole.length - OUT_MAX - 1) : -1;
-  const from = !long ? 0 : next < 0 ? whole.length - OUT_MAX : next + 1;
-  const before = whole.slice(0, from).split('\n').length - 1;
-  const out = (long && next < 0 ? '…' : '') + whole.slice(from);
+  const long = end.length > OUT_MAX;
+  const next = long ? end.indexOf('\n', end.length - OUT_MAX - 1) : -1;
+  const from = !long ? 0 : next < 0 ? end.length - OUT_MAX : next + 1;
+  const before = ends.length ? left + end.slice(0, from).split('\n').length - 1 : 0;
+  const out = (long && next < 0 ? '…' : '') + end.slice(from);
   return { ran: {
     ...was, ...ms, known: true,
     ...(out ? { out } : {}),

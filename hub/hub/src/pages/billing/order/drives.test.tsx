@@ -6,6 +6,7 @@ import type { FactsInput } from '../../../core/listing-facts';
 import page from '../page';
 import must from '../getserver/strings.en.json';
 import { drivesKnown } from './drives.pure';
+import { lineOf } from './order.testing';
 import strings from './strings.en.json';
 
 const row = (over: Partial<FactsInput>): FactsInput => ({ disks: [], diskSummary: null, isVm: false, ...over }) as FactsInput;
@@ -34,6 +35,8 @@ const open = async (query: string, fx?: string) => {
   return { dialog, tick };
 };
 const above = (a: HTMLElement, b: HTMLElement) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+/** The line in sight beside the pay button; the button carries the same words as its description. */
+const footSays = (dialog: HTMLElement) => dialog.querySelector('#billing-checkout-reason')?.textContent ?? null;
 const SUB = 'a1b2c3d4e5f60718293a4b01';
 
 describe('the order window', () => {
@@ -42,7 +45,8 @@ describe('the order window', () => {
     expect(within(dialog).getByText(strings['drives.unread'])).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: strings['drives.again'] })).toBeInTheDocument();
     expect(tick).toBeChecked();
-    expect(within(dialog).getByText(strings['drives.unread.foot'])).toBeInTheDocument();
+    expect(footSays(dialog)).toBe(strings['drives.unread.foot']);
+    expect(within(dialog).getByRole('button', { name: /^Get this machine/ })).toHaveAccessibleDescription(strings['drives.unread.foot']);
     await userEvent.click(within(dialog).getByRole('button', { name: /^Get this machine/ }));
     expect(within(dialog).queryByText(strings['done.paid'])).toBeNull();
     expect(within(dialog).queryByText(/Charging your wallet/)).toBeNull();
@@ -56,7 +60,8 @@ describe('the order window', () => {
     expect(within(dialog).queryByText(strings['drives.unread'])).toBeNull();
     expect(above(box, tick)).toBe(true);
     expect(tick).toBeChecked();
-    expect(within(dialog).getByText(strings['drives.unlisted.foot'])).toBeInTheDocument();
+    expect(footSays(dialog)).toBe(strings['drives.unlisted.foot']);
+    expect(pay()).toHaveAccessibleDescription(strings['drives.unlisted.foot']);
     await userEvent.click(pay());
     expect(within(dialog).queryByText(strings['done.paid'])).toBeNull();
     await userEvent.click(box);
@@ -69,23 +74,38 @@ describe('the order window', () => {
     const { dialog, tick } = await open('checkout=rent&item=l08&days=30');
     expect(within(dialog).queryByText(strings['drives.unread'])).toBeNull();
     expect(above(within(dialog).getByText(must['must.raid.text']), tick)).toBe(true);
-    expect(above(within(dialog).getByText(must['must.unpaid.machine']), tick)).toBe(true);
-    // A rental ends unless someone extends it: "Not renewed" is a plan's word.
-    expect(within(dialog).queryByText(must['must.unpaid'])).toBeNull();
-    expect(within(dialog).getByText(strings['then.machine'])).toBeInTheDocument();
+    const end = within(dialog).getByText(strings['note.end.machine']);
+    expect(above(end, tick)).toBe(true);
+    expect(end.closest('p')).toHaveTextContent(/everything (on it )?is deleted/);
+    // A rental ends unless someone extends it: "If it isn't renewed" is a plan's word.
+    expect(within(dialog).queryByText(strings['note.end'])).toBeNull();
   });
 
-  it.each([['rent', 'l08', 30], ['rent', 'l08', 90], ['reserve', 'mkt_sin_m', 30]])('%s %s for %i days: that it ends by itself stands above the tick, with those days', async (kind, item, days) => {
+  it.each([['rent', 'l08', 30], ['rent', 'l08', 90], ['reserve', 'o01', 30]])('%s %s for %i days: that it ends by itself stands above the tick, with those days', async (kind, item, days) => {
     const { dialog, tick } = await open(`checkout=${kind}&item=${item}&days=${days}`, 'many');
-    const ends = within(dialog).getByText(new RegExp(`^It ends after ${days} days, unless you extend it or turn on auto-renew\\. .*deleted`));
+    const ends = lineOf(dialog, strings['ends.row'])!;
+    expect(ends).toHaveTextContent(new RegExp(`^${days} days$`));
     expect(above(ends, tick)).toBe(true);
+    // What as many days more cost, a row of its own.
+    expect(lineOf(dialog, strings['more.row_other'].replace('{{count}}', String(days)))).toHaveTextContent(/\$\d/);
+    expect(within(dialog).getByText(strings['note.end.machine']).closest('p')).toHaveTextContent(/deleted/);
+  });
+
+  it('a machine whose terms are not in the list: the chosen days stand there, and no price of other days', async () => {
+    const { dialog } = await open('checkout=rent&item=mkt_sin_m&days=90', 'many');
+    expect(lineOf(dialog, strings.today)).toHaveTextContent('$109.00');
+    expect(lineOf(dialog, strings['ends.row'])).toHaveTextContent(/^90 days$/);
+    for (const days of ['30', '90']) expect(lineOf(dialog, strings['more.row_other'].replace('{{count}}', days))).toBeNull();
+    // No notice leads back to a machine's window after the payment: what the money is for is said beside the button.
+    expect(footSays(dialog)).toBe('Add $66.50 to your wallet first.');
   });
 
   it.each([
-    ['a plan', 'checkout=buy&plan=plan-pro-v2&exact=1', ['must.unpaid']],
-    ['an upgrade', `checkout=upgrade&sub=${SUB}&plan=plan-pro-v2&exact=1`, ['must.unpaid', 'must.back']],
-  ] as const)('%s: its lines about losing data stand above the tick', async (_, query, keys) => {
+    ['a plan', 'checkout=buy&plan=plan-pro-v2&exact=1', [strings['note.end']]],
+    ['an upgrade', `checkout=upgrade&sub=${SUB}&plan=plan-pro-v2&exact=1`, [strings['note.end'], must['must.back']]],
+  ] as const)('%s: its lines about losing data stand above the tick', async (_, query, names) => {
     const { dialog, tick } = await open(query, 'many');
-    for (const k of keys) expect(above(within(dialog).getByText(must[k]), tick), k).toBe(true);
+    for (const name of names) expect(above(within(dialog).getByText(name), tick), name).toBe(true);
+    expect(within(dialog).getByText(strings['note.end']).closest('p')).toHaveTextContent(/deleted/);
   });
 });

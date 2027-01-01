@@ -54,6 +54,32 @@ const ownText = (text: string): string => text.replace(/export\s+(?:type\s+)?(?:
 /** A file that only passes on what others export holds nothing of its own. */
 const onlyPasses = (text: string): boolean => ownText(text).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').trim() === '';
 
+/** A part of the build as this check needs it: the files the bundler put into it, and what it says about each. */
+export interface BuiltPart {
+  readonly fileName: string;
+  readonly moduleIds: readonly string[];
+  readonly modules: Readonly<Record<string, unknown>>;
+  /** The file this part was made for (a page that only passes another file on may have no lines of its own in it). */
+  readonly facadeModuleId?: string | null;
+}
+
+/** What the check could not see ([] when all is well). `moduleIds` is the bundler's own list of a part's files; `modules`, which the check reads,
+ *  can be empty (the bundler's, once a plugin has changed the part) or another part's (Vite's, vite.config.mts pageGroups): a sample would go
+ *  unseen, and what only a file in it uses would look unused. And every page's own file (`views`) must be in some part, or the page would open empty; the sample
+ *  pages are not in a finished build. */
+export function unseenProblems(parts: readonly BuiltPart[], views: readonly string[], nameOf: (id: string) => string): string[] {
+  const listed = new Set(parts.flatMap((p) => [...Object.keys(p.modules), ...(p.facadeModuleId ? [p.facadeModuleId] : [])].map(nameOf)));
+  return [
+    ...parts.filter((p) => p.moduleIds.length > 0 && Object.keys(p.modules).length === 0).map((p) => `${p.fileName}: the build does not say what is in it (${p.moduleIds.length} files), so it was not checked`),
+    ...parts.flatMap((p) => {
+      const own = new Set(p.moduleIds);
+      const odd = Object.keys(p.modules).filter((id) => !own.has(id));
+      return odd.length > 0 ? [`${p.fileName}: the build lists ${odd.length} files for it that are not in it (${nameOf(odd[0]!)}), so it was not checked`] : [];
+    }),
+    ...views.filter((v) => !isSampleFile(v) && !listed.has(v)).map((v) => `${v}: a page's own file, and in no part of the build`),
+  ];
+}
+
 /** In the one-file Hub every file keeps a few lines that would start it, also when nothing else of it is left. */
 const SHELL = 400;
 

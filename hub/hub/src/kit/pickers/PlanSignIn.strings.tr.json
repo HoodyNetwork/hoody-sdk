@@ -67,7 +67,7 @@
   "details.hide": "Ayrıntıları gizle",
   "address": "Oturum açma adresi",
   "window": "{{computer}} üzerindeki oturum açma penceresi",
-  "runs.claude": "{{computer}} üzerinde Claude ile çalışır",
+  "runs.claude": "{{computer}} üzerinde, Anthropic'in kendi programı olan Claude Code'da kendi hesabınızı kullanırsınız. Anthropic koşulları buna izin verir.",
   "runs.antigravity": "{{computer}} üzerinde Antigravity ile çalışır",
-  "terms": "Anthropic koşulları"
+  "terms": "Koşulları oku"
 }

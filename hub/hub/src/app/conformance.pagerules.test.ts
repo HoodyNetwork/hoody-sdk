@@ -36,10 +36,12 @@ it('keeps the page ceilings exact and checks every exception', () => {
     if (rule === 'load.reactLazy' && message.endsWith("lazyPanel needs the part's name. If it cannot serve here, add this file and rule to the exceptions with a reason.")) return false;
     if (message.endsWith('No direct use found. Check computed uses, then delete it.')) return false;
     if (message.endsWith('No page uses this class. Delete it.')) return false;
+    if (rule === 'page.ownHead') return !message.endsWith('or use ColumnHead for a list column.');
     if (message.endsWith('HUB-GUIDE.md, “How a page is built”.')) return false;
     const name = message.match(/ Use (\w+):\n/)?.[1];
     return !name || parts[name] !== name || message.split('\n').length !== 3 ||
-      ![rules.lineFor(name), rules.lineFor(name, rules.disabledButton)].some(code => message.endsWith(code));
+      // A part without an example of its own is shown with its props left open.
+      ![rules.lineFor(name), rules.lineFor(name, rules.disabledButton), rules.lineFor(name, `<${name} {...props} />`)].some(code => message.endsWith(code));
   });
   expect(incomplete.slice(0, 5)).toEqual([]);
   const raises = rules.readRaises(join(hub, 'scripts/lint/page-rules.raises.json'));

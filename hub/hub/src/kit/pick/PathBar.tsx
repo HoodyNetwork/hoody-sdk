@@ -6,6 +6,7 @@
 // only asks for one folder at a time (`reads.want`), and only while a list is open or something is typed.
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { Popover as AriaPopover } from 'react-aria-components';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { Link } from '../controls/Link';
 import { CopyButton, CopyStatus, useCopy } from '../data/Ids';
@@ -14,6 +15,7 @@ import { frameEdge } from '../hubFrame';
 import { Icon, type IconName } from '../icons';
 import { compareNatural } from '../lang';
 import { useElementWidth } from '../layouts/PaneSeparator';
+import groupLook from '../overlays/groupHead.module.css';
 import { afterFrames, useIsPhone } from '../overlays/shared';
 import { PixelSign, type PixelSignName } from '../PixelSign';
 import { useMedia } from '../media';
@@ -46,6 +48,8 @@ export interface PathPlace {
   /** Said where it is on another computer, or where there are several. */
   computer?: string;
   sign?: PixelSignName;
+  /** Instead of the sign: a storage service's own mark, 16 px. */
+  mark?: ReactNode;
 }
 
 export interface PathBarMenu { asked: string | undefined; open: (at: Element, path: string) => void }
@@ -288,7 +292,7 @@ export function PathBar({ path, computerName, computer, reads, onGo, hrefOf, onF
       <div ref={box} className={cx(p.pick, s.bar)} data-typing={typing || undefined} data-two={two || undefined}>
         <Ruler of={ruler} pieces={pieces} show={show} />
         {two ? place : null}
-        <button key="up" type="button" className={s.tool} aria-label={t('up')} title={t('up')} disabled={path === '/'} onClick={() => onGo(up(path))}><Icon name="arrow-up" size="sm" /></button>
+        <BareButton key="up" className={s.tool} aria-label={t('up')} title={t('up')} disabled={path === '/'} onClick={() => onGo(up(path))}><Icon name="arrow-up" size="sm" /></BareButton>
         {two ? null : place}
         {typing ? <Typed path={path} computerName={computerName} reads={reads} onGo={onGo} onFile={onFile} onClose={close} anchor={box} show={show} /> : (
           <Track path={path} pieces={pieces} widths={widths} slash={slash} want={two ? undefined : want} reads={reads} onGo={onGo} hrefOf={hrefOf} onType={typed ? () => setTyping(true) : undefined} free={free} full={full} show={show} menu={menu} />
@@ -301,7 +305,7 @@ export function PathBar({ path, computerName, computer, reads, onGo, hrefOf, onF
         ) : (
           <span className={s.tools}>
             <CopyButton text={full(path)} label={t('copy')} />
-            {onPin ? <button type="button" className={s.tool} aria-pressed={isPinned} aria-label={t(isPinned ? 'unpin' : 'pin')} title={t(isPinned ? 'unpin' : 'pin')} onClick={() => onPin(!isPinned)}><Icon name={isPinned ? 'star-filled' : 'star'} size="sm" /></button> : null}
+            {onPin ? <BareButton className={s.tool} aria-pressed={isPinned} aria-label={t(isPinned ? 'unpin' : 'pin')} title={t(isPinned ? 'unpin' : 'pin')} onClick={() => onPin(!isPinned)}><Icon name={isPinned ? 'star-filled' : 'star'} size="sm" /></BareButton> : null}
             {onPlace ? <Jump className={s.recent} label={t('recent')} find={t('findPlace')} empty={t('noRecent')} groups={jumps} onPick={run} field={<Icon name="history" size="sm" />} /> : null}
           </span>
         )}
@@ -310,10 +314,10 @@ export function PathBar({ path, computerName, computer, reads, onGo, hrefOf, onF
   );
 }
 
-interface Row<T> { key: string; name: string; line?: string; sign?: PixelSignName; icon?: IconName; value: T }
+interface Row<T> { key: string; name: string; line?: string; sign?: PixelSignName; mark?: ReactNode; icon?: IconName; value: T }
 interface Group<T> { label?: string; rows: readonly Row<T>[] }
 const rowOf = (x: PathPlace, kind: string, go: (place: PathPlace) => void): Row<() => void> => ({
-  key: `${kind}:${x.id}`, name: x.name, sign: x.sign ?? 'folder', value: () => go(x),
+  key: `${kind}:${x.id}`, name: x.name, sign: x.sign ?? 'folder', mark: x.mark, value: () => go(x),
   ...(kind === 'place' ? {} : { line: x.computer ? `${x.computer} · ${x.path}` : x.path }),
 });
 
@@ -371,11 +375,11 @@ function Rows<T>({ label, find, empty, groups, now, onPick }: { label: string; f
       <div ref={list} id={`${id}-list`} role="listbox" aria-label={label} className={p.list} data-whole={flat.length <= PICK_WHOLE || undefined} {...(find ? {} : { tabIndex: 0,...(flat[at] ? { 'aria-activedescendant': `${id}-${at}` } : {}) })}>
         {flat.length === 0 ? <p className={p.end}>{want ? t('none') : empty ?? t('alone')}</p> : kept.map((g, i) => (
           <div key={g.label ?? i} className={p.group} role="group" aria-label={g.label}>
-            {g.label ? <div className={p.groupHead}>{g.label}</div> : null}
+            {g.label ? <div className={cx(groupLook.head, p.groupHead)}>{g.label}</div> : null}
             {g.rows.map((r) => (
               // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- the keys are on the panel
               <div key={r.key} id={`${id}-${flat.indexOf(r)}`} role="option" aria-selected={r.key === now} className={p.row} data-hot={r.key === flat[at]?.key ? '' : undefined} onPointerMove={() => setHot(r.key)} onClick={() => onPick(r.value)}>
-                <span className={p.lead}>{r.icon ? <Icon name={r.icon} size="sm" /> : <PixelSign name={r.sign ?? 'folder'} size={16} />}</span>
+                <span className={p.lead}>{r.icon ? <Icon name={r.icon} size="sm" /> : r.mark ?? <PixelSign name={r.sign ?? 'folder'} size={16} />}</span>
                 <span className={p.words}><span className={p.name}><bdi data-literal="">{r.name}</bdi></span>{r.line ? <span className={p.line} data-literal="">{r.line}</span> : null}</span>
                 {r.key === now ? <Icon name="check" size="sm" className={p.check} /> : null}
               </div>

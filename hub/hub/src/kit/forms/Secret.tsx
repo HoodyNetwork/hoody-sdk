@@ -44,6 +44,7 @@ import { isComposing } from './ime';
 import b from './fieldBox.module.css';
 import f from './fields.module.css';
 import { useFieldLock } from './lock';
+import { NO_FILL } from './noFill';
 import { describedProps, saysTheSame } from './described';
 import { pageErrorProps } from './pageError';
 import { safeCapture, useWipeOn } from './wipe';
@@ -532,8 +533,6 @@ export function SecretField({
 // does not pass data-* down to it. The one exception is an existing password the user asks for again ('current-password'):
 // it says so and carries no opt-out, so the saved password still fills and no generator is offered on it. A password being
 // chosen ('new-password') also carries no opt-out, so a manager may offer to save or generate it.
-const NO_FILL = { 'data-1p-ignore': 'true', 'data-lpignore': 'true', 'data-bwignore': 'true', 'data-form-type': 'other' } as const;
-
 const SECRET = { autoComplete: 'new-password', hints: NO_FILL } as const;
 const CURRENT = { autoComplete: 'current-password', hints: {} } as const;
 const NEWPW = { autoComplete: 'new-password', hints: {} } as const;

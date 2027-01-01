@@ -5,13 +5,14 @@
 // ([data-hovered], [data-pressed], :hover, :active): a kit part that must retint a kit button sets its --plate
 // properties instead, since a background of its own would erase the plate and its cut. The ghost buttons inside kit
 // parts (the Toast action and close, CopyButton, the calendar's month arrows, the SearchField clear) are kit buttons;
+// a small one without a plate (a cross in a field, the arrow of a menu's row) is a BareButton, with --bare-hover for its ground;
 // what is left is ALLOW, each with why, and ALLOW only shrinks: a row the scan no longer finds fails until it is deleted.
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const KIT = join(import.meta.dirname, '..');
-const BUTTON_NAMES = ['AriaButton', 'button', 'Button', 'IconButton', 'LinkButton', 'ToggleButton', 'CopyButton'];
+const BUTTON_NAMES = ['AriaButton', 'BareButton', 'BarePress', 'button', 'Button', 'IconButton', 'LinkButton', 'ToggleButton', 'CopyButton'];
 /** Hover or press: React Aria's state attributes (bare or with a value, any quoting) and the CSS pseudo-classes. */
 const STATE = /\[\s*data-(?:hovered|pressed)\s*(?:=\s*(?:"[^"]*"|'[^']*'|[\w-]+)\s*)?\]|:hover\b|:active\b/;
 const BACKGROUND = /(?:^|[;{\s])background(?:-color|-image)?\s*:/;
@@ -177,48 +178,24 @@ const ALLOW: Record<string, readonly [number, string]> = {
   'kit/pickers/PickerPanel.module.css|.foldToggle': [1, "a picker group's fold toggle, drawn as a heading row across the panel: a row fill, not a ghost action"],
 };
 
-/** Hand-made ghost buttons that stand in the kit today and are owed a kit Button or IconButton: how many fill selectors each
- *  has, and what it is. This list never grows: a new one is built with the kit's button. */
-const OWED: Record<string, readonly [number, string]> = {
-  'kit/chat/run/run.module.css|.act': [1, "Copy, Run again and Show under a command: two are kit buttons that get a ground of their own, one is made by hand"],
-  'kit/chat/run/run.module.css|.all': [1, "Show all under a long command or output"],
-  'kit/chat/side/more/more.module.css|.close': [1, "the cross that closes a tab of the side panel"],
-  'kit/layouts/AreaGroup.module.css|.add': [1, "the plus and the dots in an area's head in the left menu"],
-  'kit/layouts/AreaGroup.module.css|.arrow': [1, "the arrow that folds an area of the left menu"],
-  'kit/layouts/AreaGroup.module.css|.rowDots': [1, "the dots of a row of the left menu, and the plus of a part's head"],
-  'kit/mention/mention.module.css|.back': [1, "the arrow back in the @ list"],
-  'kit/pick/FolderPick.module.css|.make': [1, "New folder in the folder picker"],
-  'kit/pick/FolderPick.module.css|.open': [1, "the arrow that opens a folder in the folder picker"],
-  'kit/pick/PathBar.module.css|.tool': [1, "the arrow up and the pin beside a path"],
-  'kit/pick/Pick.module.css|.add': [1, "New at the foot of a picker"],
-  'kit/pick/Pick.module.css|.iconButton': [1, "the pickers' crosses and the month's two arrows"],
-  'kit/pick/Pick.module.css|.quiet': [1, "Clear, All, Today and Again at the foot of a picker"],
-  'kit/shortform/shortform.module.css|.more': [1, "More and the rights at the foot of a short form"],
-  'kit/thing/Thing.module.css|.dots': [2, "the dots beside a name, which open its menu"],
-  'kit/thing/Thing.module.css|.menu': [1, "the dots in the card over a name"],
-  'kit/widgets/AgentHint.module.css|.termCopy': [1, "Copy on a command line: the kit's CopyButton with a ground of its own"],
-};
-const ROWS = { ...ALLOW, ...OWED };
-
 describe('kit.ownButtons: the ghost look is the kit Button\'s alone', () => {
-  it('no kit part outside controls/ gives a button of its own a hover or press background, except ALLOW and OWED', () => {
+  it('no kit part outside controls/ gives a button of its own a hover or press background, except ALLOW', () => {
     const hits = scanKit();
-    const over = [...hits].filter(([k, n]) => n > (ROWS[k]?.[0] ?? 0)).map(([k, n]) => `${k}: ${n} fill selector(s), row allows ${ROWS[k]?.[0] ?? 0}`);
-    expect(over, `a hand-made ghost button: use the kit Button / IconButton (variant ghost): ${over.join('; ')}`).toEqual([]);
+    const over = [...hits].filter(([k, n]) => n > (ALLOW[k]?.[0] ?? 0)).map(([k, n]) => `${k}: ${n} fill selector(s), row allows ${ALLOW[k]?.[0] ?? 0}`);
+    expect(over, `a hand-made ghost button: use the kit Button / IconButton (variant ghost), or BareButton / BarePress inside a part: ${over.join('; ')}`).toEqual([]);
   });
 
-  it('ALLOW and OWED only shrink: every row is still found, stands in one of them, and says why', () => {
+  it('ALLOW only shrinks: every row is still found and says why', () => {
     const hits = scanKit();
-    const stale = Object.entries(ROWS).filter(([k, [n]]) => (hits.get(k) ?? 0) < n).map(([k, [n]]) => `${k}: row allows ${n}, found ${hits.get(k) ?? 0}`);
+    const stale = Object.entries(ALLOW).filter(([k, [n]]) => (hits.get(k) ?? 0) < n).map(([k, [n]]) => `${k}: row allows ${n}, found ${hits.get(k) ?? 0}`);
     expect(stale, `fixed (or fewer): lower or delete its row: ${stale.join('; ')}`).toEqual([]);
-    expect(Object.keys(OWED).filter((k) => k in ALLOW)).toEqual([]);
     for (const [k, [, why]] of Object.entries(ALLOW)) expect(why.length, k).toBeGreaterThanOrEqual(30);
   });
 
   it('the six ghost buttons inside kit parts are kit buttons and stay so', () => {
     const read = (f: string) => readFileSync(join(KIT, f), 'utf8');
-    // The toast's action: ghost, or secondary under an unknown outcome, where Check again is the one thing to do.
-    expect(read('states/Toast.tsx')).toMatch(/<Button \{\.\.\.\(tone === 'unknown' \? \(\{ variant: 'secondary', chip: false \} as const\) : \(\{ variant: 'ghost' \} as const\)\)\} size="sm" className=\{s\.action\} onPress=\{run\} busy=\{busy\}>/);
+    // The toast's action: ghost, or secondary under an unknown outcome, where Check again is the one thing to do, and on a note that waits for the person.
+    expect(read('states/Toast.tsx')).toMatch(/<Button \{\.\.\.\(tone === 'unknown' \|\| needsYou \? \(\{ variant: 'secondary', chip: false \} as const\) : \(\{ variant: 'ghost' \} as const\)\)\} size="sm" className=\{s\.action\} onPress=\{run\} busy=\{busy\}>/);
     expect(read('states/Toast.tsx')).toMatch(/<IconButton slot="close" icon="x" size="sm"/);
     expect(read('forms/DatePickButton.tsx')).toMatch(/<IconButton slot="previous" icon="chevron-left" size="sm"/);
     expect(read('forms/DatePickButton.tsx')).toMatch(/<IconButton slot="next" icon="chevron-right" size="sm"/);

@@ -1,1 +1,56 @@
-[]
+[
+  {
+    "path": "src/pages/billing/lineup/rent.module.css",
+    "rule": "page.ownLayout",
+    "kind": "min-block-size",
+    "by": 2,
+    "reason": "With a discount code the price column holds two to five lines. Its row (96px) and the column (62px) keep their height as a least height and grow only when the lines need more. No kit part lays out this list row.",
+    "reader": "independent reader",
+    "date": "2026-12-31"
+  },
+  {
+    "path": "src/pages/billing/lineup/rent.module.css",
+    "rule": "page.ownLayout",
+    "kind": "padding-block",
+    "by": 1,
+    "reason": "A row with a discount code that grows keeps 6px above and below its lines. Up to four lines it stays 96px high, like the rows without a code.",
+    "reader": "independent reader",
+    "date": "2026-12-31"
+  },
+  {
+    "path": "src/pages/billing/lineup/rent.module.css",
+    "rule": "page.ownLayout",
+    "kind": "--*",
+    "by": 1,
+    "reason": "The width of the price column is one value that the three width steps of the list share. A list with a code sets it once to 186px instead of writing out all nine columns again at every step.",
+    "reader": "independent reader",
+    "date": "2026-12-31"
+  },
+  {
+    "path": "src/pages/computers/parts/wall/wall.module.css",
+    "rule": "page.ownLayout",
+    "kind": "flex",
+    "by": 1,
+    "reason": "The words that name the computers that did not answer take what the counts leave of the line over the list and end in dots there. The line has one row of fixed height, and a piece that wraps is not drawn.",
+    "reader": "independent reader",
+    "date": "2026-12-31"
+  },
+  {
+    "path": "src/pages/computers/parts/wall/wall.module.css",
+    "rule": "page.ownLayout",
+    "kind": "flex-basis",
+    "by": 1,
+    "reason": "On a phone the same words have rows of their own under the counts, so all names can be read. Their row is there from the start, so nothing moves when short words come.",
+    "reader": "independent reader",
+    "date": "2026-12-31"
+  },
+  {
+    "path": "src/pages/notifications/parts/NeedsFirst.module.css",
+    "rule": "page.ownLayout",
+    "kind": "--*",
+    "by": 2,
+    "reason": "The opened notice is a card on the page's grey. The keyboard ring takes its gap from the ground under it, so the card names the gap and the ring again, as kit/tokens.css asks of every surface with a ground of its own.",
+    "reader": "independent reader",
+    "date": "2026-12-31"
+  }
+]

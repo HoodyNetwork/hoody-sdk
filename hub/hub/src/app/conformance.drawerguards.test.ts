@@ -27,6 +27,7 @@ const HOLDS: Readonly<Record<string, string>> = {
   'pages/billing/parts/TermSwitchDialog.tsx overlay:billing-term-switch': 'it changes what the next renewal charges, and whether it did is said in this window',
   'pages/files/places/ChangeKey.tsx overlay:files-storage-key': 'whether it was saved is said in this window',
   'pages/files/places/FolderSettings.tsx overlay:files-folder-settings': 'whether it was saved is said in this window',
+  'pages/scripts/parts/MoveScript.tsx overlay:scripts-move': 'the script changes its place with the answer: code typed at the old place meanwhile would be lost. The hold ends with the answer, an error, or the 30 s limit of the request (core/kit.ts TIMEOUT)',
   'pages/files/storage/AddStorage.tsx overlay:files-storage-connect': 'whether it was saved is said in this window',
 };
 /** Drawers whose opener or guard the scan cannot read, and what opens them. */

@@ -34,6 +34,7 @@ export function VmPage({ header, menu, notice, state, tabs, tabParam = 'tab', ch
         {...(header.leading && !narrow ? { mark: header.leading } : {})}
         why={line}
         more={<>{header.actions}{menu?.length ? <NamedMenu items={menu} about={{ name, sign: 'vm' }} /> : null}</>}
+        short={main?.label === t('vm.openScreen') ? t('tab.screen') : main?.label} shortStays
         action={main ? (
           <Button
             variant={header.primaryQuiet ? 'secondary' : 'primary'}

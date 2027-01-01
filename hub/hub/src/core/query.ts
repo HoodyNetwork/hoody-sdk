@@ -39,9 +39,9 @@ import {
   QueryClient, QueryClientProvider, hashKey, notifyManager, onlineManager, useMutation, useQueries, useQuery, type Query, type QueryKey, type UseQueryOptions, type UseQueryResult,
 } from '@tanstack/react-query';
 import { createElement, useCallback, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { MANY_READS, answersTogether } from './answersTogether';
+import { MANY_READS, answersTogether, personActed, personAnswered, personGoesOn, personWaits } from './answersTogether';
 import { api, outcomeOf, realmScopedRoute, type HubError, type Outcome } from './api';
-import { alive, capture, onBump, snapshot, subscribe, type CoreSnapshot, type Ctx, type Target } from './ctx';
+import { alive, capture, onBump, shownCore, snapshot, subscribe, vgen, type Ctx, type ShownCore, type Target } from './ctx';
 import { busyOf, changeContext, changeOwner, complete, declareAcrossRealms, declareExplicitRealm, type Compat, declareDefinition, discard, foreignLock, guarded, heldByOther, heldInstance, type Leave, heldOfBase, heldRowBy, holdOfLock, identityOfLock, isBusy, isPending, lockBase, pendingMark, pendingOf, realmScoped, refusalOf, refusingHold, release, senderOfLock, subscribeChanges, type HeldByOther, type HeldChange, type HeldFrom, type HeldRow, type Refusal } from './changes';
 import { agentRealm, newKey } from './kit';
 import type { CallInput, Route } from './routes';
@@ -53,7 +53,7 @@ export function CoreQueryProvider({ children }: { children?: ReactNode }) {
 }
 
 // In a large account, where drawing an answer is slow, those that follow are drawn together.
-notifyManager.setScheduler(answersTogether(undefined, () => queryClient.getQueryCache().getAll().length >= MANY_READS));
+notifyManager.setScheduler(answersTogether(undefined, () => queryClient.getQueryCache().getAll().length >= MANY_READS, personWaits));
 
 /** The one QueryClient (the app provides it with QueryClientProvider). */
 export const queryClient = new QueryClient({
@@ -73,10 +73,50 @@ export const queryClient = new QueryClient({
   },
 });
 
+// What somebody asked for is told soon however late its answer comes: the end of every change, each read that began after a press or the
+// end of a change, one that something declared out of date, and the first answer of a read that such an answer asked for in turn. A poll
+// that begins by itself is not waited for, nor is one that only goes on failing: they would keep the pause away for good. But one that
+// reads a thing which is under way (a computer that starts) is, when it brings something new: that is what the person looks out for.
+const followed = new Set<(k: QueryKey) => boolean>();
+/** Something is under way: what the reads that `reads` names bring is waited for, until the answer is called. */
+export function awaitReads(reads: (k: QueryKey) => boolean): () => void {
+  followed.add(reads);
+  return () => { followed.delete(reads); };
+}
+/** What a read said before it was asked again. */
+const before = new WeakMap<Query, unknown>();
+const waitedFor = new WeakSet<Query>();
+/** Declared out of date and not asked again yet. Not `isInvalidated`: a read that failed has that too. */
+const outOfDate = new WeakSet<Query>();
+const firstTime = (q: Query) => q.state.dataUpdateCount + q.state.errorUpdateCount === 0;
+queryClient.getQueryCache().subscribe((e) => {
+  if (e.type !== 'updated') return;
+  if (e.action.type === 'invalidate') { outOfDate.add(e.query); return; }
+  const q = e.query;
+  if (e.action.type === 'fetch') {
+    before.set(q, q.state.data);
+    if (outOfDate.delete(q) || personActed() || (firstTime(q) && personWaits())) waitedFor.add(q);
+    return;
+  }
+  if (e.action.type !== 'success' && e.action.type !== 'error') return;
+  const news = e.action.type === 'success' && before.get(q) !== q.state.data;
+  before.delete(q);
+  if (waitedFor.delete(q) || (news && [...followed].some((reads) => reads(q.queryKey)))) personAnswered();
+});
+queryClient.getMutationCache().subscribe((e) => {
+  if (e.type === 'updated' && (e.action.type === 'success' || e.action.type === 'error')) { personAnswered(); personGoesOn(); }
+});
+// A page that a press calls may stand long after that press; its reads begin only then.
+let shownView = vgen();
+subscribe(() => {
+  if (vgen() > shownView) personGoesOn();
+  shownView = vgen();
+});
+
 const PREFIX = 'hub';
 
 /** The key prefix every core read starts with: a generation bump drops all of them. */
-export function prefix(s: CoreSnapshot): readonly [string, string | null, string, number] {
+export function prefix(s: ShownCore): readonly [string, string | null, string, number] {
   return [PREFIX, s.account, s.realm, s.gen];
 }
 
@@ -101,17 +141,18 @@ export function forgetUnseen(still: () => boolean): void {
   }
 }
 
-/** The core snapshot for React: account, realm, gen, target, identity, switching, loggingOut. */
-export function useCore(): CoreSnapshot {
-  return useSyncExternalStore(subscribe, snapshot, snapshot);
+/** The core snapshot for React: account, realm, gen, target, identity, switching, loggingOut. Opening another page is no change of any
+ *  of them, so it draws nobody again; who needs the view's number asks ctx.ts vgen() when acting. */
+export function useCore(): ShownCore {
+  return useSyncExternalStore(subscribe, shownCore, shownCore);
 }
 
 export interface QueryDef<P, S> {
   readonly route: Route;
   /** The full key for these params under the given core snapshot. */
-  key(p: P, s?: CoreSnapshot): QueryKey;
+  key(p: P, s?: ShownCore): QueryKey;
   /** TanStack options (for useQueries, prefetch). */
-  options(p: P, s?: CoreSnapshot): UseQueryOptions<unknown, HubError, S, QueryKey>;
+  options(p: P, s?: ShownCore): UseQueryOptions<unknown, HubError, S, QueryKey>;
   /** The hook. */
   use(p: P, o?: { enabled?: boolean; refetchInterval?: number | false }): UseQueryResult<S, HubError>;
   /** Fetches fresh under the current context (readBack, imperative reads). */
@@ -150,7 +191,7 @@ interface QueryOpts<R, P, S> {
   whole?: (first: R, ask: (query: Readonly<Record<string, string>>) => Promise<R>) => Promise<R>;
 }
 
-function targetKey(route: Route, input: CallInput, s: CoreSnapshot): readonly string[] {
+function targetKey(route: Route, input: CallInput, s: ShownCore): readonly string[] {
   if (route.scope !== 'agent' && route.scope !== 'kit') return [];
   const t = input.target || s.target;
   return t ? [t.project.id, t.container.id] : ['-'];
@@ -175,7 +216,7 @@ export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: Que
   // A GET declared change (routes.ts change) is never a read: a refetch would send it again.
   if (r.change === true) throw new Error('defineQuery needs a read route: ' + r.id);
   const inputOf = (p: P): CallInput => (o.input ? o.input(p) : {}) as CallInput;
-  const key = (p: P, s: CoreSnapshot = snapshot()): QueryKey => {
+  const key = (p: P, s: ShownCore = snapshot()): QueryKey => {
     const input = inputOf(p);
     return [...prefix(s), r.id, ...targetKey(r, input, s), input.params || null, input.query || null, input.realm ?? null, input.index ?? null];
   };
@@ -192,7 +233,7 @@ export function defineQuery<R, S = R, P = void>(route: Route<R, unknown>, o: Que
     const read = whole ? first.then((v) => whole(v as R, (query) => api(r, { ...input, query: { ...input.query, ...query }, ctx, signal }) as Promise<R>)) : first;
     return hear ? read.then((v) => { hear(v); return v; }) : read;
   };
-  const options = (p: P, s: CoreSnapshot = snapshot()): UseQueryOptions<unknown, HubError, S, QueryKey> => ({
+  const options = (p: P, s: ShownCore = snapshot()): UseQueryOptions<unknown, HubError, S, QueryKey> => ({
     queryKey: key(p, s),
     queryFn: ({ signal }) => run(p, s.gen, signal, r.scope === 'agent' || r.scope === 'kit' ? s.target : null),
     select: o.select as ((d: unknown) => S) | undefined,

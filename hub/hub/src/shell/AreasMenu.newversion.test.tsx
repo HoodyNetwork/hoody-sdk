@@ -12,7 +12,7 @@ import { Sidebar } from './Sidebar';
 const WAIT = ['a1', 'c1'];
 vi.mock('@core', async (original) => ({
   ...(await original<typeof Core>()), useCan: () => true,
-  useKnownVersion: (id: string) => ({ id, at: 1, started: null, later: false, programs: { running: '20261224-101112', newest: '20261228-124500', ready: WAIT.includes(id) } }),
+  useKnownVersion: (id: string, shows: (f: Core.VersionFact) => unknown = (f) => f) => shows({ id, at: 1, started: null, later: false, programs: { running: '20261224-101112', newest: '20261228-124500', ready: WAIT.includes(id) } }),
 }));
 
 const PAGES = [{ id: 'computers', path: '/computers', title: 'Computers', strings: { Computers: 'Computers' }, load: async () => ({ default: () => null }), status: 'ready',

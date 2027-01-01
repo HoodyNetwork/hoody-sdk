@@ -312,8 +312,8 @@ export async function startMany(plans: readonly Plan[], options: { name?: string
       }
       return true;
     };
-    // Never two starts at once on one server, and four at most over all of them: on hoody.com a server stopped answering right
-    // after four at once (29 December). Where one goes wrong, that server gets no more.
+    // Never two starts at once on one server, and four at most over all of them: a small server can stop answering when
+    // many start together. Where one goes wrong, that server gets no more.
     await byServer(plans, async (plan, before) => !alive(ctx) || await fill(plan, before), plan => told({ computer: plan.computer, result: 'skipped' }));
   } finally { paused--; }
   return options.urls.filter(url => !opened.has(url));
@@ -524,7 +524,7 @@ export async function picture(entry: Entry) {
 }
 
 /** Opens the page of a tab (without one: of the open tab) once more in the same tab. After a take over the program keeps everybody from
- *  reading a page until an address is opened in its tab; a reload does not lift that (tried on hoody.com, 12-29). What was typed on the
+ *  reading a page until an address is opened in its tab; a reload does not lift that. What was typed on the
  *  page and not sent is lost. False: the tab is gone or shows no web page, and nothing was opened. */
 export async function openAgain(at: Address, generation: string, tab?: number): Promise<boolean> {
   const ctx = capture(targetOf(at));

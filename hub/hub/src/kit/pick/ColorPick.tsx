@@ -2,6 +2,7 @@
 // '#RRGGBB' in capitals, '' for none. Every change counts at once. The browser's own colour window never opens.
 import { useRef, useState } from 'react';
 import { type Color, ColorArea, ColorSlider, ColorThumb, parseColor, Radio, RadioGroup, SliderTrack } from 'react-aria-components';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { PRESET_COLORS } from '../forms/ColorPicker.pure';
 import colorWords from '../forms/ColorPicker.strings.en.json';
@@ -118,7 +119,7 @@ function ColorPanel({ label, value, presets, accepts, canClear, onChange, close 
         {asked && !reads ? <p className={s.wrong} role="alert">{tw('cp.hexInvalid')}</p> : null}
       </div>
       <footer className={s.foot}>
-        {canClear ? <button type="button" className={s.quiet} disabled={!value} onClick={() => { set(''); close(); }}>{t('clear')}</button> : null}
+        {canClear ? <BareButton className={s.quiet} disabled={!value} onClick={() => { set(''); close(); }}>{t('clear')}</BareButton> : null}
         <button type="button" className={cx(s.done, s.atEnd)} onClick={take}>{t('done')}</button>
       </footer>
     </div>

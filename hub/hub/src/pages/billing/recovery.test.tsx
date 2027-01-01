@@ -801,7 +801,7 @@ describe('reserve completed on its first send: the page follows it', () => {
     await open(`/billing?${AT.reserve}`);
     const d = await dialog();
     const tick = await within(d).findAllByRole('checkbox', { name: /^I understand/ }, WAIT).catch(() => [] as HTMLElement[]);
-    for (const c of tick) await userEvent.click(c);
+    for (const c of tick) if (!(c as HTMLInputElement).checked) await userEvent.click(c); // it opens ticked
     const confirm = await waitFor(() => {
       const b = within(d).getByRole('button', { name: PAY.rent });
       expect(isOff(b)).toBe(false);
@@ -1144,6 +1144,8 @@ describe('a kept reserve: Start a new purchase', () => {
     expect(writesIn(calls)).toEqual([]);
     // The person's fresh Confirm: one POST of the offer, under a key that is not the dropped one.
     const d2 = await dialog();
+    // Not a first look: after a kept request the agreement is asked anew.
+    expect(within(d2).getByRole('checkbox', { name: /^I understand/ })).not.toBeChecked();
     await userEvent.click(within(d2).getByRole('checkbox', { name: /^I understand/ }));
     answerOneWrite = () => ({ status: 201, body: reserve201(false) });
     await userEvent.click(await within(d2).findByRole('button', { name: PAY.rent }));

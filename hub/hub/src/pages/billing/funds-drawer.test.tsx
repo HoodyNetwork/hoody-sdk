@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Data from './data';
 import { resetUnknownCheckouts } from './data';
-import { lineOf } from './order/order.testing';
+import { ADD, lineOf } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import fundsStrings from './parts/Funds.strings.en.json';
@@ -54,8 +54,8 @@ async function typeAmount(dialog: HTMLElement, text: string) {
 
 async function standalone(state?: string, path = '/billing?sheet=funds') {
   const r = await renderPage(page, state ? { state, path } : { path });
-  const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByRole('button', { name: strings['top.go'] });
+  const dialog = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
+  await within(dialog).findByRole('button', { name: strings['top.go'] }, { timeout: 10_000 });
   return { ...r, dialog };
 }
 
@@ -63,8 +63,8 @@ async function standalone(state?: string, path = '/billing?sheet=funds') {
 async function fromCheckout(state = 'wallet-short') {
   const r = await renderPage(page, { state, path: '/billing?checkout=buy&plan=fam-plus' });
   const review = await screen.findByRole('dialog');
-  const add = await within(review).findByRole('button', { name: strings.addFunds });
-  const short = /\$[\d,.]+(?= missing)/.exec(lineOf(review, order.wallet)?.textContent ?? '')?.[0] ?? '';
+  const add = await within(review).findByRole('button', { name: ADD });
+  const short = lineOf(review, order.missing)?.textContent ?? '';
   expect(short).toMatch(/^\$\d/);
   const reviewText = review.textContent ?? '';
   await userEvent.click(add);
@@ -524,7 +524,7 @@ describe("Add funds: a checkout's funds step, entered again", () => {
     expect(within(first).queryByRole('textbox', { name: strings['top.amount'] })).toBeNull();
     await userEvent.click(within(footer(first)).getByRole('button', { name: strings['co.backToCheckout'] }));
     const review = await screen.findByRole('dialog');
-    await userEvent.click(await within(review).findByRole('button', { name: strings.addFunds }));
+    await userEvent.click(await within(review).findByRole('button', { name: ADD }));
     const dialog = await screen.findByRole('dialog');
     // The form, as on the first entry: the field, its Continue, and nothing of the earlier request.
     expect(await within(dialog).findByRole('textbox', { name: strings['top.amount'] })).toBeEnabled();

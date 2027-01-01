@@ -19,8 +19,11 @@ export function frameIn(windowWidth: number): { left: number; right: number; wid
 /** The Hub's own left and right edge now, in the window's pixels. */
 export const hubFrame = (): { left: number; right: number; width: number } => frameIn(window.innerWidth);
 
-/** What a popover keeps inside, for React Aria's `boundaryElement`: the frame where the window is wider, else its own default. */
+/** What a popover keeps inside, for React Aria's `boundaryElement`: the frame without its top bar ([data-hub-room], which the shell draws and
+ *  nobody sees), so no menu lies over the bar: it turns to the side with more room, or scrolls. A page without the shell: the frame where the
+ *  window is wider, else React Aria's own default. */
 export const frameEdge = (): { boundaryElement?: Element } => {
-  const root = hostEnv().browserPage === true && window.innerWidth > HUB_MAX ? document.getElementById('root') : null;
-  return root ? { boundaryElement: root } : {};
+  if (hostEnv().browserPage !== true) return {};
+  const room = document.querySelector('[data-hub-room]') ?? (window.innerWidth > HUB_MAX ? document.getElementById('root') : null);
+  return room ? { boundaryElement: room } : {};
 };

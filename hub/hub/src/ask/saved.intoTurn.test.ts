@@ -67,7 +67,7 @@ describe('a turn a message was sent into, once saved history holds it', () => {
     expect(texts({ ...joined('Also a README', 'And a CHANGELOG'), saved: record(both) }).filter(x => x === 'Built.')).toHaveLength(2);
   });
 
-  // The agent's form from 28 December 2026 on: beside the text of a message that waited stand who sent it (`from`) and when (`sent_at`).
+  // The agent's newer form: beside the text of a message that waited stand who sent it (`from`) and when (`sent_at`).
   describe('the record says who sent a message and when', () => {
     /** The record of the turn with one block sent into it, as the agent writes it: messages it delivered together are ONE block. */
     const sentInto = (text: string, from: string) => record([], { turn_boundaries: [3], messages: [said('Build it', 'user'), said('Working.', 'assistant'),
@@ -154,7 +154,7 @@ describe('a turn a message was sent into, once saved history holds it', () => {
   });
 });
 
-// Read on our own computers on 28 December 2026: in every chat through Claude the agent named all turns and proved none (`saved_turns` {}).
+// In a chat through Claude an older agent names all turns and proves none (`saved_turns` {}).
 describe('a chat through Claude: the record names the turn and proves none', () => {
   const NAMED = { saved_turns: {} };
   const twice = (c: C.Conv, answer = 'Built.') => texts(c).filter(x => x === answer).length === 2;
@@ -212,7 +212,7 @@ describe('a chat through Claude: the record names the turn and proves none', () 
     expect(texts({ ...both, saved })).toEqual(all);
     expect(texts({ ...live(fresh, B, 'b', AGAIN, REFUSED), saved })).toEqual(all);
   });
-  it('the record of Ask on Home (hoody.com, 28 December 2026): a new chat, one question, one step: drawn once', () => {
+  it('the record of Ask on Home: a new chat, one question, one step: drawn once', () => {
     const TURN = 'turn-a8ab499a15ecfcab-1', ASK = 'Which files are in my home folder? Answer in one line.', TOOL = 'toolu_01BxtrKX13VZpx83juUGcWrv';
     const ANSWER = 'Your home folder (/home/user) holds plants.txt and tips.txt, plus dotfiles and config folders such as .bashrc, .zshrc, .profile, .claude, .hoody, .local, and .Xauthority.';
     const saved = record([], { turn_boundaries: [3], turn_boundary_ids: [TURN], ...NAMED, history: { gen: 0, rev: 1798420198667341 }, messages: [said(ASK, 'user'),

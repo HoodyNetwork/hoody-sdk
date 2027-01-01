@@ -64,6 +64,7 @@ export function Opened({ header, menu, menuLabel, notice, arrangement, blocks, t
             {entries.length ? <NamedMenu items={entries} label={menuLabel} about={{ name, sign: 'computer', ...(things.state ? { fact: things.state } : {}) }} /> : null}
           </>
         }
+        short={main?.icon === 'terminal' ? t('program.terminal') : main?.label} shortStays
         action={main ? (
           <Button
             variant={header.primaryQuiet ? 'secondary' : 'primary'}

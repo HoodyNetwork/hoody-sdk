@@ -1,18 +1,18 @@
 // AI → Settings → Connections → GitHub accounts: the realm's linked accounts on the top bar's
-// computer, which one is in use and whether GitHub still accepts it; add one with a device code, switch the one in use, log
+// computer, which one is in use and whether GitHub still accepts it; add one with a device code or a token, switch the one in use, log
 // one out. No session is needed: it loads at once. Every change is sent once; a lost answer is "may have gone through" with
 // Check again (a status read, nothing sent) until the account list shows it, or Stop waiting. Logging out says what it
 // cannot reach: copies of the token in stopped computers or in folders no open chat uses stay until revoked on GitHub.
 // github.com only (no GitHub Enterprise Server host yet). Mounted in Connections by the /ai routes.
-import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, InfoTip, MarkCell, Outcome, RowNote, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone } from '@kit';
+import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, InfoTip, LinkButton, MarkCell, Outcome, RowNote, SecretInput, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone } from '@kit';
 import { Area } from '@kit/look';
 import { FEW, Thing, Things } from '../Things';
 import { refusal, useCurrentComputer } from '@core';
 import { useRowWindows, useSettingsWindow } from '../useSettingsWindow';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { type AccountsPlace, type GitHubAt, pickAccountsPlace, useAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLateResult, useLogout, useLogouts } from './data';
+import { type AccountsPlace, type GitHubAt, pickAccountsPlace, useAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLateResult, useLogout, useLogouts, useTokenLogin, gotNoCode, noCodeAt } from './data';
 import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
-import { factsFor, type GhAccount, type GhStatus, type Health } from './logic';
+import { factsFor, tokenOf, type GhAccount, type GhStatus, type Health } from './logic';
 import { ChooseRealm } from '@app/PickRealm';
 import { useTargetName } from '../../useTargetName';
 import strings from './strings.en.json';
@@ -24,6 +24,12 @@ const FAIL_WORDS: Record<string, 'add.expired' | 'add.denied' | 'add.rejected'> 
   github_login_denied: 'add.denied',
   github_token_rejected: 'add.rejected',
 };
+
+/** The same for a token: what the agent said about the one sent. */
+const TOKEN_FAIL_WORDS: Record<string, 'tok.rejected' | 'tok.unchecked'> = { github_token_rejected: 'tok.rejected', bad_request: 'tok.unchecked' };
+/** GitHub's own page for a classic token, with the rights the agent's sign-in with a code asks for ticked. */
+const TOKEN_PAGE = 'https://github.com/settings/tokens/new?description=Hoody&scopes=repo,read:org,workflow';
+type Way = 'code' | 'token';
 
 /** Show the chosen place, its GitHub accounts and the device sign-in flow. */
 export default function GitHubAccounts() {
@@ -158,6 +164,8 @@ function Accounts({ at, t, adding, onAdding, onFlowOut }: { at: GitHubAt; t: T; 
     if (goneKeys.includes(a.key)) return undefined;
     if (!a.active) return t('may.later');
     const facts = s ? factsFor(s, a) : null;
+    // Accepted, but GitHub named no rights for its token: whether agents can push is not known, so nothing is said of it.
+    if (facts?.health === 'ok' && s?.repoScope !== true) return undefined;
     return facts && (facts.health === 'ok' || facts.health === 'unchecked') && !facts.noPush ? t('may.all') : undefined;
   };
   const columns = useMemo(() => [
@@ -378,14 +386,41 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
   const { start, login, shown, bad, linked } = flow;
   // How a wait sent before the page was left ended (shown once it is no longer out; cleared by the next start).
   const late = useLateResult(at);
+  const tok = useTokenLogin(at);
+  const noCode = noCodeAt(at);
+  const [way, setWay] = useState<Way>(noCode ? 'token' : 'code');
+  const [token, setToken] = useState('');
+  const [notOne, setNotOne] = useState(false);
+  const type = (v: string) => { setToken(v); setNotOne(false); };
+  // A token pasted and not sent goes when the window closes, however it closes.
+  useEffect(() => { if (!open) { setToken(''); setNotOne(false); } }, [open]);
   const [activate, setActivate] = useState(false);
-  const [asked, setAsked] = useState(false);
+  const [asked, setAsked] = useState<Way | null>(null);
+  const tokHeld = tok.outcome?.kind === 'pending';
+  // A token is being checked: this view's, or one sent before the page was left.
+  const checking = tok.busy || (tok.inFlight && !tokHeld);
+  const tokFail = tok.outcome?.kind === 'failed' ? TOKEN_FAIL_WORDS[tok.outcome.code ?? ''] : undefined;
   const held = login.outcome?.kind === 'pending';
   const waiting = shown !== null && login.busy;
   // A wait still out from before the page was left (or from another of its views): no code here, no second one.
   const earlier = login.inFlight && !login.busy && !held;
   const failCode = login.outcome?.kind === 'failed' ? login.outcome.code ?? '' : '';
-  const busy = start.busy || login.busy || held || earlier || start.outcome?.kind === 'pending';
+  const busy = checking || tokHeld || start.busy || login.busy || held || earlier || start.outcome?.kind === 'pending';
+  const done = linked ?? tok.linked;
+  const before = () => s.accounts.map((a) => a.key);
+  const askCode = () => {
+    tok.forget();
+    tok.reset();
+    // No code to be had from this agent: the token comes to the front, with the reason.
+    void flow.begin(activate, before()).then(() => { if (noCodeAt(at)) setWay('token'); });
+  };
+  const sendToken = () => {
+    const one = tokenOf(token);
+    if (one === null) { setNotOne(true); return; }
+    setToken('');
+    flow.forget();
+    void tok.send(one, activate, before());
+  };
   // With the dialog closed the head's Add would only reopen a start that is off: it waits instead.
   const out = busy && !open;
   useEffect(() => { onFlowOut(out); return () => onFlowOut(false); }, [onFlowOut, out]);
@@ -406,26 +441,29 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
           detail={t('add.startHeld')}
         />
       )}
-      {start.outcome && start.outcome.kind !== 'pending' && start.outcome.kind !== 'done' && <Outcome outcome={start.outcome} error={refusal(start.outcome)} />}
+      {start.outcome && start.outcome.kind !== 'pending' && start.outcome.kind !== 'done' && !gotNoCode(start.outcome) && <Outcome outcome={start.outcome} error={refusal(start.outcome)} />}
+      {/* The window closed before the agent answered: the reason stands here instead of in the window. */}
+      {!open && gotNoCode(start.outcome) && <Band tone="neutral" size="table" /* noDetails: said in plain words, the agent's answer holds nothing more */>{t('tok.noCode')}</Band>}
+      {checking && <Band tone="neutral" size="table" icon="hourglass" /* noDetails: a request on its way, nothing was rejected */>{t('tok.sending')}</Band>}
+      {tokHeld && (
+        <>
+          <Outcome
+            // noDetails: a login whose answer never came has no rejection; Check again reads the accounts.
+            outcome={tok.outcome}
+            onCheck={tok.check}
+            detail={tok.elsewhere ? t('add.heldElsewhere') : t('add.held')}
+          />
+          {!tok.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked('token')}>{t('dismiss')}</Button>}
+        </>
+      )}
+      {tok.outcome && tok.outcome.kind !== 'pending' && tok.outcome.kind !== 'done' && (
+        <Outcome outcome={tok.outcome} detail={tokFail ? t(tokFail) : undefined} error={refusal(tok.outcome)} />
+      )}
       {bad && (
         <Outcome
           // noDetails: the agent answered, but without a usable code; there is no rejection to show.
           outcome={{ kind: 'failed' }}
           detail={t('add.badStart')}
-        />
-      )}
-      {waiting && shown && (
-        <StepList
-          label={t('add.steps.label')}
-          groups={[{
-            where: t('add.steps.where'),
-            ...(shown.link ? { open: { label: t('add.open'), url: shown.link } } : {}),
-            items: [
-              { id: 'code', text: t('add.steps'), note: t('add.minutes', { minutes: Math.max(1, Math.round(shown.expiresIn / 60)) }), act: <CopyField label={t('add.code')} value={shown.userCode} description={t('add.codeHelp')} /> },
-              ...(shown.link ? [] : [{ id: 'nolink', text: t('add.noLink') }]),
-              { id: 'wait', text: t('add.waiting'), act: <Spinner label={t('add.waiting')} /> },
-            ],
-          }]}
         />
       )}
       {held && (
@@ -436,53 +474,91 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
             onCheck={login.check}
             detail={login.elsewhere ? t('add.heldElsewhere') : t('add.held')}
           />
-          {!login.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked(true)}>{t('dismiss')}</Button>}
+          {!login.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked('code')}>{t('dismiss')}</Button>}
         </>
       )}
       {login.outcome && login.outcome.kind !== 'pending' && login.outcome.kind !== 'done' && (
         <Outcome outcome={login.outcome} detail={FAIL_WORDS[failCode] ? t(FAIL_WORDS[failCode]) : undefined} error={refusal(login.outcome)} />
       )}
-      {late && !earlier && !login.busy && late.kind === 'failed' && (
+      {late && !earlier && !checking && !login.busy && late.kind === 'failed' && (
         <Outcome
           // noDetails: the earlier view held the refusal; its words are kept by code (FAIL_WORDS), never the agent's text.
           outcome={{ kind: 'failed' }}
-          detail={`${t('add.late')} ${t(FAIL_WORDS[late.code] ?? 'add.lateFailed')}`}
+          detail={`${t('add.late')} ${t((late.way === 'token' ? TOKEN_FAIL_WORDS : FAIL_WORDS)[late.code] ?? 'add.lateFailed')}`}
         />
       )}
-      {late && !earlier && !login.busy && late.kind === 'done' && (
+      {late && !earlier && !checking && !login.busy && late.kind === 'done' && (
         <Outcome
           // noDetails: a done login has no rejection.
           outcome={{ kind: 'done' }}
           doneText={`${t('add.late')} ${late.login ? t('add.done', { login: late.login }) : t('add.doneUnnamed')}`}
         />
       )}
-      {linked !== null && (
+      {done !== null && (
         <Outcome
           // noDetails: a done login has no rejection.
           outcome={{ kind: 'done' }}
-          doneText={linked ? t('add.done', { login: linked }) : t('add.doneUnnamed')}
+          doneText={done ? t('add.done', { login: done }) : t('add.doneUnnamed')}
         />
       )}
     </>
   );
+  // What to do with the code, while GitHub is waited for: it takes the place of the form.
+  const steps = waiting && shown ? (
+    <StepList
+      label={t('add.steps.label')}
+      groups={[{
+        where: t('add.steps.where'),
+        ...(shown.link ? { open: { label: t('add.open'), url: shown.link } } : {}),
+        items: [
+          { id: 'code', text: t('add.steps'), note: t('add.minutes', { minutes: Math.max(1, Math.round(shown.expiresIn / 60)) }), act: <CopyField label={t('add.code')} value={shown.userCode} description={t('add.codeHelp')} /> },
+          ...(shown.link ? [] : [{ id: 'nolink', text: t('add.noLink') }]),
+          { id: 'wait', text: t('add.waiting'), act: <Spinner label={t('add.waiting')} /> },
+        ],
+      }]}
+    />
+  ) : null;
   return (
     <>
       {open ? null : lines}
+      {open ? null : steps}
       <Dialog sign="account"
         overlayId="ai-github-add"
         isOpen={open}
         onOpenChange={onOpen}
         title={t('add.title')}
-        body={t('add.body', { place: placeWords(at, t), computer })}
-        {...(waiting ? {} : {
+        body={t(way === 'token' && !waiting ? 'tok.body' : 'add.body', { place: placeWords(at, t), computer })}
+        dirty={token !== ''}
+        {...(waiting ? {} : way === 'token' ? {
+          primaryLabel: t('tok.go'),
+          onPrimary: sendToken,
+          primaryDisabled: busy || !s.known || token.trim() === '',
+        } : {
           primaryLabel: linked !== null ? t('add.again') : t('add.go'),
-          onPrimary: () => void flow.begin(activate, s.accounts.map((a) => a.key)),
+          onPrimary: askCode,
           primaryDisabled: busy || !s.known,
         })}
         // Before a code is asked for there is something to cancel; after that the window is only closed.
-        cancelLabel={t(waiting || linked !== null ? 'add.close' : 'add.cancel')}
+        cancelLabel={t(waiting || done !== null ? 'add.close' : 'add.cancel')}
       >
         <Stack gap={4}>
+          {!waiting && (
+            <SegmentedControl<Way>
+              label={t('way.label')}
+              showLabel
+              items={[{ id: 'code', label: t('way.code') }, { id: 'token', label: t('way.token') }]}
+              value={way}
+              onChange={(w) => { setWay(w); type(''); }}
+              isDisabled={busy}
+            />
+          )}
+          {!waiting && noCode && <Band tone="neutral" size="table" /* noDetails: said in plain words, the agent's answer holds nothing more */>{t('tok.noCode')}</Band>}
+          {waiting ? steps : way === 'token' ? (
+            <Stack gap={2}>
+              <SecretInput label={t('tok.label')} description={t('tok.help')} value={token} onChange={type} errorMessage={notOne ? t('tok.notOne') : undefined} isDisabled={busy} />
+              <Stack align="start"><LinkButton href={TOKEN_PAGE} size="sm" iconEnd="external">{t('tok.make')}</LinkButton></Stack>
+            </Stack>
+          ) : null}
           {!waiting && (
             <SettingGroup label={t('add.title')}>
               <SettingSwitch label={t('add.activate')} help={t('add.activateHelp')} isSelected={activate} onChange={setActivate} isDisabled={busy} />
@@ -491,7 +567,7 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
           {open ? lines : null}
         </Stack>
       </Dialog>
-      <StopTracking t={t} isOpen={asked} onOpenChange={setAsked} onConfirm={() => void login.dismiss()} />
+      <StopTracking t={t} isOpen={asked !== null} onOpenChange={(o) => { if (!o) setAsked(null); }} onConfirm={() => void (asked === 'token' ? tok : login).dismiss()} />
     </>
   );
 }

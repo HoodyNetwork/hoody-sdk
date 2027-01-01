@@ -1,208 +1,172 @@
-// Vitest: the soft-launch welcome band. Shown once per browser on a live page (a polite status with a Support link and
-// a Close button; Support plain in a token session), gone by itself after VISIBLE_MS; the time stops while the pointer is over it, while focus is in it,
-// while the tab is hidden and while focus mode hides it, and starts again with what was left. Close and the off switch
-// work; a second load in the same browser shows nothing; reduced motion removes it at once; fixtures never show it unless
-// the address asks for the preview.
+// Vitest: the soft-launch welcome. Shown once per browser on a live page as the kit's toast over the page, with the same words in every
+// language and a Support button (none in a token session), gone by itself after VISIBLE_MS; the time stops while the tab is hidden; it
+// waits for the end of focus mode; the off switch works; fixtures never show it unless the address asks for the preview. Nothing of it
+// is drawn where it is mounted (the notice row), so it moves nothing.
+// drawn: which words are the toast's title, its text and its button shows only in the drawn toast.
 import { bootFixtureCore, fixtureSession } from '@core';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SOFT_LAUNCH_SEEN_KEY, SoftLaunchNotice, VISIBLE_MS, __softLaunchSeams, softLaunchWanted } from './SoftLaunchNotice';
+import { Toaster } from '@kit/states/Toast';
+import { toastQueue } from '@kit/states/Toast.store';
+import { SOFT_LAUNCH_SEEN_KEY, SoftLaunchNotice, VISIBLE_MS, __softLaunchSeams, partedAtSupport, softLaunchWanted } from './SoftLaunchNotice';
 import { SOFT_LAUNCH_NOTICE } from './softLaunch';
 import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 
-// The notice text, word for word.
-const SENTENCE =
-  'Thanks for being here early during our public soft launch! If you run into a bug, Support is one click away, and your AI agent can contact us directly too.';
+const go = vi.hoisted(() => vi.fn());
+vi.mock('@kit/nav', async (real) => ({ ...(await real<object>()), useGo: () => go }));
 
-const band = () => document.querySelector<HTMLElement>('[data-hub-softlaunch]');
-const phase = () => band()?.getAttribute('data-hub-softlaunch') ?? 'gone';
+const TITLE = 'Thanks for being here early during our public soft launch!';
+const BODY = 'If you run into a bug, Support is one click away, and your AI agent can contact us directly too.';
+const EVERY = import.meta.glob<{ default: Record<string, string> }>('./strings.*.json', { eager: true });
+
+const note = () => screen.queryByRole('alertdialog');
 const tick = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+const show = (props: Parameters<typeof SoftLaunchNotice>[0] = {}) => render(<><div data-testid="row"><SoftLaunchNotice {...props} /></div><Toaster /></>);
 
 function setVisibility(state: 'visible' | 'hidden') {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
   act(() => void document.dispatchEvent(new Event('visibilitychange')));
 }
 
-function reducedMotion(on: boolean) {
-  vi.stubGlobal('matchMedia', (q: string) => ({
-    matches: on && q.includes('prefers-reduced-motion'),
-    media: q,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    onchange: null,
-    dispatchEvent: () => false,
-  }));
-}
-
 beforeEach(() => {
   vi.useFakeTimers();
-  reducedMotion(false);
+  go.mockClear();
   window.localStorage.removeItem(SOFT_LAUNCH_SEEN_KEY);
   __softLaunchSeams.pretendLive(true);
 });
 
 afterEach(() => {
+  act(() => { for (const x of [...toastQueue().visibleToasts]) toastQueue().close(x.key); });
   cleanup();
   __softLaunchSeams.pretendLive(false);
   setVisibility('visible');
   vi.useRealTimers();
-  vi.unstubAllGlobals();
 });
 
-describe('the soft-launch band', () => {
-  it('thanks the person for being here early during the public soft launch, Support one click away', () => {
-    expect(strings['softLaunch.text'].replace('{{support}}', strings['softLaunch.support'])).toBe(SENTENCE);
-    expect(strings['softLaunch.text'].split('{{support}}')).toHaveLength(2);
-    expect(SENTENCE).not.toMatch(/—|–/);
-  });
-
+describe('the soft-launch welcome', () => {
   it('the switch is on for the soft launch', () => {
     expect(SOFT_LAUNCH_NOTICE).toBe(true);
   });
 
-  it('first load: a polite status with the sentence, a link to Support and a Close button; the browser is marked', () => {
-    render(<SoftLaunchNotice />);
-    const status = within(band() as HTMLElement).getByRole('status');
-    expect(status).toHaveTextContent(SENTENCE);
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(within(status).getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
-    expect(within(status).getByRole('button', { name: kitStrings['action.close'] })).toBeInTheDocument();
+  it('says the same words as before, parted into a title and a text', () => {
+    expect(`${TITLE} ${BODY}`).toBe(strings['softLaunch.text'].replace('{{support}}', strings['softLaunch.support']));
+    show();
+    expect(within(note()!).getByText(TITLE)).toBeInTheDocument();
+    expect(within(note()!).getByText(BODY)).toBeInTheDocument();
+  });
+
+  it('in every language no word is lost, and the text holds the word Support', () => {
+    const tags = Object.keys(EVERY).filter((f) => EVERY[f]!.default['softLaunch.text']);
+    expect(tags.length).toBeGreaterThanOrEqual(12);
+    for (const tag of tags) {
+      const text = EVERY[tag]!.default['softLaunch.text']!.replace('{{support}}', '\u0001');
+      const [title, body] = partedAtSupport(text);
+      expect((title + body).replace(/\s/g, ''), tag).toBe(text.replace(/\s/g, ''));
+      expect(title.length, tag).toBeGreaterThan(0);
+      expect(title, tag).not.toContain('\u0001');
+      expect(body, tag).toContain('\u0001');
+    }
+  });
+
+  it('draws nothing where it is mounted, and marks the browser', () => {
+    show();
+    expect(note()).not.toBeNull();
+    expect(screen.getByTestId('row')).toBeEmptyDOMElement();
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBe('1');
   });
 
-  // Its height on :root is the notice row's (notices.announcements.test.tsx, NoticeRow owns --shell-notice-h).
-  it('goes by itself after VISIBLE_MS: the row closes, then the band is gone', () => {
-    render(<SoftLaunchNotice />);
-    tick(VISIBLE_MS - 1);
-    expect(phase()).toBe('shown');
-    tick(1);
-    expect(phase()).toBe('leaving');
-    expect(band()).toHaveAttribute('inert');
-    fireEvent.transitionEnd(band() as HTMLElement);
-    expect(band()).toBeNull();
+  it('goes by itself after VISIBLE_MS', () => {
+    show();
+    tick(VISIBLE_MS - 100);
+    expect(note()).not.toBeNull();
+    tick(200);
+    expect(note()).toBeNull();
   });
 
-  it('leaving ends even when the browser reports no transition end', () => {
-    render(<SoftLaunchNotice />);
-    tick(VISIBLE_MS);
-    expect(phase()).toBe('leaving');
-    tick(1000);
-    expect(band()).toBeNull();
+  it('Support opens the Support page', () => {
+    show();
+    fireEvent.click(within(note()!).getByRole('button', { name: strings['softLaunch.support'] }));
+    expect(go).toHaveBeenCalledWith('/support');
   });
 
-  it('under reduced motion it goes at once, with no leaving step', () => {
-    reducedMotion(true);
-    render(<SoftLaunchNotice />);
-    tick(VISIBLE_MS);
-    expect(band()).toBeNull();
+  it('can be closed', () => {
+    show();
+    fireEvent.click(within(note()!).getByRole('button', { name: kitStrings['toast.dismiss'] }));
+    expect(note()).toBeNull();
   });
 
-  it('the time stops while the pointer is over it, and starts again with what was left', () => {
-    render(<SoftLaunchNotice />);
+  it('the time stops while the tab is hidden, and goes on with what was left', () => {
+    show();
     tick(3000);
-    fireEvent.pointerMove(band() as HTMLElement, { movementX: 4, movementY: 1 });
-    tick(60_000);
-    expect(phase()).toBe('shown');
-    fireEvent.pointerLeave(band() as HTMLElement);
-    tick(VISIBLE_MS - 3000 - 1);
-    expect(phase()).toBe('shown');
-    tick(1);
-    expect(phase()).toBe('leaving');
-  });
-
-  it('a cursor resting where the band appeared (an enter with no move) holds nothing', () => {
-    render(<SoftLaunchNotice />);
-    fireEvent.pointerEnter(band() as HTMLElement);
-    fireEvent.pointerMove(band() as HTMLElement, { movementX: 0, movementY: 0 });
-    tick(VISIBLE_MS);
-    expect(phase()).toBe('leaving');
-  });
-
-  it('the time stops while focus is in it (keyboard reading), and starts again when focus leaves it', () => {
-    render(
-      <>
-        <button type="button">Outside</button>
-        <SoftLaunchNotice />
-      </>,
-    );
-    const link = screen.getByRole('link', { name: 'Support' });
-    act(() => link.focus());
-    tick(60_000);
-    expect(phase()).toBe('shown');
-    // Moving inside the band keeps it.
-    act(() => screen.getByRole('button', { name: kitStrings['action.close'] }).focus());
-    tick(60_000);
-    expect(phase()).toBe('shown');
-    act(() => screen.getByRole('button', { name: 'Outside' }).focus());
-    tick(VISIBLE_MS - 1);
-    expect(phase()).toBe('shown');
-    tick(1);
-    expect(phase()).toBe('leaving');
-  });
-
-  it('the time stops while the tab is hidden', () => {
-    render(<SoftLaunchNotice />);
     setVisibility('hidden');
     tick(60_000);
-    expect(phase()).toBe('shown');
+    expect(note()).not.toBeNull();
     setVisibility('visible');
-    tick(VISIBLE_MS);
-    expect(phase()).toBe('leaving');
+    tick(VISIBLE_MS - 3000 - 100);
+    expect(note()).not.toBeNull();
+    tick(200);
+    expect(note()).toBeNull();
   });
 
-  it('focus mode (hidden) draws nothing and stops the time; the band comes back after it', () => {
-    const { rerender } = render(<SoftLaunchNotice hidden />);
-    expect(band()).toBeNull();
+  it('back in the tab with the focus still on it, the time stays stopped until the focus leaves', () => {
+    show();
+    tick(3000);
+    const button = within(note()!).getByRole('button', { name: strings['softLaunch.support'] });
+    act(() => button.focus());
+    setVisibility('hidden');
+    setVisibility('visible');
     tick(60_000);
-    rerender(<SoftLaunchNotice />);
-    expect(phase()).toBe('shown');
+    expect(note()).not.toBeNull();
+    act(() => button.blur());
     tick(VISIBLE_MS);
-    expect(phase()).toBe('leaving');
+    expect(note()).toBeNull();
   });
 
-  it('Close takes it away and hands focus to the page, never to <body>', () => {
-    render(
-      <>
-        <main id="hub-main" tabIndex={-1} />
-        <SoftLaunchNotice />
-      </>,
-    );
-    const close = screen.getByRole('button', { name: kitStrings['action.close'] });
-    act(() => close.focus());
-    fireEvent.click(close);
-    expect(document.activeElement).toBe(document.getElementById('hub-main'));
-    expect(phase()).toBe('leaving');
-    tick(1000);
-    expect(band()).toBeNull();
+  it('asks the toasts to keep clear of every message box', () => {
+    show();
+    expect(note()).toHaveAttribute('data-clear-of-boxes');
   });
 
-  it('shows once per browser: a second load (reload, another page, another tab) draws nothing', () => {
-    const first = render(<SoftLaunchNotice />);
-    first.unmount();
-    render(<SoftLaunchNotice />);
-    expect(band()).toBeNull();
+  it('opened behind another tab it waits, unspent, until the tab is in sight', () => {
+    setVisibility('hidden');
+    show();
+    expect(note()).toBeNull();
+    expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
+    setVisibility('visible');
+    expect(note()).not.toBeNull();
+  });
+
+  it('waits for the end of focus mode, unspent', () => {
+    const { rerender } = show({ hidden: true });
+    expect(note()).toBeNull();
+    expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
+    rerender(<><div data-testid="row"><SoftLaunchNotice /></div><Toaster /></>);
+    expect(note()).not.toBeNull();
+  });
+
+  it('shows once per browser: a second load (reload, another page, another tab) shows nothing', () => {
+    show().unmount();
+    act(() => { for (const x of [...toastQueue().visibleToasts]) toastQueue().close(x.key); });
+    show();
+    expect(note()).toBeNull();
     expect(softLaunchWanted()).toBe(false);
   });
 
-  it('a token session (the Support page refused there) names Support as plain text, no link', () => {
+  it('a token session (the Support page refused there) names Support in the words alone', () => {
     bootFixtureCore({ rules: [fixtureSession({ kind: 'token', caps: ['computers.read'] })] });
     try {
-      render(<SoftLaunchNotice />);
-      const status = within(band() as HTMLElement).getByRole('status');
-      expect(status).toHaveTextContent(SENTENCE);
-      expect(within(status).queryByRole('link')).toBeNull();
-      expect(within(status).getByRole('button', { name: kitStrings['action.close'] })).toBeInTheDocument();
+      show();
+      expect(within(note()!).getByText(BODY)).toBeInTheDocument();
+      expect(within(note()!).queryByRole('button', { name: strings['softLaunch.support'] })).toBeNull();
     } finally {
       bootFixtureCore({ rules: [] });
     }
   });
 
-  it('the off switch draws nothing and marks nothing', () => {
-    render(<SoftLaunchNotice on={false} />);
-    expect(band()).toBeNull();
+  it('the off switch shows nothing and marks nothing', () => {
+    show({ on: false });
+    expect(note()).toBeNull();
     expect(softLaunchWanted(false)).toBe(false);
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
   });

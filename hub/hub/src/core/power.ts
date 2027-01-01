@@ -16,7 +16,7 @@
 //     a resend) until the read shows the target state or the person dismisses it. A restart has no proof here:
 //     the computer reads running before and after it (the list carries no start time), so a pending restart is
 //     freed only by the person's Dismiss (dismiss()).
-import { useQueries, type Query } from '@tanstack/react-query';
+import { hashKey, notifyManager, useQueries, type Query } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { containersRoute } from './computer';
 import { noteRuleRows } from './computer-login';
@@ -249,12 +249,15 @@ export function useComputersAll(o?: { enabled?: boolean; throughId?: string; fir
   const scope = JSON.stringify(computersPageAt.key(1, s));
   // Each page's answer count (TanStack's dataUpdateCount), observed from the query cache so that an answer equal to the last one
   // (same data, same time) still counts as new and recomputes the view.
-  const entryOf = (n: number) => queryClient.getQueryCache().find({ queryKey: computersPageAt.key(n, s), exact: true });
-  const countOf = (n: number) => queryClient.getQueryState(computersPageAt.key(n, s))?.dataUpdateCount ?? 0;
-  // Only an answer or a removed entry can change a count. The cache also tells its listeners, at once, of an entry it
-  // builds or an observer it gains, and useQueries above does both while this component renders: passing those on
+  // Each page's entry is taken by its hash: the cache's own search by key reads every entry there is.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const hashes = useMemo(() => pages.map((n) => hashKey(computersPageAt.key(n, s))), [scope]);
+  const entryOf = (n: number) => queryClient.getQueryCache().get(hashes[n - 1]!);
+  const countOf = (n: number) => entryOf(n)?.state.dataUpdateCount ?? 0;
+  // Only an answer or a removed entry of these pages can change a count. The cache also tells its listeners, at once, of an
+  // entry it builds or an observer it gains, and useQueries above does both while this component renders: passing those on
   // updated the component inside its own render (React: "Cannot update a component while rendering").
-  const subscribe = useCallback((cb: () => void) => queryClient.getQueryCache().subscribe((e) => { if (e.type === 'updated' || e.type === 'removed') cb(); }), []);
+  const subscribe = useCallback((cb: () => void) => queryClient.getQueryCache().subscribe((e) => { if ((e.type === 'updated' || e.type === 'removed') && hashes.includes(e.query.queryHash)) cb(); }), [hashes]);
   const countsNow = () => pages.map(countOf).join(',');
   const countsKey = useSyncExternalStore(subscribe, countsNow, countsNow);
   // The rows last shown in this realm view and each page's answer count then (see the contract); the fence is this realm
@@ -338,9 +341,7 @@ export function useComputersAll(o?: { enabled?: boolean; throughId?: string; fir
       watchFences();
       fences.set(scope, { last: view.whole, counts: view.counts, entries: pages.map(entryOf) });
       // The pages past the end: stale, so they are read again when the list reaches them (never re-read now).
-      for (let n = view.whole + 1; n <= ALL_PAGES_MAX; n++) {
-        void queryClient.invalidateQueries({ queryKey: computersPageAt.key(n, s), exact: true, refetchType: 'none' });
-      }
+      notifyManager.batch(() => { for (let n = view.whole + 1; n <= ALL_PAGES_MAX; n++) entryOf(n)?.invalidate(); });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scope, view]);

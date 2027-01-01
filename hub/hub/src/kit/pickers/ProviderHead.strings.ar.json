@@ -9,7 +9,7 @@
   "gives.other": "نماذج {{provider}} في الدردشات وBots",
   "about.anthropic": "كيف يُستخدم حسابك في Claude",
   "about.google": "كيف يُستخدم حسابك في Google",
-  "runs.anthropic": "أنت تشغّل Claude Code، برنامج Anthropic نفسها، على {{computer}}. هذا جهازك السحابي الخاص، المستأجر عبر Hoody. وتسجّل الدخول بحسابك الخاص في Claude.",
+  "runs.anthropic": "أنت تشغّل Claude Code، برنامج Anthropic نفسها، على {{computer}}. هذا جهازك السحابي الخاص، المستأجر عبر Hoody. وتسجّل الدخول بحسابك الخاص في Claude. وشروط Anthropic تسمح بذلك.",
   "runs.google": "بحسابك في Google، يشغّل Hoody برنامج Antigravity، برنامج Google نفسها، على {{computer}}. وتسجّل الدخول بحسابك الخاص.",
   "more": "اقرأ",
   "terms.anthropic": "شروط Anthropic",

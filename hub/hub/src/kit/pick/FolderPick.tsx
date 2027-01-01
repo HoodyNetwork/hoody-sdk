@@ -10,6 +10,7 @@
 //     without reads a path can only be typed.
 //   - mode "file" or "any" lists files too; with "file" a press on a folder opens it. For previews, several files or a search below a folder take FileChooser.
 import { type KeyboardEvent, type MouseEvent, type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { SoftRow } from '../controls/SoftRow';
 import { pathJoin, pathUp, type PathReads } from '../forms/pathPick';
@@ -401,7 +402,7 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
     if (phone) return (
       <div key={id} role="listitem" className={s.phoneRow} data-on={on || undefined}>
         <button type="button" className={p.row} aria-pressed={on} data-off={no ? '' : undefined} onClick={() => { if (way) opens(e); else setSel(id); }}>{inside}</button>
-        {e.dir && !e.off ? <button type="button" className={s.open} aria-label={t('open', { name: e.name })} onClick={() => opens(e)}><Icon name="chevron-right" size="sm" /></button> : null}
+        {e.dir && !e.off ? <BareButton className={s.open} aria-label={t('open', { name: e.name })} onClick={() => opens(e)}><Icon name="chevron-right" size="sm" /></BareButton> : null}
       </div>
     );
     const press = (ev: MouseEvent) => { if (way || (ev.target as Element).closest('[data-open]')) opens(e); else setSel(id); };
@@ -409,7 +410,7 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
       // The keys are the box's (aria-activedescendant); a row takes the pointer alone, and the focus stays in the box.
       <div key={id} id={optionId(i)} role="option" tabIndex={-1} aria-selected={on} className={cx(p.row, s.row)} data-off={no ? '' : undefined} onMouseDown={(ev) => ev.preventDefault()} onClick={press} onDoubleClick={way ? undefined : () => opens(e)} onKeyDown={undefined}>
         {inside}
-        {e.dir && !e.off ? <span className={s.open} data-open="" title={t('open', { name: e.name })}><Icon name="chevron-right" size="sm" /></span> : null}
+        {e.dir && !e.off ? <span className={cx(s.open, s.sign)} data-open="" title={t('open', { name: e.name })}><Icon name="chevron-right" size="sm" /></span> : null}
       </div>
     );
   };
@@ -436,17 +437,17 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
     const no = await makeFolder(folderOf(path), nameOf(path)).catch(() => t('new.failed'));
     if (no) setCheck({ path, words: no }); else done(path);
   };
-  const anyway = (path: string, lack: Lack) => (whyNot(path) === null && (lack !== 'missing' || allowMissing) ? <button type="button" className={p.quiet} onClick={() => done(path)}>{t('anyway')}</button> : null);
+  const anyway = (path: string, lack: Lack) => (whyNot(path) === null && (lack !== 'missing' || allowMissing) ? <BareButton className={p.quiet} onClick={() => done(path)}>{t('anyway')}</BareButton> : null);
   /** What came of a typed path. */
   const verdict = check && (check.lack || check.words) ? (
     <>
       <p role="alert">{check.words ?? t(`${mode === 'file' ? 'file' : 'path'}.${check.lack!}`, { path: pathOf(check.path), computer: host })}</p>
-      {check.lack && check.lack !== 'refused' && mode === 'folder' && makeFolder && folder?.place?.dir === dir ? <button type="button" className={p.quiet} disabled={check.busy} onClick={() => void makeTyped()}>{t('makeIt')}</button> : null}
+      {check.lack && check.lack !== 'refused' && mode === 'folder' && makeFolder && folder?.place?.dir === dir ? <BareButton className={p.quiet} disabled={check.busy} onClick={() => void makeTyped()}>{t('makeIt')}</BareButton> : null}
       {check.lack ? anyway(check.path, check.lack) : null}
     </>
   ) : null;
 
-  const again = reads && !wall ? <button type="button" className={p.quiet} onClick={() => { setRound((n) => n + 1); reads.again(); box.current?.focus({ preventScroll: true }); }}>{t('again')}</button> : null;
+  const again = reads && !wall ? <BareButton className={p.quiet} onClick={() => { setRound((n) => n + 1); reads.again(); box.current?.focus({ preventScroll: true }); }}>{t('again')}</BareButton> : null;
   const said = verdict ?? (wall ? <p>{wall}</p>
     : !reads ? <p>{t('typeOnly')}</p>
     : failed && !lost && asked === null ? <><p>{t(`failed.${lackOf(error)}`, { computer: host })}</p>{again}{mode === 'folder' && !name ? anyway(dir, lackOf(error)) : null}</>
@@ -477,7 +478,7 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
 
   // It stands with the folder it makes one in: beside its path, over the line that asks for the name. On a phone the path needs that room.
   const makeNew = (makeFolder || onNewFolder) && mode !== 'file' && here && !naming && !check ? (
-    <button type="button" className={s.make} onClick={() => { if (makeFolder) setNaming({ name: '' }); else { close(); afterFrames(() => onNewFolder?.(dir)); } }}>{t('new')}<Icon name="plus" size="sm" /></button>
+    <BareButton className={s.make} onClick={() => { if (makeFolder) setNaming({ name: '' }); else { close(); afterFrames(() => onNewFolder?.(dir)); } }}>{t('new')}<Icon name="plus" size="sm" /></BareButton>
   ) : null;
 
   return (
@@ -489,7 +490,7 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
           placeholder={t(reads ? 'search' : 'type')} aria-label={t('searchIn', { label })} dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck={false}
           {...(phone ? {} : { role: 'combobox', 'aria-expanded': true, 'aria-controls': `${base}-list`, 'aria-activedescendant': index >= 0 && (index < drawn || onTyped) ? optionId(index) : undefined })}
         />
-        {query ? <button type="button" className={p.iconButton} aria-label={t('clear')} onClick={() => { setQuery(''); setSel(null); box.current?.focus(); }}><Icon name="x" size="sm" /></button> : null}
+        {query ? <BareButton className={p.iconButton} aria-label={t('clear')} onClick={() => { setQuery(''); setSel(null); box.current?.focus(); }}><Icon name="x" size="sm" /></BareButton> : null}
       </div>
       <div className={s.split} data-one={several ? undefined : ''}>
         {several ? <SoftRow as="nav" className={s.places} aria-label={t('places')}>
@@ -512,8 +513,8 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
                 autoFocus onChange={(e) => setNaming({ name: e.target.value })}
                 onKeyDown={(e) => { if (isComposing(e)) { e.stopPropagation(); if (e.key === 'Enter') e.preventDefault(); return; } if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setNaming(null); box.current?.focus(); } }}
               />
-              <button type="submit" className={p.quiet} disabled={!naming.name.trim() || naming.busy}>{t('new.go')}</button>
-              <button type="button" className={p.iconButton} aria-label={t('new.no')} title={t('new.no')} disabled={naming.busy} onClick={() => { setNaming(null); if (!phone) box.current?.focus(); }}><Icon name="x" size="sm" /></button>
+              <BareButton type="submit" className={p.quiet} disabled={!naming.name.trim() || naming.busy}>{t('new.go')}</BareButton>
+              <BareButton className={p.iconButton} aria-label={t('new.no')} title={t('new.no')} disabled={naming.busy} onClick={() => { setNaming(null); if (!phone) box.current?.focus(); }}><Icon name="x" size="sm" /></BareButton>
               {naming.why ? <p role="alert">{naming.why}</p> : null}
             </form>
           ) : null}
@@ -530,7 +531,7 @@ function Panel({ label, value, start, onState, mode, reads: given, computer = nu
       </div>
       <footer className={cx(p.foot, s.foot)} data-bare={onState ? '' : undefined}>
         {phone ? makeNew : null}
-        {onClear && value !== undefined && !naming ? <button type="button" className={p.quiet} onClick={() => { onClear(); close(); }}>{t(mode === 'folder' ? 'clearFolder' : 'clearFile')}</button> : null}
+        {onClear && value !== undefined && !naming ? <BareButton className={p.quiet} onClick={() => { onClear(); close(); }}>{t(mode === 'folder' ? 'clearFolder' : 'clearFile')}</BareButton> : null}
         {onState ? null : <><span className={s.why} role="status">{why ?? ''}</span>
         <button type="button" className={cx(p.done, s.choose)} disabled={!ready} title={target === null ? undefined : fullPathOf(rootLabel, target)} onClick={choose}>
           {target === null || (mode === 'file' && isFolder(target)) ? act ?? t('choose') : <>{act ?? t('choose')} <Cut text={fullPathOf(rootLabel, target).replace(/(.)\/$/u, '$1')} /></>}

@@ -73,15 +73,15 @@ export function planOf(folder: string, taken: readonly string[], picked: readonl
         if (!has) names.add(own); else if (choice === 'keep' && top.as) names.add(top.as);
       }
       const as = top.as === null ? null : [top.as, ...parts.slice(1)].join('/');
-      const wrong = parts.reduce<{ at: string; bad: NameProblem | null }>((x, part) => ({ at: joinPath(x.at, part), bad: x.bad ?? nameProblem(part, x.at, []) }), { at: folder, bad: null }).bad;
+      const wrong = parts.reduce<{ at: string; bad: NameProblem | null }>((x, part) => ({ at: joinPath(x.at, part), bad: x.bad ?? nameProblem(part, x.at, [], true) }), { at: folder, bad: null }).bad;
       const no: PlanRow['bad'] = wrong ?? (f.size > LIMITS.fileBytes ? 'tooBig' : top.taken && (!as || !addressable(joinPath(folder, as))) ? 'noKeepName' : null);
       rows.push({ i, name: f.name, size: f.size, taken: top.taken, keepAs: top.taken ? as : null, bad: no });
       return;
     }
-    const problem = nameProblem(f.name, folder, []);
+    const problem = nameProblem(f.name, folder, [], true);
     const isTaken = names.has(f.name);
     const keepAs = isTaken ? keepBothName(f.name, [...names]) : null;
-    const bad: PlanRow['bad'] = problem ?? (f.size > LIMITS.fileBytes ? 'tooBig' : isTaken && (!keepAs || nameProblem(keepAs, folder, []) || !addressable(joinPath(folder, keepAs))) ? 'noKeepName' : null);
+    const bad: PlanRow['bad'] = problem ?? (f.size > LIMITS.fileBytes ? 'tooBig' : isTaken && (!keepAs || nameProblem(keepAs, folder, [], true) || !addressable(joinPath(folder, keepAs))) ? 'noKeepName' : null);
     rows.push({ i, name: f.name, size: f.size, taken: isTaken, keepAs, bad });
     // Every name this batch will write with this choice counts as taken for the rows after it (a taken row's own
     // name is in the set already; under Skip it writes nothing).

@@ -17,6 +17,8 @@ export interface WhoRow {
   who: string;
   /** What changes the answer: "Not a range these rules can match, so this rule counts for nobody". */
   line?: string | undefined;
+  /** A second such line, where one doesn't say it all. */
+  also?: string | undefined;
   /** What explains them, behind an "i": "Everybody on the same connection too". */
   tip?: string | undefined;
   /** `unknown`: the rules read here don't settle it, `text` says so. */
@@ -48,6 +50,7 @@ export function WhoTable({ label, head, words: say, rows, settled }: WhoTablePro
             <span className={s.who}>
               <span className={s.name}><strong>{r.who}</strong>{r.tip ? <InfoTip subject={r.who} text={r.tip} /> : null}</span>
               {r.line ? <> <span className={s.line}>{r.line}</span></> : null}
+              {r.also ? <> <span className={s.line}>{r.also}</span></> : null}
             </span>
             {' '}
             <span className={s.can}>

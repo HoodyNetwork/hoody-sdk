@@ -15,6 +15,7 @@ import type { PageManifest } from '@kit/page';
 import { buildPageRouter } from '../app/pageRouter';
 import { discoverPages, visiblePages } from '../app/pages';
 import { boot, calls, onFetch, R1, settle, UID, type Call, type Reply } from '../core/test/env';
+import chats from '../pages/ai/menu/menu.strings.en.json';
 import { AppShell } from './AppShell';
 import { recordReadyThemes, useReadyShellTheme } from './readyTheme';
 import strings from './strings.en.json';
@@ -53,11 +54,17 @@ afterEach(() => {
 
 const texts = (els: Iterable<Element>): string[] => [...els].map((e) => `${e.getAttribute('href') ?? ''} ${e.textContent?.trim() ?? ''}`);
 
-/** Waits until the menu has its Bots rows and neither it nor what was asked for changes any more: how soon a part loads or an answer
- *  comes differs from one sign-in to the next, on the same address too. */
+/** Waits until the menu has its list of Bots and chats, a part that loads by itself (ChatsMenuSlot.tsx), with the answer to its read (no
+ *  chats here: Try again), and neither the menu nor what was asked for changes any more: how soon a part loads or an answer comes
+ *  differs from one sign-in to the next, on the same address too. Beside a page of no area the menu is its strip alone: no list comes. */
 async function still(): Promise<void> {
   const now = () => JSON.stringify([texts(document.querySelectorAll('[data-hub-sidebar] a, [data-hub-sidebar] button')), calls.length, queryClient.isFetching()]);
-  await waitFor(() => expect(document.querySelector('[data-hub-sidebar] a[href="#/bots?view=all"]')).not.toBeNull(), { timeout: 20_000 });
+  await waitFor(() => {
+    expect(document.querySelector('[data-hub-sidebar] [data-column="strip"]')).not.toBeNull();
+    if (!document.querySelector('[data-hub-sidebar] [data-column="panel"]')) return;
+    expect(document.querySelector('[data-hub-sidebar] a[href="#/bots?drawer=new"]')).not.toBeNull();
+    expect(texts(document.querySelectorAll('[data-hub-sidebar] button'))).toContain(` ${chats['notRead.again']}`);
+  }, { timeout: 20_000 });
   const end = Date.now() + 20_000;
   for (let was = '', same = 0; same < 5 && Date.now() < end;) {
     await act(async () => { await new Promise((r) => setTimeout(r, 100)); });
@@ -119,6 +126,8 @@ it('an own theme that is on for the account: the Hub of an account without one, 
   await hub('/home', 'full'); // what the shell loads late, as above
   const plain = await hub('/home', 'full');
   expect(plain.menu.length).toBeGreaterThan(8);
+  // With the list of Bots and chats: the strip of the menu alone has as many entries too.
+  expect(plain.menu).toContainEqual(expect.stringMatching(/^#\/bots\?drawer=new /));
   expect(plain.account.length).toBeGreaterThan(5);
   const had = await hub('/home', OWN, KEPT);
   expect(had).toEqual(plain);

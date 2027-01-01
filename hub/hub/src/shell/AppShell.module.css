@@ -178,36 +178,6 @@
   display: contents;
 }
 
-/* The soft-launch band (SoftLaunchNotice.tsx) inside the notice row. Leaving, the row closes (its one track goes from 1fr
-   to 0fr) and fades while the band slides up inside it. The duration tokens are 0 under reduced motion and Performance
-   mode, where the script removes the band at once instead. */
-.softLaunch {
-  grid-area: notice;
-  display: grid;
-  grid-template-rows: 1fr;
-  min-width: 0;
-  transition:
-    grid-template-rows var(--dur-3) var(--ease-out),
-    opacity var(--dur-3) var(--ease-out);
-}
-
-.softLaunchClip {
-  min-width: 0;
-  min-height: 0;
-  transition: transform var(--dur-3) var(--ease-out);
-}
-
-/* Clipped only while it closes: the band's focus ring is never cut while it stays. */
-.softLaunchLeaving {
-  grid-template-rows: 0fr;
-  overflow: clip;
-  opacity: 0;
-}
-
-.softLaunchLeaving .softLaunchClip {
-  transform: translateY(-100%);
-}
-
 /* The realm switch line, a row of its own under the top bar: empty and without height while idle. */
 .switchLine {
   grid-area: line;

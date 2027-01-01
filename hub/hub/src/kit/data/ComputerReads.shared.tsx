@@ -58,9 +58,10 @@ function describeRead(row: ComputerReadFailure, now: number) {
 type Read = ReturnType<typeof describeRead>;
 
 /** The failed reads, with those the computers' own access rules explain said once per reason (ShutOut.tsx) and never offered to
- *  be read again: the same rule gives the same answer. */
+ *  be read again: the same rule gives the same answer. A page's own reason stands before them, but not "no answer": a Hub opened
+ *  from disk can't read a refusal and gets none (ShutOut.pure.ts refusedAt). */
 export function ReadList({ failures, words, Line }: ComputerReadsProps & { Line: ComponentType<ReadLineProps> }) {
-  const at = useShutErrors(failures.map((f) => (f.reason === undefined ? f.error : null)), (i) => failures[i]?.retry?.());
+  const at = useShutErrors(failures.map((f) => (f.reason === undefined || f.reason === 'unreachable' ? f.error : null)), (i) => failures[i]?.retry?.());
   const shut = failures.flatMap((f, i) => { const computer = at[i] ?? null; return computer === null ? [] : [{ f, computer, name: f.name }]; });
   const others = shut.length ? failures.filter((f) => !shut.some((s) => s.f === f)) : failures;
   if (!shut.length) return <OtherReads failures={others} words={words} Line={Line} />;

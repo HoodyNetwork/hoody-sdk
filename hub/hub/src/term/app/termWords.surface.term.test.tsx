@@ -19,12 +19,17 @@ const SRC = path.resolve(import.meta.dir, '../..');
 const ROOTS = ['ask', 'kit', 'pages', 'shell'];
 // kit/gallery: the kit's specimen page, fixtures mode on the web only.
 // pages/board: a terminal draws a hand-off in the Board's place; the last test holds what it can still draw of it.
-// pages/browsers: a hand-off too, and "this browser" there is the one on the computer; a test below holds what a terminal draws of it.
-const LEFT_OUT = ['pages/bots/voice/', 'kit/gallery/', 'pages/board/', 'pages/browsers/'];
+const LEFT_OUT = ['pages/bots/voice/', 'kit/gallery/', 'pages/board/'];
 // Also "another tab", "another window", "reload the page", "a reload": where another sender is, or how to start over.
 // And "page or tab" / "page and tab" (either order): every place the Hub is open, which in a terminal is its pages.
 // And "browser tab": where something opens. A terminal has no tab; the variant says what it is, a web page.
 const PLACE = /\bthis browser\b|\bthe browser\b|\banother browser\b|\bthis tab\b|\bthe tab that\b|\b(another|other) tabs?\b|\b(another|this) window\b|\breload (the|this) page\b|\b(a|the) reload\b|\b(page|tab) (or|and) (tab|page)\b|\bbrowser tabs?\b|\bto your browser\b/i;
+// The page Browsers is about the browsers on the computers, which a terminal lists too: there "this browser" and "the tab
+// that is open" are the one shown, never where the Hub is open. Only these words are taken out before the check;
+// a window, a reload, "another tab", "page or tab", "a browser tab" and "to your browser" are judged there as everywhere.
+const BROWSERS = 'pages/browsers/';
+const SHOWN = /\b(this|the|another) browser\b(?! tab)|\bthe tab that is open\b/gi;
+const namesPlace = (table: string, text: string): boolean => PLACE.test(table.startsWith(BROWSERS) ? text.replace(SHOWN, 'it') : text);
 // A bare "reload" is a page reload unless the sentence stands beside a button named Reload ("Reload reads its latest
 // version" names that button, which the terminal draws too). The rule is per sentence, never per table: a table with
 // such a button also held two sentences drawn where no Reload button is (a refused Helpers save in Bots, a blocked
@@ -54,6 +59,10 @@ const RELOAD_LEFT = new Set([
   'pages/computers/strings.en.json desktop.reload',
   'pages/computers/strings.en.json usage.reload',
   'pages/home/widgets/strings.en.json menu.reload',
+  // Browsers: the button that loads the page open in the browser on the computer again, and the one that reads the
+  // history again with the time of the last reading
+  'pages/browsers/strings.en.json act.reload',
+  'pages/browsers/strings.en.json refreshed',
   // the theme designer's panel (kit/theme/designer/Entry.tsx): it draws nothing while __HUB_DESIGNER__ is off, which it
   // is in every build
   'kit/theme/designer/panel.strings.en.json keep.unknown',
@@ -187,6 +196,9 @@ const TRUE_HERE = new Set([
   // what an agent does with the browser on its computer
   'pages/ai/parts/browserSteps.strings.en.json start.o',
   'pages/ai/parts/browserSteps.strings.en.json stop.o',
+  // "this window" is the Hub's own window (a dialog) the sentence stands in; a terminal opens the same one
+  'pages/browsers/strings.en.json onlyUnsure',
+  'pages/browsers/inside/strings.en.json err.INSTANCE_CHANGED',
   // a task for the agent, about the browser on the computer
   'pages/guide/strings.en.json aim.browser.prompt',
   // Notes itself is opened in a browser, from a terminal too: there everyone has one name
@@ -219,7 +231,7 @@ test('as the terminal draws them, no string of a swept table names a browser or 
   const offenders: string[] = [];
   for (const name of tables()) {
     const table = { ...(JSON.parse(readFileSync(path.join(SRC, name), 'utf8')) as Record<string, unknown>), ...(TERM_WORDS[name] ?? {}) };
-    for (const [key, text] of Object.entries(table)) if (typeof text === 'string' && PLACE.test(text) && !left(`${name} ${key}`)) offenders.push(`${name} ${key}`);
+    for (const [key, text] of Object.entries(table)) if (typeof text === 'string' && namesPlace(name, text) && !left(`${name} ${key}`)) offenders.push(`${name} ${key}`);
   }
   expect(offenders).toEqual([]);
 });
@@ -449,14 +461,15 @@ test('the Board is a hand-off in a terminal, and what a terminal still draws of 
   }
 });
 
-// Browsers. A terminal draws a hand-off and two sentences; its menu line and commands are read from the same table.
-test('Browsers is a hand-off in a terminal, and what a terminal draws of it names no browser as the Hub\'s place', () => {
-  const view = readFileSync(path.join(SRC, 'pages/browsers/view.term.tsx'), 'utf8');
-  expect(view).toContain('<Handoff ');
-  const read = [...view.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1]!);
-  expect(read.sort()).toEqual(['terminalHelp', 'title']);
-  const table = JSON.parse(readFileSync(path.join(SRC, 'pages/browsers/strings.en.json'), 'utf8')) as Record<string, string>;
-  for (const key of [...read, 'open', 'start']) expect({ key, clean: typeof table[key] === 'string' && !PLACE.test(table[key]!) }).toEqual({ key, clean: true });
+// Browsers. A terminal draws the list (Wall.term.tsx) and one browser (Stage.term.tsx) and hands over only its picture, so
+// the page's tables are swept with the others. Their "this browser" is the one on the computer.
+test('Browsers is drawn in a terminal, its words are swept, and only the browser it shows may be named there', () => {
+  const swept = tables().filter((name) => name.startsWith(BROWSERS));
+  for (const name of ['pages/browsers/strings.en.json', 'pages/browsers/agent/strings.en.json', 'pages/browsers/inside/strings.en.json']) expect({ name, swept: swept.includes(name) }).toEqual({ name, swept: true });
+  const at = 'pages/browsers/strings.en.json';
+  for (const said of ['This browser isn’t here', 'All its tabs close when the browser stops.', 'For the tab that is open now.']) expect({ said, caught: namesPlace(at, said) }).toEqual({ said, caught: false });
+  for (const said of ['Sent from another tab.', 'It opens in a browser tab.', 'Keep this browser tab open.', 'Reload the page.', 'Sent from another page or tab.', 'It goes to your browser.']) expect({ said, caught: namesPlace(at, said) }).toEqual({ said, caught: true });
+  expect(namesPlace('pages/scripts/strings.en.json', 'Being built in this browser')).toBe(true);
 });
 
 // Three sentences said "page or tab" / "page and tab" and the sweep did not look for it: stopping a tracked model

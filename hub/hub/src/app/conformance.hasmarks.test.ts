@@ -1,7 +1,7 @@
 // `.row:has([aria-expanded='true']) .x`: a mark that a pointer, a press, the focus or an opened menu sets on one element, named inside a
 // :has(). As soon as one rule does so, the browser styles nearly the whole page anew each time that mark is set anywhere, also on pages
 // that rule is not for. Two dozen of them cost 0.25 to 0.34 s for every hover, press, opened menu and keyboard focus on a slowed phone,
-// under 1 ms without them (measured 2026-12-30). Let the component set a mark of its own on the box that is styled: `data-menu-open`,
+// under 1 ms without them. Let the component set a mark of its own on the box that is styled: `data-menu-open`,
 // `data-key-within`, or as OnPlate in kit/data/FilterChips.tsx.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

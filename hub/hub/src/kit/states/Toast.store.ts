@@ -49,6 +49,11 @@ export interface ToastContentData {
   id?: string;
   /** A FAQ answer the toast points at: drawn as `<FaqLink item={item}>{label}</FaqLink>` under the body. The toast then stays until closed. */
   faq?: DialogFaq;
+  /** While it shows, the toasts keep clear of every message box, not only a Bot's: for one that comes by itself, unasked. */
+  clearOfBoxes?: boolean;
+  /** It waits for the person, it is no news: the yellow "!" of "Needs you" for its sign, its action a button under the words, and it
+   *  stays until closed in any tone. */
+  needsYou?: boolean;
 }
 
 /** At most this many toasts show at once (newest first); the rest wait in the queue. */
@@ -89,7 +94,7 @@ export const TOAST_ICON: Readonly<Record<ToastTone, IconName>> = { ok: 'check', 
 export const STICKY: ReadonlySet<ToastTone> = new Set(['error', 'unknown']);
 
 /** Whether a toast stays until closed (no timer). */
-export const toastStays = (c: ToastContentData): boolean => STICKY.has(c.tone ?? 'ok') || c.faq !== undefined;
+export const toastStays = (c: ToastContentData): boolean => STICKY.has(c.tone ?? 'ok') || c.faq !== undefined || c.needsYou === true;
 
 /** The content with its action bound to the context shown now, unless the action names its own. */
 function bound(c: ToastContentData): ToastContentData {

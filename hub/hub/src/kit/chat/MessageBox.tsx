@@ -59,11 +59,13 @@ export function MessageBox({ roomy = false, line = false, flush = false, middle 
   const few = useRef(false);
   const packed = useRowFit(ref, [folder, more, think].filter(Boolean).length > 1, few);
   const may = permissions?.(false, false);
+  // A terminal keeps this box's own widest width whatever the page's stylesheet says, and would set it in the middle of a wide page.
+  const pageWide = roomy && hostEnv().browserPage !== true;
   return (
-    <div ref={ref} className={s.box} data-size={size} data-message-box="" data-line={line ? '' : undefined} data-flush={flush ? '' : undefined} data-packed={packed ? '' : undefined} data-composer-lane="">
+    <div ref={ref} className={s.box} data-size={size} data-message-box="" data-line={line ? '' : undefined} data-flush={flush || pageWide ? '' : undefined} data-packed={packed ? '' : undefined} data-composer-lane="">
       <Composer
         {...box}
-        {...(roomy && hostEnv().browserPage !== true ? { flush: true } : {})}
+        {...(pageWide ? { flush: true } : {})}
         deck
         // In a card, beside its controls, or in the light box's place (AtBox) it is as high as its words. New chat's stands at the head of its
         // page and grows downwards.

@@ -22,7 +22,6 @@
   "odd.title": "Can't be opened here",
   "odd.name": "The Hub can't open names with {{sign}}.",
   "odd.alias": "The Hub can't open a folder with this name.",
-  "odd.deep": "It is more than 8 folders deep, too deep to open here.",
   "odd.long": "Its path is too long to open here.",
   "odd.rename": "Rename in a terminal",
   "odd.outside": "Open in a tab of its own",

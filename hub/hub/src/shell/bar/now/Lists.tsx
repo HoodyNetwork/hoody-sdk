@@ -8,9 +8,11 @@ import { Lamp } from '@kit/chat/Lamp';
 import { Icon } from '@kit/icons';
 import { lazyPanel } from '@kit/lazyPanel';
 import { Lit, type LitProps } from '@kit/look/Lit';
+import { HeardLine } from '@kit/states/HeardLine';
 import { useStrings } from '@kit/strings';
 import type { BotAskProps } from '../../../pages/bots/parts/BotAsk';
 import { useShellData } from '../../context';
+import { useHeard } from '../../heard';
 import { ChatAnswer, ChatStop } from './Chat';
 import { RestartHere } from './Restart';
 import type { StopHereProps } from './parts';
@@ -139,7 +141,9 @@ export function Needs({ rows, close }: { rows: readonly Need[]; close: () => voi
   const count = rows.length;
   // Not every computer has answered yet: the rows stand here, their number would still grow.
   const { counting } = useShellData();
-  if (!count && !standing.length) return counting ? <Skeleton rows={2} /> : <p className={s.said}>{t('none')}</p>;
+  const heard = useHeard();
+  // The sentence itself says "that we know of": it needs no name for what was not asked.
+  if (!count && !standing.length) return heard.reading ? <Skeleton rows={2} /> : <p className={s.said}><HeardLine heard={{ ...heard, unsure: false }}>{t('none')}</HeardLine></p>;
   return <Group title={t('needs')} count={counting || !count ? undefined : count}><ul onPointerMove={here ? undefined : mine} onPointerDown={here ? undefined : mine} onKeyDown={here ? undefined : mine}>
     {shown.map((r) => {
       const on = open === r.key;

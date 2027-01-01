@@ -7,13 +7,26 @@ import { computers } from './fixtures';
 import { links } from './links';
 import { selOf } from './logic';
 import page from './page';
+import { closeToast, toastQueue } from '@kit/states/Toast.store';
 import overview from './parts/inside/overview/strings.en.json';
 import strings from './strings.en.json';
 
-afterEach(() => { resetRestarts(); vi.useRealTimers(); });
+afterEach(() => { for (const x of [...toastQueue().visibleToasts]) closeToast(x.key); resetRestarts(); vi.useRealTimers(); });
 
 // The row (a table or list row, or a card) that names the computer.
 const rowOf = async (name: string) => (await screen.findAllByText(name, {}, { timeout: 20000 })).map((e) => e.closest('[data-row-id], article')).find(Boolean) as HTMLElement;
+
+/** The versions come after the list: what is ready is said at the page's edge (kit/states/restartNotice.ts). */
+const notice = (title: string) => waitFor(() => {
+  const said = toastQueue().visibleToasts.find((x) => x.content.title === title);
+  expect(said).toBeDefined();
+  return said!.content;
+}, { timeout: 20000 });
+/** The list is opened again: what is known by then stands over it. */
+async function openAgain({ history, load }: { history: { push: (to: string) => void }; load: () => Promise<unknown> }) {
+  await act(async () => { history.push('/computers?sel=' + selOf(computers[0]!)); await load(); });
+  await act(async () => { history.push('/computers'); await load(); });
+}
 
 describe('computers list: a failed computer without restart rights', () => {
   it('shows Restart off, saying why, and pressing it sends nothing', async () => {
@@ -36,6 +49,15 @@ describe('computers list: a failed computer without restart rights', () => {
     expect(restart).toHaveAccessibleDescription(strings['row.restart.noRight']);
   }, 40000);
 
+  it('a new version that is known later than the list is said over it, in words alone', async () => {
+    await renderPage(page, { path: '/computers', state: 'noRestart' });
+    await rowOf('ember');
+    expect(await screen.findByText(strings['version.one'].replace('{{name}}', 'atlas'), {}, { timeout: 20000 })).toBeVisible();
+    expect(screen.queryByRole('button', { name: strings['version.ask'] })).toBeNull();
+    expect(screen.queryByText('Restart atlas to update it')).toBeNull();
+    expect(toastQueue().visibleToasts).toEqual([]);
+  }, 40000);
+
   it('with the right, the failed row offers a working Restart', async () => {
     await renderPage(page, { path: '/computers', state: 'limited' });
     const row = await rowOf('ember');
@@ -51,12 +73,14 @@ it('labels atlas and sends just one group restart even after 31 minutes', async 
     reply(computerStatsRoute, () => { checks++; return answers.refused(500, 'SERVER_ERROR'); }),
     reply(computerLifecycleRoute, (r) => { sent.push(r.path); return answers.refused(403, 'FORBIDDEN'); }),
   ] });
-  // One computer: its own card says it, and pressing the word asks. The band over the wall says it too.
+  // One computer: its own card says it, and pressing the word asks. The notice at the edge says it too, and no row comes over the list.
   const word = async () => within(await rowOf('atlas')).findByRole('button', { name: 'New version' }, { timeout: 20000 });
   expect(await word()).toBeVisible();
-  expect(screen.getByText('Restart atlas to update it')).toBeVisible();
-  expect(screen.getByText(/Some features may not work until you do\./)).toBeVisible();
-  expect(screen.getByRole('button', { name: 'Restart…' })).toBeVisible();
+  const said = await notice('Restart atlas to update it');
+  expect(said.body).toMatch(/Some features may not work until you do\./);
+  expect(said.action?.label).toBe('Restart');
+  expect(screen.queryByText('Restart atlas to update it')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Restart…' })).toBeNull();
   expect(within(await rowOf('borealis')).queryByText('New version')).toBeNull();
   await userEvent.click(screen.getByRole('radio', { name: /^List$/i }));
   await screen.findByRole('table');
@@ -81,7 +105,9 @@ it('labels atlas and sends just one group restart even after 31 minutes', async 
   // Nothing waits any more: closing the window stops nothing.
   expect(again).not.toHaveTextContent(strings['version.closeWarning']);
   await userEvent.keyboard('{Escape}');
-  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('alertdialog', { name: /Restart atlas for/ })).toBeNull());
+  // Refused, so it still waits: the notice is back.
+  await notice('Restart atlas to update it');
   expect(sent).toHaveLength(1);
 }, 40000);
 
@@ -113,8 +139,8 @@ describe('two updates on one server', () => {
         } }, next?.delay ?? 0);
       }, { when: (r) => r.path.includes(second.id) }),
     ] });
-    await screen.findByText('Restart 2 computers to update them');
-    await userEvent.click(screen.getByRole('button', { name: 'Restart…' }));
+    const said = await notice('Restart 2 computers to update them');
+    act(() => { said.action!.onAction(); });
     const dialog = await screen.findByRole('alertdialog');
     if (result !== 'refused' && result !== 'retry') vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Restart 2 computers' }));
@@ -273,7 +299,10 @@ it('closes the group question without sending when the last update is no longer 
 }, 40000);
 
 it('shows only the words of the update without restart rights', async () => {
-  await renderPage(page, { path: '/computers', state: 'noRestart' });
+  const { router } = await renderPage(page, { path: '/computers', state: 'noRestart' });
+  await waitFor(() => expect(knownVersion(computers[0]!.id)?.programs?.ready).toBe(true), { timeout: 20000 });
+  expect(toastQueue().visibleToasts).toHaveLength(0);
+  await openAgain({ history: router.history, load: () => router.load() });
   expect(await screen.findByText('atlas can take a new version.')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Restart…' })).toBeNull();
   // Who can only read it can put it away too.
@@ -283,12 +312,28 @@ it('shows only the words of the update without restart rights', async () => {
 
 it('counts only running computers with confirmed updates; Later puts the band away, never the words on the cards', async () => {
   const rows = computers.filter((c) => c.status === 'running').slice(0, 3);
-  await renderPage(page, { path: '/computers', rules: [
+  const { router } = await renderPage(page, { path: '/computers', rules: [
     reply(projectStatsRoute, (r) => answers.ok({ data: { stats: rows.filter((c) => r.path.includes(c.project_id)).map(({ id }) => ({
       id, hoody_programs: { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: true },
     })) } })),
   ] });
+  await notice('Restart 3 computers to update them');
+  // While the question about one computer is open no notice can put others in its place. Closed without a restart, it is said again.
+  await userEvent.click(within(await rowOf(rows[0]!.name)).getByRole('button', { name: 'New version' }));
+  const one = await screen.findByRole('alertdialog', { name: `Restart ${rows[0]!.name} for the new version?` });
+  expect(toastQueue().visibleToasts).toEqual([]);
+  expect(within(one).getByRole('button', { name: `Restart ${rows[0]!.name}` })).toBeEnabled();
+  await userEvent.keyboard('{Escape}');
+  await notice('Restart 3 computers to update them');
+  // One notice for all. Closing it is no "Later": the "!" and the words on the cards stay, and the row stands first the next time.
+  expect(toastQueue().visibleToasts).toHaveLength(1);
+  act(() => closeToast(toastQueue().visibleToasts[0]!.key));
+  expect(rows.map((c) => knownVersion(c.id)?.later)).toEqual([false, false, false]);
+  expect(screen.getAllByRole('button', { name: 'New version' })).toHaveLength(3);
+  expect(screen.queryByText('Restart 3 computers to update them')).toBeNull();
+  await openAgain({ history: router.history, load: () => router.load() });
   expect(await screen.findByText('Restart 3 computers to update them')).toBeVisible();
+  expect(toastQueue().visibleToasts).toHaveLength(0);
   // Side by side, so not the look for the end of a sentence: under a finger its margins pull a button over its neighbours.
   for (const name of ['Restart…', 'Later']) expect(screen.getByRole('button', { name })).not.toHaveClass('sentence');
   await userEvent.click(screen.getByRole('button', { name: 'Later' }));

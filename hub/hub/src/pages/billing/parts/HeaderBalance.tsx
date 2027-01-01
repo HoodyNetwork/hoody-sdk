@@ -46,7 +46,7 @@ export function HeaderBalance({ generalCents, referralCents, loading, failed, on
     return (
       <div role="group" aria-label={t('balance.aria')}>
         <Row>
-          {/* Word and amount are one way to the wallet (owner, 2026-12-31). */}
+          {/* Word and amount are one way to the wallet. */}
           <Link href={links.view('wallet')} variant="plain" underlined>
             <Row><RowNote>{t('balance.label')}</RowNote><bdi dir="ltr">{cents(generalCents)}</bdi></Row>
           </Link>

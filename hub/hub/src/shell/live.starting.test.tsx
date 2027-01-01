@@ -5,8 +5,9 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answers, bootFixtureCore, capture, chooseComputer, computersPage, dropComputer, LONG_MAKING_MS, queryClient, reply, resetRestarts, resetWhenRuns, startingPoll, versionRoute, whenRuns } from '@core';
+import { personWaits } from '@core/answersTogether';
 import { prefix } from '@core/query';
-import { containersRoute, snapshot } from '@core/shell';
+import { containersRoute, personActs, snapshot } from '@core/shell';
 import { installWebLocks } from '@core/test/web-locks';
 import '@app/fixtures'; // the shell reads the chats of the computer that runs (waitingChats.ts)
 import { ComputerRequired } from './ComputerRequired';
@@ -127,6 +128,26 @@ describe('a page that waits for a starting computer', () => {
     await wait(SLOW * 2);
     expect(reads).toBe(then);
     expect(spoken()).toBe('');
+  });
+
+  it('the poll that brings "running" long after the press is waited for, one that still says "starting" is not', async () => {
+    let on = 0;
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + on);
+    await open();
+    personActs();
+    const waited: boolean[] = [];
+    const off = queryClient.getQueryCache().subscribe((e) => {
+      if (e.type === 'updated' && e.action.type === 'success' && String(e.query.queryKey[4]).endsWith('/computers')) waited.push(personWaits());
+    });
+    on = 20_000;
+    await wait(FAST);
+    expect(waited).toEqual([false]);
+    status = 'running';
+    await wait(FAST + 1_000);
+    off();
+    expect(opened()).toBe(true);
+    expect(waited[1]).toBe(true);
   });
 
   it('being made: it says so, after a minute also why it takes so long, and opens by itself', async () => {

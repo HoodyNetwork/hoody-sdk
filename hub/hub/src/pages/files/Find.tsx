@@ -14,10 +14,13 @@ import { useInFrame } from './places/frame';
 import frameStrings from './places/frame.strings.en.json';
 import { oddOf, oddWords } from './places/odd';
 import { useFind, useFindText } from './ro.data';
+import { shortPath } from './storage/logic';
 import s from './files.module.css';
 import strings from './strings.en.json';
 
 const PAGE = 100;
+/** The longest path in the drawer's title. */
+const TITLE_PATH = 28;
 /** Every ask on this page, across drawer openings: an ask's number is part of its search's key, so no two asks share a
  *  cached answer, also after the drawer was closed and opened again. */
 let asks = 0;
@@ -56,7 +59,8 @@ export function Find({ c, base, words = '', onOpen, onPreview, onClose }: {
   const names = useFind(c, here, asked, round, !inText && !atTop && !!asked);
   const texts = useFindText(c, here, asked, round, inText && !atTop && !!asked);
   const find = inText ? texts : names;
-  const where = atTop ? c.name : displayName(here);
+  // A deep folder by its first and its last name: the whole path would run over the words below it on a phone.
+  const where = atTop ? c.name : shortPath(displayName(here), TITLE_PATH);
   // Runs on the text it is given: the field's own value on Enter, so an Enter that arrives with the text (a paste
   // ending in a newline, keys faster than a render) searches for that text, never the last text drawn.
   const go = (text: string) => { const q = findQuery(text); if (q) { setAsked(q); setRound(++asks); setShown(PAGE); } };
@@ -92,16 +96,16 @@ export function Find({ c, base, words = '', onOpen, onPreview, onClose }: {
     };
   }), [tops, t, tf, framed, pick]);
 
-  const foundItems = useMemo((): ItemProps[] => (names.data?.items ?? []).slice(0, shown).map((f) => {
+  const foundItems = useMemo((): ItemProps[] => (names.data?.items ?? []).slice(0, shown).map((f, i) => {
     // The match itself must be addressable: a folder to open it, a file to preview it (and so its folder too).
     const blocked = blockedPath(f.path);
-    const why = f.lossy ? t('name.lossy') : blocked ? t(`blocked.${blocked}`) : null;
-    const shortStatus = f.lossy ? t('row.lossy') : blocked ? t('row.closed') : null;
+    const why = f.lossy ? t('name.lossy') : f.twin ? t('find.twin') : blocked ? t(`blocked.${blocked}`) : null;
+    const shortStatus = f.lossy ? t('row.lossy') : why ? t('row.closed') : null;
     const shownName = displayName(f.name);
     // A press on the row opens the match; where it lies is in the row's menu, for folders too, so all rows end alike.
     const showIt = { menu: [{ id: 'show', label: t('find.show'), icon: 'files' as const, onAction: () => onOpen(parentOf(f.path)) }] };
     return {
-      id: f.path,
+      id: f.twin ? `${i}:${f.path}` : f.path,
       title: shownName,
       name: f.dir ? t('find.openOne', { name: shownName }) : t('find.previewOne', { name: shownName }),
       leading: f.dir ? 'files' : 'notes',

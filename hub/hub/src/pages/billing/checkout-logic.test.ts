@@ -14,6 +14,7 @@ import {
   shortfall,
   walletOutdated,
   type CheckoutEvent,
+  type CheckoutKind,
   type CheckoutQuote,
   type CheckoutResult,
   type CheckoutState,
@@ -39,7 +40,7 @@ const result = (o: Partial<CheckoutResult> = {}): CheckoutResult => ({
   ...o,
 });
 const run = (events: CheckoutEvent[], from: CheckoutState = initialCheckout) => events.reduce(checkoutReducer, from);
-const review = (o?: Partial<CheckoutQuote>) => run([{ type: 'quoted', quote: quote(o) }]);
+const review = (o?: Partial<CheckoutQuote>, kind: CheckoutKind = 'buy') => run([{ type: 'quoted', quote: quote(o), kind }]);
 const posting = () => run([{ type: 'consent', on: true }, { type: 'confirmed' }], review());
 const unknown = () => run([{ type: 'unknown', retryIn: 3 }], posting());
 
@@ -106,11 +107,14 @@ describe('a balance that a refusal proved wrong', () => {
 // Consent given on one price never carries over to another. After a refusal the review
 // shows the old quote while the new one is read; a box ticked then must be ticked again once the money changes.
 describe('consent follows the price it was given on', () => {
+  // With its kind, as data.ts sends it: without one no box ticks itself, and "consent is cleared" would hold by that alone.
+  const quoted = (o: Partial<CheckoutQuote> = {}): CheckoutEvent => ({ type: 'quoted', quote: quote(o), kind: 'buy' });
+
   it('a CHARGE_EXCEEDS_MAX refusal, consent ticked on the old quote, a higher quote arrives: consent is cleared, Confirm gated', () => {
     const refused = run([{ type: 'refused', word: { k: 'buy.priceChanged' } }], posting());
     const ticked = run([{ type: 'consent', on: true }], refused);
     expect(ticked.consent).toBe(true);
-    const requoted = run([{ type: 'quoted', quote: quote({ chargeCents: 1500 }) }], ticked);
+    const requoted = run([quoted({ chargeCents: 1500 })], ticked);
     expect(requoted).toMatchObject({ phase: 'review', consent: false });
     expect(requoted.quote?.chargeCents).toBe(1500);
     expect(confirmGate(requoted).ok).toBe(false);
@@ -118,49 +122,51 @@ describe('consent follows the price it was given on', () => {
   });
   it('a price that took the tick back is named with the one agreed to, until the person ticks, unticks or chooses anew', () => {
     const ticked = run([{ type: 'consent', on: true }], review());
-    const dearer = run([{ type: 'quoted', quote: quote({ chargeCents: 1500 }) }], ticked);
+    const dearer = run([quoted({ chargeCents: 1500 })], ticked);
     expect(quoteMoved(dearer)).toEqual({ from: 1200, to: 1500 });
     // Read anew in between, or moved twice: still from what was agreed to. Back at it: nothing to name.
-    const twice = run([{ type: 'marketStale' }, { type: 'quoted', quote: quote({ chargeCents: 900 }) }], dearer);
+    const twice = run([{ type: 'marketStale' }, quoted({ chargeCents: 900 })], dearer);
     expect(quoteMoved(twice)).toEqual({ from: 1200, to: 900 });
-    expect(quoteMoved(run([{ type: 'quoted', quote: quote() }], twice))).toBeNull();
-    expect(quoteMoved(run([{ type: 'quoted', quote: quote({ subject: 'buy:other:' }) }], dearer))).toBeNull();
+    expect(quoteMoved(run([quoted()], twice))).toBeNull();
+    // Another purchase that nobody chose is said too; one the person chose is not (planCleared, below).
+    expect(quoteMoved(run([quoted({ subject: 'buy:other:' })], dearer))).toBe('terms');
+    expect(quoteMoved(run([quoted({ subject: 'buy:other:', chargeCents: 1500 })], ticked))).toEqual({ from: 1200, to: 1500 });
     for (const e of [{ type: 'consent', on: true }, { type: 'planCleared' }] as const) expect(quoteMoved(run([e], dearer))).toBeNull();
-    const unticked = run([{ type: 'consent', on: false }, { type: 'quoted', quote: quote({ chargeCents: 1500 }) }], ticked);
+    const unticked = run([{ type: 'consent', on: false }, quoted({ chargeCents: 1500 })], ticked);
     expect(quoteMoved(unticked)).toBeNull();
-    const line = run([{ type: 'quoted', quote: quote({ lines: [{ label: 'mkt.bdTotal', cents: 1 }] }) }], ticked);
+    const line = run([quoted({ lines: [{ label: 'mkt.bdTotal', cents: 1 }] })], ticked);
     expect(quoteMoved(line)).toBe('terms');
   });
   it('a new quote whose lines change (same total) clears consent too', () => {
     const ticked = run([{ type: 'consent', on: true }], review({ lines: [{ label: 'mkt.bdTotal', cents: 1000 }] }));
-    expect(run([{ type: 'quoted', quote: quote({ lines: [{ label: 'mkt.bdTotal', cents: 1100 }] }) }], ticked).consent).toBe(false);
+    expect(run([quoted({ lines: [{ label: 'mkt.bdTotal', cents: 1100 }] })], ticked).consent).toBe(false);
   });
   it('a re-read of the same price (only the balance moved) keeps consent', () => {
     const ticked = run([{ type: 'consent', on: true }], review());
-    expect(run([{ type: 'quoted', quote: quote({ balanceCents: 9999 }) }], ticked).consent).toBe(true);
+    expect(run([quoted({ balanceCents: 9999 })], ticked).consent).toBe(true);
   });
   // The real builder puts the wallet balances in the lines; a balance re-read keeps consent.
   it('a balance re-read through the real quote builder (wallet + Referral credit rows) keeps consent', () => {
     const q = { charge_cents: 1200, price_cents_per_month: 1200 } as never;
     const env = (g: number, r: number) => ({ generalCents: g, referralCents: r, spendableCents: g + r, server: 's' });
-    const ticked = run([{ type: 'consent', on: true }], run([{ type: 'quoted', quote: attemptQuote('buy', q, env(5000, 300)) }]));
-    expect(run([{ type: 'quoted', quote: attemptQuote('buy', q, env(6000, 200)) }], ticked).consent).toBe(true);
+    const ticked = run([{ type: 'consent', on: true }], run([{ type: 'quoted', quote: attemptQuote('buy', q, env(5000, 300)), kind: 'buy' }]));
+    expect(run([{ type: 'quoted', quote: attemptQuote('buy', q, env(6000, 200)), kind: 'buy' }], ticked).consent).toBe(true);
   });
   // The same price for another purchase nobody chose (a family link resolved to a new plan version) asks again, also when the
   // box stood as it opened.
   it('a same-price quote for another purchase (subject) clears consent', () => {
     const ticked = run([{ type: 'consent', on: true }], review({ subject: 'buy:planA:' }));
     for (const s of [ticked, review({ subject: 'buy:planA:' })]) {
-      expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planB:' }) }], s).consent).toBe(false);
-      expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planB:', chargeCents: 1500 }) }], s).consent).toBe(false);
+      expect(run([quoted({ subject: 'buy:planB:' })], s).consent).toBe(false);
+      expect(run([quoted({ subject: 'buy:planB:', chargeCents: 1500 })], s).consent).toBe(false);
     }
-    expect(run([{ type: 'quoted', quote: quote({ subject: 'buy:planA:' }) }], ticked).consent).toBe(true);
+    expect(run([quoted({ subject: 'buy:planA:' })], ticked).consent).toBe(true);
   });
 });
 
 describe('the review', () => {
-  const quoted = (o: Partial<CheckoutQuote>): CheckoutEvent => ({ type: 'quoted', quote: quote(o) });
-  const off = () => run([{ type: 'consent', on: false }], review());
+  const quoted = (o: Partial<CheckoutQuote>): CheckoutEvent => ({ type: 'quoted', quote: quote(o), kind: 'buy' });
+  const off =() => run([{ type: 'consent', on: false }], review());
 
   it('a purchase opens with the agreement ticked, and so does another choice', () => {
     const s = review({ subject: 'buy:a:1' });
@@ -184,7 +190,13 @@ describe('the review', () => {
     }
   });
   it('a payment for a server one has opens unticked', () => {
-    expect(review({ subject: 'pay:a1b2:' }).consent).toBe(false);
+    // By what the drawer is open for, never by a word of the quote; with no kind given it is asked too.
+    for (const o of [{}, { subject: 'pay:a1b2:' }]) {
+      expect(review(o, 'pay').consent).toBe(false);
+      expect(run([{ type: 'planCleared' }, { type: 'quoted', quote: quote({ ...o, chargeCents: 900 }), kind: 'pay' }], review(o, 'pay')).consent).toBe(false);
+      expect(run([{ type: 'quoted', quote: quote(o) }]).consent).toBe(false);
+    }
+    for (const kind of ['buy', 'upgrade', 'rent', 'reserve'] as const) expect(review({}, kind).consent, kind).toBe(true);
   });
   it('does not confirm without consent, with a shortfall, a block or an unreadable balance', () => {
     expect(confirmGate(off())).toEqual({ ok: false, reason: 'consent' });

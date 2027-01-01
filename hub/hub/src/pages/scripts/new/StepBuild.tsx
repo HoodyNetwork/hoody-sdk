@@ -79,7 +79,12 @@ export function StepBuild(p: StepBuildProps) {
         {p.aside ? <Band size="table">{t('flow.built.own')}</Band> : null}
       </>
     );
-  } else if (build.k === 'no_script') verdict = <Verdict framed={false} label={label} {...(build.why !== 'none' ? { next: t(`ai.err.${build.why}` as never) } : {})}><VerdictMark tone="danger">{t('flow.built.noScript')}</VerdictMark></Verdict>;
+  } else if (build.k === 'no_script') verdict = (
+    <>
+      <Verdict framed={false} label={label} {...(build.why !== 'none' ? { next: t(`ai.err.${build.why}` as never) } : {})}><VerdictMark tone="danger">{t('flow.built.noScript')}</VerdictMark></Verdict>
+      {build.said ? <p className={f.lead}><bdi>{build.said}</bdi></p> : null}
+    </>
+  );
   else if (build.k === 'failed' || (build.k === 'not_sent' && modelFailure(build.code))) verdict = <Verdict framed={false} label={label} next={t(askNoteKey(build.code) as never, askNoteVars(build.code) as never)}><VerdictMark tone="danger">{t('flow.built.failed')}</VerdictMark></Verdict>;
   else if (build.k === 'stopped') verdict = <Verdict framed={false} label={label}>{t('flow.built.stopped')}</Verdict>;
   else if (build.k === 'unknown' && build.reading) verdict = <Verdict framed={false} label={label}>{t('flow.built.reading')}</Verdict>;

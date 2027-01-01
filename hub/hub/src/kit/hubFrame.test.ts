@@ -29,7 +29,8 @@ const WHOLE: Record<string, string> = {
   // The phone's whole sheet; from 768 px its side is .sheetSide, which follows.
   'shell/Switchers.module.css .sheet': 'phone',
   // Placed by a script, beside what they belong to (hubFrame() there).
-  'kit/overlays/HoverCard.module.css .pop': 'script', 'kit/overlays/Menu.module.css .bubble': 'script', 'kit/mention/mention.module.css .menu[popover]': 'script',
+  'kit/overlays/HoverCard.module.css .pop': 'script', 'kit/overlays/Menu.module.css .bubble': 'script', 'kit/overlays/BoxList.module.css .list[popover]': 'script',
+  'kit/drop/ChatDrop.module.css .layer': 'script',
   'kit/layouts/anatomy/anatomy.module.css .reason': 'script', 'kit/data/DataTable.module.css .dropHint': 'script', 'kit/data/DataTable.module.css .dragGhost': 'the browser draws it at the pointer',
   // Never seen: only measured.
   'kit/base.css [data-bar-probe]': 'measured', 'pages/feed/feed.module.css .measure': 'measured',
@@ -67,6 +68,16 @@ describe('the frame of the Hub', () => {
     expect(frameEdge()).toEqual({});
     window.innerWidth = 3440;
     expect(frameEdge()).toEqual({ boundaryElement: root });
+  });
+
+  it('keeps a popover off the top bar in the shell, at every width', () => {
+    const room = document.createElement('div');
+    room.setAttribute('data-hub-room', '');
+    document.body.append(Object.assign(document.createElement('div'), { id: 'root' }), room);
+    for (const w of [390, 1440, 3440]) { window.innerWidth = w; expect(frameEdge().boundaryElement).toBe(room); }
+    expect(readFileSync(join(SRC, 'kit/base.css'), 'utf8')).toMatch(/\[data-hub-room\] \{[^}]*inset: calc\(var\(--shell-notice-h, 0px\) \+ var\(--topbar-h\)\) var\(--hub-side\) 0;/);
+    // Always there: an open menu keeps the element it was given, and one that has gone measures nothing.
+    expect(readFileSync(join(SRC, 'shell/AppShell.tsx'), 'utf8')).toContain('\n        <HubRoom bar={!ctl.focus} />');
   });
 
   it('catches nothing that is fixed by accident: no transform, filter or containment on #root, body or html', () => {

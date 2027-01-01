@@ -9,7 +9,7 @@
   "gives.other": "채팅과 Bot에서 쓰는 {{provider}} 모델",
   "about.anthropic": "Claude 계정이 사용되는 방식",
   "about.google": "Google 계정이 사용되는 방식",
-  "runs.anthropic": "Anthropic의 자체 프로그램인 Claude Code를 {{computer}}에서 직접 실행해요. Hoody를 통해 빌린 나만의 클라우드 컴퓨터예요. 본인의 Claude 계정으로 로그인해요.",
+  "runs.anthropic": "Anthropic의 자체 프로그램인 Claude Code를 {{computer}}에서 직접 실행해요. Hoody를 통해 빌린 나만의 클라우드 컴퓨터예요. 본인의 Claude 계정으로 로그인해요. Anthropic 이용 약관에서 허용하는 방식이에요.",
   "runs.google": "Google 계정으로 Hoody가 Google의 자체 프로그램인 Antigravity를 {{computer}}에서 실행해요. 본인의 계정으로 로그인해요.",
   "more": "읽기",
   "terms.anthropic": "Anthropic 이용 약관",

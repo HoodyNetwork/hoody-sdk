@@ -26,6 +26,9 @@ export const routes = {
   summary: defineRoute<{ scripts: Summary[] }>({ method: 'GET', path: '/api/v1/exec/monitor/scripts-summary', ...exec }),
   usage: defineRoute<Usage>({ method: 'GET', path: '/api/v1/exec/monitor/script-usage', ...exec, query: ['scriptPath'] }),
   executions: defineRoute({ method: 'GET', path: '/api/v1/exec/logs/executions', ...exec, query: ['scriptPath', 'status', 'since', 'until', 'limit', 'before'] }),
+  // Runs by schedule are in neither of the three above: the last one of every script, and one script's runs, newest first.
+  timers: defineRoute({ method: 'GET', path: '/api/v1/exec/schedules/list', ...exec }),
+  timerRuns: defineRoute({ method: 'GET', path: '/api/v1/exec/schedules/history', ...exec, query: ['scriptPath', 'limit', 'since', 'includeRotated'] }),
   tests: defineRoute<TestsDoc>({ method: 'GET', path: '/api/v1/exec/tests/list', ...exec, query: ['scriptPath'] }),
   // a test request to the script's own address (kit-io run: any path under /, never the kit's own API)
   runGet: defineRoute({ method: 'GET', path: '/', ...exec, run: true }),
@@ -47,6 +50,8 @@ export const routes = {
   commentsParse: defineRoute({ method: 'POST', path: '/api/v1/exec/magic-comments/parse', ...exec, body: ['text'], secret: ['text'], maxBytes: MIB }),
   commentsPrint: defineRoute({ method: 'POST', path: '/api/v1/exec/magic-comments/print', ...exec, body: ['text', 'set'], secret: ['text', 'set'], maxBytes: MIB }),
   remove: defineRoute({ method: 'DELETE', path: '/api/v1/exec/scripts/delete', ...exec, query: ['path', 'confirm', 'ifRevision', 'opId', 'keepCopy', 'expectRoute'], unknownCodes: WRITE_UNKNOWN_CODES }),
+  // Never `overwrite`: a taken name answers 409. It takes no opId, so a lost answer is proved by the list (data.ts movedInList).
+  move: defineRoute({ method: 'POST', path: '/api/v1/exec/scripts/move', ...exec, body: ['from', 'to'] }),
   // Its own refusals of what was typed (hoody-exec: 400 INVALID_ENV_KEY, 400 INVALID_ENV_VALUE, 422 ENV_LIMIT) are
   // listed so the page can say which box to fix: a secret route keeps a code only when it is listed, never a message or details.
   envUpdate: defineRoute({ method: 'POST', path: '/api/v1/exec/env/update', ...exec, body: ['scriptPath', 'scope', 'rel', 'set', 'unset', 'ifRevision', 'opId'], secret: ['set'] , codes: ['BAD_REVISION', 'REVISION_MISMATCH', 'SCRIPT_BUSY', 'INVALID_ENV_KEY', 'INVALID_ENV_VALUE', 'ENV_LIMIT'], unknownCodes: WRITE_UNKNOWN_CODES }),

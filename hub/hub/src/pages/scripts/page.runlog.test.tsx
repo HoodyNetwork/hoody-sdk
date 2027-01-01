@@ -1,11 +1,11 @@
 // Vitest: a run toast whose outcome is not known carries a read. A run's state shows
-// in its runs: Logs for a folder 1 script, and the script's own Overview (its last 24 hours, read in its folder) for a
-// script of another folder, which Logs cannot read. A refused run keeps Try again; if its answer turns out pending, its
+// in its runs: its schedule's history for a folder 1 script (never Logs, which lists calls), and the script's own Overview
+// (its last 24 hours, read in its folder) for a script of another folder, which Schedules cannot read. A refused run keeps Try again; if its answer turns out pending, its
 // toast reads the runs too, never resends.
 import { act, renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseComputer, fixtureWorld, rememberedComputerId } from '@core';
-import { runsHref } from './logic';
+import { runsHref, schedulesHref } from './logic';
 import type * as DataModule from './data';
 import page from './page';
 import strings from './strings.en.json';
@@ -52,9 +52,16 @@ async function pressRun(state: string, path?: string, name: RegExp = /Job 1\b/) 
 }
 
 describe('where a run is read', () => {
-  it('a folder 1 script: its runs in Logs; another folder: the script itself in that folder (its Overview), never Logs without a script', () => {
-    expect(runsHref('atlas', 'default/1/jobs/a.ts')).toBe('/logs?computer=atlas&src=scripts&win=24h&script=jobs%2Fa.ts');
+  it('a folder 1 script: its own schedule, never Logs; another folder: the script itself in that folder (its Overview)', () => {
+    expect(runsHref('atlas', 'default/1/jobs/a.ts')).toBe('/schedules?computer=atlas&sel=exec%3Adefault%2F1%2Fjobs%2Fa.ts');
     expect(runsHref('atlas', 'default/3/jobs/a.ts')).toBe('/scripts?sel=atlas~jobs%2Fa.ts&exec=3');
+  });
+  it('Open Schedules and See its runs are one address, and it names the row Schedules lists the script by', () => {
+    const rootRel = 'default/1/jobs/[id].ts';
+    const href = schedulesHref({ computerHandle: 'atlas', rootRel });
+    expect(href).toBe(runsHref('atlas', rootRel));
+    // The key Schedules gives a script's row; that it opens the row is proven there (schedules/onscripts.test.tsx).
+    expect(new URL(href!, 'https://hub.test').searchParams.get('sel')).toBe(`exec:${rootRel}`);
   });
 });
 
@@ -71,10 +78,10 @@ describe('a run toast whose outcome is not known reads its runs', () => {
     expect(shown[0]?.action?.label).toBeTruthy();
     expect(shown[0]?.action?.label).toBe(strings['run.seeRuns']);
     act(() => { void shown[0]!.action!.onAction(); });
-    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/logs'));
+    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/schedules'));
     const q = r.router.state.location.search as Record<string, unknown>;
-    expect(q.src).toBe('scripts');
-    expect(String(q.script ?? '')).toMatch(/job/i);
+    expect(String(q.sel ?? '')).toBe(`exec:${sentRuns[0]!.path}`);
+    expect(q.computer).toBeTruthy();
     expect(sentRuns).toHaveLength(1);
   });
   it('still checking an earlier run with no hold to free: the action opens its runs, never a Dismiss that frees nothing', async () => {
@@ -83,7 +90,7 @@ describe('a run toast whose outcome is not known reads its runs', () => {
     expect(shown[0]?.action?.label).toBeTruthy();
     expect(shown[0]?.action?.label).toBe(strings['run.seeRuns']);
     act(() => { void shown[0]!.action!.onAction(); });
-    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/logs'));
+    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/schedules'));
   });
   it('still checking an earlier run the kit holds: the one action stays the warned Dismiss naming that hold', async () => {
     answerHold.hold = 'h1';
@@ -133,13 +140,13 @@ describe('a run toast whose outcome is not known reads its runs', () => {
       answerHold.outcome = undefined;
     }
   });
-  it('a folder 1 run after a switch keeps the shown computer: its Logs link names the run\'s computer itself', async () => {
+  it('a folder 1 run after a switch keeps the shown computer: its Schedules link names the run\'s computer itself', async () => {
     const r = await pressRun('triggerPending');
     const runOn = sentRuns[0]?.target?.container.id;
     const other = fixtureWorld.computers.find((c) => c.id !== runOn)!;
     act(() => { chooseComputer(other); });
     act(() => { void shown[0]!.action!.onAction(); });
-    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/logs'));
+    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/schedules'));
     expect(rememberedComputerId()).toBe(other.id);
   });
   it('a refused run keeps Try again, stays a change, and reads its runs if its answer turns out pending', async () => {
@@ -149,7 +156,7 @@ describe('a run toast whose outcome is not known reads its runs', () => {
     expect(errors[0]?.check?.label).toBeTruthy();
     expect(errors[0]?.check?.label).toBe(strings['run.seeRuns']);
     act(() => { void errors[0]!.check!.onAction(); });
-    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/logs'));
+    await vi.waitFor(() => expect(r.router.state.location.pathname).toBe('/schedules'));
     expect(sentRuns).toHaveLength(1);
   });
 });

@@ -134,7 +134,7 @@ describe('the HoodyClient adapter', () => {
     reset();
     const { c } = client();
     await expect(c.request('GET', '/refuse', null, controls())).rejects.toEqual({ status: 409, code: 'SOME_CODE', data: { a: 1 }, retryAfter: 3, traceId: '0123456789abcdef0123' });
-    // The code is the envelope's `error` (error-handler.ts); a generic HTTP name with a space is no code; `code` is a fallback.
+    // The code is the envelope's `error`; a generic HTTP name with a space is no code; `code` is a fallback.
     await expect(c.request('GET', '/generic', null, controls())).rejects.toEqual({ status: 404 });
     await expect(c.request('GET', '/legacy', null, controls())).rejects.toEqual({ status: 400, code: 'OLD_CODE' });
     const etags: (string | null)[] = [];

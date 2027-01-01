@@ -56,6 +56,7 @@ export function OneRealm({ world, room, questions }: { world: RealmWorld; room: 
         why={t(inUse ? 'one.whyNow' : world.selected === 'all' ? 'one.whyAll' : 'one.why')}
         mark={<RealmSquare tint={room.tint} />}
         more={<NamedMenu label={t('one.menu', { name: room.name })} about={{ name: room.name, sign: 'office' }} items={menu} />}
+        short={inUse ? undefined : t('one.use')} shortStays
         action={inUse ? <Button variant="primary" icon="plus" onPress={add}>{t('one.add')}</Button> : <Button variant="primary" onPress={() => go(computersIn(room.id))}>{t('one.use')}</Button>}
       />
       <Areas split="2-1">

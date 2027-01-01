@@ -90,7 +90,7 @@ import { afterBuying, closeTo } from '../getserver/offers.pure';
 import { splitMaker } from '../lineup/Rack';
 import { spotName } from '../lineup/words';
 import type { Bought } from '../order/Included';
-import { ORDER, OrderArt, OrderBody, OrderDone, type OrderTerm, orderWindow, type RenewOff, type Setup, useSetup } from '../order/Order';
+import { ORDER, OrderArt, OrderBody, OrderDone, type OrderSale, type OrderTerm, orderWindow, type RenewOff, type Setup, useSetup } from '../order/Order';
 import orderStrings from '../order/strings.en.json';
 import { useListings } from '../servers/data';
 import { withoutCode, type Listing as MachineRow } from '../servers/logic';
@@ -396,6 +396,13 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   useEffect(() => {
     if (onSale) setSaleSeen(true);
   }, [onSale]);
+  // Where the window says that the sale is over, the box that opened ticked by itself is asked. One the person ticked stays.
+  const saleOver = (kind === 'buy' ? !!chosen : kind === 'rent' && !!machine) && saleSeen && !onSale && !heldTitle;
+  const tickedItself = co.state.phase === 'review' && co.state.consent && co.state.asks === undefined;
+  useLayoutEffect(() => {
+    if (saleOver && tickedItself) co.setConsent(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- co is new in every render; what it does here is not
+  }, [saleOver, tickedItself]);
   // The reduced amount as it was agreed to, with the normal one: the receipt says both, though the list has only the
   // normal plan once the code is used.
   const agreedSale = useRef<{ paid: number; list: number } | null>(null);
@@ -544,6 +551,27 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     } else setTermNote('reset');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeFamily, choosingLoc, termsKnown, termPick]);
+  // Another term in the address of a window that stands: the person's own choice, like one made in the field, so its price
+  // is no "price changed". A term that changes for any other reason still asks again, and so does one the plan doesn't sell:
+  // the window falls back to the first term then, which nobody chose, and says so. A term picked in the field stands over
+  // the address. A layout effect: it goes before the new price is taken in.
+  const termSeen = useRef({ asked: askedTerm, months: termMonths, sold: sells(askedTerm) });
+  useLayoutEffect(() => {
+    const was = termSeen.current;
+    termSeen.current = { asked: askedTerm, months: termMonths, sold: sells(askedTerm) };
+    if (was.months === null || termMonths === null || sells(termPick)) return;
+    if (was.asked === askedTerm) {
+      // The plan sells the address's term after all (a fresh list): "no longer offered" isn't true any more. It stays where
+      // the window came back to that term because the one picked in the field was refused.
+      if (!was.sold && termMonths === askedTerm) setTermNote(null);
+    } else if (askedTerm !== null && !sells(askedTerm)) setTermNote('reset');
+    else {
+      setTermNote(null);
+      // The same months (from a term it doesn't sell to the first one): no new price is read, so what is asked stays asked.
+      if (was.months !== termMonths) co.clearPlan();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- co is new in every render; what it does here is not
+  }, [askedTerm, termMonths]);
   // A kept request's location in words (the list's name for its code; the code itself when the list no longer has it).
   const placeOfCode = (code: string | null | undefined): string | null =>
     code ? placeName(regionsRead.data?.find((r) => r.region === code) ?? { region: code, country: '', city: '' }) : null;
@@ -863,10 +891,18 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     // from `state` only on a suspension, and Confirm is off then either way. Every kind's closed Confirm is the reasoned
     // one (`why`); the footer explains the lock unless the body already says why.
     const cf = confirmFooter(shown, banned, kind);
+    // What is missing, and what the next step adds for it: the provider's smallest payment may be more.
+    const lacks = Math.max(0, shortfall(shown.quote));
+    const adds = lacks > 0 ? fundsUi.adds(lacks) : null;
     const onFunds = () => {
       markResume(kind, target, subject || title);
       setFundsNeed(kind === 'buy' && walletOutdated(state) ? 0 : shortfall(state.quote));
       setFunds(true);
+    };
+    // The button names an amount: the form opens with that one.
+    const onAdd = () => {
+      if (adds !== null) fundsUi.begin(adds);
+      onFunds();
     };
     // The standalone Hub sends no payment (shared.js refuses it unsent): this checkout is finished in the served Hub.
     const handoff = isStandalone() ? servedHubUrl(pathname + '?' + new URLSearchParams(search).toString()) : null;
@@ -922,7 +958,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     // The code this purchase uses up, only beside the very price the quote read for it; else that a code's price is over.
     const metal = kind === 'rent' ? (machine?.terms.find((x) => x.days === marketDays) ?? null) : null;
     const said = kind === 'buy' && !heldTitle ? saleSaid(chosen, termMonths) : null;
-    const saleNote = said && shown.quote && cents(shown.quote.chargeCents) === said.price ? (
+    const used = said && shown.quote && cents(shown.quote.chargeCents) === said.price ? said : null;
+    // The receipt says what the code takes off today, and its own note the rest (order/Order.tsx).
+    const saleNote = used && ORDER && handoff === null ? null : said && used ? (
       <Notice key="code" icon="check">
         {said.months === 1 ? t('sale.code', said) : t('sale.codeTerm', { ...said, count: said.months })}
       </Notice>
@@ -958,7 +996,13 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       name: orderName,
       bought: machine ? { machine } : (kind === 'buy' || kind === 'upgrade') && chosen ? { plan: toPlanOf(shown.quote, chosen) } : null,
       was,
+      sale: reduced && sale ? {
+        term: sale.listTerms.find((x) => x.termMonths === (termMonths ?? 1)) ?? null, percentOff: sale.percentOff, named: sale.code !== null,
+        note: used ? t('sale.code', { code: used.code, price: used.month, list: used.monthList }) : null,
+      } : null,
       machine,
+      // Said only where the button offers it: with no room, or drives nobody could read, nothing is added.
+      adds: !banned && !cannot && !drivesUnread && cf.why && SHORT_WORDS.has(cf.why.k) ? adds : null,
       holdDays: chosen?.hold_days ?? (kind === 'pay' ? (plans.data?.find((p) => p.id === subRec?.plan_id)?.hold_days ?? null) : null),
       stays: market ? (machine ? { country: machine.country, name: spotName(machine) || (lst?.place ?? '') } : lst?.place ? { country: '', name: lst.place } : null) : kind === 'upgrade' && subRec && upgradePlace ? { country: subPlace(subRec)?.country ?? '', name: to('where.stays', { place: upgradePlace }) } : null,
       renewOff: subRec && renewSeen.current === subRec.id
@@ -1106,7 +1150,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       // The review steps use the kit Drawer's structured footer (reason line, Cancel, Confirm): on a phone the reason takes
       // its own row above the buttons. Every other step (and the hand-off, which has no Confirm) keeps its own footer.
       ...(reviewStep(shown.phase) && handoff === null && !moneyInWebHub()
-        ? { foot: reviewFooter({ t, co, lock: banned ? null : cannot ?? (drivesUnread ? to('drives.unread.foot') : drivesUnlisted && !drivesAgreed && shown.phase === 'review' ? to('drives.unlisted.foot') : null), consentBox, onFunds, literal: kind === 'buy', total: !cf.disabled && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, moved: movedWords(tm, quoteMoved(shown)), confirmLabel }) }
+        ? { foot: reviewFooter({ t, co, lock: banned ? null : cannot ?? (drivesUnread ? to('drives.unread.foot') : drivesUnlisted && !drivesAgreed && lacks === 0 && shown.phase === 'review' ? to('drives.unlisted.foot') : null), consentBox, onFunds, onAdd, literal: kind === 'buy', total: !cf.disabled && !order && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, moved: movedWords(tm, quoteMoved(shown)), confirmLabel, addStep: !order || lacks === 0 ? null : adds === null ? t('addFunds') : to('go.add', { amount: cents(adds) }),
+          addFirst: kind === 'buy' || kind === 'pay' || adds === null ? null : t('buy.addFirst', { amount: cents(adds) }) }) }
         : {
             footer: renderFooter({
               t,
@@ -1160,7 +1205,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       title={frame.title}
       subtitle={art ? <>{frame.subtitle}<OrderArt kind={art} /></> : frame.subtitle}
       {...(art && orderWindow ? { className: orderWindow, scene: 'server' as const } : {})}
-      {...(art && frame.foot && !frame.foot.reason ? { safe: to('safe') } : {})}
+      {...(art && frame.foot && !frame.foot.reason && !frame.foot.adds ? { safe: to('safe') } : {})}
       size="md"
       height={frame.phase === 'unknown' ? 'fit' : 'full'}
       {...(frame.foot ?? { footer: frame.footer, outcome: frame.outcome })}
@@ -1199,7 +1244,11 @@ interface OrderParts {
   bought: Bought | null;
   /** The normal price in cents, struck beside a reduced one, before and after the payment; null: nothing is reduced. */
   was: number | null;
+  /** A plan at a reduced price: what the receipt needs to say each discount with its reason; null: none. */
+  sale: OrderSale | null;
   machine: MachineRow | null;
+  /** What the main button adds while the wallet is short (fundsUi.adds). */
+  adds: number | null;
   holdDays: number | null;
   stays: { country: string; name: string } | null;
   /** The server that is paid for had auto-renew off when this window opened, and the payment leaves it as it is. */
@@ -1712,13 +1761,14 @@ function renderBody({ order, t, onReceipt, co, state, kind, heading, subject, da
   const orderBody = (quote: CheckoutQuote | null, more: { top?: ReactNode; failed?: ReactNode } = {}) => order && (
     <OrderBody
       t={t} kind={kind} q={quote} top={order.drivesUnread || more.top ? <>{order.drivesUnread}{more.top}</> : null} failed={more.failed ?? null}
-      term={order.term} location={order.location} stays={order.stays} machine={order.machine} listing={listing} holdDays={order.holdDays} was={order.was}
-      short={shortfall(quote)} onFunds={banned ? null : onFunds} onReload={co.reload} lock={state.phase !== 'review'}
-      code={<>{saleNote}{order.code}</>} bought={order.bought} name={order.name}
+      term={order.term} location={order.location} stays={order.stays} machine={order.machine} listing={listing} holdDays={order.holdDays} was={order.was} sale={order.sale}
+      short={shortfall(quote)} adds={order.adds} onReload={co.reload} lock={state.phase !== 'review'}
+      over={saleNote} code={order.code} bought={order.bought} name={order.name}
       facts={specs?.length ? <Facts layout="spec" columns={1} items={specs.map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }))} /> : listing?.facts.length ? <ListingFacts t={t} listing={listing} /> : null}
-      freeLine={freeServer && kind !== 'pay' && kind !== 'upgrade' ? t('keepsFree', { server: freeServer }) : null}
+      freeServer={kind !== 'pay' && kind !== 'upgrade' ? freeServer : null}
       extra={quote ? quote.notes.filter((n) => !ORDER_SAYS.has(n.k) && !paidLater(n) && !n.k.startsWith('up.')) : []}
       renew={kind === 'reserve' && co.renew ? <RenewChoice t={t} renew={co.renew} onChange={co.setRenew} disabled={state.phase !== 'review'} /> : null}
+      renewsAt={kind === 'reserve' && co.renew?.on ? co.renew.priceCents : null}
       renewOff={order.renewOff}
       drives={order.drivesBox}
       consent={<Consent t={t} on={state.consent} onChange={co.setConsent} disabled={state.phase !== 'review'} boxRef={consentBox} />}
@@ -2128,6 +2178,8 @@ interface StructuredFoot {
   /** The reason line (undefined: none): the Drawer draws it at the footer's start, on a phone on its own row. */
   reason?: ReactNode;
   reasonIcon?: 'info';
+  /** The main button adds funds (that is paid by card, so "never from a card" isn't said beside it). */
+  adds?: boolean;
   outcome?: ReactNode;
   primary: ReactNode;
   /** Cancel's label. */
@@ -2165,7 +2217,16 @@ interface ReviewFooterProps {
   consentBox: RefObject<HTMLDivElement | null>;
   /** Add funds, which "Add $1.20 to your wallet first" leads to. */
   onFunds: () => void;
+  /** The same step from the button that names the amount. */
+  onAdd: () => void;
+  /** "Add $25.50" in Confirm's place while exactly that is missing; null: Confirm stays and says why it is off. */
+  addStep: string | null;
+  /** What adding funds is for, said beside that button where no notice leads back to this window after the payment; null: one does. */
+  addFirst: string | null;
 }
+
+/** The reasons that name a shortfall, one per kind of payment. */
+const SHORT_WORDS: ReadonlySet<string> = new Set(['buy.addFirst', 'buy.short', 'subs.payShort', 'up.short']);
 
 const movedWords = (t: ReturnType<typeof useStrings<typeof movedStrings>>, moved: ReturnType<typeof quoteMoved>): string | null =>
   moved === null ? null
@@ -2173,17 +2234,24 @@ const movedWords = (t: ReturnType<typeof useStrings<typeof movedStrings>>, moved
       : t('ext.priceChanged', { from: cents(moved.from), to: cents(moved.to) });
 
 /** The review, quoting and quote_error footer: the reason line, Cancel and Confirm. */
-function reviewFooter({ t, co, lock, disabled, reason, why, moved, confirmLabel, literal, total, consentBox, onFunds }: ReviewFooterProps): StructuredFoot {
+function reviewFooter({ t, co, lock, disabled, reason, why, moved, confirmLabel, literal, total, consentBox, onFunds, onAdd, addStep, addFirst }: ReviewFooterProps): StructuredFoot {
   const line = lock ? <span id={REASON_ID}>{lock}</span> : !reason ? undefined
     : reason.k === 'consent' ? <ReasonLine id={REASON_ID} box={consentBox}>{say(t, reason)}</ReasonLine>
       : reason.k === 'buy.addFirst' || reason.k === 'buy.noFundsPlain' ? <ReasonLine id={REASON_ID} onPress={onFunds}>{say(t, reason)}</ReasonLine>
         : <span id={REASON_ID}>{say(t, reason)}</span>;
   const sum = total ? <PanelHint>{t(total.label, total.vars)} <Money cents={total.cents} /></PanelHint> : undefined;
+  const change = moved && <Outcome /* noDetails: the price moved under the press, no rejection */ wrap alert outcome="not_sent" detail={moved} />;
+  // Too little in the wallet: the main button is the next step itself, and nothing beside it says it a second time. Adding
+  // funds buys nothing, so it asks for no agreement and a changed price doesn't stop it. Its own key: when the wallet covers
+  // it meanwhile, Confirm is another button, and a press begun on this one never ends as a purchase.
+  if (addStep !== null && !lock && why && SHORT_WORDS.has(why.k)) {
+    return { adds: true, ...(change ? { outcome: change } : addFirst !== null ? { reason: <span id={REASON_ID}>{addFirst}</span>, reasonIcon: 'info' } : {}), cancel: t('action.cancel'), primary: <Button key="add" variant="primary" icon="plus" literal onPress={onAdd}>{addStep}</Button> };
+  }
   return {
     reason: line,
     reasonIcon: 'info',
     // An outcome takes the reason's place, so a changed price brings that line along.
-    outcome: moved ? <Stack gap={2}><Outcome /* noDetails: the price moved under the press, no rejection */ wrap alert outcome="not_sent" detail={moved} />{sum ?? line}</Stack> : sum,
+    outcome: change ? <Stack gap={2}>{change}{sum ?? line}</Stack> : sum,
     cancel: t('action.cancel'),
     // A Confirm that cannot act for a reason it can name stays reachable and says it (the kit ReasonButton has no
     // action: only the Button below sends). With nothing to name (the quote is coming) it is plainly disabled.

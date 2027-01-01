@@ -32,7 +32,10 @@ describe('the empty Bots page intro', () => {
     expect(text).toBe(strings['empty.reach'].replace('{{telegram}}', 'Telegram').replace('{{slack}}', 'Slack').replace('{{discord}}', 'Discord'));
     expect([...reach.querySelectorAll('[data-chat-app] svg')]).toHaveLength(3);
     // No header names, hosts or dashes.
-    for (const t of [body.textContent ?? '', text]) expect(t).not.toMatch(/\bX-[A-Z]|hoody\.[a-z]{2,}(?![a-z0-9(_-]|\.[a-z])|—|–/);
+    for (const t of [body.textContent ?? '', text]) {
+      expect(t).not.toMatch(/\bX-[A-Z]|—|–/);
+      expect(t).not.toContain('hoody.');
+    }
   });
 
   it('the empty list holds the one New Bot: the header shows none while it does', async () => {

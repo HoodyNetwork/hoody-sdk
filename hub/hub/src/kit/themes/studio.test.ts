@@ -21,7 +21,7 @@ describe('Studio: hairlines instead of outlines', () => {
       }
       expect(resolve(t, 'var(--sh-control)')).not.toMatch(/^0 0 #0000$/);
       // Its words are ink, never the muted grey of plain text.
-      // The night is a soft one since 29 December (kit/night.css): 8:1 there, still far over the 4.5:1 of plain text.
+      // The night is a soft one (kit/night.css): 8:1 there, still far over the 4.5:1 of plain text.
       expect(pairRatio(t, '--hx-btn-text', '--hx-btn-plate')).toBeGreaterThanOrEqual(mode === 'dark' ? 8 : 12);
     }
   });

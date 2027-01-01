@@ -17,9 +17,6 @@ export const allow: PageAllow = {
   'layout.state': {
     'parts/Thread.tsx': 5,
   },
-  'layout.text': {
-    'parts/Message.tsx': 1,
-  },
   'ui.pageLook': {
     'parts/parts.module.css': 7,
   },

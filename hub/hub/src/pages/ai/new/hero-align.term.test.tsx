@@ -13,8 +13,9 @@ const colOf = (frame: string, re: RegExp): number => {
   return line!.search(re);
 };
 
-// 240x67: the rail and the hero side by side (narrower, the rail takes the screen and the hero is a page of its own).
-for (const [cols, rows] of [[240, 67]] as const) {
+// The list and the hero side by side. At 240 and 200 the page is wider than the box's own widest width (it stood in the middle there), at
+// 160 it is narrower.
+for (const [cols, rows] of [[240, 67], [200, 50], [160, 45]] as const) {
   test(`${cols}x${rows}: the header, the composer box and its action row start on one column`, async () => {
     s = await renderPage({ page: 'ai', path: '/ai/new?kind=agent', cols, rows });
     const frame = await s.settle();

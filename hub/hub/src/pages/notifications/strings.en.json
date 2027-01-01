@@ -4,7 +4,6 @@
   "needs.whyFirst": "What needs you stands first. The rest is for reading, by day.",
   "needs.whyMore": "{{n}} or more need you. The rest is for reading, by day.",
   "needs.whyNone": "Nothing needs you. The rest is for reading, by day.",
-  "needs.whyUnknown": "The Hub could not check whether a payment is due.",
   "needs.whyAll": "You have read everything. New notices land here.",
   "bell.rest": "For reading",
   "needs.more": "Show {{n}} more",

@@ -433,7 +433,7 @@
   "readers.end.failed": "変更されていません。再試行してください",
   "room.title": "アカウントの保存容量",
   "room.amount": "{{limit}} MB中{{percent}}%を使用",
-  "room.list_other": "この一覧に{{count}}件、{{size}}",
+  "room.list_other": "{{name}}：{{count}}件、{{size}}",
   "room.used": "アカウント全体：{{limit}} MB中{{percent}}%を使用",
   "use.where": "読み取る場所",
   "use.inTerminal": "ターミナル",

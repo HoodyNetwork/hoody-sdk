@@ -28,8 +28,8 @@
 
 /* A meter's blocks need a width of whole tens. Rounded down it ends short of the percent above it; so it is rounded up here, with
    the gap after its last block, and what is too much is cut at the edge. */
-.edge :has(> [role='meter']) { overflow: clip; }
-.edge :has(> [role='meter']) > [role='meter'] { inline-size: round(up, calc(100% + 2px), 10px); }
+.edge [data-meter-lane] { overflow: clip; }
+.edge [data-meter-lane] > [role='meter'] { inline-size: round(up, calc(100% + 2px), 10px); }
 
 @media (width < 768px) {
   .fold > :first-child > button > span { gap: 0 var(--sp-3); }

@@ -67,18 +67,15 @@
 .half { display: flex; flex-direction: column; min-inline-size: 0; }
 .half[data-half="pay"] { order: -1; }
 .half[data-half="what"] { border-block-start: 1px solid var(--hx-line); }
-.half h3 { margin: 0; padding: 10px var(--sp-5); border-block-end: 1px solid var(--card-head-line); background: var(--card-head); color: var(--hx-title); font: 600 16px/24px var(--font-text); }
-.half > div { padding: var(--sp-1) var(--sp-5) var(--sp-3); }
+.half h3 { margin: 0; padding: calc(var(--sp-2) + 2 * var(--bw)) var(--sp-5); border-block-end: 1px solid var(--card-head-line); background: var(--card-head); color: var(--hx-title); font: 600 16px/24px var(--font-text); }
+.half > div { padding: var(--sp-1) var(--sp-5) var(--sp-2); }
 .half .get { grid-template-columns: minmax(0, 1fr); padding-block: var(--sp-3) var(--sp-2); }
 .half .lines + .get { border-block-start: 1px solid var(--hx-line-2); }
 .half .get + .lines { border-block-start: 1px solid var(--hx-line-2); }
 .half .lines > div + div, .half .lines + .lines { border-block-start: 1px solid var(--hx-line-2); }
 .half .lines + .lines { padding: 0; }
 .half .lines > div { grid-template-columns: 112px minmax(0, 1fr); column-gap: var(--sp-4); padding-block: var(--sp-2); }
-.half[data-half="pay"] .lines > div:not([data-under]) { grid-template-columns: auto minmax(0, 1fr); }
-.half .lines > [data-under] { grid-template-columns: minmax(0, 1fr); gap: var(--sp-half); }
-.half .lines > [data-under] dd { display: block; }
-.half[data-half="what"] .lines dd, .half .lines > [data-under] dd { justify-content: flex-start; text-align: start; }
+.half[data-half="what"] .lines dd { justify-content: flex-start; text-align: start; }
 .half[data-half="what"] .place { flex: 1; justify-items: start; }
 .half .said { padding-block: var(--sp-2); }
 .half .lines + .said, .half .agree + .said { border-block-start: 1px solid var(--hx-line-2); }
@@ -87,9 +84,11 @@
 
 @container window (width >= 860px) {
   .frame { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .half[data-half="pay"] { order: 0; border-inline-start: 1px solid var(--hx-line); }
+  .half[data-half="pay"], .every:not([data-wide]) + .every { order: 0; border-inline-start: 1px solid var(--hx-line); }
   .half[data-half="what"] { border-block-start: 0; }
-  .every { grid-column: 1 / -1; }
+
+  /* Shut, the two folds share one row; alone or opened, the list takes the whole width, and the code stands under it. */
+  .every:only-of-type, .every[data-wide], .every[data-wide] + .every { grid-column: 1 / -1; }
 }
 
 /* What one gets: the card's own lines, two beside each other. */
@@ -110,17 +109,8 @@
 .lines dt { color: var(--hx-muted-text); }
 .instead { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-block: var(--sp-2) var(--sp-3); }
 .lines dd { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--sp-1) var(--sp-3); min-inline-size: 0; margin: 0; font-variant-numeric: tabular-nums; text-align: end; }
-.lines > [data-strong] dt { color: var(--hx-ink); font-weight: 600; }
-.lines > [data-strong] dd { font: 600 26px/32px var(--font-text); letter-spacing: -.03em; }
-.order del { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); letter-spacing: 0; }
-
-/* Under the amount it lowers, on a line of its own. */
-.code { flex: 0 0 100%; color: var(--hx-ok); font: 600 13px/18px var(--font-text); letter-spacing: 0; }
-.lines > [data-bad] b { color: var(--hx-danger-text); font-weight: 600; }
+.order del, .said { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); }
 .sentence { display: block; }
-/* A switch beside its sentence, also where the sentence takes two lines. */
-.lines > [data-renew] dd { flex-wrap: nowrap; align-items: center; }
-.lines > [data-renew] dd > :last-child { flex: none; }
 
 /* The font pulls a space after a comma together where the letters are bold: "Automatic,now France". */
 .place { word-spacing: .16em; display: grid; justify-items: end; gap: 6px; min-inline-size: min(100%, 280px); }
@@ -130,15 +120,23 @@
 /* The words give the line its baseline, not the flag. */
 .spot { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
 .spot > :first-child { align-self: center; }
-.said { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); }
 
 .folds > [data-notice] { margin-block: var(--sp-3) var(--sp-2); }
 .folds { display: grid; padding-block-start: var(--sp-1); border-block-start: 1px solid var(--hx-line); }
 /* Nothing to unfold (paying for a server one has): no second line above the agreement's own. */
 .folds:empty { display: none; }
+
+/* The code's own box comes first: it has an edge of its own, so no line above it. */
+.folds[data-said] { padding: 0; border: 0; }
+.folds > [data-notice]:first-child { margin-block-start: 0; }
 .agree { display: grid; gap: var(--sp-3); }
 /* That there is no refund stays in sight: a longer order scrolls behind it. The shadow fills the body's end under it. */
-.consent { position: sticky; z-index: 1; inset-block-end: 0; padding-block-start: var(--sp-2); border-block-start: 1px solid var(--hx-line); background: var(--drawer-body-bg); box-shadow: 0 24px 0 var(--drawer-body-bg); }
+.consent { position: sticky; z-index: 1; inset-block-end: 0; padding-block-start: var(--sp-2); border-block-start: 1px solid var(--hx-line); background: var(--drawer-body-bg); box-shadow: 0 24px 0 var(--drawer-body-bg), 0 -4px 0 var(--drawer-body-bg); }
+
+/* Under the frame, which has an edge of its own, the agreement needs no line: what scrolls behind it ends just above it. So no two lines ever
+   stand there with nothing between them, in any language and at any height. */
+.order[data-framed] { gap: var(--sp-2); }
+.frame ~ .consent { padding: 0; border: 0; }
 
 /* After the payment */
 .heard { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -161,8 +159,8 @@
 @container window (width < 540px) {
   .lines > div { grid-template-columns: 104px minmax(0, 1fr); gap: var(--sp-4); }
   /* The choice of a place under its name, over the whole width: beside it "Automatic, now Frankfurt" was cut. */
-  .lines > div:has(.place > :first-child:not(.spot)) { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
-  .lines > div:has(.place > :first-child:not(.spot)) .place { inline-size: 100%; }
+  .lines.lines.lines > div[data-choice] { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+  .lines > [data-choice] .place { inline-size: 100%; }
   /* A name over two lines starts level with its text. */
   .must > div { align-items: start; }
   .get { grid-template-columns: minmax(0, 1fr); }

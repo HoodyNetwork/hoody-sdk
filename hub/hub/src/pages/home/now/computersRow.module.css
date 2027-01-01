@@ -1,5 +1,5 @@
 /* The computers as cells (ComputersRow.tsx), each made as a line of the lists above: its sign, its name, a grey line, and what one can press
-   at the end. Four rows of cells at most: the others are out of sight and out of reach, behind the way to all of them. */
+   at the end. Four rows of cells at most: the others are not drawn, they stand behind the way to all of them. */
 .row {
   display: grid;
   overflow: hidden;
@@ -18,10 +18,6 @@
   align-items: center;
   gap: var(--sp-1);
   min-inline-size: 0;
-}
-
-.piece[data-out] {
-  visibility: hidden;
 }
 
 .link {

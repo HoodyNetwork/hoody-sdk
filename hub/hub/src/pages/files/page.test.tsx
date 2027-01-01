@@ -1,6 +1,7 @@
 // Vitest: the Files page in every fixture state (states), and what each pane sends.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within, type RenderedPage } from '@app/testing';
+import { DEEP_DIR } from './deep.fixtures';
 import { seen } from './fixtures';
 import { links } from './links';
 import page from './page';
@@ -119,16 +120,47 @@ describe('files page', () => {
   });
 
   it('keeps a folder core cannot address closed, with the reason', async () => {
-    const { router } = await renderPage(page, { path: `${A}&ap=%2Fsrv%2Fa%2Fb%2Fc%2Fd%2Fe%2Ff%2Fg%2Fh` });
-    expect(await screen.findByText(strings['blocked.deep'])).toBeInTheDocument();
+    const { router } = await renderPage(page, { path: `${A}&ap=%2Fhome%2Fada%2Ftab%09dir` });
+    expect(await screen.findByText(strings['blocked.name'])).toBeInTheDocument();
     // The state's own Up one folder (the last; the bar's Up comes first and does the same).
     await userEvent.click(screen.getAllByRole('button', { name: strings['action.parent'] }).at(-1)!);
-    await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: '/srv/a/b/c/d/e/f/g' }));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: '/home/ada' }));
+  });
+
+  it('opens a folder with % and one with \\ in its name, and never the one its decoded name would be', async () => {
+    seen.length = 0;
+    const odd = '/home/ada/odd%dir';
+    const { router } = await renderPage(page, { path: `${A}&ap=%2Fhome%2Fada` });
+    const into = async (name: RegExp) => { (await within(await table()).findByRole('row', { name })).focus(); await userEvent.keyboard('{Enter}'); };
+    await into(/odd%dir/);
+    await within(await table()).findByRole('row', { name: /100%25\.txt/ });
+    await into(/a\\b(?!\.txt)/);
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: `${odd}/a\\b` }));
+    await within(await table()).findByRole('row', { name: /right\.txt/ });
+    await userEvent.click(screen.getAllByRole('button', { name: strings['action.up'] })[0]!);
+    await into(/100%25(?!\.txt)/);
+    await within(await table()).findByRole('row', { name: /inside\.txt/ });
+    expect(seen).toEqual(expect.arrayContaining([`atlas:${odd}`, `atlas:${odd}/a\\b`, `atlas:${odd}/100%25`]));
+    expect(seen).not.toContain(`atlas:${odd}/a/b`);
+  });
+
+  it('opens a folder 25 levels deep like any other, down into it and up again', async () => {
+    seen.length = 0;
+    const above = DEEP_DIR.slice(0, DEEP_DIR.lastIndexOf('/'));
+    const { router } = await renderPage(page, { path: `${A}&ap=${encodeURIComponent(above)}` });
+    const last = await within(await table()).findByRole('row', { name: /\bn25\b/ });
+    last.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: DEEP_DIR }));
+    await within(await table()).findByRole('row', { name: /checklist\.md/ });
+    expect(seen).toContain(`atlas:${DEEP_DIR}`);
+    await userEvent.click(screen.getAllByRole('button', { name: strings['action.up'] })[0]!);
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ ap: above }));
   });
 
   it('refuses a first part the files program reads as a command, and sends nothing for it', async () => {
     seen.length = 0;
-    await renderPage(page, { path: `${A}&ap=%2Fcopy&b=atlas.00a1&bp=%2Fhome%2Fada%2Fodd%25dir` });
+    await renderPage(page, { path: `${A}&ap=%2Fcopy&b=atlas.00a1&bp=%2Fhome%2Fada%2Ftab%09dir` });
     expect(await screen.findByText(strings['blocked.alias'])).toBeInTheDocument();
     expect(await screen.findByText(strings['blocked.name'])).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 50));
@@ -146,14 +178,19 @@ describe('files page', () => {
   it('marks a listed folder the Hub cannot open yet, in its row', async () => {
     await renderPage(page, { path: `${A}&ap=%2Fhome%2Fada` });
     const t = await table();
-    expect(within(await within(t).findByRole('row', { name: /odd%dir/ })).getByText(strings['row.closed'])).toBeInTheDocument();
+    expect(within(await within(t).findByRole('row', { name: /tab\\x09dir/ })).getByText(strings['row.closed'])).toBeInTheDocument();
     expect(within(within(t).getByRole('row', { name: /projects/ })).queryByText(strings['row.closed'])).toBeNull();
   });
 
-  it('marks a listed folder past the depth bound, in its row', async () => {
-    await renderPage(page, { path: `${A}&ap=%2Fsrv%2Fa%2Fb%2Fc%2Fd%2Fe%2Ff%2Fg` });
-    const t = await table();
-    expect(within(await within(t).findByRole('row', { name: /\bh\b/ })).getByText(strings['row.closed'])).toBeInTheDocument();
+  it('marks a listed folder the Hub cannot open, in its row; one at the ninth level is a folder like any other', async () => {
+    await renderPage(page, { path: `${A}&ap=%2Fhome%2Fada&b=atlas.00a1&bp=%2Fsrv%2Fa%2Fb%2Fc%2Fd%2Fe%2Ff%2Fg` });
+    const [left, right] = await waitFor(() => {
+      const all = screen.getAllByRole('table', { name: fill(strings['table.label'], { name: 'atlas' }) });
+      expect(all).toHaveLength(2);
+      return all;
+    });
+    expect(within(await within(left!).findByRole('row', { name: /tab\\x09dir/ })).getByText(strings['row.closed'])).toBeInTheDocument();
+    expect(within(await within(right!).findByRole('row', { name: /\bh\b/ })).queryByText(strings['row.closed'])).toBeNull();
   });
 
   it('says an empty folder is empty', async () => {

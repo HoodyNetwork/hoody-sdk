@@ -1,6 +1,6 @@
 // The kit gallery (/_kit): every component in every state, one tab per family. `?tab=` picks the
-// family, `?open=<state>` opens an overlay (see the overlays tab) and `?layout=settings|dashboard|wizard|faq|rail|
-// ai-conversation|sg-pane|list-side|list-fill` renders that whole-page layout (`sg-pane`: setting groups in a
+// family, `?open=<state>` opens an overlay (see the overlays tab) and `?layout=settings|dashboard|wizard|faq|loading|
+// rail|ai-conversation|sg-pane|list-side|list-fill` renders that whole-page layout (`sg-pane`: setting groups in a
 // ListDetailPage pane), so hub:shots --kit can frame each state without clicks.
 import { lazy, type ReactNode, Suspense, useMemo, useState } from 'react';
 import { Button, IconButton, LinkButton, type ButtonSize } from '../controls/Button';
@@ -21,7 +21,7 @@ import { AmountField } from '../forms/AmountField';
 import { Combobox, EntityPicker, Form, FormFooter, NumberField, RadioGroup, SecretField, SecretInput, Select } from '../forms/more';
 import { formatDateTime } from '../format';
 import { HeaderReadout } from '../layouts/HeaderReadout';
-import { DetailPage, Panel, Widget } from '../layouts/Layouts';
+import { DetailPage, PageLoading, Panel, Widget } from '../layouts/Layouts';
 import { Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
 import type { OutcomeLike } from '../outcome';
@@ -96,6 +96,7 @@ export default function KitGallery() {
   if (layout === 'dashboard') return <GalleryDashboard />;
   if (layout === 'wizard') return <GalleryWizard />;
   if (layout === 'faq') return <GalleryFaq />;
+  if (layout === 'loading') return <PageLoading title={t('title')} subtitle={t('subtitle')} />;
   if (layout === 'rail') return <GalleryRail />;
   if (layout === 'ai-conversation') return <GalleryAiConversation />;
   if (layout === 'sg-pane') return <GallerySettingPane />;

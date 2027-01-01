@@ -700,7 +700,6 @@
   "bf.who.commands": "{{count}} oleh perintah",
   "bf.who.web": "{{count}} oleh request web",
   "bf.offMany": "{{count}} komputer mati. Semua yang dijadwalkan di sana tidak berjalan.",
-  "bf.log": "Lognya",
   "bf.nextIn": "Berikutnya {{when}}",
   "bf.paused": "{{count}} dijeda",
   "faq.group.plan": "Merencanakan",

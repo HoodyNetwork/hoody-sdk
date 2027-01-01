@@ -73,7 +73,7 @@ describe('the first page', () => {
     await stands(history, '/files');
   });
 
-  // The Bots' file is there long before the overview's: their page showed for that time (30 Dec, Firefox on a slow network).
+  // The Bots' file is there long before the overview's: their page showed for that time (Firefox on a slow network).
   it.each([['the first load', '/bots'], ['a press on another page', '/files']])('the Bots page is not drawn on the way while the overview still loads: %s', async (_, from) => {
     let come = () => {};
     const file = new Promise<void>((go) => { come = go; });

@@ -4,7 +4,7 @@
 //
 // Contract, in plain words:
 //   - rulesFrom(answer): the document's version, its groups (name and kind; an IP group keeps its range, every
-//     other credential is dropped), what each group may open, the default, whether the proxy is switched off,
+//     other credential is dropped; of Hoody accounts only whether any will do, or how many are named), what each group may open, the default, whether the proxy is switched off,
 //     and how many hooks it has. null when the answer is not a document. Group names are the author's text: whoever shows
 //     one masks it like any id (a name may be a 24-hex id).
 //   - A grant: true or '*' is every instance; a number, a list or a "start-end" range is some (http and https
@@ -32,12 +32,15 @@ export interface Grant {
   unset?: true;
 }
 
+/** One way into a group. */
+export type SignIn = 'ip' | 'password' | 'jwt' | 'token' | 'identity' | 'other';
+
 export interface AccessRules {
   /** file_version: the write's If-Match is `file:v<version>`. 0 before the first write. */
   version: number;
   /** The document's project id (a write must name it); null when the answer has none. Never shown. */
   project: string | null;
-  groups: Array<{ name: string; kind: 'ip' | 'password' | 'jwt' | 'token' | 'identity' | 'mixed' | 'other'; range?: string; /** 'mixed': none of its sign-ins is a password. */ noPassword?: true; /** 'mixed': the address ranges among its sign-ins. */ ranges?: string[]; /** 'mixed': address ranges and nothing else. */ rangeOnly?: true; /** 'identity': no accounts are named, so every Hoody account gets in. */ anyAccount?: true; /** Only in both documents as one (access.effective.ts): the project's group, and whether its name is told. */ theirs?: 'named' | 'unnamed'; /** Address ranges of the project that are not told: of any size. */ rangeHidden?: true }>;
+  groups: Array<{ name: string; kind: SignIn | 'mixed'; range?: string; /** 'mixed': the kinds of its sign-ins, each once. */ ways?: SignIn[]; /** 'mixed': none of its sign-ins is a password. */ noPassword?: true; /** 'mixed': the address ranges among its sign-ins. */ ranges?: string[]; /** 'mixed': address ranges and nothing else. */ rangeOnly?: true; /** It, or one of its sign-ins, takes every Hoody account. */ anyAccount?: true; /** It takes the account of any administrator. */ anyAdmin?: true; /** How many Hoody accounts it names. */ accounts?: number; /** Whose Hoody accounts count is not told (UNTOLD_ACCOUNT). */ untold?: true; /** Only in both documents as one (access.effective.ts): the project's group, and whether its name is told. */ theirs?: 'named' | 'unnamed'; /** Address ranges of the project that are not told: of any size. */ rangeHidden?: true }>;
   grants: Array<{ group: string; programs: Grant[] }>;
   /** default 'allow' (true), 'deny' (false); null when 'inherit', missing or unknown. */
   allowByDefault: boolean | null;
@@ -75,6 +78,21 @@ function rangesOf(g: readonly unknown[]): { ranges?: string[]; rangeOnly?: true 
   return ranges.length ? { ranges, ...(g.every((x) => rec(x)?.type === 'ip') ? { rangeOnly: true as const } : {}) } : {};
 }
 
+const signInOf = (one: Record<string, unknown> | null): SignIn =>
+  one?.type === 'hoody-identity' ? 'identity' : (KINDS as readonly unknown[]).includes(one?.type) ? (one!.type as SignIn) : 'other';
+
+/** Stands in `users` where whose accounts count is not told (access.effective.ts): no account has this name. */
+export const UNTOLD_ACCOUNT = '\u0000untold';
+/** Whose Hoody accounts the sign-ins take, as the proxy decides it: no `users`, or an empty list, is every account, unless
+ *  `allow_types` leaves out ordinary ones ("user") or administrators ("admin"). A field of another form lets nobody in. */
+function accountsOf(signIns: readonly unknown[]): { anyAccount?: true; anyAdmin?: true; accounts?: number; untold?: true } {
+  const ids = signIns.flatMap((x) => { const d = rec(x); return d && signInOf(d) === 'identity' ? [d] : []; });
+  const any = (type: 'user' | 'admin') => ids.some((d) => (d.users === undefined || (Array.isArray(d.users) && d.users.length === 0)) && (d.allow_types === undefined || (Array.isArray(d.allow_types) && d.allow_types.includes(type))));
+  const named = new Set<unknown>(ids.flatMap((d) => (Array.isArray(d.users) ? d.users as unknown[] : [])));
+  const untold = named.delete(UNTOLD_ACCOUNT);
+  return { ...(any('user') ? { anyAccount: true } : {}), ...(any('admin') ? { anyAdmin: true } : {}), ...(named.size ? { accounts: named.size } : {}), ...(untold ? { untold } : {}) };
+}
+
 function grantOf(v: unknown): Grant['rule'] {
   if (v === true || v === '*') return 'all';
   if (v === false || (Array.isArray(v) && v.length === 0)) return 'none';
@@ -91,9 +109,9 @@ export function rulesFrom(answer: unknown): AccessRules | null {
   const groups: AccessRules['groups'] = Object.entries(rec(d.groups) ?? {}).map(([name, g]) => {
     const one = rec(g);
     // Several sign-ins in one group: any of them is enough, so one address entry of everyone makes it everyone's.
-    if (!one) return Array.isArray(g) ? { name, kind: 'mixed', ...(g.some((x) => rec(x)?.type === 'ip' && everyAddress(rec(x)?.range)) ? { range: EVERYONE_RANGE } : {}), ...(g.some((x) => rec(x)?.type === 'password') ? {} : { noPassword: true as const }), ...rangesOf(g) } : { name, kind: 'other' };
-    const kind = one.type === 'hoody-identity' ? 'identity' : (KINDS as readonly unknown[]).includes(one.type) ? (one.type as (typeof KINDS)[number]) : 'other';
-    return kind === 'ip' && typeof one.range === 'string' ? { name, kind, range: everyAddress(one.range) ? EVERYONE_RANGE : one.range } : { name, kind, ...(kind === 'identity' && one.users === undefined ? { anyAccount: true as const } : {}) };
+    if (!one) return Array.isArray(g) ? { name, kind: 'mixed', ways: [...new Set(g.map((x) => signInOf(rec(x))))], ...accountsOf(g), ...(g.some((x) => rec(x)?.type === 'ip' && everyAddress(rec(x)?.range)) ? { range: EVERYONE_RANGE } : {}), ...(g.some((x) => rec(x)?.type === 'password') ? {} : { noPassword: true as const }), ...rangesOf(g) } : { name, kind: 'other' };
+    const kind = signInOf(one);
+    return kind === 'ip' && typeof one.range === 'string' ? { name, kind, range: everyAddress(one.range) ? EVERYONE_RANGE : one.range } : { name, kind, ...accountsOf([one]) };
   });
   const grants = Object.entries(rec(d.permissions) ?? {}).map(([group, p]) => ({
     group,

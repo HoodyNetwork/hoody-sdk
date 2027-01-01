@@ -22,7 +22,6 @@
   "odd.title": "Lässt sich hier nicht öffnen",
   "odd.name": "Der Hub kann Namen mit {{sign}} nicht öffnen.",
   "odd.alias": "Der Hub kann keinen Ordner mit diesem Namen öffnen.",
-  "odd.deep": "Liegt mehr als 8 Ordner tief, zu tief zum Öffnen hier.",
   "odd.long": "Der Pfad ist zu lang, um ihn hier zu öffnen.",
   "odd.rename": "Im Terminal umbenennen",
   "odd.outside": "In eigenem Tab öffnen",

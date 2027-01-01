@@ -4,7 +4,6 @@
   "needs.whyFirst": "Yang memerlukan tindakan Anda ada di urutan pertama. Sisanya untuk dibaca, diurutkan per hari.",
   "needs.whyMore": "{{n}} atau lebih memerlukan Anda. Sisanya untuk dibaca, diurutkan per hari.",
   "needs.whyNone": "Tidak ada yang memerlukan Anda. Sisanya untuk dibaca, diurutkan per hari.",
-  "needs.whyUnknown": "Hub tidak dapat memeriksa apakah ada pembayaran yang jatuh tempo.",
   "needs.whyAll": "Anda sudah membaca semuanya. Pemberitahuan baru muncul di sini.",
   "bell.rest": "Untuk dibaca",
   "needs.more": "Tampilkan {{n}} lagi",

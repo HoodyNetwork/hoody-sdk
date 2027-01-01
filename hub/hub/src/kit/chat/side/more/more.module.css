@@ -20,9 +20,9 @@
 .first[aria-pressed='true'],
 .tab[data-on] > .name { color: var(--hx-ink); font-weight: 600; }
 
-.close { position: absolute; inset-inline-end: 2px; display: grid; place-items: center; inline-size: 22px; block-size: 22px; padding: 0; border: 0; border-radius: var(--r-1); background: none; color: var(--desk-quiet); opacity: 0; cursor: pointer; }
+.close { position: absolute; inset-inline-end: 2px; display: grid; place-items: center; inline-size: 22px; block-size: 22px; padding: 0; border: 0; border-radius: var(--r-1); color: var(--desk-quiet); opacity: 0; cursor: pointer; --bare-hover: var(--desk-soft); }
 .tab:hover > .close, .tab[data-on] > .close, .tab:focus-within > .close { opacity: 1; }
-.close:hover { background: var(--desk-soft); color: var(--hx-ink); }
+.close:hover { color: var(--hx-ink); }
 
 .rename { inline-size: 132px; block-size: 28px; padding: 0 var(--sp-2); border: var(--bw) solid var(--hx-blue); border-radius: var(--r-1); outline: none; background: var(--hx-card); color: var(--hx-ink); font: var(--t-body); }
 .first:focus-visible, .name:focus-visible { outline: var(--bw-2) solid var(--hx-focus); outline-offset: calc(-1 * var(--bw-2)); }

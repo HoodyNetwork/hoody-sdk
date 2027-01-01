@@ -12,6 +12,7 @@ import { chatListRealm, chatPlace, markPinned, onPinned, pinnedRev, type ChatLis
 import { computerState } from './computer';
 import { snapshot, type Target } from './ctx';
 import { routingNode } from './hosts';
+import { answerTimes } from './oneSubscription';
 import { computersPage, type ComputerWire } from './power';
 import { keyComputer, prefix, queryClient, useCore } from './query';
 import { useRealms } from './realms';
@@ -100,8 +101,9 @@ export function useBotsWaiting(): number | undefined {
 /** The running computers' Bot lists, shared by the badge and the Board (one read per computer, refreshed every 30 seconds
  *  while the page is visible, every WAITING_POLL_MS while a fresh answer shows a Bot waiting: computerBotsRead). A caller
  *  that passes `away` is the Bot alert's: it never polls a visible page itself (the badge does), and unless false it goes on
- *  reading while the page is hidden, about once a minute (computerBotsRead whileAway). */
-function useRunningBotLists(away?: BotsAway, observeOnly = false) {
+ *  reading while the page is hidden, about once a minute (computerBotsRead whileAway). `byTime`: the caller goes by when each list was
+ *  read, so it hears of a list that says what it said before; the others do not. */
+function useRunningBotLists(away?: BotsAway, observeOnly = false, byTime = false) {
   const core = useCore();
   const readable = useCan('computers.read');
   const visible = useVisible();
@@ -150,9 +152,28 @@ function useRunningBotLists(away?: BotsAway, observeOnly = false) {
     refetchInterval: !observeOnly && away === undefined ? 30_000 : false,
     away: !visible && !!away,
     shared: true,
+    heeds: byTime ? answerTimes : undefined,
   });
   return { on, rows, targets, unaddressed, ids, lists };
 }
+/** A computer that gave no list. One that never gave any is "pending" each time it is asked again: it stays silent until it answers,
+ *  else its row, its place and the numbers beside it would change at every poll (shell/menuWork.ts useSilentComputers, the same rule). */
+const silent = (l: { readonly data?: unknown; readonly isError: boolean; readonly errorUpdateCount: number }): boolean => l.isError || (l.data === undefined && l.errorUpdateCount > 0);
+/** The silent computers that a person has just asked again: their places say "reading" until the answer is here, or the press would show
+ *  nothing. A poll is not a press. */
+const pressed = new Set<string>();
+const pressHears = new Set<() => void>();
+let presses = 0;
+const onPresses = (l: () => void) => { pressHears.add(l); return () => { pressHears.delete(l); }; };
+const pressCount = () => presses;
+function askSilent(id: string, list: { readonly refetch: () => Promise<unknown> }): void {
+  const tell = () => { presses++; for (const l of pressHears) l(); };
+  const end = () => { pressed.delete(id); tell(); };
+  pressed.add(id);
+  tell();
+  list.refetch().then(end, end);
+}
+const stillSilent = (l: Parameters<typeof silent>[0], id: string | undefined): boolean => silent(l) && (l.isError || id === undefined || !pressed.has(id));
 
 /** How a hidden page goes on reading the Bot lists: not at all; from what it knows ('seen': it was the last one shown); or
  *  from one fresh read of the computers and their lists ('behind': another Hub tab was shown since, and may have changed them). */
@@ -212,7 +233,7 @@ onAgentAnswered((computer) => {
  *  old lists again by itself: they are enabled again). A page that is 'behind' reads the computers and the lists once, a
  *  computer that is new in that answer too, whatever older list of it is still kept. */
 export function useBotWaits(away: BotsAway): readonly BotWaits[] | undefined {
-  const { on, ids, lists } = useRunningBotLists(away);
+  const { on, ids, lists } = useRunningBotLists(away, false, true);
   const visible = useVisible();
   const readHidden = useRef(false);
   const behindAt = useRef(0);
@@ -332,7 +353,8 @@ export function refreshWaitingBot(key: string): void {
  *  source answers for it (left out of a list with its own read not in, or its computer under a password hold). */
 export function useBotsAwaitingDecision(watch: readonly WatchedBot[] = []): BotsAwaitingDecision {
   const core = useCore();
-  const { on, rows, targets, ids, lists } = useRunningBotLists();
+  // The times only decide between a list and what is known of a watched Bot from elsewhere.
+  const { on, rows, targets, ids, lists } = useRunningBotLists(undefined, false, watch.length > 0);
   const visible = useVisible();
   const known: string[] = [];
   // What each Bot is now, by key: the newest readable answer about it (waiting or not, with its gate and the time it was
@@ -472,7 +494,7 @@ export function useBotsWaitingRead(): BotsWaitingRead | undefined {
   let total = 0;
   let whole = rows.data.complete && unaddressed === 0;
   for (const list of lists) {
-    if (list.isError) continue; // A failed refetch can retain old data.
+    if (silent(list)) continue; // A failed refetch can retain old data.
     if (!list.data) return undefined;
     answered++;
     if (list.data.hasMore) whole = false;
@@ -559,12 +581,13 @@ export interface BotActivity {
  *  A Bot another agent program serves is left out: its log is not here. undefined: no account, or no list of computers yet. */
 export function useBotActivity(): readonly BotActivity[] | undefined {
   const { on, rows, targets, ids, lists } = useRunningBotLists();
+  useSyncExternalStore(onPresses, pressCount, pressCount);
   if (!on || !rows.data) return undefined;
   return targets.map((t): BotActivity => {
     const computer = t.container.id;
     const list = lists[ids.indexOf(computer)];
-    const again = () => void list?.refetch();
-    if (!list || list.isError) return { computer, state: 'failed', bots: [], more: false, again };
+    const again = () => { if (list) askSilent(computer, list); };
+    if (!list || stillSilent(list, computer)) return { computer, state: 'failed', bots: [], more: false, again };
     if (!list.data) return { computer, state: 'loading', bots: [], more: false, again };
     const known = new Map(list.data.items.filter((b) => !botServedElsewhere(b)).map((b) => [`${String(b.realm)}~${String(b.id)}`, b] as const));
     return {
@@ -591,16 +614,20 @@ const asksOf = (raw: unknown): string | undefined => {
  *  computer did not answer or was not read, so there may be more. With no answer at all it is loading or not known, never
  *  "no Bots". `off`: computers that do not run were left out: no Bot waits there, but there may be Bots on them. */
 export function useDashboardBots(on: boolean): { read: Reading<readonly DashboardBot[]>; off: boolean; /** Reads again what failed. */ again: () => void } {
-  const read = useRunningBotLists();
-  const again = () => { for (const q of [read.rows, ...read.lists]) if (q.isError) void q.refetch(); };
+  const read = useRunningBotLists(undefined, false, on);
+  useSyncExternalStore(onPresses, pressCount, pressCount);
+  const again = () => {
+    if (read.rows.isError) void read.rows.refetch();
+    read.lists.forEach((q, i) => { const id = read.ids[i]; if (id !== undefined && silent(q)) askSilent(id, q); });
+  };
   return { read: dashboardBots(on, read), off: read.rows.data !== undefined && read.rows.data.rows.length > read.targets.length + read.unaddressed, again };
 }
 function dashboardBots(on: boolean, read: ReturnType<typeof useRunningBotLists>): Reading<readonly DashboardBot[]> {
   if (!on || !read.on) return { s: 'loading' };
-  const { rows, targets, unaddressed, lists } = read;
+  const { rows, targets, unaddressed, ids, lists } = read;
   if (!rows.data) return rows.isError ? { s: 'no', why: { w: 'unreachable' } } : { s: 'loading' };
   const answered = lists.filter((l) => l.data !== undefined);
-  if (lists.some((l) => l.data === undefined && !l.isError)) return { s: 'loading' };
+  if (lists.some((l, i) => l.data === undefined && !stillSilent(l, ids[i]))) return { s: 'loading' };
   if (targets.length + unaddressed > 0 && answered.length === 0) return { s: 'no', why: { w: 'unreachable' } };
   const out = new Map<string, DashboardBot>();
   for (const l of answered) {

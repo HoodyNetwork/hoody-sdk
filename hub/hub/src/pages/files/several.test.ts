@@ -1,5 +1,6 @@
 // Vitest: the several-items plan and its tally (several.ts).
 import { describe, expect, it } from 'vitest';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 import { capRest, planRest, planSeveral, sizeRefusal, SEVERAL_FOLDERS_MAX, SEVERAL_MAX, tallyOf, type SevItem, type SevOutcome } from './several';
 
 const f = (name: string, folder = '/home/ada'): SevItem => ({ path: `${folder}/${name}`, name, dir: false, size: 1, modified: 1 });
@@ -44,9 +45,10 @@ describe('planSeveral', () => {
   });
 
   it('a name core cannot send there is left out (badName), and one too deep (deep)', () => {
-    expect(where(planSeveral([f('50%.txt')], '/tmp', [], 'keep'))).toEqual(['skip:badName']);
-    const deep = '/' + Array.from({ length: 40 }, (_, i) => `d${i}`).join('/');
-    expect(planSeveral([f('a.txt')], deep, [], 'keep')[0]!.skip).toBe('deep');
+    expect(where(planSeveral([f('bell\u0007.txt')], '/tmp', [], 'keep'))).toEqual(['skip:badName']);
+    expect(where(planSeveral([f('50%.txt'), f('100%25.txt'), f('a\\b.txt')], '/tmp', [], 'keep'))).toEqual(['/tmp/50%.txt', '/tmp/100%25.txt', '/tmp/a\\b.txt']);
+    expect(planSeveral([f(TOO_LONG_NAME)], LONG_DIR, [], 'keep')[0]!.skip).toBe('deep');
+    expect(where(planSeveral([f('a.txt')], DEEP_DIR, [], 'keep'))).toEqual([`${DEEP_DIR}/a.txt`]);
   });
 
   it('into itself is said before a taken name, with Skip too', () => {
@@ -107,13 +109,13 @@ describe('planRest (Copy the rest)', () => {
     ]);
   });
   it('never a Keep-both name: a name the files program refuses there, or too deep, is left out', () => {
-    const rows = planRest('/s', '/a/b/c/d/e/f/g/s', ['x', 'ok'], new Set(['']));
-    expect(where(rows)).toEqual(['skip:deep', 'skip:deep']);
-    expect(where(planRest('/s', '/t/s', ['50%', 'ok'], new Set([''])))).toEqual(['skip:badName', '/t/s/ok']);
+    const rows = planRest('/s', LONG_DIR, [TOO_LONG_NAME, 'ok'], new Set(['']));
+    expect(where(rows)).toEqual(['skip:deep', `${LONG_DIR}/ok`]);
+    expect(where(planRest('/s', '/t/s', ['x\u0007', '50%', 'a\\b', 'ok'], new Set([''])))).toEqual(['skip:badName', '/t/s/50%', '/t/s/a\\b', '/t/s/ok']);
   });
   it('a nested item is judged where it lands, not at the top of the copy', () => {
-    // /t/s/a/b/c/d/e/f/x is past the deepest folder core reads; /t/s/x would not be.
-    expect(where(planRest('/s', '/t/s', ['a/b/c/d/e/f/x', 'a/y'], new Set(['', 'a', 'a/b', 'a/b/c', 'a/b/c/d', 'a/b/c/d/e', 'a/b/c/d/e/f'])))).toEqual(['skip:deep', '/t/s/a/y']);
+    // Below the long folder the path is longer than a computer can name; right in /t/s the same name would not be.
+    expect(where(planRest('/s', '/t/s', [`${LONG_DIR.slice(1)}/${TOO_LONG_NAME}`, `a/${TOO_LONG_NAME}`], new Set(['', 'a'])))).toEqual(['skip:deep', `/t/s/a/${TOO_LONG_NAME}`]);
   });
 });
 
@@ -134,11 +136,11 @@ describe('capRest: one press takes what one several-items press takes, in order'
     expect(c.more).toBe(4);
   });
   it('rows left out by the plan are not counted as waiting either', () => {
-    const r = planRest('/s', '/t/s', [...Array.from({ length: SEVERAL_MAX + 1 }, (_, i) => `x${i}`), '50%'], new Set(['']));
+    const r = planRest('/s', '/t/s', [...Array.from({ length: SEVERAL_MAX + 1 }, (_, i) => `x${i}`), 'x\u0007'], new Set(['']));
     expect(capRest(r).more).toBe(1);
   });
   it('rows left out by the plan do not take a place', () => {
-    const r = planRest('/s', '/t/s', ['50%', ...Array.from({ length: SEVERAL_MAX }, (_, i) => `x${i}`)], new Set(['']));
+    const r = planRest('/s', '/t/s', ['x\u0007', ...Array.from({ length: SEVERAL_MAX }, (_, i) => `x${i}`)], new Set(['']));
     expect(capRest(r)).toMatchObject({ more: 0 });
     expect(capRest(r).rows).toHaveLength(SEVERAL_MAX + 1);
   });

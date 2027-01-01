@@ -114,12 +114,9 @@
   }
 }
 
-/* The one kind of heading: in ink and bold, where the rows are plain. */
+/* Where a heading stands; its look is every menu's (overlays/groupHead.module.css). */
 .heading {
   padding: var(--sp-4) var(--sp-2) var(--sp-1);
-  color: var(--hx-ink);
-  font: var(--t-small);
-  font-weight: var(--fw-bold);
   break-after: avoid;
 }
 

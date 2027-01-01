@@ -21,7 +21,6 @@ export const allow: PageAllow = {
   'layout.localChrome': {
     'parts/FactsRail.tsx': 1,
     'parts/SectionNav.tsx': 1,
-    'parts/Sections.tsx': 1,
   },
   'layout.slot': {
     'parts/DoorPanel.tsx': 1,

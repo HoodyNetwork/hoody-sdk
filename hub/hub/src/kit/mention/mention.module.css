@@ -32,31 +32,6 @@
   --menu-steps: var(--shape-pop);
 }
 
-/* In the browser's top layer (MentionMenu Frame): nothing the page draws after the box covers it. Its place is set beside the box. */
-.menu[popover] {
-  position: fixed;
-  inset: auto;
-  overflow: visible;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-}
-
-/* A border can't follow the steps: the frame's ground is the line, one pixel around the inner ground. */
-.frame,
-.inside {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-block-size: 0;
-  clip-path: var(--menu-steps);
-}
-
-.frame { padding: var(--bw); background: var(--menu-rim, var(--pop-line)); }
-.inside { background: var(--pop-bg); }
-
 .trail {
   display: flex;
   flex: none;
@@ -76,12 +51,11 @@
   inline-size: 32px;
   block-size: 32px;
   border: 0;
-  background: none;
   color: var(--hx-ink);
   cursor: pointer;
-}
 
-.back:hover { background: var(--pop-hover); }
+  --bare-hover: var(--pop-hover);
+}
 
 /* A deep path keeps its end in sight. */
 .path {
@@ -144,6 +118,9 @@
   outline: none;
   cursor: pointer;
 }
+
+/* A row brought into view stands under its header, which stays at the list's top. */
+.group .row { scroll-margin-block-start: calc(var(--sp-3) + var(--lh-box-small)); }
 
 .rowOff { color: var(--hx-muted); cursor: default; }
 .rowOff .sign { filter: grayscale(1); opacity: 0.6; }

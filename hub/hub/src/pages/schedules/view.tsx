@@ -12,7 +12,7 @@ import { useScheduleFailAlert } from './failAlert';
 import { KIND_FILTERS, NEW_LOOP, type SchedRow, type SourceKey, SHOW_FILTERS, SOURCE_KEYS, actFor, attentionRank, chatIn, commandOf, confirmStands, countCreated, createBaseline, createProven, editProven, loopIn, merge, model, nameForCommand, nextAt, proofOf, searchWords, statusOf, storedName, type RawSchedules } from './logic';
 import { links as botsLinks } from '../bots/links';
 import { links as computerLinks } from '../computers/links';
-import { logsLinkFor, useLogsEntry } from '../logs/links';
+import { useLogsEntry } from '../logs/links';
 import { pageFaq } from './faq';
 import { links as schedulesLinks } from './links';
 import { links as scriptsLinks, scriptTerminal } from '../scripts/links';
@@ -185,7 +185,6 @@ function Schedules() {
   const [say, setSay] = useState('');
   const sayStart = useRef('');
   const sayExample = useRef<ExampleId | undefined>(undefined);
-  const logsLink = usePageLink('logs');
   // Only a schedule the page can edit opens the editor, however its key got into the URL.
   const editable = edit && edit !== 'new' ? m?.rows.find((r) => r.key === edit && r.can.edit) : undefined;
   // Once open it stays, with what was typed, while a read lacks its row: deleted meanwhile, or its program did not answer.
@@ -250,14 +249,14 @@ function Schedules() {
     },
     [scriptsLink, go, handle, computerKey],
   );
-  // The runs of its script, in Logs. What a command wrote is kept nowhere, and what a web call got back does not say its schedule:
-  // the entry says so. A loop writes into its chat, which has an entry of its own.
+  // The runs of its script, or what its web request got back, in Logs. What a command wrote is kept nowhere: the entry says so. A
+  // loop writes into its chat, which has an entry of its own.
   const logsEntry = useLogsEntry();
   const logsOf = useCallback(
     (row: SchedRow, at = handle) => {
       if (row.src === 'cron') return logsEntry({ none: 'command' });
       if (row.src === 'raw') return logsEntry({ none: 'line' });
-      if (row.src === 'curl') return logsEntry({ none: 'call' });
+      if (row.src === 'curl') return logsEntry(at && typeof row.ref.job === 'string' ? { computer: at, call: row.ref.job, from: schedulesLinks.item(row.key, at) } : null);
       return logsEntry(row.src === 'exec' && at && typeof row.ref.handoff === 'string' && row.ref.handoff
         ? { computer: at, script: row.ref.handoff, window: '24h', from: schedulesLinks.item(row.key, at) } : null);
     },
@@ -974,14 +973,12 @@ function Schedules() {
     void data.refetch();
   };
   const openNew = () => { sayStart.current = say.trim(); sayExample.current = undefined; setEdit('new'); };
-  // What a sentence names is one press away: the script, the chat or the Bots behind it, the log of its failed run, its computer.
-  const hrefsOf = (r: Listed): { script?: string; chat?: string; log?: string } => {
+  // What a sentence names is one press away: the script, the chat or the Bots behind it, its computer.
+  const hrefsOf = (r: Listed): { script?: string; chat?: string } => {
     const at = r.place.here ? handle : r.place.sel;
     const script = r.src === 'exec' && scriptsLink?.kind === 'hub' && typeof r.ref.script === 'string' ? scriptsLinks.script(at, r.ref.script) : null;
-    const log = r.src === 'exec' && at && logsLink?.kind === 'hub' && typeof r.ref.handoff === 'string' && r.ref.handoff
-      ? logsLinkFor({ computer: at, script: r.ref.handoff, severity: 'failed', window: '24h' }) : '';
     const chat = r.src === 'loop' && aiLink ? chatIn(r, { id: r.place.id, name: r.place.name }) : '';
-    return { ...(script ? { script } : {}), ...(chat ? { chat } : {}), ...(log ? { log } : {}) };
+    return { ...(script ? { script } : {}), ...(chat ? { chat } : {}) };
   };
   const placeHref = (place: Place) => (computersLink?.kind === 'hub' ? computerLinks.item(place.here ? handle : place.sel) : undefined);
   const phone = isPhone && calm;

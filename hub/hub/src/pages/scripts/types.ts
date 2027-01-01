@@ -11,6 +11,8 @@ export interface Caps {
   executions: boolean;
   tests: boolean;
   publishable: boolean;
+  /** A move of a script takes its secret values, documents and saved tests along. */
+  moves?: boolean;
 }
 
 export interface MagicComments {
@@ -38,7 +40,22 @@ export interface Summary {
   calls: number;
   failed: number;
   lastOutcome?: string;
+  lastCallAt?: string;
   truncated?: boolean;
+}
+
+/** The last run of one script by its schedule (schedules/list): the summary above counts calls only. */
+export interface TimerRun {
+  at: string;
+  status: string;
+}
+
+/** One script's runs by schedule and by Run now in the last 24 hours. `more`: the computer did not read all of them, so there
+ *  are at least this many. */
+export interface TimerDay {
+  runs: number;
+  failed: number;
+  more: boolean;
 }
 
 /** The agent's record of a script made from an idea. */
@@ -123,6 +140,10 @@ export interface CompScripts {
   ownerRealm?: string | null;
   rows: ScriptRow[];
   summary: Record<string, Summary>;
+  /** The last run by schedule, by path; unset = not read (another computer's, or none is on a schedule). */
+  timers?: Record<string, TimerRun>;
+  /** The scripts with a schedule that hoody-exec did not take (missing from the same list), by path; unset = not known. */
+  notRunning?: readonly string[];
   /** Idea records by path; null = ownership could not be read (unknown, never "unmanaged"). */
   instances: Record<string, Instance> | null;
   /** With instances null, why: the read is still going, or it failed with this kind (core/source SourceErrorKind) and this
@@ -166,7 +187,8 @@ export interface ScriptItem {
   keyed: boolean;
   calls: number | null;
   failed: number | null;
-  lastRun?: 'ok' | 'failed';
+  /** 'notRunning': it has a schedule that hoody-exec did not take, so no run comes. */
+  lastRun?: 'ok' | 'failed' | 'notRunning';
   /** Made from an idea (template name), or elsewhere. */
   managed: { template: string; elsewhere: boolean } | null;
   /** Ownership could not be read. */
@@ -205,7 +227,10 @@ export interface Usage {
 
 export interface Failure {
   executionId: string;
-  status: number;
+  /** None for a call that was cut off, and for a run by schedule. */
+  status?: number | null;
+  /** A run by schedule: nobody called it, so Logs has no call to show. */
+  timer?: true;
   receivedAt: string;
   error?: string;
 }

@@ -36,7 +36,7 @@ const LEFT = new Set([
   'pages/bots/parts/TaskReport.strings.en.json report.newTabOne',
   // what an agent does in the browser on its computer ("opened a new tab" there), not where the Hub opens a thing
   'pages/ai/parts/browserSteps.strings.en.json newTab.o',
-  // the page Browsers is a hand-off in a terminal (pages/browsers/view.term.tsx), and its new tab is one of the browser it shows
+  // opens a tab in the browser on the computer, beside that browser's address (AddressBar.tsx), never one for the Hub
   'pages/browsers/strings.en.json newTab',
   // a browser refusing the tab of a Bot's file: nothing in a terminal blocks one
   'kit/path/path.strings.en.json tab.blocked',

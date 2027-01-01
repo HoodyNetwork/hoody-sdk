@@ -54,6 +54,7 @@ import { useThemePreviewLive } from '@core/themeApply';
 import { endThemePreview, usePreviewTheme } from './themePreview';
 import { resetHref, useResetLoad } from './resetLoad';
 import { canKeepPick, canWriteReadyTheme, checkAgain, choosePageOnly, switchAgain, switchReadyTheme, undoThemeChange, useThemeSwitch, type SwitchRow } from './themeSwitch';
+import groupLook from '@kit/overlays/groupHead.module.css';
 import mark from '@kit/overlays/rowMark.module.css';
 import s from './Switchers.module.css';
 import { useSwitchHere } from './way/way';
@@ -802,7 +803,7 @@ function ThemeRows() {
           if (pick) void switchReadyTheme(pick.id);
         }}
       >
-        <Header className={s.menuHead}>{t('readyTheme.head')}</Header>
+        <Header className={cx(groupLook.head, s.menuHead)}>{t('readyTheme.head')}</Header>
         {rows.map((r) => (
           <MenuItem key={r.id} id={READY_KEY + r.id} className={cx(s.item, mark.ofMenu)} textValue={r.label} isDisabled={sw.busy || previewing}>
             <Icon name={r.icon} size="sm" />
@@ -1014,7 +1015,7 @@ export function AccountMenu({ onOpenShortcuts, compact, social, skills, context,
               if (k === 'light' || k === 'dark' || k === 'system') prefs.setTheme(k);
             }}
           >
-            <Header className={s.menuHead}>{t('account.appearance')}</Header>
+            <Header className={cx(groupLook.head, s.menuHead)}>{t('account.appearance')}</Header>
             <MenuItem id="light" className={cx(s.item, s.themeTile)} textValue={t('theme.light')}>
               <Icon name="sun" size="sm" />
               <span>{t('theme.light')}</span>
@@ -1249,7 +1250,7 @@ export function PhoneContext({ inMenu = false, alone = false }: { inMenu?: boole
               </Heading>
             </header>
             <div className={s.sheetBody}>
-              <h3 className={s.menuHead}>{t('top.realm')}</h3>
+              <h3 className={cx(groupLook.head, s.menuHead)}>{t('top.realm')}</h3>
               <RealmHelp sheet onFollow={() => setOpen(false)} />
               <ul className={s.sheetList}>
                 {data.setRealm && data.realms.length > 0 && (
@@ -1304,7 +1305,7 @@ export function PhoneContext({ inMenu = false, alone = false }: { inMenu?: boole
                   </li>
                 )}
               </ul>
-              <h3 className={s.menuHead}>{t('top.computer')}</h3>
+              <h3 className={cx(groupLook.head, s.menuHead)}>{t('top.computer')}</h3>
               <ul className={s.sheetList}>
                 {data.computers.length > 0 && data.clearComputer && (
                   <li>

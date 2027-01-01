@@ -17,6 +17,8 @@ import { Spinner } from '../states/States';
 import stateStrings from '../states/strings.en.json';
 import { useStrings } from '../strings';
 import kitStrings from '../strings.en.json';
+import groupLook from '../overlays/groupHead.module.css';
+import { frameEdge } from '../hubFrame';
 import { MenuFrame, menuPopoverClass } from '../overlays/Menu';
 import { MenuSign } from '../overlays/MenuSign';
 import { POPOVER_OFFSET } from '../overlays/shared';
@@ -135,7 +137,7 @@ function Sections({ sections }: { sections: { title: string | null; rows: Option
           <OptionRows key="" rows={g.rows} />
         ) : (
           <ListBoxSection key={g.title} className={s.section}>
-            <Header className={s.sectionHead}>{g.title}</Header>
+            <Header className={cx(groupLook.head, s.sectionHead)}>{g.title}</Header>
             <OptionRows rows={g.rows} />
           </ListBoxSection>
         ),
@@ -273,7 +275,7 @@ function ComboField<V extends string>({ label, description, errorMessage, classN
         </AriaButton>
       </CommitText>
       <FieldNotes description={description} errorMessage={errorMessage} />
-      <Popover className={cx(menuPopoverClass, s.comboPop)} offset={POPOVER_OFFSET}><MenuFrame>
+      <Popover className={cx(menuPopoverClass, s.comboPop)} offset={POPOVER_OFFSET} {...frameEdge()}><MenuFrame>
         <ListBox className={cx(s.listbox, s.comboList)} renderEmptyState={() => <div className={s.empty}>{emptyText ?? t('combo.empty')}</div>}>
           <Sections sections={sections} />
         </ListBox>

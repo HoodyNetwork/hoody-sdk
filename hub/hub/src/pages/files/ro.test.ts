@@ -29,9 +29,13 @@ describe('fileLink', () => {
   it('encodes each part, so a name cannot add a query or a path', () => {
     expect(fileLink(C, '/home/a b/x?y#z&q=1', 'download')).toMatch(/\/api\/v1\/files\/home\/a%20b\/x%3Fy%23z%26q%3D1\?download=1$/);
   });
+  it('sends % and \\ encoded, so 100%25.txt is never 100%.txt and a\\b never a/b', () => {
+    expect(fileLink(C, '/home/100%25.txt', 'download')).toMatch(/\/home\/100%2525\.txt\?download=1$/);
+    expect(fileLink(C, '/home/50% off/a%2Fb.txt', 'view')).toMatch(/\/home\/50%25%20off\/a%252Fb\.txt\?view$/);
+    expect(fileLink(C, '/home/a\\b', 'view')).toMatch(/\/home\/a%5Cb\?view$/);
+  });
   it('refuses what core cannot send and the program\'s own first parts, but no depth limit', () => {
-    expect(fileLink(C, '/home/50%off.txt', 'download')).toBe('');
-    expect(fileLink(C, '/home/a\\b', 'view')).toBe('');
+    expect(fileLink(C, '/\\a', 'view')).toBe('');
     expect(fileLink(C, '/home/bell\u0007.txt', 'view')).toBe('');
     expect(fileLink(C, '/__hoody' + '-files__/openapi.json', 'view')).toBe('');
     expect(fileLink(C, '/hoody-files-assets_v1.2.3/index.js', 'edit')).toBe('');
@@ -131,6 +135,21 @@ describe('find', () => {
     expect(foundOf({ path: '/home' }, '/home')).toBeNull();
     expect(foundOf(null, '/home')).toBeNull();
   });
+  it('puts the real name of a searched folder with a \\ back in front', () => {
+    const got = foundOf({ path: '/srv/a\\b', entries: [{ name: '/srv/a/b/note.txt', is_dir: false, size: 1 }] }, '/srv/a\\b')!;
+    expect(got.items.map((f) => [f.path, f.name, f.twin])).toEqual([['/srv/a\\b/note.txt', 'note.txt', undefined]]);
+    // A program that answers with the real path.
+    const real = foundOf({ path: '/srv/a\\b', entries: [{ name: '/srv/a\\b/c\\d.txt', is_dir: false, size: 1 }] }, '/srv/a\\b')!;
+    expect(real.items.map((f) => [f.path, f.name])).toEqual([['/srv/a\\b/c\\d.txt', 'c\\d.txt']]);
+    // The top folder, and a match outside.
+    expect(foundOf({ path: '/', entries: [{ name: '/a/b', is_dir: false, size: 1 }] }, '/')!.items[0]).toMatchObject({ path: '/a/b', name: 'a/b' });
+    expect(foundOf({ path: '/srv/a\\b', entries: [{ name: '/srv/a/c', is_dir: false, size: 1 }] }, '/srv/a\\b')).toBeNull();
+  });
+  it('marks two matches of one path: one of them has a \\ in its name', () => {
+    const file = (name: string, size: number) => ({ name, is_dir: false, size });
+    const got = foundOf({ path: '/srv', entries: [file('/srv/c/d.txt', 1), file('/srv/e.txt', 2), file('/srv/c/d.txt', 3)] }, '/srv')!;
+    expect(got.items.map((f) => f.twin === true)).toEqual([true, false, true]);
+  });
   it('says when the program stopped at its limit, and marks inexact names', () => {
     const entries = Array.from({ length: FIND_CAP }, (_, i) => ({ name: `/srv/f${i}`, is_dir: false, size: 1 }));
     expect(foundOf({ path: '/srv', entries }, '/srv')!.capped).toBe(true);
@@ -141,17 +160,17 @@ describe('find', () => {
 // The files program's openapi.json: getFile on /api/v1/files/{path} documents ?thumbnail (+size), ?lines and ?q.
 describe('read-only routes', () => {
   type R = { method: string; path: string; query: readonly string[]; maxBytes?: number };
-  const all = Object.values(roRoutes).flatMap((v): unknown[] => (Array.isArray(v) ? v : [v])).filter((v): v is R => typeof v === 'object' && v !== null && 'path' in v);
-  it('declares only documented reads of getFile and grepFiles, one part deep or more', () => {
-    expect(all.length).toBe(4 * 8);
+  const all = (Object.values(roRoutes) as unknown[]).filter((v): v is R => typeof v === 'object' && v !== null && 'path' in v);
+  it('declares only documented reads of getFile and grepFiles, each for an item at any depth', () => {
+    expect(all.length).toBe(4);
     for (const r of all) {
       expect(r.method).toBe('GET');
-      expect(r.path).toMatch(/^\/api\/v1\/files(\/grep)?(\/:p\d+)+$/);
+      expect(r.path).toMatch(/^\/api\/v1\/files(\/grep)?\/\*parts$/);
       expect(r.path.includes('/files/grep/') ? [['pattern', 'fixed_string', 'ignore_case', 'max_count', 'max_matches']] : [['thumbnail', 'size'], ['lines'], ['q']]).toContainEqual([...r.query]);
     }
   });
   it('bounds a search answer', () => {
-    for (const r of roRoutes.findRoutes) expect(r.maxBytes).toBe(roRoutes.FIND_BYTES);
+    for (const r of [roRoutes.findRoute, roRoutes.textRoute]) expect(r.maxBytes).toBe(roRoutes.FIND_BYTES);
   });
 });
 

@@ -1,6 +1,6 @@
 // Vitest: safeLabel: a file name as a one-line label for Open with's drawer, statuses and
 // the launch's row name. The preview's escaper (shared, not forked) plus tab and line feed; cut by grapheme with "…".
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LABEL_MAX, safeLabel } from './label';
 import { OW_LABEL_UNITS, OW_PROGRAM_MAX } from '../apps/links';
 import { escapeUnsafe, textOf } from './ro';
@@ -27,6 +27,23 @@ describe('safeLabel', () => {
     // The preview keeps them (its text is many lines): the same escaper, the label adds the two.
     expect(escapeUnsafe('a\tb\nc')).toBe('a\tb\nc');
     expect(textOf(new TextEncoder().encode('a\tb‮c'))).toBe('a\tb\\u202Ec');
+  });
+  it('asks the browser for one Segmenter, whatever the number of names, and none for a plain name', async () => {
+    const I = Intl as { Segmenter: typeof Intl.Segmenter }; // a writable view: the type has it read-only
+    const Real = I.Segmenter;
+    let made = 0, cut = 0;
+    I.Segmenter = class extends Real {
+      constructor(...a: ConstructorParameters<typeof Real>) { super(...a); made++; }
+      override segment(s: string) { cut++; return super.segment(s); }
+    } as typeof Real;
+    try {
+      vi.resetModules();
+      const fresh = (await import('./label')).safeLabel;
+      for (let i = 0; i < 1000; i++) fresh(`build-${i}.log`);
+      expect([made, cut]).toEqual([0, 0]);
+      for (let i = 0; i < 1000; i++) fresh(`\u00fcber-${i}.log`);
+      expect([made, cut]).toEqual([1, 1000]);
+    } finally { I.Segmenter = Real; }
   });
   it('cuts at 80 graphemes with "…", never inside a grapheme', () => {
     const long = 'x'.repeat(200);

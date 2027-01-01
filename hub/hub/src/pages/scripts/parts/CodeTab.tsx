@@ -108,7 +108,7 @@ export function CodeTab({ windowRoute, item, comp, ed, bench = false }: { bench?
         <ChangeBanner out={ed.out?.kind === 'failed' ? ed.out : null} what="save" onDismiss={ed.dismiss} />
         {unsaved ? <OutcomeBanner kind="failed" title={t('code.downloadRefused')} onDismiss={() => setUnsaved(false)} /* noDetails: no request was made; the code is over the size the browser is given as one file */ /> : null}
         </div>
-        <CodeEditor {...(bench ? { className: b.editor, rows: 8 } : {})} value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} />
+        <CodeEditor {...(bench ? { className: b.editor, rows: 3 } : {})} value={ed.text} onChange={ed.setText} label={t('code.label')} readOnly={readOnly} problems={problems} onSave={() => void ed.save()} lang={codeLangOf(item.path)} tools={tools} />
         <div className={bench ? b.codeNotes : s.codeMain}>
         {ed.verdict?.verdict === 'ready' && ed.verdict.missing.length > 0 ? <Band size="table">{t('code.willInstall', { names: ed.verdict.missing.join(', ') })}</Band> : null}
         {ed.dirty && ed.changes.length > 0 ? (

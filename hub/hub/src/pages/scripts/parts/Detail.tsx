@@ -16,6 +16,7 @@ import { InlineOutcome } from './Bits';
 import { CodeTab } from './CodeTab';
 import { StatusChip } from './List';
 import { OverviewTab } from './OverviewTab';
+import { MoveScript } from './MoveScript';
 import { OwnerHeld } from './OwnerHeld';
 import { RunIt } from './RunIt';
 import { useRunScript } from './runScript';
@@ -33,6 +34,10 @@ export interface DetailProps {
   comp: CompScripts;
   onChanged: () => unknown;
   onDeleted: () => void;
+  /** After a rename or move: the script stands at `to` (from the scripts root). Without it, no way to do so is offered. */
+  onMoved?: (to: string) => void;
+  /** Its move to `to` is sent now: the answer can be lost, and this detail with it. null: it was refused, nothing moved. */
+  onMoving?: (to: string | null) => void;
   /** The page's kept drafts: a changed script keeps its text while another one is open. */
   drafts?: DraftStore;
   /** The page's kept Test requests, the same way. */
@@ -100,7 +105,7 @@ export function DetailActions({ item, comp, asks }: { item: ScriptItem; comp: Co
 }
 
 /** Show the selected script and keep edits with the script they belong to. */
-export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsaved, asks: given, questions }: DetailProps) {
+export function Detail({ item, comp, onChanged, onDeleted, onMoved, onMoving, drafts, forms, onUnsaved, asks: given, questions }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const phone = useContainerNarrow(520);
@@ -141,7 +146,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
   // The Test tab's typed request, kept while another tab is shown (only the open tab is drawn), and by the page while another
   // script is. A detail drawn alone keeps its own.
   const [testForm] = useState<{ current: TestForm | null }>(() => (forms ? formIn(forms, itemKey(item)) : { current: null }));
-  const failures = useFailures(item.id, !!comp.caps?.executions && item.status === 'failing');
+  const failures = useFailures(item.id, !!comp.caps?.executions && item.status === 'failing', !!item.schedule);
   const w = writable(item, comp.caps);
   const canAi = w === 'ok' && comp.agent.writer;
 
@@ -209,7 +214,21 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
     if (web && resultsAsked && tabParam !== 'overview') setTab('overview', { replace: true });
   }, [web, resultsAsked, tabParam, setTab]);
 
+  const canMove = w === 'ok' && !!comp.caps?.moves && !!onMoved;
+  const setWin = windowRoute[1];
+  const closeMove = () => setWin(undefined, { replace: true, keepScroll: true, gone: true });
+  const moving = canMove && winAsked === 'rename' ? (
+    <MoveScript
+      key={itemKey(item)} item={item} comp={comp} unsaved={ed.dirty}
+      onClose={closeMove}
+      onSend={onMoving}
+      // The window leaves the address first: it would open again on the script at its new place.
+      onMoved={(to) => { ed.forget(); closeMove(); onMoved(to); }}
+    />
+  ) : null;
   const menu = [
+    // No step of its own in the history: after the move, Back would lead to the script's old place, where nothing is.
+    ...(canMove ? [{ id: 'rename', label: t('menu.rename'), icon: 'pen' as const, onAction: () => setWin('rename', { replace: true, keepScroll: true }) }] : []),
     ...(item.served ? [{ id: 'copy', label: t(item.dynamic ? 'menu.copyPattern' : 'menu.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
     { id: 'delete', label: t('menu.delete'), icon: 'trash' as const, tone: 'danger' as const, onAction: askDelete },
   ];
@@ -223,6 +242,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
     return (
       <Bench
         head={<>
+          {moving}
           {/* The page's questions, while a script is open: their "?" stands in this head, the start page's head is away. */}
           {questions}
           <DetailHeader
@@ -245,6 +265,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
         onView={show}
         failed={item.failed ?? 0}
         save={saveControls}
+        asking={canAi && aiOpen && !folded && view === 'code'}
         assistant={canAi ? (
           <>
             {ed.out && ed.out.kind !== 'done' ? <div className={s.outcomeLine}><InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} /></div> : null}
@@ -262,6 +283,7 @@ export function Detail({ item, comp, onChanged, onDeleted, drafts, forms, onUnsa
 
   return (
     <>
+      {moving}
       <DetailPage
         header={{
           title: item.name,

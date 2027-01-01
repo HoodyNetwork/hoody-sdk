@@ -6,7 +6,7 @@ import { Icon, IconButton, Link, PaneSeparator, PixelSign, RowNote, useContainer
 import { useTableDrag } from '@kit/data/drag';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { useFolders, type FilesComputer } from '../data';
-import { parentOf } from '../logic';
+import { parentOf, stillShown } from '../logic';
 import type { PathMenus } from '../pathAsk';
 import { holdsTable, usePlaceBeside } from './Columns';
 import columnStrings from './columns.strings.en.json';
@@ -93,8 +93,8 @@ function Tree({ c, path, top, topName, hrefOf, onMove, drop, menu }: TreeProps):
   const fold = (dir: string, on: boolean) => setOpen((x) => { const next = new Set(x); if (on) next.add(dir); else next.delete(dir); return next; });
   const drawn = useMemo(() => drawnOpen(top, open), [top, open]);
   const reads = useFolders(c, drawn);
-  const refused = (dir: string) => { const q = reads.get(dir); return q?.isError === true && !q.data; };
-  const readOf = (dir: string) => ({ entries: reads.get(dir)?.data?.entries, failed: refused(dir) });
+  const readOf = (dir: string) => stillShown(reads.get(dir), c.rules);
+  const refused = (dir: string) => readOf(dir).failed;
   const rows = treeRows({ top, topName, path, open, read: readOf });
   const folders = rows.filter((r): r is FolderRow => r.kind === 'folder');
   // A folder its parent does not list any more (deleted, renamed, never there) is not open: it would be read, and refused, again and again.

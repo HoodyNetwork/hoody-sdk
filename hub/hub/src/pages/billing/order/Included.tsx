@@ -1,7 +1,7 @@
 // What one gets for the money, in the window one buys in: the eight lines of the card on Plans (lineup/Included.tsx, the same
 // list), then one fold that opens in place. "Everything in Plus" is that plan's own column of the comparison, with what it does
 // not have; its button "Compare with ..." shows the other plans beside it, with the way to them.
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Button, Disclosure, byLocale, useGo, useSearch, useStrings } from '@kit';
 import { usePlans, usePlansRegions } from '../data';
 import { openHref } from '../getserver/offers.pure';
@@ -55,14 +55,17 @@ export interface FoldsProps {
   facts: ReactNode;
   /** Under the list: that it is a server of its own beside the free one. */
   note: ReactNode;
+  /** Told when it is opened and shut. */
+  onOpen?: (open: boolean) => void;
 }
 
-export function Folds({ t, of, name, other, facts, note }: FoldsProps) {
+export function Folds({ t, of, name, other, facts, note, onOpen }: FoldsProps) {
   const w = useStrings(strings);
   const l = useStrings(lineupStrings);
   const go = useGo();
   const from = returnPath(useSearch().from) ?? links.view('plans');
   const [open, setOpen] = useState(false);
+  useEffect(() => onOpen?.(open), [open, onOpen]);
   const [beside, setBeside] = useState(false);
   const plans = usePlans();
   const onSale = useMemo(() => {

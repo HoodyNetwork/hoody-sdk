@@ -17,7 +17,7 @@
 //   - the engine ends when the account, realm generation or computer it was made for is gone: on its next
 //     network step, or at once when core bumps the generation (registry.ts calls checkAlive).
 import * as A from './attach';
-import { provenTurns, savedOf, transcript, turnIds } from './saved';
+import { provenTurns, revisionOf, savedOf, transcript, turnIds, type Transcript } from './saved';
 import { reservePublication, publishTranscript } from './transcriptCache';
 import * as C from './conv';
 import { ConversationStore, Conversations, pointer, type Origin, type ReadStamp } from './conversation';
@@ -272,6 +272,9 @@ const QUIET_MS = 30000;
 const AUTO_DEFAULT = true;
 /** A dormant session is read again this often while the panel is open. */
 const DORMANT_MS = 30000;
+/** The answer each saved record on this page came from, when the agent named its revision: an automatic read asks only
+ *  for what stands behind its turns, and an unmoved record is not sent again (readHistory). */
+const readAs = new WeakMap<Transcript, Record<string, unknown>>();
 /** Without a stream (watch level `state`, or a stream the budget refused), the session's state is read this often. */
 const STATE_MS = 5000;
 /** Sessions with counts whose Details > Usage turns a UsageLedger keeps (Snapshot.usage); the one folded longest ago goes first. */
@@ -5146,6 +5149,17 @@ export class AskEngine {
       } else if (!await stamp.publication.order) stamp.publication = undefined;
     }
     if (!this.live(g) || store !== this.owner || !store.current(stamp)) return { ok: false, e: null };
+    // An automatic read of a record this page holds asks for what stands behind its turns: a small answer from the same saved file,
+    // with its revision (the session's state may name an older one while the file is being replaced). The same one: the record held is
+    // installed as if it had come again. Another one, none, no answer, or an event that moved the record meanwhile: all of it is read.
+    const held = stamp.explicit || this.phaseNow !== 'ready' || store.view.shorter || store.view.rewritePending || store.view.trimUnknown || !store.view.saved
+      ? undefined : readAs.get(store.view.saved.body);
+    if (held) {
+      const rest = await settle(this.io.transcript(sid, realm, Number(held.turns_total)));
+      if (!this.live(g) || store !== this.owner || !store.current(stamp) || this.suspended || this.autoOff()) return { ok: false, e: null };
+      if (rest.ok && L.isObj(rest.b) && rest.b.session_id === sid && revisionOf(rest.b.history) === revisionOf(held.history) &&
+          store.view.saved && readAs.get(store.view.saved.body) === held) return { ok: true, b: held };
+    }
     return settle(this.io.transcript(sid, realm));
   }
   private install(stamp: ReadStamp, rec: AskRecord, body: unknown): boolean {
@@ -5154,13 +5168,15 @@ export class AskEngine {
     if (!t) return false;
     const proven = provenTurns(body, t), ids = turnIds(body, t);
     const previous = this.conv.saved, note = this.conv.updated;
-    let saved = previous && JSON.stringify(previous.body) === JSON.stringify(t) ? previous : savedOf(t, rec.at, proven, ids);
+    let saved = previous && (previous.body.messages === t.messages && String(previous.body.turn_boundaries) === String(t.turn_boundaries) || JSON.stringify(previous.body) === JSON.stringify(t)) ? previous : savedOf(t, rec.at, proven, ids);
     // The same messages keep their record (and its version); a proof, or turn ids, that changed are carried over to it.
     const was = saved.proven ?? new Set<string>();
     const proofMoved = was.size !== proven.size || [...proven].some(id => !was.has(id));
     const idsMoved = ids.length > 0 && JSON.stringify(saved.ids ?? []) !== JSON.stringify(ids);
     if (saved === previous && (proofMoved || idsMoved)) saved = { ...saved, proven, ...(ids.length ? { ids } : {}) };
     if (!this.owner.install(stamp, saved)) return false;
+    if (L.isObj(body) && revisionOf(body.history)) readAs.set(saved.body, { ...body, messages: saved.body.messages });
+    else readAs.delete(saved.body);
     const store = this.owner, updated = this.conv.updated;
     if (updated && updated !== note) this.later(() => {
       if (store.clearUpdate(updated) && this.owner === store) this.publish();
@@ -5258,6 +5274,8 @@ export class AskEngine {
     }
     if (L.isObj(env) && L.isObj(env.event)) {
       const type = env.event.type;
+      // The record moves with these: the next read is the whole one.
+      if (!historical && this.conv.saved && /^event\.(agent_done|turn_discarded|clear|trim_result|compacted)$/.test(String(type))) readAs.delete(this.conv.saved.body);
       if ((type === 'event.clear' || this.conv.rewritePending && (type === 'event.trim_result' || type === 'event.compacted')) && !historical && this.rec?.s && this.jr) {
         const ticket = reservePublication(this.slot.account, { computer: this.jr.handle, realm: this.rec.r, sid: this.rec.s });
         if (ticket) publishTranscript(ticket, null);

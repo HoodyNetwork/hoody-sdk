@@ -18,7 +18,7 @@ describe('agents.module.css', () => {
     const list = readFileSync(join(__dirname, 'List.tsx'), 'utf8');
     expect(rule('.goodFor')).toBe('');
     expect(list).toMatch(/<MarkCell mark=\{<Mark row=\{c\.row\.original\} \/>\} weight="strong"><Lines /);
-    expect(list).toMatch(/<CellLines>[\s\S]*<Name>[\s\S]*<RowNote cut>[\s\S]*<\/CellLines>/);
+    expect(list).toMatch(/<CellLines>[\s\S]*<Name>[\s\S]*<RowNote cut brief>[\s\S]*<\/CellLines>/);
   });
   it('the detail is one article that holds the settings, the tools and, in the More settings fold, the file, with room between them', () => {
     expect(rule('.detail')).toBe('');

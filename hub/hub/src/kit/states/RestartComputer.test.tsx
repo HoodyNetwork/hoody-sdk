@@ -52,6 +52,23 @@ function Version() {
   return fact ? <NewVersionLine computer={computer} target={target} fact={fact} /> : null;
 }
 
+/** A Restart that is for no new version, as in the row of a computer that failed. */
+function Mend() {
+  return <p>{useRestartComputer({ computer, target, look: 'text' }).action}</p>;
+}
+
+it('a Restart that is for no new version goes out, also when an earlier visit knew of one that is installed by now', async () => {
+  const programs = (ready: boolean) => answers.ok({ data: { hoody_programs: { running_version: ready ? '20261224-101112' : '20261228-124500', available_version: '20261228-124500', update_ready: ready } } });
+  await boot([reply(computerStatsRoute, () => programs(true))]);
+  await api(computerStatsRoute, { params: { id: ID } });
+  await bootFixtureCore({ keepStorage: true, rules: [reply(computerStatsRoute, () => programs(false)), ...rules()] });
+  expect(knownVersion(ID)).toBeUndefined();
+  show(<Mend />);
+  await press('Restart atlas');
+  await confirm();
+  await vi.waitFor(() => expect(sent).toEqual(['restart']));
+});
+
 describe('the version line', () => {
   const programs = { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: true };
   const read = () => api(computerStatsRoute, { params: { id: ID } });
@@ -309,7 +326,7 @@ describe('while it goes on', () => {
   });
 });
 
-// The real thing is another browser: nothing tells this page of it (tried on a computer of our own, 25 December 2026).
+// The real thing is another browser: nothing tells this page of it.
 describe('restarted in another browser meanwhile', () => {
   it('the frame notices by itself, reads again and sends nothing', async () => {
     const onReady = vi.fn();

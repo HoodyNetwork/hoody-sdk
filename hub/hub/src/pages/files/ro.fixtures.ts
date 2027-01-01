@@ -5,7 +5,7 @@
 // files in TEXTS, so each kind's colours show). A search walks the fake tree below the folder, as the program does,
 // and answers paths from the top.
 import { answers, reply, type FixtureRequest, type FixtureRule } from '@core';
-import { findRoutes, linesRoutes, textRoutes, thumbRoutes } from './ro.routes';
+import { findRoute, linesRoute, textRoute, thumbRoute } from './ro.routes';
 import { samplePhoto } from './thumbs.fixtures';
 
 // The sample line names the environment variable through ENV_PORT: the source text itself never holds an env-read token,
@@ -138,7 +138,8 @@ export function roRules(treeOf: (r: FixtureRequest) => Record<string, Node>, o: 
       for (const [f, size] of n.files ?? []) if (f.toLowerCase().includes(q)) entries.push({ name: `${dir}/${f}`, is_dir: false, size, modified: T0 });
     };
     walk(base);
-    return answers.ok({ path: base, count: entries.length, entries });
+    // The program writes a `\` in a match's path as `/`, and the searched folder as it is.
+    return answers.ok({ path: base, count: entries.length, entries: entries.map((e) => ({ ...e, name: e.name.replaceAll('\\', '/') })) });
   };
   const text = (r: FixtureRequest) => {
     if (o.find === 'off') return answers.refused(403, 'ACCESS_FORBIDDEN');
@@ -156,10 +157,5 @@ export function roRules(treeOf: (r: FixtureRequest) => Record<string, Node>, o: 
     if (q !== 'slow') walk(base);
     return answers.ok({ pattern: q, path: base, total_matches: matches.length, total_files_matched: new Set(matches.map((m) => m.path)).size, total_files_searched: 12, truncated: q === 'slow', duration_ms: 8, matches });
   };
-  return [
-    ...textRoutes.map((rt) => reply(rt, text)),
-    ...thumbRoutes.map((rt) => reply(rt, thumb)),
-    ...linesRoutes.map((rt) => reply(rt, lines)),
-    ...findRoutes.map((rt) => reply(rt, find)),
-  ];
+  return [reply(textRoute, text), reply(thumbRoute, thumb), reply(linesRoute, lines), reply(findRoute, find)];
 }

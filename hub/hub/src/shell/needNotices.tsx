@@ -8,7 +8,9 @@ import type { Due } from './needNotices.logic';
 
 export type { Due };
 
-interface Reader { useNeedNotices(): readonly NeedNotice[] | undefined }
+/** null: they could not be read. */
+type Rows = readonly NeedNotice[] | null;
+interface Reader { useNeedNotices(): Rows | undefined }
 interface Say<T> { on: (value: T) => void }
 
 /** Says its value when it is another one. */
@@ -19,13 +21,13 @@ function Tell<T>({ value, on }: Say<T> & { value: T }) {
 }
 
 const load = Object.values(import.meta.glob<Reader>('../pages/notifications/needs.ts'))[0];
-const Notices = load && lazy<(p: Say<readonly NeedNotice[]>) => ReactNode>(async () => {
+const Notices = load && lazy<(p: Say<Rows>) => ReactNode>(async () => {
   const reader = await load().catch(() => null);
-  if (!reader) return { default: ({ on }) => <Tell value={[]} on={on} /> };
+  if (!reader) return { default: ({ on }) => <Tell value={null} on={on} /> };
   const { useNeedNotices } = reader;
   return { default: function Read({ on }) {
     const rows = useNeedNotices();
-    return rows ? <Tell value={rows} on={on} /> : null;
+    return rows === undefined ? null : <Tell value={rows} on={on} />;
   } };
 });
 
@@ -33,7 +35,7 @@ const Notices = load && lazy<(p: Say<readonly NeedNotice[]>) => ReactNode>(async
 export interface DueRead { due: Due | null; known: boolean }
 
 /** `notices`: whether anything is unread, undefined while that is not known. With nothing unread the list is not read. */
-export function NeedReaders({ notices, onNotices, onDue }: { notices: boolean | undefined; onNotices: (rows: readonly NeedNotice[]) => void; onDue: (read: DueRead) => void }) {
+export function NeedReaders({ notices, onNotices, onDue }: { notices: boolean | undefined; onNotices: (rows: Rows) => void; onDue: (read: DueRead) => void }) {
   return <>
     {notices && Notices ? <Suspense fallback={null}><Notices on={onNotices} /></Suspense> : notices !== undefined && <Tell value={[]} on={onNotices} />}
     <Money>{({ due, known, reading }) => (due || !reading ? <Tell value={{ due: due ?? null, known: !!known }} on={onDue} /> : null)}</Money>

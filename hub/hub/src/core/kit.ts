@@ -5,7 +5,7 @@
 //     target and the route only: agent = agentBaseFor + /api/v1/agent, kit = buildPortUrl(project, container,
 //     kit, index). An agent call carries `realm=` as its route's realm kind allows (never in the path itself).
 //     Credentials are omitted, so a computer that asks for a login answers the Hub and never opens the browser's own box
-//     (only the agent calls of a Hub opened from disk include them, computer-login.ts fromDisk). The login the person gave
+//     (only the agent calls of a Hub opened from disk in Firefox include them, computer-login.ts withBrowsersOwn). The login the person gave
 //     the Hub is added by computer-login.ts fetchProgram, the one send of every leg; a call still refused for it fails with
 //     the code COMPUTER_LOGIN. No caller header except the route's idempotency key.
 //     A target whose server the latest accepted computer row withholds, or names otherwise (routing.ts), is refused
@@ -50,7 +50,7 @@
 //     the request went out; the note never changes the call's outcome.
 import { alive, onBump, tokenRealm, tokenSession, type Ctx, type Target } from './ctx';
 import { agentAnswerMark, agentErrorCode, noteAgentAnswer } from './agent-backoff';
-import { COMPUTER_LOGIN, fetchProgram, fromDisk, loginAtOf, loginRefused } from './computer-login';
+import { COMPUTER_LOGIN, fetchProgram, fromDisk, loginAtOf, loginRefused, withBrowsersOwn } from './computer-login';
 import { noteComputerAnswer } from './computer-word';
 import { noteShutAnswer, noteShutSilence } from './shut-note';
 import { edgeCodeOf } from './edgeCodes';
@@ -336,7 +336,7 @@ export function admit(route: Route, built: Built, opts: AdmitOptions): KitPlan |
   const fallback = agent && m === 'GET' && built.path === '/bots' && o.realm === 'all' && !secret ? url.replace(/[?&]realm=all$/, '') : '';
   const added = !route.file && Object.keys(hdr).length > 0;
   const plan: KitPlan = Object.freeze({
-    url, method: m, headers: Object.freeze(headers), credentials: agent && fromDisk() ? 'include' : 'omit', body: o.raw ?? json, secret,
+    url, method: m, headers: Object.freeze(headers), credentials: agent && withBrowsersOwn() ? 'include' : 'omit', body: o.raw ?? json, secret,
     timeoutMs: route.timeoutMs || TIMEOUT, maxBytes: o.maxBytes || cap,
     proves: m === 'GET' && !route.idem && !added && !withExtra, preflight: json !== undefined || !!route.idem || added || withExtra || (m !== 'GET' && m !== 'POST'), fallback,
     meta: Object.freeze({ route, method: m, path: built.path, query: built.query, body: o.raw ?? built.body, target: tg || null, ...(agent && o.realm && route.realm !== 'none' ? { realm: o.realm } : {}), ...(o.bind !== undefined ? { bind: o.bind } : {}) }),

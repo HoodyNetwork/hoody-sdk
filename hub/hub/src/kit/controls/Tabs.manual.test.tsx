@@ -1,5 +1,5 @@
 // Tabs keyboardActivation="manual" (the Feed's Map, Made, Learned, Earlier): each opens a drawer that takes the keyboard, so with the
-// default the first arrow opened the Map and the tabs behind it could not be reached by keyboard at all (29 December).
+// default the first arrow opened the Map and the tabs behind it could not be reached by keyboard at all.
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';

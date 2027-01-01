@@ -10,7 +10,7 @@
 //   - Pages never switch the realm themselves: that is the shell's switcher (switchRealm).
 import { useSyncExternalStore } from 'react';
 import { realm as selectedRealm, subscribe } from './ctx';
-import { count, displayName, list, onRealmNotice, pinnedRealm, realmCap, tint, type RealmColor } from './realm';
+import { count, displayName, list, onRealmNotice, pinnedRealm, realmCap, realmSources, tint, type RealmColor } from './realm';
 import { realmCapView, type RealmCapView } from './realmLimit';
 import { isRealmId } from './realm-id';
 
@@ -34,6 +34,7 @@ export interface RealmsView {
 
 let cache: RealmsView | null = null;
 let key = '';
+let madeOf: readonly unknown[] = [];
 
 function build(): RealmsView {
   const pin = pinnedRealm();
@@ -42,8 +43,12 @@ function build(): RealmsView {
   return Object.freeze({ selected: selectedRealm(), pinned: pin, rows: rows ? Object.freeze(rows) : null });
 }
 
-/** The current view; the same object until something it shows changed. */
+/** The current view; the same object until something it shows changed. Every reader asks at each of its draws, so the rows are
+ *  made only when something they are made of was replaced. */
 export function realmsView(): RealmsView {
+  const now = [selectedRealm(), pinnedRealm(), ...realmSources()];
+  if (cache && now.every((v, i) => v === madeOf[i])) return cache;
+  madeOf = now;
   const next = build();
   const k = JSON.stringify(next);
   if (cache && k === key) return cache;

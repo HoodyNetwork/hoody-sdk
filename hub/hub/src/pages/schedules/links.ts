@@ -6,6 +6,9 @@ export const links = {
   /** One schedule selected (the row key, e.g. "cron:user/<id>"), of the computer `sel` names when given: another computer can have a
    *  schedule of the same key. */
   item: (key: string, sel?: string) => `/schedules?${sel ? `computer=${encodeURIComponent(sel)}&` : ''}sel=${encodeURIComponent(key)}`,
+  /** A script's own schedule (its root-relative path, "default/1/jobs/a.ts"), with its runs: those by the clock and by Run now, which
+   *  Logs never lists. For folder 1 only, the one whose schedules this page reads (scripts/logic.ts runsHref decides). */
+  script: (rootRel: string, sel: string) => `/schedules?computer=${encodeURIComponent(sel)}&sel=${encodeURIComponent(`exec:${rootRel}`)}`,
   /** The New schedule drawer. */
   create: '/schedules?edit=new',
   /** The same on one computer (core computerSel), whatever the top bar shows. */

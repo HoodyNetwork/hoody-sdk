@@ -433,7 +433,7 @@
   "readers.end.failed": "未更改。重试",
   "room.title": "你的账号存储空间",
   "room.amount": "已用 {{percent}}%，共 {{limit}} MB",
-  "room.list_other": "此列表中有 {{count}} 个条目，{{size}}",
+  "room.list_other": "{{name}}：{{count}} 个条目，{{size}}",
   "room.used": "整个账号：已使用 {{limit}} MB 的 {{percent}}%",
   "use.where": "读取位置",
   "use.inTerminal": "终端",

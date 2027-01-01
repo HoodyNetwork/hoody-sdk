@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { join, posix } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { beyond } from './conformance/asof';
 
 const A = createRequire(import.meta.url)('../../scripts/lint/anatomy.cjs') as {
   readTree(dir: string): Record<string, string>;
@@ -1343,7 +1344,7 @@ describe('page FAQ conformance: the source tree', () => {
   });
   it('every page FAQ keeps the contract', () => {
     // Thrown, not compared: a long list is cut short in a comparison, and each line names the file to repair.
-    const problems = faqProblems(A.readTree(SRC));
+    const problems = beyond(faqProblems(A.readTree(SRC)));
     const files = [...new Set(problems.map((x) => x.split(': ')[0]))].map((f) => `${f} ${problems.filter((x) => x.startsWith(`${f}: `)).length}`);
     if (problems.length) throw new Error(`${problems.length} places (${files.join(', ')}): ${[...new Set(problems)].join(' | ')}`);
   }, 600_000); // only against a hang: it parses every source file, 20 s here and over two minutes on a busy test computer

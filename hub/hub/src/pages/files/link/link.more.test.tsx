@@ -1,19 +1,29 @@
 // Vitest: Download from a link, what the window offers beyond one link: name and size before the start, several links, a taken name,
 // a SHA-256, unpacking, a schedule, and the downloads of the computer under the fields.
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 /* eslint-disable no-restricted-globals -- a link download is kept in browser storage: each case starts without one from the case before */
 import { screen, userEvent, waitFor, within } from '@app/testing';
 import { dropCommand, handedCommand } from '../../schedules/links';
-import { exists, resetFiles, sentChanges } from '../fixtures';
+import { exists, resetFiles, sentChanges, skipInListingWhile } from '../fixtures';
 import page from '../page';
 import us from '../Upload.strings.en.json';
 import fs from '../strings.en.json';
 import { renderPage } from '../transfers/testing';
+import type * as After from './after';
 import { setAfterPaceForTest } from './after';
 import { resetLinksForTest, setBusyWaitsForTest } from './data';
 import { FIXTURE_SUM, answerHead, linkCancels, linkHeads, linkNames, linkSends } from './fixtures';
 import ls from './link.strings.en.json';
 import { dispositionName, headAnswer } from './peek';
+
+// What the window sends off after each download, kept here so that a case can wait for its end: that nothing more was changed is known only then.
+const following = vi.hoisted((): Promise<void>[] => []);
+vi.mock('./after', async (importOriginal) => {
+  const real = await importOriginal<typeof After>();
+  return { ...real, followUp: (...asked: Parameters<typeof real.followUp>) => { const run = real.followUp(...asked); following.push(run); return run; } };
+});
+/** Every download of the case was followed to its end, with all its steps. */
+async function followedUp(downloads: number): Promise<void> { expect(following).toHaveLength(downloads); await Promise.all(following); }
 
 const ISO = 'https://downloads.example/big.iso';
 const fill = (s: string, v: Record<string, string> = {}) => s.replace(/\{\{(\w+)\}\}/g, (_, k: string) => v[k] ?? '');
@@ -46,7 +56,7 @@ const row = async (d: HTMLElement, name: string): Promise<HTMLElement> => {
 const rowSays = (d: HTMLElement, name: string, words: string) => waitFor(async () => expect((await row(d, name)).textContent).toContain(words), { timeout: 12_000 });
 
 beforeAll(async () => { await import('../view'); }, 120_000);
-beforeEach(() => { resetFiles(); resetLinksForTest(); dropCommand(); localStorage.clear(); setBusyWaitsForTest([20, 20]); setAfterPaceForTest(50); });
+beforeEach(() => { following.length = 0; resetFiles(); resetLinksForTest(); dropCommand(); localStorage.clear(); setBusyWaitsForTest([20, 20]); setAfterPaceForTest(50); });
 
 describe('before the start', () => {
   it('name and size come from the site; the name it gives is the one that is asked for', async () => {
@@ -144,6 +154,42 @@ describe('a taken name', () => {
     expect(sentChanges.filter((x) => x.startsWith('copy:'))).toEqual(['copy:/tmp/big-1.iso>/tmp/big.iso']);
     expect(exists('/tmp/big.iso')).toBe(true);
     expect(exists('/tmp/big-1.iso')).toBe(false);
+  }, 30_000);
+
+  it('replace, two links with one name: the second keeps its number, the first stays', async () => {
+    const d = await open();
+    await more(d);
+    await whenTaken(d, ls['opt.replace']);
+    await paste(d, `${ISO} https://mirror.example/big.iso`);
+    await press(d);
+    await waitFor(() => expect(linkSends).toHaveLength(2), WAIT);
+    await rowSays(d, 'big-1.iso', ls['st.done']);
+    await followedUp(2);
+    expect(sentChanges.filter((x) => x.startsWith('copy:'))).toEqual([]);
+    expect(exists('/tmp/big.iso')).toBe(true);
+    expect(exists('/tmp/big-1.iso')).toBe(true);
+  }, 30_000);
+
+  it('replace, a second link that asks for the number the first one waits under: only the old file is replaced', async () => {
+    const d = await twice(ls['opt.replace']);
+    await paste(d, ` https://mirror.example/big-1.iso`);
+    await press(d);
+    await waitFor(() => expect(linkNames).toEqual(['big.iso', 'big.iso', 'big-1.iso']), WAIT);
+    await rowSays(d, 'big.iso', ls['after.replaced']);
+    await followedUp(3);
+    expect(sentChanges.filter((x) => x.startsWith('copy:'))).toEqual(['copy:/tmp/big-1.iso>/tmp/big.iso']);
+  }, 30_000);
+
+  it('replace in a folder whose listing is not whole: a new name goes too, only the old file is replaced', async () => {
+    skipInListingWhile('/tmp', 'x'); // resetFiles() takes it back
+    const d = await twice(ls['opt.replace']);
+    await paste(d, ' https://downloads.example/new.zip');
+    await press(d);
+    await waitFor(() => expect(linkNames).toEqual(['big.iso', 'big.iso', 'new.zip']), WAIT);
+    await rowSays(d, 'big.iso', ls['after.replaced']);
+    await rowSays(d, 'new.zip', ls['st.done']);
+    expect(sentChanges.filter((x) => x.startsWith('copy:'))).toEqual(['copy:/tmp/big-1.iso>/tmp/big.iso']);
+    expect(d).not.toHaveTextContent('Nothing was started');
   }, 30_000);
 
   it('skip: nothing is sent, and the window says so', async () => {

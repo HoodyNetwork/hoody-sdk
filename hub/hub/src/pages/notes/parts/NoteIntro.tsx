@@ -1,4 +1,4 @@
-// What a note can hold and do: one heading and four things, each read off the Notes program (hoody-notes editor/commands: page-embed,
+// What a note can hold and do: one heading and four things, each read off the Notes program (its editor commands: page-embed,
 // embed, table, kanban, drawing; the document, edits and comments requests; typing-seen-live; export as Markdown or HTML).
 //   over All notes   small, and hidden for good by its x (kept in this browser); then the "?" of the page still says it (faq.ts)
 //   without a note   larger, under New note

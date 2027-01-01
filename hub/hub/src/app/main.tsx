@@ -52,6 +52,7 @@ import { hubLocale } from '@kit/lang';
 import { startTune, tuneOfText } from '@kit/look/tuneSheet';
 import { installFirstKeyMark } from '@kit/overlays/firstKey';
 import { installTransitionCancelFix } from '@kit/overlays/transitionCancel';
+import { installTypingStays } from '@kit/overlays/typingStays';
 
 declare global {
   interface Window {
@@ -65,6 +66,8 @@ if (!__HUB_FIXTURES__) adoptInjectedStyles();
 installTransitionCancelFix();
 // Before anything renders: a focus moved by code draws no box until this page's first key.
 installFirstKeyMark();
+// A frame that finishes loading never keeps the keyboard of a person who types somewhere else.
+installTypingStays();
 installRowPull();
 // Before anything renders: the room this browser's scroll bars take, for the boxes that keep it.
 startBarRoom();

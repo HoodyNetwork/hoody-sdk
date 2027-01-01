@@ -1,9 +1,11 @@
 // The menu's area "Files": the computers with their places below them, moving files, and the files last used in a chat. The
 // places are the Files page's own list (pages/files/menu.tsx), read only while this area is shown and their computer is open.
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { PressEvent } from 'react-aria-components';
 import { computerHandle, useCore } from '@core';
 import { lazyPanel, maskId, PixelSign, useGo, type PixelSignName } from '@kit';
 import { AreaGroup } from '@kit/layouts/AreaGroup';
+import { useNear } from '@kit/layouts/useNear';
 import { readChooserMemory, watchChooserMemory } from '@kit/pickers/fileChooser';
 import { AlikeName } from '@kit/data/AlikeName';
 import { useComputerStateSays } from '@kit/data/ComputerRow.pure';
@@ -27,6 +29,8 @@ import s from './AreasMenu.module.css';
 const FILES = '/files';
 /** About how many letters of a computer's name have room beside its flag, lamp and arrow. */
 const HOLDS = 15;
+/** So many computers are drawn in full at once; below them only those in view (useNear). */
+const FULL = 24;
 
 // Each chooser keeps its own newest-first list, without timestamps across choosers.
 function useChosen(source: string) {
@@ -108,50 +112,66 @@ function InSight({ say }: { say: (on: boolean) => void }) {
 
 /** A computer as a parent: its name leads to its files, its arrow folds its places. The open one starts open; what the person
  *  folded or opened stays so. The mark of the open page is on the place, and on the parent while that is folded away. */
-function Parent({ computer: c, href, first, marked, children }: { computer: ShellComputer; href: string; first: boolean; marked: boolean; children: ReactNode }) {
+const Parent = memo(function Parent({ computer: c, names, href, go, first, marked, now, children }: { computer: ShellComputer; names: readonly string[]; href: string; go: (href: string, event: PressEvent) => void; first: boolean; marked: boolean; /** Drawn in full wherever it stands. */ now: boolean; children?: ReactNode }) {
   const m = useStrings(menuWords);
-  const menu = useMenu();
   const says = useComputerStateSays();
   const [seen, setSeen] = useState(false);
+  const near = useNear(now || first || marked);
   const shown = shownStateOf(c);
   const runs = shown === 'running';
   const light = useComputerLight()(shown, c.id);
   const face = <Square color={c.color} off={!!shown && !runs} />;
   const dots = useDots(c.id, c.name, face);
-  const { computers } = useShellData();
   return (
-    <AreaGroup id={'menu.files.' + c.id} name={c.name} shown={<AlikeName name={c.name} all={computers.map((x) => x.name)} holds={HOLDS} />} face={face} flag={c.flag} asList first={first} dots={dots}
+    <AreaGroup id={'menu.files.' + c.id} name={c.name} shown={<AlikeName name={c.name} all={names} holds={HOLDS} />} face={face} flag={c.flag} asList first={first} near={near} dots={dots}
       around={(head) => <ComputerHover id={c.id} name={c.name}>{head}</ComputerHover>}
       lamp={light === 'running' ? 'working' : isFailed(c) ? 'failed' : undefined} lampLabel={light && says(light)}
       mark={light === 'silent' ? <span className={s.state} data-state="unsure" role="img" aria-label={says(light)} /> : undefined}
-      link={{ href, onPress: (e) => menu.go(href, e), current: marked && !seen, arrow: m('partsOf', { name: c.name }) }}>
+      link={{ href, onPress: (e) => go(href, e), current: marked && !seen, arrow: m('partsOf', { name: c.name }) }}>
       <InSight say={setSeen} />
-      {children}
+      {children ?? <Theirs id={c.id} />}
     </AreaGroup>
   );
-}
+});
 
-export function FilesArea() {
-  const a = useStrings(own);
-  const { path, search } = useMenu();
-  const here = path === FILES;
-  const { computers, computersRead } = useShellData();
-  const says = useComputerStateSays();
-  const at = here ? search : NO_SEARCH;
-  const of = (places: readonly MenuPlace[], on: string, kinds = ON_IT) => places.filter((p) => kinds.includes(p.kind)).map((p) => (p.kind === 'add' ? <Quiet key={p.key} name={p.name} href={p.href} current={here && p.current} /> :
+/** The rows of the places of one computer. */
+function rowsOf(places: readonly MenuPlace[], on: string, here: boolean, kinds = ON_IT) {
+  return places.filter((p) => kinds.includes(p.kind)).map((p) => (p.kind === 'add' ? <Quiet key={p.key} name={p.name} href={p.href} current={here && p.current} /> :
     <Row key={p.key} id={'place/' + on + '/' + p.key} name={p.name} href={p.href}
       face={p.service ? <StorageMark kind={p.service} size={20} /> : <PixelSign name={SIGN[p.kind]} size={20} />}
       current={here && p.current} state={p.loud ? 'waits' : undefined} word={p.loud} tip={p.loud ?? p.note} more={p.more} />
   ));
+}
+
+/** What stands below a computer other than the open one. */
+function Theirs({ id: of }: { id: string }) {
+  const { path, search } = useMenu();
+  const here = path === FILES;
+  return Places ? <Places search={here ? search : NO_SEARCH} other={of} draw={(theirs, _name, id) => (id === of ? rowsOf(theirs, id, here) : null)} /> : null;
+}
+
+export function FilesArea() {
+  const a = useStrings(own);
+  const menu = useMenu();
+  const { path, search } = menu;
+  const here = path === FILES;
+  const { computers, computersRead } = useShellData();
+  const says = useComputerStateSays();
+  const at = here ? search : NO_SEARCH;
+  const names = useMemo(() => computers.map((x) => x.name), [computers]);
+  // The menu's own `go` is made anew at each of its draws; the rows take one that stays.
+  const goes = useRef(menu.go);
+  useLayoutEffect(() => { goes.current = menu.go; });
+  const go = useCallback((href: string, event: PressEvent) => goes.current(href, event), []);
   // With no computer, in the account or in this realm, there is no place to list: one sentence, so the column is not only a title.
   if (!computersRead && !computers.length) return <Group none={a('files.none')} />;
   if (!Places) return <LastUsed />;
   return <>
     <Places search={at} draw={(places, _, openId) => {
       const others = places.filter((p) => p.kind === 'computer');
-      const move = <Group title={a('files.move')}>{of(places, '', ['transfers', 'pc'])}</Group>;
+      const move = <Group title={a('files.move')}>{rowsOf(places, '', here, ['transfers', 'pc'])}</Group>;
       // One computer: nothing to tell apart, so its places stand alone.
-      if (!others.length) return <><Group>{of(places, openId)}</Group>{move}</>;
+      if (!others.length) return <><Group>{rowsOf(places, openId, here)}</Group>{move}</>;
       const mine = places.filter((p) => ON_IT.includes(p.kind));
       // In the Hub's own order, so a computer stays where it is when another one is opened. One that does not run has nothing
       // to open: it is a row without an arrow, after the others.
@@ -162,14 +182,14 @@ export function FilesArea() {
       });
       const off = rows.filter((r) => !r.parent);
       return <>
-        <div className={s.tree} data-places="">{rows.filter((r) => r.parent).map(({ c, open, href, current }) => (
-          <Parent key={c.id} computer={c} href={href} first={open} marked={current}>
-            {open ? of(places, c.id) : <Places search={at} other={c.id} draw={(theirs, _name, id) => (id === c.id ? of(theirs, id) : null)} />}
+        <div className={s.tree} data-places="">{rows.filter((r) => r.parent).map(({ c, open, href, current }, i) => (
+          <Parent key={c.id} computer={c} names={names} href={href} go={go} first={open} marked={!!current} now={i < FULL}>
+            {open ? rowsOf(places, c.id, here) : undefined}
           </Parent>
         ))}</div>
         {off.length > 0 && <Group><Few rows={off} open={(r) => r.current}>{({ c, href, current }) => {
           const shown = shownStateOf(c);
-          return <Row key={c.id} id={'place/c:' + c.id} computer={c.id} name={c.name} shown={<AlikeName name={c.name} all={computers.map((x) => x.name)} holds={HOLDS} />} href={href} face={<Square color={c.color} off={!!shown} />} flag={c.flag} place={c.place} state={rowStateOf(c)} word={shown && says(shown)} current={current} />;
+          return <Row key={c.id} id={'place/c:' + c.id} computer={c.id} name={c.name} shown={<AlikeName name={c.name} all={names} holds={HOLDS} />} href={href} face={<Square color={c.color} off={!!shown} />} flag={c.flag} place={c.place} state={rowStateOf(c)} word={shown && says(shown)} current={current} />;
         }}</Few></Group>}
         {move}
       </>;

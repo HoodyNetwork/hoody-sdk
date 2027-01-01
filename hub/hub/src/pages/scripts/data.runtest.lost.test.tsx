@@ -56,6 +56,26 @@ describe('Test send: an answer that never came back', () => {
     expect(result.current.held).not.toBeNull();
   });
 
+  it("a 5xx with hoody-exec's execution id is the script's own failure: done, not held, and it can be sent again after a repair", async () => {
+    let status = 500;
+    onFetch((c) => (/\/hello/.test(c.url) ? { status, headers: { 'x-execution-id': 'ex_1' }, text: status === 500 ? '{"error":"boom"}' : 'hi' } : { status: 200, body: { data: {} } }));
+    const { result } = renderHook(() => useRunTest('c1', 1, HELLO));
+    const out = await press(result, 'POST', '{"a":1}');
+    expect(out.outcome).toBe('done');
+    expect(out.data?.status).toBe(500);
+    expect(result.current.held).toBeNull();
+    status = 200;
+    expect((await press(result, 'POST', '{"a":1}')).data?.status).toBe(200);
+    expect(sent()).toHaveLength(2);
+  });
+
+  it('a 504 with that id stays held: the time was up, but what the script began may go on', async () => {
+    onFetch((c) => (/\/hello/.test(c.url) ? { status: 504, headers: { 'x-execution-id': 'ex_1' }, text: '{"error":"Script timeout"}' } : { status: 200, body: { data: {} } }));
+    const { result } = renderHook(() => useRunTest('c1', 1, HELLO));
+    expect((await press(result, 'POST', '{"a":1}')).outcome).toBe('pending');
+    expect(result.current.held).not.toBeNull();
+  });
+
   it('a POST whose answer is lost after the origin already answered a GET is still pending and held (the kit may call it preflight_refused, which proves nothing)', async () => {
     let lose = false;
     onFetch((c) => (/\/hello/.test(c.url) ? (lose ? { network: true, status: 0 } : { status: 200, text: 'hi' }) : { status: 200, body: { data: {} } }));

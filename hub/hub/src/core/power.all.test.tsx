@@ -5,7 +5,7 @@
 import { QueryClient, QueryClientProvider, dehydrate, hydrate, onlineManager } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { StrictMode, type ReactNode } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { bump, resetCore, setRealm, snapshot } from './ctx';
 import { ALL_PAGES_MAX, computersList, computersMore, computersPage, lifecycleProves, useComputersAll } from './power';
 import { queryClient, type CoreReadFresh } from './query';
@@ -409,6 +409,44 @@ describe('useComputersAll: realm view, disabled, retry', () => {
     await waitFor(() => expect(q.result.current.failed).toBe(true));
     expect(seen.length).toBeGreaterThan(from);
     for (const ids of seen.slice(from)) expect(ids === null || ids.every((x) => x.startsWith('b'))).toBe(true);
+  });
+
+  it('an answer to something else is no work here: nothing is drawn, and the store is never searched', async () => {
+    listOf(150);
+    let drawn = 0;
+    const q = renderHook(() => { drawn++; return useComputersAll(); }, { wrapper: wrap });
+    await waitFor(() => expect(q.result.current.unproven).toBe(true));
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    const cache = queryClient.getQueryCache();
+    const find = vi.spyOn(cache, 'find'), findAll = vi.spyOn(cache, 'findAll');
+    const before = drawn, view = q.result.current;
+    try {
+      await act(async () => { for (let i = 0; i < 30; i++) queryClient.setQueryData(['something-else', i], { i }); });
+      expect(drawn).toBe(before);
+      expect(q.result.current.rows).toBe(view.rows);
+      // Drawn again for a reason of its own: still no search.
+      q.rerender();
+      expect(find).not.toHaveBeenCalled();
+      expect(findAll).not.toHaveBeenCalled();
+    } finally { find.mockRestore(); findAll.mockRestore(); }
+  });
+
+  it('a new, a changed and a removed computer show with the next answer; the pages past a shorter list are marked to be read again', async () => {
+    let rows: Record<string, unknown>[] = rowsOf(0, 150);
+    listOf(0, { answer: (page) => ({ body: { data: { computers: rows.slice((page - 1) * 100, page * 100), pagination: { total: rows.length, page, limit: 100, totalPages: Math.ceil(rows.length / 100) } } } }) });
+    const q = all();
+    await waitFor(() => expect(q.result.current.rows?.length).toBe(150));
+    rows = [{ id: id(900), status: 'running' }, { ...rows[0]!, status: 'stopped' }, ...rows.slice(2, 40)];
+    act(() => q.result.current.retry());
+    await waitFor(() => expect(q.result.current.complete).toBe(true));
+    const now = q.result.current.rows!;
+    expect(now).toHaveLength(40);
+    expect(now[0]!.id).toBe(id(900));
+    expect(now.find((r) => r.id === id(0))!.status).toBe('stopped');
+    expect(now.some((r) => r.id === id(1))).toBe(false);
+    const entries = queryClient.getQueryCache().getAll().filter((x) => JSON.stringify(x.queryKey).includes('"page":2'));
+    expect(entries).toHaveLength(1);
+    expect(entries[0]!.state.isInvalidated).toBe(true);
   });
 
   it('disabled: no request, and retry sends none', async () => {

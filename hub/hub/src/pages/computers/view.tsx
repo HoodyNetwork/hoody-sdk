@@ -2,9 +2,10 @@
 // handle, never the full id) and the tab live in the URL, so Back and deep links work. The Servers
 // view is the second half of the page.
 import { followPageLink, serverStep, usePageLink, type PageViews, useKeepPage, usePageShown, ActionMenu, AgentHint, BackButton, Band, Button, EmptyState, ErrorDetails, ErrorState, ListDetailPage, Faq, OutcomeBanner, SR_ONLY, TablePage, useGo, useLiveLocation, useLocationEntry, useWindow, useSearchParam, usePageShortcuts, useStrings, useSubPath, usePageArrangement, ConfirmDialog, type PageHeaderProps, type ToolbarAction, useContainerNarrow, useMedia, openOutside, Drawing, artComputerNone } from '@kit';
+import { useAnswersHeard } from '@kit/heard';
 import { LookPage, PageLead } from '@kit/look';
 import { keepSlot } from '../../kit/layouts/annotate';
-import { useNewVersions, chooseComputer, goneFrom, hostEnv, isGone, namesOneComputer, restartOff, useAgentScopeFacts, useCan, useComputersAll, useSettling, useSetupState } from '@core';
+import { useNewVersions, useVersionsHeard, chooseComputer, goneFrom, hostEnv, isGone, namesOneComputer, restartOff, useAgentScopeFacts, useCan, useComputersAll, useSettling, useSetupState } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { placeWait, pressBefore, useAllProjects, useAllUsage, useCaps, useComputers, useCurrentComputerId, useEveryComputer, useProjects, useProjectsById, useRealms, usePlaceServers, useServers, useShownRealm, useSubscriptions } from './data';
 import { allowedOps, allows, canForceStop, findByHandle, handleOf, missingProjectIds, pickByHandle, projectsInView, selOf, type Op } from './logic';
@@ -37,7 +38,7 @@ import { PickComputer } from './parts/PickComputer';
 import { ProjectsView } from './parts/ProjectsView';
 import { ServersView } from './parts/ServersView';
 import { StatStrip } from './parts/StatStrip';
-import { WallCounts, WallWords } from './parts/wall/WallHead';
+import { WallLine, WallWords } from './parts/wall/WallHead';
 import wall from './parts/wall/wall.module.css';
 import { useViewSwitch, type View } from './parts/ViewSwitch';
 import { useComputersView } from './viewRoute';
@@ -189,7 +190,19 @@ export default function ComputersPage() {
   const absence: 'gone' | 'loading' | 'failed' | 'unknown' = onePage || allPages.complete ? 'gone' : allPages.loading || allPages.more ? 'loading' : allPages.failed ? 'failed' : 'unknown';
   const listError = computers.error ?? (absence === 'failed' ? allPages.error ?? new Error('computers: a later page failed') : null);
   const listShown = usePageShown() && (view === 'computers' || onePageHere) && sel === undefined;
-  const versions = useNewVersions(listShown && listRead && !listError && (onePage || (!allPages.loading && !allPages.more)) ? list : undefined);
+  const asked = listShown && listRead && !listError && (onePage || (!allPages.loading && !allPages.more)) ? list : undefined;
+  const versions = useNewVersions(asked);
+  const versionsRead = useVersionsHeard(asked, asked !== undefined);
+  // A list that could not be read to its end is not asked for versions: nobody can say that all is well then.
+  // A computer that does not answer at all is named here as on every other page.
+  const answers = useAnswersHeard();
+  const versionsKnown = {
+    // Once one is known to be silent its name does not wait for the versions of the others.
+    reading: !listError && (answers.reading || (versionsRead.reading && answers.unread.length === 0)),
+    unread: [...new Set([...answers.unread, ...(asked ?? []).filter((c) => versionsRead.unread.includes(c.id)).map((c) => c.name)])],
+    unsure: !!listError || versionsRead.late,
+  };
+  const versionReady = [...versions.values()].some((v) => v.programs?.ready === true);
   const retryList = () => { allPages.retry(); void computers.refetch(); };
   // The realm's projects list names only projects tagged with that realm; a listed computer's project it lacks is
   // read by id (only then), so Projects and a computer's Project fact show it.
@@ -640,6 +653,8 @@ export default function ComputersPage() {
       const rentable = ownAccount && out.has.market, rentInHead = rentable && !phone && !narrow && ((list?.length ?? 0) > 0 || (servers.data?.length ?? 0) > 0);
       // The two other sorts have no block of their own for the counts: they follow the head they share.
       const counted = view === 'computers' ? keepSlot(strip, 'stats', tableArr, blocks) : strip;
+      // While the list is on its way its line has its place already, or the counts would push the list down when they come.
+      const lineAhead = extra.strip === true && howRead === 'counting' && (view !== 'computers' || keepSlot(true, 'stats', tableArr, blocks) === true);
       const primary = tableHeader.primary;
       return (
         <>
@@ -675,10 +690,11 @@ export default function ComputersPage() {
                 </>
               ) : undefined}
             />
-            {counted ? (
-              <div className={wall.line} data-over-list="">
-                <WallWords part={phone ? 'all' : 'calm'} computers={counted} whole={whole} servers={servers.data} onGet={allows(caps, 'create') ? getComputer : undefined} />
-                <WallCounts computers={counted} whole={whole} />
+            {counted || lineAhead ? (
+              <div className={wall.line} data-over-list="" {...(lineAhead ? { 'data-ahead': '' } : {})}>
+                {/* As many as the rows on a phone: room, counts, who has not answered. */}
+                {lineAhead ? [0, 1, 2].map((row) => <span key={row} className={wall.unheard} aria-hidden="true">{'\u00a0'}</span>) : null}
+                {counted ? <WallLine heard={versionsKnown} ready={versionReady} shown={listShown} phone={phone} computers={counted} whole={whole} servers={servers.data} onGet={allows(caps, 'create') ? getComputer : undefined} /> : null}
               </div>
             ) : null}
             {keepSlot(notice, 'notice', tableArr, blocks)}

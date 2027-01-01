@@ -31,12 +31,12 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-btn-small);
-  background: none;
   color: var(--pk-ink);
   box-shadow: none;
 }
 
-.tool:hover:not(:disabled),
+.tool { --bare-hover: var(--pk-hover); }
+.bar .arrow { background: none; }
 .bar .arrow[data-hovered],
 .bar .arrow[aria-expanded="true"] { background: var(--pk-hover); }
 .tool:disabled { color: var(--pk-edge); cursor: default; }

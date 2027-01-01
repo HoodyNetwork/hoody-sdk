@@ -429,10 +429,11 @@ describe('every surface reads the corner of its role', () => {
     // A menu is cut to an outline, so that a look can draw another one; unless it does, the outline is round by --r-2.
     const root = /(?:^|})\s*:root\s*\{([^}]*)\}/.exec(read('kit/tokens.css'))?.[1] ?? '';
     expect(decl(root, '--shape-pop')).toBe('inset(0 round var(--r-2))');
-    for (const file of ['kit/overlays/Menu.module.css', 'kit/agent/SlashMenu.module.css']) {
+    // The lists of a message box ("/", "@") name the outline; the frame they share (BoxList) is cut to it.
+    for (const file of ['kit/overlays/Menu.module.css', 'kit/agent/SlashMenu.module.css', 'kit/mention/mention.module.css'])
       expect(rules(read(file)).some((r) => decl(r.body, '--menu-steps') === 'var(--shape-pop)'), file).toBe(true);
+    for (const file of ['kit/overlays/Menu.module.css', 'kit/overlays/BoxList.module.css'])
       expect(decl(ruleOf(file, '.frame, .inside'), 'clip-path'), file).toBe('var(--menu-steps)');
-    }
     // Square where a skin names nothing (windowStyle.css); its head and foot follow it (popsurfaces.test.ts).
     expect(decl(ruleOf('kit/overlays/Dialog.module.css', '.modal'), 'border-radius')).toBe('var(--window-radius)');
   });

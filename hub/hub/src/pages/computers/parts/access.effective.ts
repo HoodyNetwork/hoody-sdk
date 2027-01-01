@@ -6,6 +6,7 @@
 //     (unless the computer uses the same one) nor the address range. Such a group is `theirs`; its range is `rangeHidden`.
 //   - A hidden range may be of any size, so it is never said to be small, and never read as closed.
 //   - What it answers is only for showing. The choices are still made and written on the computer's own document.
+import { UNTOLD_ACCOUNT } from '@core';
 import type { AccessRules } from './access.logic';
 import { rulesFrom } from './access.logic';
 import { EVERYONE_RANGE } from './access.sites';
@@ -67,7 +68,7 @@ export function effectiveFrom(answer: unknown): Effective | null {
     const name = typeof g.name === 'string' ? g.name : `\u0000project-${i}`;
     const defs = methods.map((m) => (m!.type === 'ip' ? { type: 'ip', ...(m!.everyone === true ? { range: EVERYONE_RANGE } : typeof m!.range === 'string' ? { range: m!.range } : {}) }
       // Whose accounts count is not told: never "every account".
-      : m!.type === 'hoody-identity' ? { type: m!.type, users: [] } : { type: m!.type }));
+      : m!.type === 'hoody-identity' ? { type: m!.type, users: [UNTOLD_ACCOUNT] } : { type: m!.type }));
     // A name with permissions and no way in: nobody is in it.
     if (defs.length) groups[name] = defs.length === 1 ? defs[0] : defs;
     permissions[name] = cells;

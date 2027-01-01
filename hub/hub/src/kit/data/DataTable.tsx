@@ -34,6 +34,7 @@ import { CardEdge, CardScope, TABLE_CUT, useCardCut } from '../layouts/CardEdge'
 import { InCard } from '../layouts/cardScope';
 import { CutFrame } from '../layouts/CutFrame';
 import { toolbarSizeProps, type ToolbarSize } from '../layouts/PageHeader';
+import { frameEdge } from '../hubFrame';
 import { POPOVER_OFFSET } from '../overlays/shared';
 import { HeadSlot } from '../layouts/headSlot';
 import { useDetailPane, useListPane } from '../layouts/pane';
@@ -90,6 +91,7 @@ import { type Presentation, type PresentationItem, PresentationFitContext, Prese
 import { CELL_PAD, HOVER_W, MENU_W, inlineWidth } from './rowControlMetrics';
 import { tagMetrics } from './pillMetrics';
 import { openMarks } from '../openMarks';
+import groupLook from '../overlays/groupHead.module.css';
 import s from './DataTable.module.css';
 
 const OPEN_IN_ROW = [
@@ -342,6 +344,10 @@ export interface DataTableProps<T> {
   selectIcon?: IconName;
   /** Every action of a row, declared once (⋯ menu, inline button, hover icons, keys). */
   actions?: (row: T) => readonly RowActionEntry[];
+  /** For a long list whose row menus take work to make: a word for what the row's end needs (its buttons and their words, whether
+   *  it has a ⋯). Of the rows not in sight one menu per word is made, to keep the width of the column; without it each
+   *  row's. Two rows that need another width must never say the same word. */
+  actionsAlike?: (row: T) => string;
   /** Controls at the end of the toolbar (a secondary action; the primary lives in the page header). They take a
    *  second row of their own when the toolbar has no room left; prefer `toolbarActions`, which fold into the view menu. */
   toolbarEnd?: ReactNode;
@@ -787,6 +793,18 @@ function fitGroup(extra: HTMLSpanElement | null) {
   };
 }
 
+/** What the end of a row needs (actionsWidth): its hover icons, the width of its button, whether it has a ⋯ and a chevron. */
+interface EndNeed { readonly hover: number; readonly inline: number; readonly menu: boolean; readonly chevron: boolean }
+const NO_NEED: EndNeed = { hover: 0, inline: 0, menu: false, chevron: false };
+const widestNeed = (needs: readonly EndNeed[]): EndNeed => needs.reduce((w, n) => ({
+  hover: Math.max(w.hover, n.hover), inline: Math.max(w.inline, n.inline), menu: w.menu || n.menu, chevron: w.chevron || n.chevron,
+}), NO_NEED);
+function endNeedWidth({ hover, inline, menu, chevron }: EndNeed): number {
+  const w = hover * HOVER_W + inline + (menu ? MENU_W : 0) + (chevron ? MENU_W : 0);
+  return w > 0 && !menu && !chevron ? w + CELL_PAD : w;
+}
+const sameRows = <T,>(a: readonly T[] | undefined, b: readonly T[] | undefined): boolean => a === b || (!!a && !!b && a.length === b.length && a.every((r, i) => r === b[i]));
+
 function TableView<T>(props: DataTableProps<T>) {
   const view = props.view;
   // The slanted close: a framed table that is no rail and sits in no card gets the cut corner (CardEdge.module.css).
@@ -812,6 +830,7 @@ function TableView<T>(props: DataTableProps<T>) {
     selectLabel,
     selectIcon,
     actions,
+    actionsAlike,
     toolbarEnd,
     markAll,
     toolbarActions,
@@ -1137,26 +1156,38 @@ function TableView<T>(props: DataTableProps<T>) {
   };
   // The actions column is as wide as the widest of all matching rows needs, not of the page shown: a new sort or the next
   // page never moves the columns under the pointer. A very long list keeps to the rows drawn.
-  const matched = view && !view.serverMode && view.matchedRows.length <= FIT_ROWS ? view.matchedRows : undefined;
-  const actionsWidth = useMemo(() => {
-    if (actions) {
-      let hover = 0;
-      let inline = 0;
-      let menu = false;
-      let chevron = false;
-      for (const list of matched ? matched.map((r) => actions(r)) : actionMap.values()) {
-        const split = splitActions(list, { presentation: 'table', pointer, rowFocused: true, hovered: false });
-        hover = Math.max(hover, split.shown.filter((a) => !a.inline).length);
-        const first = split.shown.find((a) => a.inline);
-        if (first) inline = Math.max(inline, inlineWidth(first.short ?? first.label, first.icon !== undefined));
-        menu ||= split.menu.length > 0;
-        chevron ||= coarse && split.rowOpen !== undefined;
-      }
-      const w = hover * HOVER_W + inline + (menu ? MENU_W : 0) + (chevron ? MENU_W : 0);
-      return w > 0 && !menu && !chevron ? w + CELL_PAD : w;
-    }
-    return 0;
-  }, [actions, actionMap, matched, pointer, coarse]);
+  const matchedNow = view && !view.serverMode && view.matchedRows.length <= FIT_ROWS ? view.matchedRows : undefined;
+  // The same rows in a new array (a page whose columns are new at every draw sorts again at every draw) are no other rows.
+  const matchedHeld = useRef(matchedNow);
+  if (!sameRows(matchedHeld.current, matchedNow)) matchedHeld.current = matchedNow;
+  const matched = matchedHeld.current;
+  const endNeed = (list: readonly RowActionEntry[]): EndNeed => {
+    const split = splitActions(list, { presentation: 'table', pointer, rowFocused: true, hovered: false });
+    const first = split.shown.find((a) => a.inline);
+    return {
+      hover: split.shown.filter((a) => !a.inline).length,
+      inline: first ? inlineWidth(first.short ?? first.label, first.icon !== undefined) : 0,
+      menu: split.menu.length > 0,
+      chevron: coarse && split.rowOpen !== undefined,
+    };
+  };
+  const drawnNeeds = useMemo(
+    () => [...actionMap.values()].map(endNeed),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- endNeed reads `pointer` and `coarse` only
+    [actionMap, pointer, coarse],
+  );
+  // A page's `actions` is a new function at each of its draws. The menus of the rows not in sight are made again only for other
+  // rows, or when a row in sight needs something else than before (a right that came, a list that became read-only), never at
+  // every draw: a folder of a thousand files made its thousand menus eight times while it opened.
+  const drawnKinds = [...new Set(drawnNeeds.map((n) => `${n.hover} ${n.inline} ${n.menu} ${n.chevron}`))].sort().join('|');
+  const matchedNeed = useMemo(() => {
+    if (!actions || !matched) return NO_NEED;
+    const alike = new Map<unknown, T>();
+    for (const r of matched) { const word = actionsAlike ? actionsAlike(r) : r; if (!alike.has(word)) alike.set(word, r); }
+    return widestNeed([...alike.values()].map((r) => endNeed(actions(r))));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `actions`, `actionsAlike` and `endNeed` are new at every draw: see above
+  }, [matched, drawnKinds, pointer, coarse, !actions]);
+  const actionsWidth = actions ? endNeedWidth(widestNeed([matchedNeed, ...drawnNeeds])) : 0;
   const hasActions = actionsWidth > 0;
   /** Some row of the list has a ⋯ (rowActionCell keeps its place free on the others). */
   const listMenus = useMemo(() => [...actionMap.keys()].some((id) => splitOf(id, 'list').menu.length > 0), [actionMap, splitOf]);
@@ -2399,7 +2430,7 @@ function TableView<T>(props: DataTableProps<T>) {
               {showMenu && (
                 <MenuTrigger>
                   <IconButton icon={showViewMenu ? 'sliders' : 'dots'} label={showViewMenu ? t('table.view') : t('action.more')} size="toolbar" />
-                  <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom end" offset={POPOVER_OFFSET}><MenuFrame>
+                  <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom end" offset={POPOVER_OFFSET} {...frameEdge()}><MenuFrame>
                     <Menu
                       className={s.menu}
                       aria-label={showViewMenu ? t('table.view') : t('action.more')}
@@ -2451,7 +2482,7 @@ function TableView<T>(props: DataTableProps<T>) {
                               if (hit) presentChoice.onChange(hit.id);
                             }}
                           >
-                            <Header className={s.menuHead}>{t('table.present')}</Header>
+                            <Header className={cx(groupLook.head, s.menuHead)}>{t('table.present')}</Header>
                             {presentItems.map((p) => (
                               <MenuItem key={p.id} id={`present:${p.id}`} className={s.menuItem}>
                                 <span className={s.menuCheck}>{presentChoice.value === p.id && <Icon name="check" size="sm" />}</span>
@@ -2505,7 +2536,7 @@ function TableView<T>(props: DataTableProps<T>) {
                       {showViewMenu && sortItems.length > 0 && (
                         <>
                           <MenuSection>
-                            <Header className={s.menuHead}>{t('table.sortBy')}</Header>
+                            <Header className={cx(groupLook.head, s.menuHead)}>{t('table.sortBy')}</Header>
                             {sortItems}
                           </MenuSection>
                           <Separator className={s.menuSep} />
@@ -2524,7 +2555,7 @@ function TableView<T>(props: DataTableProps<T>) {
                       {selectCommand && <Separator className={s.menuSep} />}
                       {showViewMenu && (
                       <MenuSection>
-                        <Header className={s.menuHead}>{t('table.density')}</Header>
+                        <Header className={cx(groupLook.head, s.menuHead)}>{t('table.density')}</Header>
                         {(['normal', 'compact'] as const).map((d) => (
                           <MenuItem key={d} id={`density:${d}`} className={s.menuItem}>
                             <span className={s.menuCheck}>{density === d && <Icon name="check" size="sm" />}</span>
@@ -2546,7 +2577,7 @@ function TableView<T>(props: DataTableProps<T>) {
                               chooseVisibility(next);
                             }}
                           >
-                            <Header className={s.menuHead}>{t('table.columns')}</Header>
+                            <Header className={cx(groupLook.head, s.menuHead)}>{t('table.columns')}</Header>
                             {hideable.map((c) => (
                               <MenuItem key={c.id} id={c.id} className={s.menuItem}>
                                 {({ isSelected }) => (
@@ -2570,7 +2601,7 @@ function TableView<T>(props: DataTableProps<T>) {
               {sortable.length > 0 && !showViewMenu && (
                 <MenuTrigger>
                   <IconButton icon="chevrons-up-down" label={t('table.sortBy')} size="toolbar" />
-                  <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom end" offset={POPOVER_OFFSET}><MenuFrame>
+                  <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom end" offset={POPOVER_OFFSET} {...frameEdge()}><MenuFrame>
                     <Menu className={s.menu} aria-label={t('table.sortBy')} onAction={(key) => sortBy(String(key))}>
                       {sortItems}
                     </Menu>

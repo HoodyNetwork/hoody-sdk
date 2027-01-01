@@ -120,9 +120,10 @@ describe('the recorded sample world', () => {
     for (const m of TEXT.matchAll(/https?:\/\/([A-Za-z0-9.-]+)/g)) hosts.add(m[1]!.toLowerCase());
     for (const m of TEXT.matchAll(/[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g)) hosts.add(m[1]!.toLowerCase());
     expect([...hosts].filter((h) => !reserved.test(h))).toEqual([]);
-    // Outside an address too: the product's name before a dot is its public site, a reserved example name or the vault
-    // key of the realm names, nothing else.
-    expect(TEXT.match(/\bhoody\.(?!(?:com|example|realm-aliases)\b)[a-z]{2,}\b/gi) ?? []).toEqual([]);
+    // Outside an address too: behind the product's name and a dot stands its public site or the vault key of the realm
+    // names, nothing else.
+    const behind = TEXT.toLowerCase().split(/\bhoody\./).slice(1).map((s) => /^[\w-]*/.exec(s)![0]);
+    expect(behind.filter((w) => !['', 'com', 'realm-aliases'].includes(w))).toEqual([]);
     const mails = new Set([...TEXT.matchAll(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g)].map((m) => m[0].toLowerCase()));
     for (const m of mails) expect(/@(?:[a-z0-9-]+\.)*example\.(?:com|net|org)$|\.(?:invalid|test|example)$/.test(m), m).toBe(true);
   });

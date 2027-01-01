@@ -9,7 +9,7 @@ import { AddressListField } from '../forms/AddressListField';
 import { MailFrame } from '../data/MailFrame';
 import { AccountModelSelect } from '../pickers/AccountModelSelect';
 import { FormSection } from '../forms/FormSection';
-import { Form, FormFooter, NumberField, SecretField, SecretInput, Select } from '../forms/more';
+import { Form, FormFooter, NumberField, NumberTextField, SecretField, SecretInput, Select } from '../forms/more';
 import { OtpField } from '../forms/OtpField';
 import { OutcomeSlot } from '../forms/Outcome';
 import { SettingGroup } from '../forms/SettingGroup';
@@ -82,6 +82,8 @@ export function HubFormsSecure() {
   const [token, setToken] = useState('');
   const [otp, setOtp] = useState('');
   const [pw, setPw] = useState('correct horse 7');
+  // Kept as text by the form: empty means automatic.
+  const [columns, setColumns] = useState('');
   const [theme, setTheme] = useState<'dusk' | 'paper'>('dusk');
   const [font, setFont] = useState<'sans' | 'mono'>('sans');
   const [code, setCode] = useState(SAMPLE_SCRIPT);
@@ -251,7 +253,7 @@ export function HubFormsSecure() {
                 <Switch label={t('fe.setSwitch')} defaultSelected />
                 <Checkbox label={t('fe.setCheck')} />
               </Fieldset>
-              <NumberField label={t('fe.columns')} placeholder={t('fe.columnsAuto')} />
+              <NumberTextField label={t('fe.columns')} value={columns} onChange={setColumns} placeholder={t('fe.columnsAuto')} />
               <Select
                 label={t('fe.theme')}
                 value={theme}

@@ -76,10 +76,11 @@ describe('the plate', () => {
     // Two layers: the fill inside the border (padding-box), the frame colour under the whole box (border-box).
     const layers = decl(base, 'background')!.split(/,\s*(?=linear-gradient)/);
     expect(layers).toHaveLength(2);
-    expect(layers[0]).toMatch(/^linear-gradient\(var\(--plate-angle\), transparent [^,]*var\(--plate-cut-at\)[^,]*, var\(--plate\) [^,]*var\(--plate-cut-at\).*\) padding-box$/);
+    expect(layers[0]).toMatch(/^linear-gradient\(var\(--plate-angle\), transparent .*var\(--plate-cut-at\).*, var\(--plate\) .*var\(--plate-cut-at\).*\) padding-box$/);
     // The diagonal is painted wider than one line, with a soft outer edge: a one-line band between two hard stops breaks
     // up or vanishes on a plate of a fractional size or under browser zoom (a 105.5 px Filters button lost its corner line).
-    expect(layers[0]).toBe('linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow)), var(--plate) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow))) padding-box');
+    // Never below 0, where a button without a cut would put it: Safari 26.0 paints no fill between two stops below 0.
+    expect(layers[0]).toBe('linear-gradient(var(--plate-angle), transparent max(0px, var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow)), var(--plate) max(0px, var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow))) padding-box');
     expect(layers[1]).toBe('linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - var(--plate-cut-soft)), var(--plate-line) calc(var(--plate-cut-at) + var(--plate-cut-soft))) border-box');
     expect([decl(base, '--plate-cut-grow'), decl(base, '--plate-cut-soft')]).toEqual(['var(--btn-cut-line-grow)', 'var(--btn-cut-line-soft)']);
     expect([decl(root, '--btn-cut-line-grow'), decl(root, '--btn-cut-line-soft')]).toEqual(['0.7px', '0.25px']);

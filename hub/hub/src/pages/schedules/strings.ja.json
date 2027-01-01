@@ -700,7 +700,6 @@
   "bf.who.commands": "コマンド{{count}}件",
   "bf.who.web": "Webリクエスト{{count}}件",
   "bf.offMany": "{{count}}台のコンピューターがオフです。そこでスケジュールされているものは何も実行されません。",
-  "bf.log": "ログ",
   "bf.nextIn": "次回：{{when}}",
   "bf.paused": "{{count}}件が一時停止中",
   "faq.group.plan": "予定を組む",

@@ -7,7 +7,7 @@ import { usePlans, usePlansRegions } from '../data';
 import { cardTerm, checkoutPlan, comparison, pickTerm, refusedHere, termUnion } from '../logic';
 import { planRegions } from '../plans-regions';
 import { useListings } from '../servers/data';
-import { featuredOrder } from '../servers/logic';
+import { featuredOrder, oneOfEach } from '../servers/logic';
 import { daysOf, machineOffer, planOffer } from './offers.pure';
 
 /** A plan the API no longer sells to this account (a discount code used or over): the plans are read again, once per plan
@@ -36,6 +36,6 @@ export function useOffers({ monthly = false }: { monthly?: boolean } = {}) {
     const r = planRegions(reads[i], refusedHere(reads[i]?.error));
     return planOffer(c, r?.state === 'list' ? r.regions : null, cardTerm(c, months)?.term ?? null, checkoutPlan(c, raw) !== null, months);
   });
-  const machines = useMemo(() => featuredOrder(list.data?.listings ?? []).map((l) => machineOffer(l, daysOf(months))), [list.data, months]);
+  const machines = useMemo(() => oneOfEach(featuredOrder(list.data?.listings ?? [])).map((l) => machineOffer(l, daysOf(months))), [list.data, months]);
   return { plans, list, cards, shared, machines, months };
 }

@@ -234,23 +234,61 @@ describe('--pop-off only in the allowed rules', () => {
   });
 });
 
-describe('group labels: one shape', () => {
-  it('no other rule overrides a label\'s padding (a first group keeps 8/12/4)', () => {
-    for (const [f, cls] of [['forms/more.module.css', 'sectionHead'], ['pickers/PickerPanel.module.css', 'groupTitle'], ['data/DataTable.module.css', 'menuHead']] as const)
-      for (const m of read(f).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const sel = (m[1] ?? '').replace(/\s+/g, ' ').trim();
-        if (sel !== `.${cls}` && new RegExp(`\\.${cls}\\b`).test(sel)) expect(m[2] ?? '', `${f} ${sel}`).not.toMatch(/padding/);
-      }
-  });
-  const SHAPE = ['color', 'font', 'letter-spacing', 'text-transform', 'padding', 'background'];
-  const labels: Array<[string, string]> = [
-    ['forms/more.module.css', '.sectionHead'],
-    ['pickers/PickerPanel.module.css', '.groupTitle'],
-    ['data/DataTable.module.css', '.menuHead'],
+describe('group labels: one look, from overlays/groupHead.module.css', () => {
+  const LOOK = /(?:^|[;\s])(?:color|font|font-size|font-weight|letter-spacing|text-transform|background)\s*:/;
+  /** [the part, its stylesheet, its own class (where the heading stands), how many headings it draws]. */
+  const HEADS: Array<[tsx: string, css: string, cls: string, n: number]> = [
+    ['kit/overlays/Menu.tsx', 'kit/overlays/Menu.module.css', 'head', 1],
+    ['kit/data/DataTable.tsx', 'kit/data/DataTable.module.css', 'menuHead', 4],
+    ['kit/forms/Select.tsx', 'kit/forms/more.module.css', 'sectionHead', 1],
+    ['kit/pick/Pick.tsx', 'kit/pick/Pick.module.css', 'groupHead', 1],
+    ['kit/pickers/PickerPanel.tsx', 'kit/pickers/PickerPanel.module.css', 'groupTitle', 1],
+    ['kit/person/GroupMenu.tsx', 'kit/person/GroupMenu.module.css', 'heading', 1],
   ];
-  it('Select sections, PickerPanel groups and table menu heads declare the same label', () => {
-    const shapes = labels.map(([f, sel]) => SHAPE.map((p) => rule(f, sel)?.get(p)));
-    for (const s of shapes) expect(s).toEqual(shapes[0]);
-    expect(shapes[0]).toEqual(['var(--hx-ink)', 'var(--t-group)', undefined, undefined, 'var(--sp-2) var(--pop-row-x) var(--sp-1)', 'var(--hx-table-head-bg)']);
+  /** Drawn by the terminal from the same source: their own class still says the terminal's quiet look. */
+  const WITH_TERMINAL: Array<[tsx: string, cls: string, n: number]> = [
+    ['kit/mention/MentionMenu.tsx', 'header', 1],
+    ['kit/agent/SlashMenu.tsx', 'header', 1],
+    ['shell/bar/find/FindWindow.tsx', 'head', 1],
+    ['shell/Switchers.tsx', 'menuHead', 4],
+    ['pages/board/parts/Picker.tsx', 'groupTitle', 1],
+  ];
+  const src = (f: string) => readFileSync(path.join(SRC, f), 'utf8');
+  it('strong words in the title\'s ink, no ground; the number beside them is quieter', () => {
+    const css = read('overlays/groupHead.module.css').replace(/\s+/g, ' ');
+    expect(css).toContain('{ background: none; color: var(--hx-title); font: var(--fw-bold) var(--fs-sm)/var(--lh-box-small) var(--font-text); }');
+    expect(css).toContain('.head.head .count { color: var(--hx-muted-text); font-weight: var(--fw-regular); }');
+  });
+  it('every heading takes that look: none is drawn with its own class alone', () => {
+    for (const [f, cls, n] of [...HEADS.map(([f, , cls, n]) => [f, cls, n] as const), ...WITH_TERMINAL]) {
+      const text = src(f);
+      // `stays`: the heading that keeps its place at the top while its rows scroll (the lists of a message box).
+      expect(text.replaceAll('groupLook.head, groupLook.stays,', 'groupLook.head,').split(`cx(groupLook.head, s.${cls})`).length - 1, f).toBe(n);
+      expect(text, f).not.toContain(`className={s.${cls}}`);
+    }
+  });
+  it('nobody else borrows one of these classes without the look (the path bar borrows the picker\'s)', () => {
+    const bare: string[] = [];
+    let borrowed = 0;
+    for (const p of sources(SRC).filter((x) => x.endsWith('.tsx') && !/\.(test|spec|term)\.tsx$/.test(x))) {
+      const text = readFileSync(p, 'utf8');
+      for (const [own, css, cls] of HEADS)
+        for (const m of text.matchAll(/import (\w+) from '([^']+\.module\.css)'/g)) {
+          const from = m[2] ?? '';
+          const file = from.startsWith('.') ? path.resolve(path.dirname(p), from) : path.join(SRC, from.replace(/^@kit\//, 'kit/'));
+          if (file !== path.join(SRC, css)) continue;
+          if (text.includes(`className={${m[1]}.${cls}}`)) bare.push(`${path.relative(SRC, p)} ${m[1]}.${cls}`);
+          if (p !== path.join(SRC, own) && text.includes(`cx(groupLook.head, ${m[1]}.${cls})`)) borrowed++;
+        }
+    }
+    expect(bare).toEqual([]);
+    expect(borrowed, 'the scan still finds the path bar').toBeGreaterThan(0);
+  });
+  it('a part says only where its heading stands, never how it looks', () => {
+    for (const [, f, cls] of HEADS)
+      for (const m of src(f).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const sel = (m[1] ?? '').replace(/\s+/g, ' ').trim();
+        if (new RegExp(`\\.${cls}(?![\\w-])(?!\\))`).test(sel)) expect(m[2] ?? '', `${f} ${sel}`).not.toMatch(LOOK);
+      }
   });
 });

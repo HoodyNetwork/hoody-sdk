@@ -1,5 +1,7 @@
 {
   "docs": "Scopri di più nella documentazione",
+  "sites": "Ospita siti web illimitati",
+  "sites.tip": "Non c’è limite al numero: ospita tutti quelli che il tuo server riesce a gestire. Landing page, app, API: ognuna riceve il proprio indirizzo web sicuro.",
   "http": "Tutto è HTTP",
   "http.tip": "Ogni terminale, file, desktop e app sui tuoi computer ha un proprio indirizzo web. Decidi tu chi può aprirlo.",
   "api": "API e SDK completi",

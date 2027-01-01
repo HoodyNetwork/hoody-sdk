@@ -18,7 +18,7 @@
   "link.ask.yes": "Copier quand même",
   "link.done": "Lien copié",
   "link.notCopied": "Votre navigateur n’a pas laissé le Hub copier. Choisissez à nouveau « Copier le lien ».",
-  "link.rules": "Uniquement les personnes admises par ses règles d’accès.",
+  "link.rules": "Ses règles d’accès déterminent qui peut l’ouvrir.",
   "link.unknown": "Impossible de savoir qui peut l’ouvrir pour le moment.",
   "link.none": "Aucun lien ne mène à ce chemin.",
   "one": "Lien vers ce fichier uniquement",

@@ -88,7 +88,7 @@ function Lane({ l }: { l: LaneReading }) {
       ) : (
         <>
           <span className={s.aiPct}>{t('aiu.pct', { pct: l.pct })}</span>
-          <span ref={bar} className={s.aiBar}>
+          <span ref={bar} className={s.aiBar} data-meter-lane="">
             <Meter value={l.pct} label={title} tone={level === 'full' ? 'danger' : level === 'high' ? 'warn' : 'neutral'} size="fill" />
           </span>
         </>

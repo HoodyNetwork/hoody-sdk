@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { effectiveSample, mergedSample, type SampleDoc } from './fixtures.effective';
 import { bothOf, effectiveFrom, withOwn } from './parts/access.effective';
-import { type AccessRules, isPlain, modeOf, rulesFrom, sitesIn } from './parts/access.logic';
+import { type AccessRules, isPlain, letsIn, modeOf, rulesFrom, sitesIn } from './parts/access.logic';
 import { sayWho } from './parts/AccessDrawer';
 import { type Beside, whoRows } from './parts/AccessSites';
 
@@ -26,6 +26,10 @@ const isAll = (v: unknown) => v === true || v === '*';
 const known = (range: string) => /^(0|[1-9]\d*)(\.(0|[1-9]\d*)){3}(\/\d+)?$/.test(range.trim());
 const everyone = (d: Def) => d.type === 'ip' && known(String(d.range)) && String(d.range).trim().endsWith('/0');
 const signs = (d: Def | undefined): Def[] => (Array.isArray(d) ? d as Def[] : d ? [d] : []);
+/** Whether a sign-in with Hoody accounts takes this type of them: both, where it says nothing. */
+const takesType = (d: Def, type: 'user' | 'admin'): boolean => ((d.allow_types as string[] | undefined) ?? ['user', 'admin']).includes(type);
+/** A sign-in any Hoody account of this type passes: nobody is named (an empty list names nobody), and the type is not left out. */
+const takesAny = (d: Def, type: 'user' | 'admin'): boolean => d.type === 'hoody-identity' && !((d.users as string[] | undefined) ?? []).length && takesType(d, type);
 
 /** Whether an address is in a range, bit by bit. */
 function inRange(ip: string, range: string): boolean {
@@ -49,9 +53,10 @@ function memberOf(doc: ReturnType<typeof mergedSample>, who: string | null, at: 
   const mine = all.length === 1 && all[0]!.type === 'ip' ? all[0] : undefined;
   // Nobody comes from a range that can't be read: what holds for anybody holds.
   const ip = mine && known(String(mine.range)) ? String(mine.range).trim().split('/')[0]! : at;
-  // Whoever proves one Hoody account is in every group that names no accounts.
-  const account = all.some((d) => d.type === 'hoody-identity');
-  return (name) => (name === who && !mine) || (account && signs(doc.groups[name] as Def).some((d) => d.type === 'hoody-identity' && !d.users)) || signs(doc.groups[name] as Def).some((d) => d.type === 'ip' && inRange(ip, String(d.range)));
+  // Whoever proves one Hoody account is in every group that takes any of its type: an ordinary one, where theirs takes those.
+  const account = all.length > 0 && all.every((d) => d.type === 'hoody-identity');
+  const type = all.some((d) => takesType(d, 'user')) ? 'user' : 'admin';
+  return (name) => (name === who && !mine) || (account && signs(doc.groups[name] as Def).some((d) => takesAny(d, type))) || signs(doc.groups[name] as Def).some((d) => d.type === 'ip' && inRange(ip, String(d.range)));
 }
 
 /** A group's rule for what is asked: its own, else the one for every program. Undefined: it has no say. */
@@ -153,6 +158,25 @@ function ownForms(): Case[] {
   const RANGES = ['198.51.100.0/24', '198.51.100.7/32', '203.0.113.7/32', '0.0.0.0/1', '128.0.0.0/1'];
   for (const n of ['hub-my-ip', 'home']) add(`one address ${n}`, { [n]: { type: 'ip', range: RANGES[1]! } }, { [n]: HELD.allAndLogs! });
   for (const a of RANGES) for (const b of RANGES) if (a !== b) add(`addresses ${a}, ${b}`, { one: { type: 'ip', range: a }, two: { type: 'ip', range: b } }, { one: HELD.allAndLogs!, two: HELD.allAndLogs! });
+  return out;
+}
+
+/** Hoody accounts, alone and among other sign-ins, by themselves and beside a second group. */
+const ACCOUNT_DEFS: Record<string, Def | Def[]> = (() => {
+  const any = { type: 'hoody-identity' }, alice = { ...any, users: ['alice'] }, pass = DEFS.password!;
+  return { any, listOfOne: [any], passOrAny: [pass, any], anyOrPass: [any, pass], keyOrAny: [DEFS.token!, any], rangeOrAny: [DEFS.ip!, any], aliceOrAny: [alice, any], nobodyNamed: { ...any, users: [] }, passOrNobodyNamed: [pass, { ...any, users: [] }],
+    alice, passOrAlice: [pass, alice], admins: { ...any, allow_types: ['admin'] }, passOrAdmins: [pass, { ...any, allow_types: ['admin'] }], ordinary: { ...any, allow_types: ['user'] } };
+})();
+const ACCOUNT_CELLS: Record<string, Cells> = { everything: { '*': true }, files: { files: true }, refused: { '*': false }, notFiles: { files: false }, noValue: { '*': null }, filesNoValue: { '*': true, files: null } };
+function accounts(): Case[] {
+  const out: Case[] = [], cells = Object.entries(ACCOUNT_CELLS);
+  const beside = Object.entries({ ...ACCOUNT_DEFS, pass: DEFS.password!, range: DEFS.ip!, every: DEFS.every!, token: DEFS.token! });
+  for (const dflt of ['allow', 'deny']) for (const [d, def] of Object.entries(ACCOUNT_DEFS)) for (const [c, cell] of cells) {
+    out.push({ name: `${dflt} | ${d} ${c}`, project: null, own: { groups: { a: def }, permissions: { a: cell }, default: dflt } });
+    for (const [e, second] of beside) for (const [f, other] of cells) {
+      out.push({ name: `${dflt} | ${d} ${c} | ${e} ${f}`, project: null, own: { groups: { a: def, b: second }, permissions: { a: cell, b: other }, default: dflt } });
+    }
+  }
   return out;
 }
 
@@ -293,6 +317,40 @@ describe('Access says what the rules let through', () => {
     expect(r.count).toBeGreaterThan(15_000);
     none(r);
   }, 300_000);
+  it('Hoody accounts, any or named, alone and in a list: the sentence, every row, and what each group gets', () => {
+    const all = accounts();
+    expect(all.length).toBeGreaterThan(15_000);
+    none(list('whole', all));
+    const wrong = all.flatMap((c) => {
+      const doc = mergedSample(c.own, null), rules = read(c.own);
+      return [null, 'a', 'b'].filter((g) => g === null || g in doc.groups).flatMap((g) => (['files', 'agent', 'logs'] as const).flatMap((p) => {
+        const real = gets(doc, g).includes(p), said = letsIn(rules, g, p).is === 'all';
+        return real === said ? [] : [`${c.name}: ${g ?? 'anybody'} ${p} ${real ? 'left out' : 'said too'}`];
+      }));
+    });
+    expect([wrong.length, wrong.slice(0, 12)]).toEqual([0, []]);
+  }, 300_000);
+  it('wherever a range lets somebody in, the row names it', () => {
+    const ways: Record<string, unknown> = { ...DEFS, ...TWO_DEFS, ...ACCOUNT_DEFS, rangeOrPass: [DEFS.ip!, DEFS.password!], ranges: [DEFS.ip!, { type: 'ip', range: '203.0.113.0/24' }], all: [DEFS.every!, DEFS.ip!] };
+    const seen = Object.entries(ways).flatMap(([name, def]) => ['allow', 'deny'].flatMap((dflt) => [true, false].map((opens) => {
+      const sample = { groups: { a: def }, permissions: { a: { files: opens } }, default: dflt };
+      const row = whoRows(read(sample), { me: null, from, beside: 'no', t }).find((r) => r.id === 'group:a')!, said = `${row.who} ${row.line ?? ''}`;
+      const ranges = signs(def as Def).filter((d) => d.type === 'ip' && known(String(d.range))).map((d) => String(d.range));
+      const everybody = ranges.some((r) => r.trim().endsWith('/0'));
+      // "Connections from" under a row about sign-ins would read as a condition for them: there it is only ever a row's name,
+      // but for a group whose rule opens nothing. Nothing says of that one that it needs no sign-in.
+      if (opens) expect(row.line ?? '', name).not.toMatch(/^acc\.who\.ip /);
+      else expect(row.line ?? '', name).not.toMatch(/^acc\.who\.ipToo /);
+      // The same group as the project's: its addresses are not told, only that there are some.
+      const theirs = whoRows(effectiveFrom({ data: effectiveSample(null, sample) })!.rules, { me: null, from, beside: 'no', t })[0]!;
+      const types = new Set(signs(def as Def).map((d) => d.type)), whose = types.has('hoody-identity') ? 'acc.who.project.identity' : undefined;
+      const lines = opens ? ['acc.say.hidden', whose] : [whose, undefined];
+      if (ranges.length && !everybody) expect([theirs.who, theirs.line, theirs.also], name).toEqual(types.size > 1 ? ['acc.who.project.mixed', ...lines] : ['acc.who.project.ip', undefined, undefined]);
+      return { name, ranges, ok: everybody ? said.includes('acc.who.everyone') : ranges.every((r) => said.includes(r.trim().replace(/\/32$/, ''))) };
+    })));
+    expect(seen.filter((x) => !x.ok).map((x) => x.name)).toEqual([]);
+    expect(seen.filter((x) => x.ranges.length > 0).length).toBeGreaterThan(16);
+  });
   it('what this page\'s own buttons make counts as its own, and is said exactly', () => {
     const made = ownForms();
     none(list('whole', made));

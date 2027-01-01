@@ -40,8 +40,8 @@ export interface BriefProps {
   /** The table, whole or with one of its filters set. */
   onAll: (filter?: { status?: 'attention' | 'paused'; kind?: SchedRow['kind'] }) => void;
   onReport?: (key: string) => void;
-  /** The addresses of what a sentence names, each only where it is known for certain: its script, its chat, the log of its failed run. */
-  hrefsOf: (r: Listed) => { script?: string; chat?: string; log?: string };
+  /** The addresses of what a sentence names, each only where it is known for certain: its script, its chat. Never Logs: it lists calls, and a run by schedule is none. */
+  hrefsOf: (r: Listed) => { script?: string; chat?: string };
   placeHref: (place: Place) => string | undefined;
   historyTick: number;
 }
@@ -144,7 +144,7 @@ function Wrong({ r, big, p }: { r: Listed; big?: boolean; p: BriefProps }) {
       end={r.can.run ? <Button size="sm" variant="secondary" isDisabled={isHeld(op)} onPress={() => p.onRun(r)}>{t('u.againShort')}</Button>
         : <Button size="sm" variant="secondary" onPress={() => p.onOpen(r)}>{t('ah.look')}</Button>}
     >
-      <Press name={name(r)} onPress={() => p.onOpen(r)} keys={() => p.entries(r)} /> <span className={`${s.bad} ${s.way}`}>{to.log ? <ThingLink inText sign={false} kind="script" name={name(r)} href={to.log} state={{ tone: 'failed', label: wrong(r) }} actions={[{ label: t('bf.log'), icon: 'logs', href: to.log }, ...(to.script ? [{ label: t('action.scripts'), icon: 'external' as const, href: to.script }] : [])]}>{wrong(r)}</ThingLink> : wrong(r)}</span>{(big || !p.narrow) && <> <span className={s.whole}>{ago(r)}</span></>}
+      <Press name={name(r)} onPress={() => p.onOpen(r)} keys={() => p.entries(r)} /> <span className={`${s.bad} ${s.way}`}>{to.script ? <ThingLink inText sign={false} kind="script" name={name(r)} href={to.script} state={{ tone: 'failed', label: wrong(r) }}>{wrong(r)}</ThingLink> : wrong(r)}</span>{(big || !p.narrow) && <> <span className={s.whole}>{ago(r)}</span></>}
     </Told>
   );
 }

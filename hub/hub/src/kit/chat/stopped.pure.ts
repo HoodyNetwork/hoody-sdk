@@ -1,9 +1,10 @@
 // What an agent's chat stopped on, read from its own blocks: the newest turn failed and nothing came after it. For StateNote, which says it
 // at the message box in place of the row in the talk. Pure: it reads, and decides nothing about what may be sent (the box's own rules do).
 import type { ConvSnapshot } from '../agent/source';
+import { timerAgain } from '../agent/timerMessage';
 
 export interface StoppedTurn {
-  /** What the person had asked. */
+  /** What to send to try again: what the person had asked, or for a schedule's run a request in words. */
   text: string;
   /** It carried files: only the person can attach those again, so its words go into the box and are not sent. */
   files: boolean;
@@ -45,7 +46,7 @@ export function stoppedTurn(snap: Pick<ConvSnapshot, 'blocks'>): StoppedTurn | n
   for (let i = blocks.length - 1; i >= 0; i--) {
     const b = blocks[i];
     if (!b) continue;
-    if (b.k === 'user') return failed && !b.actions?.length && b.text.trim() ? { text: b.text, files: (b.files?.length ?? 0) > 0, why, limit, row, ...(step ? { step } : {}) } : null;
+    if (b.k === 'user') return failed && !b.actions?.length && b.text.trim() ? { text: timerAgain(b.text, b.sender), files: (b.files?.length ?? 0) > 0, why, limit, row, ...(step ? { step } : {}) } : null;
     // Only what came right before the failure: words the agent wrote after a step say more than that step.
     if (!looked && (b.k === 'steps' || b.k === 'reply')) { looked = true; if (b.k === 'steps') step = failedStep(b); }
     if (b.k === 'line') {

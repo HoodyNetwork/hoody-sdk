@@ -401,11 +401,12 @@
   padding-inline: var(--sp-2);
   border: 0;
   border-radius: var(--r-1);
-  background: none;
   color: inherit;
   font: inherit;
   font-weight: 550;
   cursor: pointer;
+
+  --bare-hover: var(--hx-hover);
 }
 
 /* "More" and the rights stand together, also where the foot takes a second line. */
@@ -425,7 +426,6 @@
 
 .moreAndRights > .rights:hover { color: inherit; }
 .more:first-child { margin-inline-start: calc(-1 * var(--sp-2)); }
-.more:hover { background: var(--hx-hover); }
 .more:focus-visible { outline: 2px solid var(--hx-focus); }
 .more[aria-expanded="true"] > svg { rotate: 180deg; }
 

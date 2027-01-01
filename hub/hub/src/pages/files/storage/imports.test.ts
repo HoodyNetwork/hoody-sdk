@@ -13,7 +13,7 @@ describe('storage imports', () => {
         .map((m) => m[1]!)
         .filter((spec) => !(file.endsWith('.term.tsx') && spec === '@term/prim'))
         .filter((spec) => !(/\.test\.tsx?$/.test(file) && /^(?:@app\/testing(?:\.offline)?|@kit\/page|\.\.\/places\/ChangeKey)$/.test(spec)))
-        .filter((spec) => !/^\.\.\/\.\.\/\.\.\/kit\/(pick|data\/StorageMark|data\/ServiceTiles)$|^\.\.\/(places\/(?:desk\.)?strings\.en\.json|places\/storageName|questionAddress)$/.test(spec)) // the kit's dropdown, the services' marks and their tiles, which @kit does not carry; and the page's own words, a storage's name and the question address
+        .filter((spec) => !/^\.\.\/\.\.\/\.\.\/kit\/(pick|path\/PlaceLine|data\/StorageMark|data\/ServiceTiles)$|^\.\.\/(places\/(?:desk\.)?strings\.en\.json|places\/storageName|questionAddress)$/.test(spec)) // the kit's dropdown, its line for a place, the services' marks and their tiles, which @kit does not carry; and the page's own words, a storage's name and the question address
         .filter((spec) => spec.startsWith('../') || spec.startsWith('@/') || /^@(?!core$|core\/test\/|kit$|kit\/strings\.en\.json$|testing-library\/|tanstack\/)/.test(spec))
         .map((spec) => `${file}: ${spec}`),
     );

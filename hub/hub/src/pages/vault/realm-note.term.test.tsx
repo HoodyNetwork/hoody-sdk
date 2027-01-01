@@ -16,8 +16,16 @@ test('the realm and the storage each fit one row at 80x24 and the list header fo
   const head = rows.findIndex((r) => /Name ↑/.test(r));
   expect(head, frame).toBeGreaterThan(at);
   expect(head, frame).toBeLessThanOrEqual(9);
-  const stored = rows.findIndex((r) => /\b3 entries in this list, \d.*Whole account: 3% of 50 MB used/.test(r));
+  const stored = rows.findIndex((r) => /\bPersonal: 3 entries, \d.*Whole account: 3% of 50 MB used/.test(r));
   expect(stored, frame).toBeGreaterThan(head);
   expect(s.trapsAt).toEqual([]);
   expect(s.failures).toEqual([]);
+}, 240_000);
+
+test('the count under the entries is the realm\'s, by its name, whatever a filter leaves in the list', async () => {
+  s = await renderPage({ page: 'vault', cols: 80, rows: 24, path: '/vault?lock=encrypted' });
+  const frame = await s.settle();
+  expect(frame).toContain('db-password');
+  expect(frame).not.toContain('github-token');
+  expect(frame).toMatch(/\bPersonal: 3 entries, \d/);
 }, 240_000);

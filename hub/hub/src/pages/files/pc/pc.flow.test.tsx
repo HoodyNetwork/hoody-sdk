@@ -310,8 +310,8 @@ describe('Use from your PC', () => {
   it('mount folder names: kept unless they could leave ~/hoody/; mount paths: only ones the page opens, no quote', () => {
     for (const n of ['atlas', 'my box', 'a..b', 'x.', "it's", 'ü-ñ', 'a:b', '.config', '...']) expect(mountFolderName(n, '00a1')).toBe(n);
     for (const n of ['', '.', '..', '../x', 'a/b', 'a\\b', '..\\x']) expect(mountFolderName(n, '00a1')).toBe('00a1');
-    for (const p of ['/', '/srv/app', '/srv/my app', '/home/.config']) expect(mountPathOk(p)).toBe(true);
-    for (const p of ["/docs';calc;#", '/a\\b', '/a\nb', '/a\u007fb', '/a%b', '/stat/x', '/a/b/c/d/e/f/g/h/i']) expect(mountPathOk(p)).toBe(false);
+    for (const p of ['/', '/srv/app', '/srv/my app', '/home/.config', '/a/b/c/d/e/f/g/h/i']) expect(mountPathOk(p)).toBe(true);
+    for (const p of ["/docs';calc;#", '/a\\b', '/a\nb', '/a\u007fb', '/a%b', '/stat/x']) expect(mountPathOk(p)).toBe(false);
   });
 
   it('shell words are quoted only when they need it', () => {

@@ -5,7 +5,7 @@ import { answers, reply } from '@core';
 import { resetFiles } from './fixtures';
 import page from './page';
 import { covered } from './ro.pure';
-import { textRoutes } from './ro.routes';
+import { textRoute } from './ro.routes';
 import files from './strings.en.json';
 
 const WAIT = { timeout: 20_000 };
@@ -76,7 +76,7 @@ it('covered in the list, shown on a press, covered again on the next', async () 
   const hit = answers.ok({ pattern: 'key', path: '/home/ada', total_matches: 2, total_files_matched: 2, total_files_searched: 2, truncated: false, duration_ms: 1, matches: [
     { path: '/home/ada/prod.env', line_number: 3, column_byte: 0, line: 'API_KEY=sample-value' }, { path: '/home/ada/notes.txt', line_number: 1, column_byte: 0, line: 'the key is under the mat' },
   ] });
-  await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent('/home/ada')}&win=files-a-find`, rules: textRoutes.map((r) => reply(r, hit)) });
+  await renderPage(page, { path: `/files?a=atlas.00a1&ap=${encodeURIComponent('/home/ada')}&win=files-a-find`, rules: [reply(textRoute, hit)] });
   await userEvent.click(await screen.findByRole('radio', { name: files['find.text'] }, WAIT));
   await userEvent.type(await screen.findByRole('searchbox', { name: files['find.textField'] }, WAIT), 'key{Enter}');
   expect(await screen.findByText(/Line 1: the key is under the mat/, undefined, WAIT)).toBeInTheDocument();

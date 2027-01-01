@@ -1,4 +1,4 @@
-// "Earlier cards" after a reload. Wrong once (29 December): it held the answers of this visit alone, so whoever loaded the page anew found
+// "Earlier cards" after a reload. Wrong once: it held the answers of this visit alone, so whoever loaded the page anew found
 // "No answer yet" after six answers.
 import { describe, expect, it } from 'vitest';
 import { beforeOf } from './before';

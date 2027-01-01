@@ -4,6 +4,7 @@ import type { PageAllow } from '@app/conformance/allow';
 /** Each count falls as its matching sites are fixed. */
 export const allow: PageAllow = {
   'noarg.allowed': {
+    'parts/MoveScript.tsx': { 'change.settle()': 'scripts useChange: this is the local settle of useChange (pages/scripts/parts/ops.ts, settle: live=false, active=null, shown=[], setSt({ scope, out: null })), which calls no core hook, so it frees no core hold; the shown holds are freed by name in change.force()' },
     'parts/TestTab.tsx': { 'send.settle()': 'scripts useChange: this is the local settle of useChange (pages/scripts/parts/ops.ts:166-171: live=false, active=null, shown=[], setSt({ scope, out: null })), which calls no core hook, so it frees no core hold; the shown run hold is freed in core by run.dismiss(shown hold) (dismissOne with its hold) just before it' },
     'parts/useAsk.ts': { 'ch.settle()': 'scripts useChange: this is the local settle of useChange (pages/scripts/parts/ops.ts, settle: live=false, active=null, shown=[], setSt({ scope, out: null })), which calls no core hook; an ask is not a core change: its unsettled state is the writer run of its place (writer.ts runs), which ends only by a read of its own turn (the settle follows a check that ended) or by discardRun in force()' },
     'parts/useEditor.ts': { 'save.settle()': 'scripts useChange: this is the local settle of useChange (pages/scripts/parts/ops.ts:166-171: live=false, active=null, shown=[], setSt({ scope, out: null })), which calls no core hook, so it frees no core hold; the shown holds are freed by name in save.force() and settle(vars, hold)' },
@@ -33,13 +34,13 @@ export const allow: PageAllow = {
     'parts/AgentSignIn.tsx': 2,
     // Try again's loading and no-code reasons (the failed-read rule keeps them apart).
     'parts/AiDrawer.tsx overlay:scripts-ai': 6, // 5 -> 6: the shared sign-in box's sentence for an agent that can't confirm its sign-in (app/AgentSignIn), one shows at a time
-    'parts/OverviewTab.tsx overlay:scripts-link-name': 2,
+    'parts/OverviewTab.tsx overlay:scripts-link-name': 1,
     'parts/SettingsTab.tsx': 3,
     'view.tsx': 3,
   },
   'layout.explainGap': {
     'new/Flow.tsx': 2, // the rail is a kit Facts sheet
-    // 28 December 2026, five places more in this list (StepBuild 2 -> 3, StepWhat 0 -> 1, AiDrawer 3 -> 4, StepCheck 1 -> 3): the line with the
+    // Five places more in this list (StepBuild 2 -> 3, StepWhat 0 -> 1, AiDrawer 3 -> 4, StepCheck 1 -> 3): the line with the
     // script writer's model and thinking (parts/WriterModel.tsx) is handed to the kit's StartModel as one object, which the rule cannot read.
     'new/StepBuild.tsx': 3,
     'new/StepWhat.tsx': 1,
@@ -49,7 +50,7 @@ export const allow: PageAllow = {
     'new/StepSettings.tsx': 4,
     'new/StepWhere.tsx': 4, // 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time); 3 -> 4: the computer field's line while a computer made from here starts
     'new/StepWrite.tsx': 1,
-    'parts/AiDrawer.tsx overlay:scripts-ai': 4,
+    'parts/AiDrawer.tsx overlay:scripts-ai': 3,
     'parts/DeletedDrawer.tsx overlay:scripts-deleted': 1,
     'parts/MagicPanel.tsx': 4, // one titled SettingGroup per category
     'parts/OverviewTab.tsx': 3, // the Schedule card is a kit Section (Facts, head actions); 2 -> 3: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
@@ -64,11 +65,6 @@ export const allow: PageAllow = {
     // Building's region (named, tested by role) and the Code tab's Versions aside (a named complementary landmark, tested by role).
     'parts/Building.tsx': 2,
     'parts/CodeTab.tsx': 1,
-  },
-  'layout.legacy': {
-    // The assistant's proposal stays a Section: it is a heading one level under the drawer title (aidrawer.footer.test pins
-    // an h3); a SubSection in a Drawer body draws an h2 until the kit offers a deeper level.
-    'parts/AiDrawer.tsx overlay:scripts-ai': 1,
   },
   'layout.localChrome': {
     'parts/Building.tsx': 1,
@@ -95,7 +91,6 @@ export const allow: PageAllow = {
     'new/Flow.tsx': 3,
     // The Script settings Disclosure's loading and failed bodies (schema, then the header read with its own title); Disclosure has no state renderer and a SubSection would repeat its title (the kit has no disclosure state yet).
     'new/StepSettings.tsx': 4,
-    'parts/AiDrawer.tsx overlay:scripts-ai': 1,
     'parts/Building.tsx': 1,
     'parts/CodeTab.tsx': 4,
     'parts/DeletedDrawer.tsx overlay:scripts-deleted': 2, // 1 -> 2: a failed read says so, never "Nothing deleted lately"
@@ -119,18 +114,13 @@ export const allow: PageAllow = {
     // The deploy's own state lines (sending, another tab, held: refused/key unseen/check answer, discarded, the link's state, the refusal body spans); unknown-outcome lines keep their words (the kit has no live line yet).
     'new/StepLive.tsx': 9,
     'parts/AgentSignIn.tsx': 1,
-    'parts/AiDrawer.tsx overlay:scripts-ai': 2,
     'parts/Building.tsx': 1,
     'parts/Detail.tsx': 1,
     'parts/List.tsx': 6, // the Runs cell's words come from schedText; 5 -> 6: text in an own element of the page
     'parts/SettingsTab.tsx': 2,
-    'parts/Folder.tsx': 1, // text in an own element of the page
   },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.folderField': {
-    'parts/Folder.tsx': 1,
-  },
   'ui.pageLook': {
     'new/Flow.module.css': 22,
     'parts/Building.module.css': 8,

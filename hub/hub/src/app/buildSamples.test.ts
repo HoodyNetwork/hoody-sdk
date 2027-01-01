@@ -1,6 +1,6 @@
 // The check of the finished build for sample data (scripts/build-samples.ts, run by vite.config.mts sampleData).
 import { describe, expect, it } from 'vitest';
-import { isSampleFile, onlyFetches, sampleProblems, type KeptFile } from '../../scripts/build-samples';
+import { isSampleFile, onlyFetches, sampleProblems, unseenProblems, type KeptFile } from '../../scripts/build-samples';
 
 const file = (name: string, o: Partial<KeptFile> = {}): KeptFile => ({ file: name, length: 500, exports: ['thing'], used: ['thing'], ...o });
 const text = (rows: Record<string, string>) => new Map(Object.entries(rows));
@@ -78,6 +78,26 @@ describe('sample data in a finished build', () => {
     const fetches = '// hub/src/kit/chat/TaskRow.tsx\nvar import_react = /* @__PURE__ */ __toESM(require_react());\nvar import_jsx_runtime = require_jsx_runtime();\n';
     for (const code of [null, '', fetches]) expect(onlyFetches(code), String(code)).toBe(true);
     for (const more of ["var names = ['ember'];", 'var import_x = "ember";', 'fill(require_react());', 'var import_a = require_a(), names = ["ember"];', "var import_a = require_a(); fill('ember');"]) expect(onlyFetches(fetches + more), more).toBe(false);
+  });
+
+  it('refuses a build in which a page’s own file is missing, and a part the bundler no longer describes', () => {
+    const [files, mail, demo] = ['src/pages/files/view.tsx', 'src/pages/mail/view.tsx', 'src/pages/demo/view.tsx'];
+    const part = (fileName: string, ids: string[], told = true) => ({ fileName, moduleIds: ids, modules: Object.fromEntries(told ? ids.map((id) => [id, {}]) : []) });
+    const same = (id: string) => id.split('?')[0]!;
+    const whole = [part('boot.js', ['src/app/boot.ts']), part('view-1.js', [files]), part('view-2.js', [`${mail}?x`])];
+    expect(unseenProblems(whole, [files, mail, demo], same)).toEqual([]);
+    // The page's file is in no part.
+    expect(unseenProblems(whole.slice(0, 2), [files, mail, demo], same)).toEqual([`${mail}: a page's own file, and in no part of the build`]);
+    // Wrong once: the Files page's part showed another part's list, and the check blamed a file only that page uses.
+    const other = unseenProblems([whole[0]!, { ...whole[1]!, modules: whole[2]!.modules }, whole[2]!], [files, mail], same);
+    expect(other).toEqual([`view-1.js: the build lists 1 files for it that are not in it (${mail}), so it was not checked`, `${files}: a page's own file, and in no part of the build`]);
+    // A page that only passes another file on has no lines of its own: the part made for it counts.
+    expect(unseenProblems([...whole.slice(0, 2), { ...part('view-2.js', ['src/pages/a/other.tsx']), facadeModuleId: mail }], [files, mail], same)).toEqual([]);
+    // A plugin changed the part: the bundler lists nothing for it.
+    const changed = unseenProblems([whole[0]!, part('view-1.js', [files, 'src/pages/files/x.ts'], false), whole[2]!], [files, mail], same);
+    expect(changed).toEqual(['view-1.js: the build does not say what is in it (2 files), so it was not checked', `${files}: a page's own file, and in no part of the build`]);
+    // A part with no file at all (it only passes on) is none of that.
+    expect(unseenProblems([...whole, part('empty.js', [])], [files, mail], same)).toEqual([]);
   });
 
   it('says so when it read nothing', () => {

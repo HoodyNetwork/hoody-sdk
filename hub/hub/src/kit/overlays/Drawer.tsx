@@ -592,7 +592,7 @@ function DrawerView({
                   {drawsSomething(outcome) ? outcome :
                     (!reasonAtField && reason !== undefined && reason !== null && (
                       <p className={s.reason} data-drawer-reason="">
-                        {/* Every line at the foot's start has a sign before it (the owner's window form). */}
+                        {/* Every line at the foot's start has a sign before it. */}
                         <PanelHint icon={reasonIcon ?? 'info'}>{reason}</PanelHint>
                       </p>
                     ))}

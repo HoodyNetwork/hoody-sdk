@@ -1,5 +1,5 @@
-/* Completion list above a session draft. The New chat plate places it below the box. Grounds, corners and measures of the
-   kit's menus (overlays/Menu.module.css). */
+/* Completion list of a session draft. overlays/boxListPlace.ts gives it its side, its place and its height; the place here is for a browser
+   without a top layer and for the terminal. Grounds, corners and measures of the kit's menus (overlays/Menu.module.css). */
 .menu {
   --pop-bg: var(--hx-card);
   --pop-line: var(--menu-line);
@@ -30,31 +30,17 @@
   --pop-hover: var(--night-pop-hover);
 }
 
-/* A border can't follow the steps: the frame's ground is the line, one pixel around the inner ground. */
-.frame,
-.inside {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  clip-path: var(--menu-steps);
-}
-
-.frame {
-  padding: var(--bw);
-  background: var(--menu-rim, var(--pop-line));
-}
-
-.inside {
-  background: var(--pop-bg);
-}
-
 .list {
   overflow: auto;
   overscroll-behavior: contain;
   margin: 0;
   padding: var(--pad-menu) 0;
   list-style: none;
+
+  /* A shade on the lower edge while more rows stand below it, as in the list behind "@" (mention/mention.module.css). */
+  background:
+    linear-gradient(var(--pop-bg), var(--pop-bg)) bottom / 100% 20px no-repeat local,
+    linear-gradient(transparent, color-mix(in srgb, var(--hx-ink) 14%, transparent)) bottom / 100% 12px no-repeat scroll;
 }
 
 .item {
@@ -130,6 +116,11 @@
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
   color: var(--hx-muted);
   font: var(--t-small);
+}
+
+/* A row brought into view stands under its header, which stays at the list's top. */
+.group .item {
+  scroll-margin-block-start: calc(var(--sp-3) + var(--lh-box-small));
 }
 
 .rows {

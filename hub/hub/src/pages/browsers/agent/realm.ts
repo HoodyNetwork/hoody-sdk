@@ -27,8 +27,8 @@ export function chatRealmOf(selected: string, computer: string, rows: readonly u
   return { realm: before !== undefined && several.includes(before) ? before : '', several };
 }
 
-/** Those on a computer that is not in the chat's realm: the agent's sign-in holds for its realm only, so it can't reach them (403, seen on
- *  hoody.com, 12-30). A computer whose realms are not known is not said. */
+/** Those on a computer that is not in the chat's realm: the agent's sign-in holds for its realm only, so it can't reach them
+ *  (403). A computer whose realms are not known is not said. */
 export function outsideOf<T extends { readonly computer: { readonly id: string } }>(items: readonly T[], realm: string, rows: readonly unknown[] | undefined): readonly T[] {
   if (!realm || realm === 'global') return [];
   return items.filter(({ computer: { id } }) => {

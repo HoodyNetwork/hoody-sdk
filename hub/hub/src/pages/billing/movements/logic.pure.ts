@@ -1,8 +1,8 @@
 // Wallet > Money in and out: the rules without DOM or network. Every answer passes one strict parser; a row it cannot
 // read fails the read, so a figure is never guessed.
 //
-// The ledger stores amounts without a direction, except corrections, which carry their sign (hoody-api
-// wallet-funding.service.ts, affiliate-commission.service.ts). The kind gives it: money added, credit and refunds come in,
+// The API answers amounts without a direction, except corrections, which carry their sign. The
+// kind gives it: money added, credit and refunds come in,
 // a payment for something goes out. Money moved to AI credits is stored as a credit, but it leaves the wallet: every
 // purchase the API recognises (product_label) goes out, whatever its kind.
 

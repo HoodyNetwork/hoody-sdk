@@ -108,8 +108,11 @@ describe('a program file that cannot be loaded', () => {
   });
 });
 
-describe('the room of the welcome band', () => {
-  it('is left while this browser has not shown the band since the sign-in, and not after', () => {
+describe('the welcome', () => {
+  it('has no room of its own in the first look: it lies over the page, so nothing stands lower while it is still to come', () => {
+    expect(readFileSync(join(import.meta.dirname, 'firstLook.css'), 'utf8')).not.toMatch(/\[data-hub-first-band\]|--first-band/);
+  });
+  it('is still marked on the page while this browser has not shown it since the sign-in, and not after', () => {
     run();
     expect(root.hasAttribute('data-hub-first-band')).toBe(SOFT_LAUNCH_NOTICE);
     root.removeAttribute('data-hub-first-band');

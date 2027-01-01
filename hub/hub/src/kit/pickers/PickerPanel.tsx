@@ -39,6 +39,7 @@ import { useFieldLock } from '../forms/lock';
 import { useContainerNarrow } from '../media';
 import { cx } from '../controls/Button';
 import { CountryFlag } from '../controls/CountryFlag';
+import groupLook from '../overlays/groupHead.module.css';
 import { useInnerWheel } from '../overlays/innerWheel';
 import { type FooterAction, type FooterActions, MenuFooter } from '../overlays/MenuFooter';
 import { EmptyState, ErrorState, Skeleton } from '../states/States';
@@ -535,7 +536,7 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
                       if (el) rows.current.set(key, el);
                       else rows.current.delete(key);
                     }}
-                    className={s.foldToggle}
+                    className={cx(groupLook.head, s.foldToggle)}
                     aria-expanded={open}
                     data-open={open || undefined}
                     aria-controls={bodyId}
@@ -546,7 +547,8 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
                     onKeyDown={(e) => onRowKey(e, { key, fold: title })}
                   >
                     <Icon name="chevron-right" size="sm" className={s.foldChevron} />
-                    {t('pp.groupCount', { title: g.label ?? title, n: g.rows.length })}
+                    {/* The number in its brackets is quieter than the name, which stands first in every language. */}
+                    <span>{g.label ?? title}<span className={groupLook.count}>{t('pp.groupCount', { title: '', n: g.rows.length })}</span></span>
                   </button>
                   <div id={bodyId} className={s.group} hidden={!open}>
                     {body}
@@ -556,7 +558,7 @@ function PickerPanelView({ label, showLabel, 'aria-describedby': describedBy, it
             }
             return (
               <div key={`g:${g.title}`} role="group" aria-label={g.label ?? g.title} className={s.group}>
-                <div className={s.groupTitle} aria-hidden="true">{g.label ?? g.title}</div>
+                <div className={cx(groupLook.head, s.groupTitle)} aria-hidden="true">{g.label ?? g.title}</div>
                 {body}
               </div>
             );

@@ -1,10 +1,10 @@
 // One command that ran, as one line one can read: how it went, what it was for (in the agent's own words, else the command itself), how
 // long it took. Pressed it opens in place: the whole command, what it wrote (its end first), and what one can do with it.
 import { useMemo, useState } from 'react';
+import { BareButton } from '../../controls/BareButton';
 import { Button, cx, IconButton } from '../../controls/Button';
 import { CodeBlock, CopyButton } from '../../data/Ids';
 import { formatShortDateTime, formatTime } from '../../format';
-import { Icon } from '../../icons';
 import { Tooltip } from '../../overlays/Overlays';
 import { useStrings } from '../../strings';
 import { useNow } from '../../useNow';
@@ -83,17 +83,17 @@ export function RunBody({ run, onAgain, onShow }: { run: Run } & RunActs) {
       <div className={s.box}>
         <CodeBlock className={s.command} code={allCommand ? run.command : cmd.text} lang="shell" label={t('run.command')} wrap={wrap} noCopy />
         {cmd.folded && (
-          <button type="button" className={s.all} aria-expanded={allCommand} onClick={() => setAllCommand(!allCommand)}>
+          <BareButton className={s.all} aria-expanded={allCommand} onClick={() => setAllCommand(!allCommand)}>
             {allCommand ? t('run.less') : lines > CMD_LINES ? t('run.allLines', { n: lines }) : t('run.allText')}
-          </button>
+          </BareButton>
         )}
         {run.cut && <p className={s.note}>{ts('sv.step.cutCommand')}</p>}
         {ranAtAll && (
           <div className={s.output} data-bad={failedRun(run) || undefined}>
             {end.folded && (
-              <button type="button" className={s.all} aria-expanded={allOutput} onClick={() => setAllOutput(!allOutput)}>
+              <BareButton className={s.all} aria-expanded={allOutput} onClick={() => setAllOutput(!allOutput)}>
                 {allOutput ? t('run.less') : outLines > OUT_LINES ? t('run.allLines', { n: outLines }) : t('run.allText')}
-              </button>
+              </BareButton>
             )}
             {(allOutput || !end.folded) && run.outputCut !== undefined && <p className={s.note}>{t('run.earlier', { n: run.outputCut })}</p>}
             {out
@@ -105,7 +105,7 @@ export function RunBody({ run, onAgain, onShow }: { run: Run } & RunActs) {
       <div className={s.acts}>
         {!run.cut && <CopyButton text={run.command} label={t('run.copyLabel')} withLabel className={s.act} />}
         {onAgain && !run.cut && <Tooltip content={t('run.againTip')}><Button size="sm" variant="ghost" icon="terminal" className={s.act} onPress={() => onAgain(run.command)}>{t('run.again')}</Button></Tooltip>}
-        {onShow && <button type="button" className={s.act} onClick={() => onShow(run.id)}><Icon name="message" size="sm" />{t('run.show')}</button>}
+        {onShow && <Button size="sm" variant="ghost" icon="message" className={s.act} onPress={() => onShow(run.id)}>{t('run.show')}</Button>}
         {run.at !== undefined && <span className={s.when}>{t('run.started', { time: new Date(run.at).toDateString() === new Date().toDateString() ? formatTime(run.at) : formatShortDateTime(run.at) })}</span>}
         <IconButton icon="reply" label={t('run.wrap')} size="sm" pressed={wrap} className={s.wrapAct} onPress={() => setWrap(!wrap)} />
       </div>

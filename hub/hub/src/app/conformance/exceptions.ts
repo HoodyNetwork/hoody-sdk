@@ -70,12 +70,6 @@ export const EXCEPTIONS: readonly LintException[] = [
     by: 'maintainers',
   },
   {
-    path: 'kit/forms/ColorPicker.tsx',
-    rules: ['hub/no-raw-color'],
-    why: "the colours a person picks and the API stores, and the input's own empty value",
-    by: 'maintainers',
-  },
-  {
     path: 'kit/gallery/computerPicker.tsx',
     rules: ['hub/no-raw-color'],
     why: 'sample computer colours in the gallery are API data, not Hub colours',

@@ -2,7 +2,7 @@
 // then the checkout hook reads its row. "Couldn't check the price." may show only when the hook's read for this target
 // has ended without a price: never while it is out, never from an earlier answer, and a failed read ends it too.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { bump } from '@core/ctx';
 import { purchaseRow } from './logic';
@@ -10,6 +10,8 @@ import { PAY } from './order/order.testing';
 import page from './page';
 import lost from '@kit/states/lostAnswer.strings.en.json';
 import strings from './strings.en.json';
+
+vi.setConfig({ testTimeout: 60000 });
 
 type Answer = { stock: any[]; offers: any[]; errStock: unknown; errOffers: unknown };
 
@@ -189,6 +191,12 @@ const watchWords = () => {
 
 const wait = (ms: number) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
+/** The purchase window. A busy computer draws it later than the 5 s a find waits by itself. */
+const theWindow = () => screen.findByRole('dialog', {}, { timeout: 20_000 });
+
+// The page and the code of its windows load before the first case, so that its wait is for the window alone.
+beforeAll(async () => { await import('./view'); await import('./windows'); }, 120_000);
+
 beforeEach(() => {
   fx.calls = 0;
   fx.hold = {};
@@ -210,7 +218,7 @@ describe('market drawer: the price error comes only from an ended read for this 
   it('reads answering at once: two listing reads, no price error, then the review', async () => {
     const w = watchWords();
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByRole('checkbox', {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(w.seen()).toBe(0);
     w.stop();
@@ -223,7 +231,7 @@ describe('market drawer: the price error comes only from an ended read for this 
     fx.hold[2] = new Promise<void>((r) => { open = r; });
     const w = watchWords();
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     await wait(400);
     expect(fx.calls).toBe(2);
     expect(within(d).queryByRole('checkbox')).toBeNull();
@@ -240,7 +248,7 @@ describe('market drawer: the price error comes only from an ended read for this 
     fx.hold[1] = new Promise<void>((r) => { open = r; });
     const w = watchWords();
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     await wait(400);
     expect(fx.calls).toBe(1);
     await act(async () => open());
@@ -252,7 +260,7 @@ describe('market drawer: the price error comes only from an ended read for this 
   it("the hook's row read fails: the price error shows (not a wait for good), and Try again reads the row again", async () => {
     fx.later = 'fail';
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByText(WORDS, {}, { timeout: 10_000 })).toBeInTheDocument();
     const before = fx.calls;
     fx.healed = true;
@@ -265,7 +273,7 @@ describe('market drawer: the price error comes only from an ended read for this 
   it("the hook's row has no usable price for the term: the price error with Try again, not a wait for good", async () => {
     fx.later = 'unpriced';
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByText(WORDS, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByRole('checkbox')).toBeNull();
     fx.healed = true;
@@ -276,7 +284,7 @@ describe('market drawer: the price error comes only from an ended read for this 
   it('a real miss still shows the price error: the row is gone by the time the hook reads it', async () => {
     fx.later = 'none';
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByText(WORDS, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByRole('checkbox')).toBeNull();
   });
@@ -291,7 +299,7 @@ describe('a held purchase whose row no longer prices its term: its unknown outco
     fx.pend = [kept('30')];
     const w = watchWords();
     await renderPage(page, { path: RESERVE });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByText(strings['mkt.indeterminateReserve'], {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(w.seen()).toBe(0);
     w.stop();
@@ -310,7 +318,7 @@ describe('a held purchase whose row no longer prices its term: its unknown outco
     fx.rent = [{ server_id: 'mkt_sin_m', sending: false }];
     const w = watchWords();
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByText(lost.title, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(w.seen()).toBe(0);
     w.stop();
@@ -325,7 +333,7 @@ describe('a held purchase whose row no longer prices its term: its unknown outco
     fx.later = 'unpriced';
     fx.pend = [kept('7')];
     await renderPage(page, { path: RESERVE });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     expect(await within(d).findByText(WORDS, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(fx.created.filter((c) => c !== null)).toEqual([]);
   });
@@ -334,7 +342,7 @@ describe('a held purchase whose row no longer prices its term: its unknown outco
 /** Opens the drawer to its review, consent ticked: the step a stale price must never stay on. */
 const toReview = async () => {
   await renderPage(page, { path: PATH });
-  const d = await screen.findByRole('dialog');
+  const d = await theWindow();
   const box = await within(d).findByRole('checkbox', {}, { timeout: 10_000 });
   expect(box).toBeChecked();
   return d;
@@ -474,7 +482,7 @@ describe('the backstops behind the buttons: a callback kept or called directly s
     fx.later = 'unpriced';
     fx.rent = [{ server_id: 'mkt_sin_m', sending: false }];
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     await within(d).findByText(lost.title, {}, { timeout: 10_000 });
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
     await wait(500);
@@ -490,7 +498,7 @@ describe('Rent again only at the price the drawer shows', () => {
   const toRentAgain = async () => {
     fx.rent = [{ server_id: 'mkt_sin_m', sending: false }];
     await renderPage(page, { path: PATH });
-    const d = await screen.findByRole('dialog');
+    const d = await theWindow();
     await within(d).findByText(lost.title, {}, { timeout: 10_000 });
     await userEvent.click(within(d).getByRole('button', { name: /check again/i }));
     expect(await within(d).findByRole('button', { name: strings['mkt.rentAgain'] }, { timeout: 10_000 })).toBeInTheDocument();

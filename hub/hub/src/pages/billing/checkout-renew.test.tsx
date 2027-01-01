@@ -5,9 +5,12 @@
 import { renderPage, screen, userEvent, within } from '@app/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fixtureRenewSends, renewChoice, renewSendOf } from './data';
-import { PAY } from './order/order.testing';
+import { lineOf, PAY } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
+import './view'; // the page and its windows load on demand: loaded here, a busy computer's first window is not late
+import './windows';
 
 const timeout = { timeout: 20000 };
 const open = async (path: string, state?: string) => {
@@ -61,6 +64,20 @@ describe('Auto-renew on a reservation', { timeout: 60000 }, () => {
     expect(box(d)).toBeChecked();
     await confirmIn(d);
     expect(fixtureRenewSends).toEqual([{ maxCents: 3500 }]);
+  });
+
+  it('the receipt follows the tick at once: "Ends after" without it, that it renews and at which price with it', async () => {
+    const d = await open('?checkout=reserve&item=mkt_sin_m&days=30');
+    const more = order['more.row_other'].replace('{{count}}', '30');
+    expect(lineOf(d, order['ends.row'])).toHaveTextContent(/^30 days$/);
+    expect(lineOf(d, strings['subs.autoRenew'])).toBeNull();
+    await userEvent.click(box(d)!);
+    expect(lineOf(d, order['ends.row'])).toBeNull();
+    expect(lineOf(d, strings['subs.autoRenew'])).toHaveTextContent(order['renew.on']);
+    expect(lineOf(d, more)).toHaveTextContent('$35.00');
+    await userEvent.click(box(d)!);
+    expect(lineOf(d, order['ends.row'])).toHaveTextContent(/^30 days$/);
+    expect(lineOf(d, strings['subs.autoRenew'])).toBeNull();
   });
 
   it('a refusal asking to confirm the renewal price shows that price, keeps the box, and the next order confirms it', async () => {

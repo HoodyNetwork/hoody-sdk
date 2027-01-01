@@ -159,6 +159,24 @@
   }
 }
 
+/* What could not be read takes the rest of the row and ends in dots: a second row is not drawn. */
+.line > .unheard {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a phone, where the line wraps (below), it has rows of its own, as many as it needs. */
+@media (width < 768px) {
+  .line > .unheard {
+    flex-basis: 100%;
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
 /* On a phone the kit's head is one row, so the line of an opened computer stands under it. */
 .phoneLine {
   display: none;

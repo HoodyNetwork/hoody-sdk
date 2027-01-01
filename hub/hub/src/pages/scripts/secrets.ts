@@ -42,6 +42,30 @@ export function isSensitiveQuery(n: unknown): boolean {
   return QKEY_RE.test(s) || QKEY_RE.test(caseBounds(s));
 }
 
+/** An error's text as hoody-exec writes it for a failed call (its scrubErrorLine): the login of an address, a bearer or basic
+ *  token hidden, and after a sensitive name the REST OF ITS LINE. A run by schedule comes with its error as thrown, and in free
+ *  text nothing says where a password ends (it can hold spaces, quotes, "&", ";"): every rule for its end left some in sight.
+ *  The lines before and after it stay. */
+export function scrubError(t: string): string {
+  // After "=" stands a setting or a query, where the short names (pwd, pass, key) are values to hide too; after ":" often plain words.
+  const secret = (key: string, sep: string): boolean => (sep === '=' ? isSensitiveQuery(key)
+    : isSensitiveField(key) || /(?:^|[_.-])(?:pass|pwd|passphrase)$/i.test(key) || /[a-z](?:Pass|Pwd)$/.test(key));
+  // An error can be JSON written into a text: its line break is a backslash and an "n", which is no part of the name (or "Bearer") after it.
+  const name = /(?:\\([bfnrt]))?([A-Za-z0-9_.-]{2,64})(?:\\t|["'`\\\]])*[ \t]*([=:])[ \t]*/g;
+  let out = '', from = 0;
+  for (let m = name.exec(t); m; m = name.exec(t)) {
+    if (!secret(m[2]!, m[3]!) && !secret(`${m[1] ?? ''}${m[2]}`, m[3]!)) continue;
+    const at = name.lastIndex, end = /[\r\n]|$/g;
+    end.lastIndex = at;
+    const stop = end.exec(t)!.index;
+    if (stop === at) continue;
+    out += `${t.slice(from, at)}[hidden]`;
+    from = name.lastIndex = stop;
+  }
+  // Last: before the names were looked for, these two took "password" itself for a login or a token ("Basic password: …").
+  return (out + t.slice(from)).replace(/(:\/\/)[^\s/'"]+@/g, '$1[hidden]@').replace(/(\\[bfnrt]|\b)(bearer|basic)[ \t]+[A-Za-z0-9._~+/=-]{6,}/gi, '$1$2 [hidden]');
+}
+
 /** The shape hoody-exec takes for a secret value's name (its own pattern and length limit):
  *  letters, digits and _, not starting with a digit, at most 256 characters. Its reserved names (PATH, HOME…) are left to
  *  its own refusal (INVALID_ENV_KEY), which the page words. */

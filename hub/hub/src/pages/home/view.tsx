@@ -131,7 +131,8 @@ import { usePageTarget } from './parts/usePageTarget';
 import { AddWidget, isUrlCard, UrlWidgetCard, useUrlWidgets, type UrlCard } from './widgets';
 import { focusIn, pageTitle, visibleHeaderControl } from './parts/focus';
 import { BeforeComputer } from './now/BeforeComputer';
-import { HomeNow, NowSoon, useSay, WaitsPart } from './now/Now';
+import { HomeNow, NowSoon, useSay, WaitsPart, type Said } from './now/Now';
+import type { Heard } from '@kit/states/heardWords';
 import { Picture } from './parts/Picture';
 import { useYard } from './parts/useYard';
 import y from './parts/frame.module.css';
@@ -162,9 +163,9 @@ export default function HomePage() {
   const [setupParam] = useSearchParam('setup');
   const overview = useOverview({ setupAsked: setupParam === '1' });
   const ov = overview.data;
-  // How many things wait on the page (now/Now.tsx); undefined while it lists none.
-  const [lines, setLines] = useState<number>();
-  const say = useSay(lines);
+  // How many things wait on the page, and whether the computers were heard (now/Now.tsx); undefined while it lists none.
+  const [said, setSaid] = useState<Said>();
+  const say = useSay(said);
   const { prefs, status: prefsStatus, setFlag } = useWidgetPrefs();
   const hour = ov?.hour ?? new Date().getHours();
   const computer = ov?.computers.find((c) => c.id === ov.pickedId);
@@ -392,7 +393,7 @@ export default function HomePage() {
   const checking = !!ov?.accountEmpty && !ov.shared;
   const listError = <ListError error={overview.error} onRetry={() => void reread()} retrying={overview.isFetching} waits={ownHead} />;
   const body = ov && mode && (
-    <Body ov={ov} mode={mode} theme={themed} staged={staged} parts={parts} welcome={welcome} welcomeWaits={welcomeWaits} onStartOpen={onStartOpen} onHideWelcome={hideWelcome} customizing={customizing && !theme?.preview} onCustomize={toggleCustomize} onDoneCustomizing={() => setCustomize(undefined, { replace: true, gone: true })} onReread={reread} setupError={overview.error} retrying={overview.isFetching} onCalm={setCalm} onLines={setLines} />
+    <Body ov={ov} mode={mode} theme={themed} staged={staged} parts={parts} welcome={welcome} welcomeWaits={welcomeWaits} onStartOpen={onStartOpen} onHideWelcome={hideWelcome} customizing={customizing && !theme?.preview} onCustomize={toggleCustomize} onDoneCustomizing={() => setCustomize(undefined, { replace: true, gone: true })} onReread={reread} setupError={overview.error} retrying={overview.isFetching} onCalm={setCalm} onSaid={setSaid} />
   );
 
   if (themed?.arrangement.dashboard && (overview.isPending || !body)) {
@@ -592,7 +593,7 @@ interface BodyProps {
   /** Setup only: whether the setup panel shows a calm state (the header's star button). */
   onCalm: (calm: boolean) => void;
   /** Dashboard only: how many things wait on the page, once it lists them. */
-  onLines: (lines: number | undefined) => void;
+  onSaid: (said: Said | undefined) => void;
 }
 
 /** A theme's screen as Home hands it to the kit: the screen's template and the page's parts. */
@@ -604,7 +605,7 @@ interface Themed {
 
 /** Needs you, from reads already made: account sessions only. `rows`: a theme's screen has no place of its own for the
  *  rows other pages put on Home, so there they stand under it; the default screen draws them under the Ask box. */
-function Needs({ ov, mode, rows, draw }: { ov: Pick<Overview, 'realm' | 'computers' | 'needLook'>; mode: HomeMode; rows: boolean; /** Draws them itself, each where it belongs; `who`: every Bot and chat that waits. */ draw?: (items: readonly NeedItem[], who: readonly Waiting[]) => ReactNode }) {
+function Needs({ ov, mode, rows, draw }: { ov: Pick<Overview, 'realm' | 'computers' | 'needLook'>; mode: HomeMode; rows: boolean; /** Draws them itself, each where it belongs; `who`: every Bot and chat that waits. */ draw?: (items: readonly NeedItem[], who: readonly Waiting[], versions: Heard) => ReactNode }) {
   // Every waiting Bot counts, also one whose question stands open above the line: the menu's number, from the same source.
   const shell: ReturnType<typeof useShellData> & AccountNeeds & ShellBots = useShellData();
   const { botsWaiting: waiting, botsNeedingYou, reports, waitingChats, due, needNotices, menuBots } = shell;
@@ -622,18 +623,18 @@ function Needs({ ov, mode, rows, draw }: { ov: Pick<Overview, 'realm' | 'compute
   ], [menuBots, botsNeedingYou, waitingChats]);
   // The setup sends are left out in every view: Home's own band (HeldSetup) shows them, with their Stop tracking.
   const { held, sending } = useUnresolved(true, ov.realm, ov.computers);
-  const known = useRooms();
+  const known = useRooms((r) => r.level !== 'ok' && [r.level, r.open]);
   const rooms = useMemo(() => known.flatMap((r) => {
     if (r.level === 'ok') return [];
     const c = ov.computers.find((x) => x.id === r.open);
     return [{ level: r.level, server: c?.server, handle: c?.handle }];
   }), [known, ov.computers]);
-  const versions = useVersions(ov.realm.id);
+  const { waits: versions, heard } = useVersions(ov.realm.id);
   const items = useMemo(
     () => needsItems({ rooms, versions, botsWaiting: mode === 'setup' ? undefined : waiting, computers: ov.needLook, held, sending, chats: mode === 'setup' ? undefined : waitingChats?.map((r) => chatLink(r)).filter(Boolean), reports: mode === 'setup' ? undefined : reports?.rows, who: mode === 'setup' ? undefined : who, due, needNotices }),
     [rooms, versions, waiting, ov.needLook, held, sending, reports, waitingChats, who, due, needNotices, mode],
   );
-  if (draw) return <>{draw(items, (mode !== 'setup' && who) || [])}</>;
+  if (draw) return <>{draw(items, (mode !== 'setup' && who) || [], heard)}</>;
   return (
     <>
       <NeedsYou items={items} realm={ov.realm} narrow={mode === 'ready' || mode === 'empty-realm'} />
@@ -642,7 +643,7 @@ function Needs({ ov, mode, rows, draw }: { ov: Pick<Overview, 'realm' | 'compute
   );
 }
 
-function Body({ ov, mode, theme, staged, parts, welcome, welcomeWaits, onStartOpen, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread, setupError, retrying, onCalm, onLines }: BodyProps) {
+function Body({ ov, mode, theme, staged, parts, welcome, welcomeWaits, onStartOpen, onHideWelcome, customizing, onCustomize, onDoneCustomizing, onReread, setupError, retrying, onCalm, onSaid }: BodyProps) {
   const t = useStrings(strings);
   // The dashboard's own state is the shown account's: keyed by its id, not by a display name two accounts may share.
   const shownAccount = useCore().account ?? '';
@@ -710,7 +711,7 @@ function Body({ ov, mode, theme, staged, parts, welcome, welcomeWaits, onStartOp
   return (
     <>
       {!themed && <FullLead parts={lead} screen="dashboard" />}
-      <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} start={start} zones={zoned ? { waits: (draw) => <Needs ov={ov} mode={mode} rows={false} draw={draw} />, main: chooser ?? empty, onLines } : null} themed={themed && { ...themed, lead }} staged={staged ? { needs: needsBeside } : undefined} welcome={welcome} welcomeWaits={welcomeWaits} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
+      <Dashboard key={`${shownAccount}|${ov.realm.id}`} ov={ov} mode={mode} start={start} zones={zoned ? { waits: (draw) => <Needs ov={ov} mode={mode} rows={false} draw={draw} />, main: chooser ?? empty, onSaid } : null} themed={themed && { ...themed, lead }} staged={staged ? { needs: needsBeside } : undefined} welcome={welcome} welcomeWaits={welcomeWaits} onHideWelcome={onHideWelcome} customizing={customizing} onCustomize={onCustomize} onDoneCustomizing={onDoneCustomizing} />
     </>
   );
 }
@@ -943,7 +944,7 @@ interface DashboardProps {
   themed?: Themed & { lead: ReadonlyMap<string, ReactNode> };
   /** Home by state (now/Now.tsx): what needs the person, and what leads where there is nothing to ask yet (the choice of a
    *  computer, an empty realm). Null: a theme, a terminal and a shared session keep the plain order. */
-  zones: { waits: (draw: (items: readonly NeedItem[], who: readonly Waiting[]) => ReactNode) => ReactNode; main: ReactNode; onLines: BodyProps['onLines'] } | null;
+  zones: { waits: (draw: (items: readonly NeedItem[], who: readonly Waiting[], versions: Heard) => ReactNode) => ReactNode; main: ReactNode; onSaid: BodyProps['onSaid'] } | null;
   /** The stage stands here, with what needs the person beside its open computer. */
   staged?: { needs: () => ReactNode };
   welcome: boolean;
@@ -1150,8 +1151,8 @@ function Dashboard({ ov, mode, start, zones, themed, staged, welcome, welcomeWai
           {!zones && startNode}
           {welcomeNode}
           {zones ? (
-            zones.waits((items, who) => (
-              <HomeNow ov={ov} items={items} who={who} onLines={zones.onLines} places={places} inUse={computer} ask={askNode} main={zones.main} first={startNode} />
+            zones.waits((items, who, versions) => (
+              <HomeNow ov={ov} items={items} who={who} versions={versions} onSaid={zones.onSaid} places={places} inUse={computer} ask={askNode} main={zones.main} first={startNode} />
             ))
           ) : staged ? (
             <Suspense fallback={<Loading one />}>

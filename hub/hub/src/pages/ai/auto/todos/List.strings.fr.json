@@ -47,6 +47,8 @@
   "error.body": "Impossible de lire les tâches sur {{computer}}. Réessayez.",
   "pollFailed": "Impossible de vérifier les changements. Les informations affichées peuvent être obsolètes.",
   "retry": "Réessayer",
+  "rest.reading": "Lecture du reste : {{n}} tâches sur {{total}} pour l’instant",
+  "rest.failed": "Seules {{n}} tâches sur {{total}} ont pu être lues.",
   "t.question": "Un agent vous pose une question",
   "t.body": "Détails",
   "t.thread": "Activité",

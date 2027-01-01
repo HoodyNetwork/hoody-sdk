@@ -4,6 +4,7 @@
 import { Button, ComputerLink, formatRelative, ShutOutState, Skeleton, useNow, useStrings } from '@kit';
 import { Steady } from '@kit/hold';
 import { Area, EmptyScene, LookPage, Rows, ThingRow, ThingTiles } from '@kit/look';
+import { sentence } from '@kit/thing';
 import { Fragment, useState, type ReactNode } from 'react';
 import { Answer } from './Answer';
 import { StartHead } from './Field';
@@ -18,7 +19,7 @@ const ROWS = 6;
 
 const markOf = (x: WorkItem) => (x.bot ? { bot: x.bot.name } : x.chat?.bot ? { bot: x.chat.bot } : { sign: 'terminal' as const });
 /** The whole row or tile is pressed, so the computer is no link of its own here. */
-const withPlace = (x: WorkItem, more = '') => (x.computer ? <>{`${x.line}, `}<ComputerLink plain name={x.computer} id={x.chat?.computer ?? x.bot?.computerId} />{more}</> : x.line + more);
+const withPlace = (x: WorkItem, more = '') => (x.computer ? sentence(`${x.line}, `, <ComputerLink plain name={x.computer} id={x.chat?.computer ?? x.bot?.computerId} />, more) : x.line + more);
 
 export interface StartProps {
   /** What the page has to say (a sign-in, a computer that gives no answer). It comes after what waits for the person, unless `noticesFirst`. */

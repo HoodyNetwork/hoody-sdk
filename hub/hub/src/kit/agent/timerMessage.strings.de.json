@@ -1,5 +1,6 @@
 {
   "said": "Gestartet vom Zeitplan {{name}}, {{at}}",
   "title": "Zeitplan {{name}}, {{at}}",
-  "open": "Zeitplan öffnen"
+  "again": "Der letzte Lauf des Zeitplans {{name}} ist fehlgeschlagen. Erledige seine Aufgabe jetzt.",
+  "open":"Zeitplan öffnen"
 }

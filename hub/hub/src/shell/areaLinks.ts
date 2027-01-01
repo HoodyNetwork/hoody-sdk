@@ -6,7 +6,7 @@ import { FIRST_PAGE } from '@kit/firstPage';
 import type { PageManifest } from '@kit/page';
 import { areaOf, type AreaId } from './areas';
 import { useShellData } from './context';
-import { useWorkHref } from './lastChat';
+import { useLatestWork } from './lastChat';
 import { openedProgram } from './openedFrom';
 import { isPlans } from './serversOpen';
 import { useLastPlaces } from './way/way';
@@ -27,7 +27,7 @@ export function areaOfAddress(pages: readonly PageManifest[], address: string): 
 export function useAreaLinks(pages: readonly PageManifest[], here: AreaId): (id: AreaId) => string | undefined {
   const data = useShellData();
   const visits = useLastPlaces();
-  const work = useWorkHref(pages);
+  const work = useLatestWork();
   const path = (id: string) => pages.find((p) => p.id === id)?.path;
   const start = (id: AreaId): string | undefined => {
     if (id === 'files') {
@@ -49,7 +49,7 @@ export function useAreaLinks(pages: readonly PageManifest[], here: AreaId): (id:
   };
   return (id) => {
     // AI & Bots opens the first page, its overview, from inside a chat too. A load without that page opens a chat.
-    if (id === 'work') return path(FIRST_PAGE) ?? (path('ai') || path('bots') ? work : undefined);
+    if (id === 'work') return path(FIRST_PAGE) ?? (path('ai') || path('bots') ? work ?? path('ai') ?? path('bots') : undefined);
     if (id === here) return start(id);
     const last = visits.find((x) => areaOfAddress(pages, x) === id);
     return last && !gone(last) ? last : start(id);

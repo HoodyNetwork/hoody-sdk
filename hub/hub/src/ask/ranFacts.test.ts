@@ -1,7 +1,7 @@
 // What a step carries besides its summary, read alike from the live frames and from the saved transcript.
 import { describe, expect, it } from 'vitest';
 import { trailSteps } from './columnText';
-import { endOfStep, type Step } from './logic';
+import { endOfStep, maskSecrets, type Step } from './logic';
 import { callFacts, logsAsked, OUT_MAX, resultFacts } from './ranFacts';
 import { previewOf, savedOf, transcript } from './saved';
 
@@ -58,6 +58,52 @@ describe('the result', () => {
     const { ran } = resultFacts('bash', { output: `${'word '.repeat(OUT_MAX)}end` });
     expect(ran?.out).toMatch(/^….*word end$/u);
     expect(ran?.outCut).toBeUndefined();
+  });
+  it('masks only the lines it keeps, and says the same as when every line is masked first', () => {
+    // The rule as it is read: every line masked, then the end kept from a whole line on.
+    const allMasked = (output: string) => {
+      const whole = output.split('\n').map(maskSecrets).join('\n').replace(/\s+$/u, ''), long = whole.length > OUT_MAX;
+      const next = long ? whole.indexOf('\n', whole.length - OUT_MAX - 1) : -1, from = !long ? 0 : next < 0 ? whole.length - OUT_MAX : next + 1;
+      const out = (long && next < 0 ? '…' : '') + whole.slice(from), before = whole.slice(0, from).split('\n').length - 1;
+      return { known: true, ...(out ? { out } : {}), ...(before ? { outCut: before } : {}) };
+    };
+    let seed = 7;
+    const roll = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    const secret = ['pass', 'word=', 'hunter22'].join('');
+    const parts = ['', '   ', 'ok', `${secret} next`, 'a longer line of the log with a few words in it', 'word '.repeat(60), `--token ${'z'.repeat(30)}`, 'x: y'];
+    let cut = 0;
+    for (let k = 0; k < 300; k++) {
+      const output = Array.from({ length: roll(k % 3 ? 40 : 900) }, () => parts[roll(parts.length)]).join('\n') + ['', '\n', '\n \n\n', ` ${'word '.repeat(1700)}`][roll(4)];
+      const got = endOfStep({ name: 'bash' } as unknown as Step, { output }).ran!;
+      expect(got).toEqual(allMasked(output));
+      expect(got.out ?? '').not.toContain('hunter22');
+      if (got.outCut) cut++;
+    }
+    expect(cut).toBeGreaterThan(20);
+    // Lines that make exactly what is kept, one character less and one more.
+    for (const last of [7998, 7999, 8000, 8001]) {
+      const output = `first\n${'b '.repeat(2000)}\n${' d'.repeat(last).slice(-last)}`;
+      expect(endOfStep({ name: 'bash' } as unknown as Step, { output }).ran).toEqual(allMasked(output));
+    }
+    // A whole text that is exactly what is kept once it is masked, one less and one more: the raw text is longer or shorter than that.
+    for (const line of [secret, `${secret}${'9'.repeat(40)}`]) for (const off of [-1, 0, 1]) {
+      const masked = maskSecrets(line).length + 1, output = `${`${line}\n`.repeat(20)}${'e '.repeat(OUT_MAX).slice(0, OUT_MAX + off - 20 * masked - 1)}e`;
+      expect(output.split('\n').map(maskSecrets).join('\n')).toHaveLength(OUT_MAX + off);
+      const got = endOfStep({ name: 'bash' } as unknown as Step, { output }).ran!;
+      expect(got).toEqual(allMasked(output));
+      expect(got.outCut).toBe(off > 0 ? 1 : undefined);
+    }
+    // A key of many lines that lies across the cut: hidden as a whole before anything is cut, so no line of it is left.
+    const body = Array.from({ length: 200 }, (_, i) => `Ab/${String(i).padStart(4, '0')}+cdEFgh/ijKLmn`).join('\n');
+    const pem = `${['-----BEGIN', 'PRIVATE KEY-----'].join(' ')}\n${body}\n${['-----END', 'PRIVATE KEY-----'].join(' ')}`;
+    for (const after of [100, 250, 390]) {
+      const got = endOfStep({ name: 'bash' } as unknown as Step, { output: `${'before it\n'.repeat(900)}${pem}\n${'a line after the key\n'.repeat(after)}` }).ran!;
+      expect(got.out).not.toMatch(/cdEFgh|PRIVATE KEY/);
+      expect(got.out).toContain('a line after the key');
+    }
+    let asked = 0;
+    resultFacts('bash', { output: Array.from({ length: 5000 }, (_, i) => `line ${i}`).join('\n') }, undefined, (l) => { asked++; return l; });
+    expect(asked).toBeLessThan(1000);
   });
   it('drops colours, and of a line written over itself keeps the last state', () => {
     expect(resultFacts('bash', { output: '\u001b[32mok\u001b[0m\r\n10%\r50%\r100%' }).ran?.out).toBe('ok\n100%');

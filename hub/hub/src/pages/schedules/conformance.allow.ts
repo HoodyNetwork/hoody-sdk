@@ -14,7 +14,6 @@ export const allow: PageAllow = {
   'layout.explainGap': {
     // the New schedule window's parts get their words from one form object (parts/newForm.ts), whose reads the rule does not follow
     'parts/New.tsx overlay:schedules-new': 15,
-    'parts/NewParts.tsx overlay:schedules-new': 4,
     'parts/NameCell.tsx': 4,
     'parts/Editor.tsx': 4, // 2 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     // the detail's ⋯ list comes from headerParts() (parts/RowActions.tsx), a call the menus reader cannot read entry by entry
@@ -27,7 +26,6 @@ export const allow: PageAllow = {
   },
   'layout.slot': {
     'parts/New.tsx overlay:schedules-new': 1, // the footer comes ready made from NewParts.tsx: the form's or, once saved, two buttons
-    'parts/NewParts.tsx overlay:schedules-new': 2, // the When and AI chips open a kit Popover, whose trigger slot is not in the rule's table
     'parts/Detail.tsx': 2, // slot-direct-fail-closed: a value written directly in a slot that takes no text must be one the check can read
     'view.tsx': 13, // 8 -> 13: own markup in a kit place
   },

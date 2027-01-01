@@ -1,6 +1,7 @@
 // Fake-API states of the schedules page for hub:dev, hub:shots, tests and specs.
 import { defineFixtures, type StateOpen } from '@app/fixtures';
 import { WORLD_NOW, answers, botKeyOf, buyerFixtures, fixtureWorld, reply, worldColours } from '@core';
+import { sampleCalls, sampleWebCalls } from '@kit';
 import type { HistoryRun } from './data';
 import { routes } from './routes';
 import { type Caps, type RawCronEntry, type RawCurl, type RawExec, type RawLoop, type RawSchedules, type Source, model } from './logic';
@@ -113,7 +114,8 @@ const HISTORY: Record<string, HistoryRun[]> = {
   'cron:user/a4': runs(24 * HOUR, 9 * 24 * HOUR, okRuns(8), 5200),
   'cron:root/a5': [],
   'timer:user/a6': runs(24 * HOUR, 1 * HOUR, okRuns(7), 21000),
-  'curl:c1': runs(5 * MIN, 2 * MIN, okRuns(12), 400),
+  // A web request's runs are read with their answers (`calls` below).
+  'curl:c1': [],
   'curl:c2': [],
   'exec:default/1/nightly-digest.ts': runs(24 * HOUR, 3 * HOUR, okRuns(10), 12000),
   'exec:default/1/queue-drain.ts': runs(10 * MIN, 6 * MIN, ['failed', ...okRuns(11)], 8000, 'queue-drain: lock held by pid 4411\nexit status 1'),
@@ -154,7 +156,7 @@ const NO_OTHERS = { data: { list: [], colours: worldColours } };
 const OTHERS = { data: { list: elsewhere, colours: worldColours, reports: { atLeast: false, rows: [
   { key: botKeyOf(fixtureWorld.current.id, fixtureWorld.realms[0]!.id, 'release-notes'), name: 'release-notes', report: report(4, 95, 'Release notes', 'Three changes went out yesterday. The draft is ready to read.', false) },
 ] } } };
-const same = { others: NO_OTHERS, ...histories, ...Object.fromEntries(elsewhere.flatMap((c) => model(c.raw).rows.map((r) => [`history:${r.key}`, historyFor(r.key)]))), reveal: { outcome: 'done' as const, data: { text: 'restic backup /home --password-file /root/.pw --token=abc123' } }, describe: { outcome: 'done' as const, data: { next: [1, 2, 3, 4, 5].map((n) => NOW + n * 24 * HOUR) } }, act: press, save: press, readTime: { outcome: 'done' as const, data: '{"repeat":"daily","time":"08:00"}' } };
+const same = { others: NO_OTHERS, calls: { data: sampleCalls(sampleWebCalls(NOW)) }, ...histories, ...Object.fromEntries(elsewhere.flatMap((c) => model(c.raw).rows.map((r) => [`history:${r.key}`, historyFor(r.key)]))), reveal: { outcome: 'done' as const, data: { text: 'restic backup /home --password-file /root/.pw --token=abc123' } }, describe: { outcome: 'done' as const, data: { next: [1, 2, 3, 4, 5].map((n) => NOW + n * 24 * HOUR) } }, act: press, save: press, readTime: { outcome: 'done' as const, data: '{"repeat":"daily","time":"08:00"}' } };
 
 const small = base({
   cron: { ...complete(entries.slice(0, 2)), hand: [], caps },
@@ -220,6 +222,8 @@ export default defineFixtures({
     },
     // Nothing listed yet, and whether a stopped Curl has any saved could not be read: still a way to add one.
     'partial-empty': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: missing('stopped'), loop: { ...complete([]), caps } }) }, ...same },
+    // A computer whose Curl program does not name the schedule on a job yet.
+    'calls-old': { computer: { data: computer }, schedules: { data: base() }, ...same, calls: { data: sampleCalls(sampleWebCalls(NOW), true) } },
     'history-empty': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { data: { runs: [] } } },
     'history-error': { computer: { data: computer }, schedules: { data: base() }, ...same, 'history:cron:user/a1': { error: 'server' } },
     // The newest run timed out and the kit kept its error as output, while the row's own last result (read earlier)

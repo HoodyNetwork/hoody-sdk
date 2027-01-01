@@ -75,7 +75,7 @@ function refusalOf(status: number, text: string, headers: Headers): Record<strin
   try { body = text ? JSON.parse(text) : undefined; } catch { body = undefined; }
   if (body && typeof body === 'object' && !Array.isArray(body)) {
     const b = body as Record<string, unknown>;
-    // The API's refusal envelope is {statusCode, error: <code>, message, data?} (error-handler.ts); `code` only as a fallback.
+    // The API's refusal envelope is {statusCode, error: <code>, message, data?}; `code` only as a fallback.
     // A generic name with a space ("Not Found") fails the check below and is dropped, as in the web (shared.js `data.error`).
     const code = typeof b.error === 'string' ? b.error : typeof b.code === 'string' ? b.code : undefined;
     if (typeof code === 'string' && /^[A-Za-z_]{1,40}$/.test(code)) out.code = code;

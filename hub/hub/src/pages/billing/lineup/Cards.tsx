@@ -14,7 +14,7 @@ import { factsOf, money, saleEnds } from '../servers/logic';
 import { BareIncluded, PlanIncluded } from './Included';
 import { Machine, type MachineKind } from './Machine';
 import { useMayBuy } from './MayBuy';
-import { cheapest, type Offer } from './offers.pure';
+import { cheapest, machineCount, type Offer } from './offers.pure';
 import { codeLine, longerLine, notForLine, payLine, saving, termSaving, type W } from './words';
 import s from './lineup.module.css';
 
@@ -139,7 +139,7 @@ function BareCard({ w, machines, banned, brief, row, months }: CardProps & { mac
       line={<InfoTip text={w('whole.same.tip')} subject={w('whole.same')}>{w('whole.same')}</InfoTip>}
       price={low.monthCents === null ? <>{w('from')} <b>{money(low.firstCents)}</b></> : <>{w('from')} <b>{money(low.monthCents)}</b> {low.wasCents !== undefined && <><del>{money(low.wasCents)}</del> </>}{w('month')}</>}
       pay={<>{low.notFor !== null && <span>{longerLine(w, sale) || notForLine(w, low)}</span>}{differs(low) && <span>{payLine(w, low)}</span>}{low.code && <em>{codeLine(w, low.code)}</em>}{save && <em>{save}</em>}</>}
-      action={<Button variant="ink" isDisabled={banned} {...(banned ? { disabledReason: w('banned') } : {})} onPress={() => (brief ? go(billing.machines) : document.getElementById('machines')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))}>{w('choose', { count: sale.length })}</Button>}
+      action={<Button variant="ink" isDisabled={banned} {...(banned ? { disabledReason: w('banned') } : {})} onPress={() => (brief ? go(billing.machines) : document.getElementById('machines')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))}>{w('choose', { count: machineCount(sale) })}</Button>}
       first={<BareIncluded w={w} machines={sale} part="size" />}
       specs={<><BareIncluded w={w} machines={sale} part="main" /><BareIncluded w={w} machines={sale} part="rest" /></>}
       must={<><InfoTip text={w('bare.unpaid')} subject={w('bare.end')}>{w('bare.end')}</InfoTip>{raid && <InfoTip text={w('bare.raid')} subject={w('foot.raid')}>{w('foot.raid')}</InfoTip>}</>} />

@@ -1,7 +1,7 @@
 // drawn: the slow check hangs on hooks mounting, timers and the tab being in sight
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { answers, api, bootFixtureCore, computerStatsRoute, keepRoom, memoryLevel, noteMemory, projectStatsRoute, reply, resetRoomCheck, roomRound, roomSaid, serverRooms, serverRuntimeRoute, serversRoute, settleGone, settleRooms, useRoomWatch, type FixtureRule, type RoomRow } from './index';
+import { answers, api, bootFixtureCore, computerStatsRoute, keepRoom, memoryLevel, noteMemory, projectStatsRoute, reply, resetRoomCheck, roomRound, roomSaid, serverRooms, serverRuntimeRoute, serversRoute, settleGone, settleRooms, useRooms, useRoomWatch, type FixtureRule, type RoomRow } from './index';
 import { ROOM_EVERY_MS, ROOM_START_MS } from './room';
 
 const GB = 1024 ** 3;
@@ -42,6 +42,39 @@ describe('the room of a server', () => {
     keepRoom([disk('1', 40, 0), disk('2', 74)]);
     expect(serverRooms([row('1')])).toEqual([]);
     expect(serverRooms([row('2', { server_expired: true })])).toEqual([]);
+  });
+
+  it('a part that shows only how full a server is, is not drawn for a reading that leaves that as it was', async () => {
+    boot();
+    vi.useFakeTimers();
+    keepRoom([disk('1', 40)]);
+    const rows = [row('1')];
+    renderHook(() => useRoomWatch(rows, id('f')));
+    let draws = 0;
+    const shown = renderHook(() => { draws++; return useRooms((r) => r.level); });
+    const all = renderHook(() => useRooms());
+    const before = draws;
+    await act(async () => { keepRoom([disk('1', 41)]); await vi.advanceTimersByTimeAsync(500); });
+    expect(all.result.current[0]?.used).toBe(41 * GB);
+    expect(draws).toBe(before);
+    await act(async () => { keepRoom([disk('1', 74.5)]); await vi.advanceTimersByTimeAsync(500); });
+    expect(shown.result.current[0]?.level).toBe('full');
+    expect(draws).toBe(before + 1);
+  });
+
+  it('a part of one server is not drawn for another one, and sees at once what it begins to show', async () => {
+    boot();
+    vi.useFakeTimers();
+    keepRoom([disk('1', 40), disk('2', 40)]);
+    const rows = [row('1'), row('2', { server_id: T })];
+    renderHook(() => useRoomWatch(rows, id('f')));
+    let draws = 0;
+    const part = renderHook(({ used }: { used: boolean }) => { draws++; return useRooms((r) => r.server === S && (used ? r.used : r.level)); }, { initialProps: { used: false } });
+    const before = draws;
+    await act(async () => { keepRoom([disk('2', 74.5), disk('1', 41)]); await vi.advanceTimersByTimeAsync(500); });
+    expect(draws).toBe(before);
+    part.rerender({ used: true });
+    expect(part.result.current.find((r) => r.server === S)?.used).toBe(41 * GB);
   });
 
   it('a running computer read long ago is not known any more', () => {

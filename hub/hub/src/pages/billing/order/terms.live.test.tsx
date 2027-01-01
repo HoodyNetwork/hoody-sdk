@@ -11,7 +11,7 @@ import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commerce } from '@core';
 import { queryClient } from '@core/query';
-import { envelope, path } from '@core/test/commerce-env';
+import { envelope, path, typedErr } from '@core/test/commerce-env';
 import { boot, onFetch, settle, UID, type Call, type Reply } from '@core/test/env';
 // eslint-disable-next-line hub/page-boundaries -- mounts the billing page in the app's router (as renderPage does), on the real core
 import { buildRouter } from '../../../app/router';
@@ -46,6 +46,8 @@ const termsOf = (charge: Record<number, number>) => [1, 6, 12].map((m) => ({
 }));
 
 let coded = false;
+/** The term whose price the shop refuses, though the list still has it. */
+let refused = 0;
 let wallet = '500.00';
 const posts: Record<string, unknown>[] = [];
 const ok = (data: unknown, total?: number): Reply => ({ status: 200, body: envelope(data, total) });
@@ -79,6 +81,7 @@ function answer(c: Call): Reply {
   if (route === '/subserver-subscriptions/quote') {
     const p = PLANS.find((x) => x.id === query.get('plan_id'))!;
     const m = Number(query.get('term_months') ?? 1);
+    if (m === refused) return typedErr(409, 'BILLING_TERM_NOT_AVAILABLE');
     return ok({ action: 'purchase', plan_id: p.id, price_cents_per_month: priced(p)[1], ...termsOf(priced(p)).find((x) => x.term_months === m)!, paid_through: PAID[m], cap: null, available: true });
   }
   if (route === '/wallet/balances') return ok({ general_balance: wallet, referral_credit: '0.00', referral_credit_owed: '0.00' });
@@ -123,6 +126,7 @@ beforeEach(() => {
   resetUnknownCheckouts();
   posts.length = 0;
   coded = false;
+  refused = 0;
   wallet = '500.00';
   onFetch(answer);
 });
@@ -145,12 +149,24 @@ describe('one amount from the card to the receipt', () => {
     const at = router.state.location.search as Record<string, unknown>;
     expect(Number(at.term ?? 1), 'the term in the address').toBe(months);
     expect(plain(within(dialog).getByRole('radio', { checked: true }).closest('label') ?? within(dialog).getByRole('radio', { checked: true }))).toContain(SWITCH[months]!.replace(/^6 months$/, '6'));
-    expect(lineOf(dialog, order.today)).toHaveTextContent(struck ? `${struck} ${price}` : price);
-    // The sum "Plan, Savings" stands only where it leads to the amount beside it: not under a struck price.
-    if (months > 1 && !struck) expect(plain(dialog)).toContain(billing['buy.savings']);
-    else expect(plain(dialog)).not.toContain(billing['buy.savings']);
-    expect(lineOf(dialog, order.then)).toHaveTextContent(until);
-    expect(lineOf(dialog, order.wallet)).toHaveTextContent(`$500.00, then ${after}`);
+    expect(plain(lineOf(dialog, order.today)!)).toBe(price);
+    // Every discount is a row with its reason, from the plain monthly price on: first the term's, then the code's.
+    const usd = (x: number) => `$${x.toFixed(2)}`, dollars = (x: string) => Number(x.slice(1));
+    const plan = lineOf(dialog, billing[months === 1 ? 'buy.planForTerm_one' : 'buy.planForTerm_other'].replace('{{count}}', String(months)));
+    const monthly = name === 'Plus' ? 10 : 25;
+    if (months > 1 || struck) expect(plain(plan!)).toBe(usd(monthly * months));
+    else expect(plan).toBeNull();
+    const byTerm = lineOf(dialog, months === 12 ? 'Yearly · 10% off' : 'Every 6 months · 5% off');
+    if (months > 1) expect(plain(byTerm!)).toBe(`−${usd(monthly * months - dollars(struck ?? price))}`);
+    else expect(byTerm).toBeNull();
+    const byCode = lineOf(dialog, billing['sale.off'].replace('{{pct}}', '30'));
+    if (struck) expect(plain(byCode!)).toBe(`−${usd(dollars(struck) - dollars(price))}`);
+    else expect(byCode).toBeNull();
+    expect(plain(dialog).includes(CODE), 'the code is named').toBe(!!struck);
+    expect(plain(lineOf(dialog, order.until)!)).toBe(until);
+    expect(plain(lineOf(dialog, order.wallet)!)).toBe('$500.00');
+    expect(plain(lineOf(dialog, order.left)!)).toBe(after);
+    expect(lineOf(dialog, order.missing)).toBeNull();
     expect(posts, 'nothing is sent before the press').toEqual([]);
 
     await agreeAndPay(dialog, name, price);
@@ -181,6 +197,81 @@ describe('one amount from the card to the receipt', () => {
 });
 
 describe('the term in the window', () => {
+  it.each([[12, 6, '$270.00', '$142.50'], [6, 12, '$142.50', '$270.00'], [12, 1, '$270.00', '$25.00']])('only the term in the address changes, %i to %i: its price, no word of a changed price, the agreement ticked, and that is what is sent', async (from, to, was, now) => {
+    const at = (term: number) => `/billing?view=plans&checkout=buy&plan=pro&exact=true&term=${term}`;
+    const router = await open(at(from));
+    await windowAt('Pro', was);
+    await act(async () => { router.history.push(at(to)); });
+    await act(flush);
+    const dialog = await windowAt('Pro', now);
+    expect(plain(dialog)).not.toContain('The price changed');
+    await agreeAndPay(dialog, 'Pro', now);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({ plan_id: 'pro', max_charge_cents: Math.round(Number(now.slice(1)) * 100) });
+    expect(posts[0]!.term_months ?? 1).toBe(to);
+  }, T);
+
+  it('back in the address to a term whose price was read before: the agreement stands ticked, no word of a changed price', async () => {
+    const at = (term: number) => `/billing?view=plans&checkout=buy&plan=pro&exact=true&term=${term}`;
+    const router = await open(at(12));
+    await windowAt('Pro', '$270.00');
+    const steps = [[() => router.history.push(at(6)), '$142.50'], [() => router.history.back(), '$270.00'], [() => router.history.forward(), '$142.50']] as const;
+    for (const [go, price] of steps) {
+      await act(async () => { go(); });
+      await act(flush);
+      const dialog = await windowAt('Pro', price);
+      expect(plain(dialog)).not.toContain('The price changed');
+      expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).toBeChecked();
+    }
+    await agreeAndPay(await windowAt('Pro', '$142.50'), 'Pro', '$142.50');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({ plan_id: 'pro', term_months: 6, max_charge_cents: 14250 });
+  }, T);
+
+  it('a term in the address that the plan does not sell: the first term nobody chose is asked, never ticked by itself', async () => {
+    const at = (term: number) => `/billing?view=plans&checkout=buy&plan=pro&exact=true&term=${term}`;
+    const router = await open(at(12));
+    await windowAt('Pro', '$270.00');
+    await act(async () => { router.history.push(at(24)); });
+    await act(flush);
+    const dialog = await windowAt('Pro', '$25.00');
+    expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).not.toBeChecked();
+    expect(plain(dialog)).toContain('The price changed from $270.00 to $25.00');
+    expect(plain(dialog)).toContain('no longer offered. Showing monthly billing instead.');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Get Pro for $25.00' }));
+    await act(flush);
+    expect(posts).toEqual([]);
+    // Monthly asked for by itself: the hint goes, and the box still waits for the person.
+    await act(async () => { router.history.push(at(1)); });
+    await act(flush);
+    const asked = await windowAt('Pro', '$25.00');
+    expect(plain(asked)).not.toContain('no longer offered');
+    expect(within(asked).getByRole('checkbox', { name: /^I understand/ })).not.toBeChecked();
+    // The same for a term it sells, and for no term in the address: the plan's first one.
+    await act(async () => { router.history.push(at(6)); });
+    await act(flush);
+    expect(plain(await windowAt('Pro', '$142.50'))).not.toContain('no longer offered');
+    await act(async () => { router.history.push('/billing?view=plans&checkout=buy&plan=pro&exact=true'); });
+    await act(flush);
+    const monthly = await windowAt('Pro', '$25.00');
+    expect(plain(monthly)).not.toContain('The price changed');
+    expect(plain(monthly)).not.toContain('no longer offered');
+  }, T);
+
+  it('a term picked in the window and refused: back on the address\'s term, and the window says why', async () => {
+    refused = 12;
+    await open('/billing?view=plans&checkout=buy&plan=pro&exact=true&term=6');
+    await userEvent.click(within(await windowAt('Pro', '$142.50')).getAllByRole('radio')[2]!);
+    await act(flush);
+    const dialog = await windowAt('Pro', '$142.50');
+    expect(plain(dialog)).toContain('no longer offered. Showing 6-month billing instead.');
+    // Only the refused one is off; the refusal never falls on the term the window went back to.
+    const radios = within(dialog).getAllByRole<HTMLInputElement>('radio');
+    expect(radios.map((r) => r.disabled)).toEqual([false, false, true]);
+    expect(radios[1]).toBeChecked();
+    expect(posts).toEqual([]);
+  }, T);
+
   it('another term chosen there: the amount, the button and the request follow, and the agreement stands ticked for it', async () => {
     await open('/billing?view=plans&checkout=buy&plan=plus&exact=true&term=12');
     const dialog = await windowAt('Plus', '$108.00');
@@ -193,13 +284,70 @@ describe('the term in the window', () => {
     expect(posts[0]).toMatchObject({ plan_id: 'plus', term_months: 6, max_charge_cents: 5700 });
   }, T);
 
-  it('a year the wallet does not cover: the exact missing amount, and nothing can be sent', async () => {
-    wallet = '42.50';
+  /** The window of Pro for a year ($270.00) with too little in the wallet, once its main button adds this amount. */
+  async function shortBy(has: string, add: string) {
+    wallet = has;
     await open('/billing?view=plans&checkout=buy&plan=pro&exact=true&term=12');
-    const dialog = await windowAt('Pro', '$270.00');
-    expect(lineOf(dialog, order.wallet)).toHaveTextContent('$227.50 missing');
-    expect(within(lineOf(dialog, order.wallet)!).getByRole('button', { name: order['wallet.add'] })).toBeEnabled();
-    await agreeAndPay(dialog, 'Pro', '$270.00');
+    const dialog = await screen.findByRole('dialog', {}, WAIT);
+    await within(dialog).findByRole('button', { name: `Add ${add}` }, WAIT);
+    return dialog;
+  }
+
+  it('a year the wallet does not cover: the exact missing amount, and the main button adds it instead of buying', async () => {
+    const dialog = await shortBy('42.50', '$227.50');
+    expect(plain(lineOf(dialog, order.today)!)).toBe('$270.00');
+    expect(plain(lineOf(dialog, order.wallet)!)).toBe('$42.50');
+    expect(plain(lineOf(dialog, order.missing)!)).toBe('$227.50');
+    expect(lineOf(dialog, order.left)).toBeNull();
+    expect(dialog).not.toHaveTextContent('The smallest payment');
+    expect(within(dialog).queryByRole('button', { name: /^Get Pro/ })).toBeNull();
+    expect(posts).toEqual([]);
+  }, T);
+
+  it('less missing than the smallest payment: the button names what is really added, and the receipt says where the rest stays', async () => {
+    const dialog = await shortBy('265.20', '$5.00');
+    expect(plain(lineOf(dialog, order.missing)!)).toBe('$4.80');
+    expect(plain(dialog)).toContain('The smallest payment is $5.00. The rest stays in your wallet.');
+  }, T);
+
+  it('the agreement not ticked: the main button still leads to adding that amount, and nothing is bought', async () => {
+    const dialog = await shortBy('265.20', '$5.00');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /^I understand/ }));
+    expect(within(dialog).getByRole('checkbox', { name: /^I understand/ })).not.toBeChecked();
+    const add = within(dialog).getByRole('button', { name: 'Add $5.00' });
+    expect(add).toBeEnabled();
+    expect(add).not.toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(add);
+    const amount = await screen.findByRole<HTMLInputElement>('textbox', { name: billing['top.amount'] }, WAIT);
+    expect(Number(amount.value)).toBe(5);
+    expect(posts).toEqual([]);
+  }, T);
+
+  it('another amount typed, then back to the checkout: the button opens the form with the amount it names again', async () => {
+    const dialog = await shortBy('265.20', '$5.00');
+    const field = () => screen.findByRole<HTMLInputElement>('textbox', { name: billing['top.amount'] }, WAIT);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add $5.00' }));
+    const typed = await field();
+    await userEvent.clear(typed);
+    await userEvent.type(typed, '50');
+    expect(typed).toHaveValue('50');
+    await userEvent.click(screen.getAllByRole('button', { name: billing['co.backToCheckout'] }).at(-1)!);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add $5.00' }, WAIT));
+    expect(Number((await field()).value)).toBe(5);
+    expect(posts).toEqual([]);
+  }, T);
+
+  it('the wallet covers it while the add button is held down: letting go buys nothing', async () => {
+    const dialog = await shortBy('265.20', '$5.00');
+    const add = within(dialog).getByRole('button', { name: 'Add $5.00' });
+    const user = userEvent.setup();
+    await user.pointer({ keys: '[MouseLeft>]', target: add });
+    wallet = '500.00';
+    await act(async () => { await queryClient.invalidateQueries(); });
+    const get = await within(dialog).findByRole('button', { name: 'Get Pro for $270.00' }, WAIT);
+    expect(get).not.toBe(add);
+    await user.pointer({ keys: '[/MouseLeft]', target: get });
+    await act(flush);
     expect(posts).toEqual([]);
   }, T);
 });

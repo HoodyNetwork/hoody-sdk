@@ -37,7 +37,7 @@ describe('the (?) of a provider', () => {
   it('Claude: the whole text, with the computer by its name, and the link to the terms', async () => {
     render(<ProviderHelp id="anthropic" computer="atlas" />);
     await userEvent.click(screen.getByRole('button', { name: strings['about.anthropic'] }));
-    expect(await screen.findByText("You run Claude Code, Anthropic's own program, on atlas. That is your own cloud computer, rented through Hoody. You sign in with your own Claude account.")).toBeInTheDocument();
+    expect(await screen.findByText("You run Claude Code, Anthropic's own program, on atlas. That is your own cloud computer, rented through Hoody. You sign in with your own Claude account. Anthropic's terms allow this.")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: new RegExp(strings['terms.anthropic']) })).toHaveAttribute('href', 'https://code.claude.com/docs/en/legal-and-compliance');
   });
 

@@ -117,7 +117,7 @@ describe('a refusal', () => {
     expect(refusedOf({ code: 'made_not_ready', details: { state: 'writing' } }).stale).toBe(false);
   });
   it('lists what was decided since a draft was ordered, whole and in its order', () => {
-    // As the agent wrote it for a real draft on 24 December.
+    // As the agent writes it for a draft.
     const since = [
       { id: 'refill-days-c79cb9aa', place: 'refill-days', question: 'Which packing days send refill orders?', value: 'Monday and Thursday', short: 'Monday and Thursday' },
       { id: 'refill-limit-f7fcff0d', place: 'refill-limit', question: 'Is there a limit on refills per customer?', value: 'No limit', short: 'No limit' },

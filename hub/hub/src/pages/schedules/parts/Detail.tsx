@@ -1,11 +1,11 @@
 // The inspector: one schedule's facts, next runs, history and Advanced (the masked command). Its Edit and Run now are
 // the pane's sticky footer (RowActions ScheduleFooter, passed by the page as `detailFooter`); the rest is the header's ⋯.
 import {
-  Band, Button, CodeBlock, CodeLine, CopyButton, SignText, IdChip, useIsPhone, useWipeOn, DataTable, DetailBody, DetailHeader, ErrorState, Facts, NotifyHint, PixelSign, Row, RowNote, SettingRow, Skeleton, Stack, SubSection, Switch, TextButton, When, createColumnHelper, useStrings,
+  Band, Button, CodeBlock, CodeLine, CopyButton, SignText, IdChip, useIsPhone, useWipeOn, DataTable, DetailBody, DetailHeader, ErrorState, Facts, NotifyHint, PixelSign, Row, RowNote, SettingRow, Skeleton, Stack, SubSection, Switch, TextButton, When, createColumnHelper, type CallRun, type ColumnDef, useStrings, WebCallRuns,
 } from '@kit';
 import { onceTime } from '@kit/pure';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { type HistoryRun, useHistory, useReveal } from '../data';
+import { type HistoryRun, useHistory, useReveal, useWebCallReads } from '../data';
 import { mask, type SchedRow } from '../logic';
 import strings from '../strings.en.json';
 import { firstOutputLine, newestFailed, opensOutput } from './failLine';
@@ -45,6 +45,15 @@ export interface DetailProps {
 
 const hist = createColumnHelper<HistoryRun>();
 const SHOWN = 10;
+
+/** When a past run was: the same column over a schedule's history and over the runs of a web request. */
+const timeColumn = <R extends { at: number }>(t: T, now: number, zone: Zone, source: SchedRow['sched']['zone']): ColumnDef<R, number> => ({
+  id: 'at',
+  accessorFn: (r) => r.at,
+  header: t('hist.time'),
+  cell: (c) => <When at={c.getValue()} text={whenText(t, c.getValue(), now, zone, source)} />,
+  meta: { width: '176px', list: 'primary' },
+});
 
 /** An agent timer's run that ended well only ran: it may have found nothing to tell, been skipped, or not reached the agent
  *  (logic.ts cronRow). As in the list, never Worked. */
@@ -100,11 +109,7 @@ function History({ row, now, zone, history, open, onOpened }: { row: SchedRow; n
   );
   const columns = useMemo(
     () => [
-      hist.accessor('at', {
-        header: t('hist.time'),
-        cell: (c) => <When at={c.getValue()} text={whenText(t, c.getValue(), now, zone, row.sched.zone)} />,
-        meta: { width: '176px', list: 'primary' },
-      }),
+      timeColumn<HistoryRun>(t, now, zone, row.sched.zone),
       hist.display({
         id: 'result',
         header: t('hist.result'),
@@ -153,6 +158,15 @@ function History({ row, now, zone, history, open, onOpened }: { row: SchedRow; n
       )}
     </Stack>
   );
+}
+
+/** A web request's runs with what came back. The page's Refresh and the list read them again: a newer last run, and one that ended
+ *  (its time stays the moment it started). */
+function Answers({ row, now, zone, tick }: { row: SchedRow; now: number; zone: Zone; tick: number }) {
+  const t = useStrings(strings);
+  const reads = useWebCallReads();
+  const columns = useMemo(() => [timeColumn<CallRun>(t, now, zone, row.sched.zone)], [t, now, zone, row.sched.zone]);
+  return <WebCallRuns schedule={String(row.ref.job)} reads={reads} columns={columns} tick={`${tick}|${row.last.at ?? ''}|${row.last.k}`} />;
 }
 
 /** `on`: the clock the rule's hour is kept on, when that is not the reader's (words.ts ruleZone). */
@@ -396,7 +410,9 @@ export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck
           {/* A one-time timer's entry rings on after its time (kit/onceTimer.ts): those runs are not its history. */}
           {row.sched.once === undefined && (
             <SubSection title={t('detail.history')} {...(historyHelp ? { description: historyHelp } : {})}>
-              <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />
+              {row.src === 'curl'
+                ? <Answers key={row.key} row={row} now={now} zone={zone} tick={historyTick} />
+                : <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />}
               {showNotifyHint && <NotifyHint kind="schedule" />}
             </SubSection>
           )}

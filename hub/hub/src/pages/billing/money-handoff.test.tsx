@@ -4,10 +4,10 @@
 // The web side does not read the gate at all, so even a gate set by mistake changes nothing here.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { renderPage, screen, waitFor, within } from '@app/testing';
 import { liveGateInstalled, setLiveGate, type LiveGate } from '@core/live-gate';
 import { resetUnknownCheckouts } from './data';
-import { PAY } from './order/order.testing';
+import { ADD, PAY } from './order/order.testing';
 import page from './page';
 import { MoneyHandoff, moneyInWebHub } from './parts/moneyHandoff';
 import strings from './strings.en.json';
@@ -76,7 +76,7 @@ describe('single-file billing destinations', () => {
     // What is bought stands on the page Plans; what is paid for something one has, and the wallet, stay on Billing.
     const page = /^checkout=(buy|upgrade|rent)/.test(search) ? '/plans?' : '/billing?';
     expect(band.getByRole('link', { name: strings['co.standaloneOpen'] })).toHaveAttribute('href', file.host + page + search + '&from=%2Fhome%3Fsetup%3D1');
-    for (const label of [PAY.buy, PAY.rent, PAY.pay, PAY.upgrade, strings['top.go']]) {
+    for (const label of [PAY.buy, PAY.rent, PAY.pay, PAY.upgrade, ADD, strings['top.go']]) {
       expect(band.queryByRole('button', { name: label })).toBeNull();
     }
   });

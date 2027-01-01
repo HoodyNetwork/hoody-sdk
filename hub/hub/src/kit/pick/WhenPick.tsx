@@ -6,9 +6,10 @@
 //   - Keys: the arrows walk over the days, Page Up and Down over the months; a digit goes into the box above; Enter takes it.
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { type CalendarDate, getLocalTimeZone, isToday, parseDate } from '@internationalized/date';
-import { Button as AriaButton, Calendar, CalendarCell, CalendarGrid, CalendarGridBody, CalendarGridHeader, CalendarHeaderCell, Heading } from 'react-aria-components';
+import { Calendar, CalendarCell, CalendarGrid, CalendarGridBody, CalendarGridHeader, CalendarHeaderCell, Heading } from 'react-aria-components';
+import { BareButton } from '../controls/BareButton';
+import { BarePress } from '../controls/BarePress';
 import { cx } from '../controls/Button';
-import { useDisabledPressRef } from '../controls/disabledPress';
 import calendarWords from '../forms/DatePickButton.strings.en.json';
 import { compose, dayOf, normalizeDate, partsOf, skippedTime } from '../forms/DateTimeField.pure';
 import typedWords from '../forms/DateTimeField.strings.en.json';
@@ -66,15 +67,12 @@ function Days({ value, min, max, onPick }: { value: string; min?: string | undef
     setSeen(value);
     if (day) setMonth(day);
   }
-  // At the first and the last month one of the two is off, and on again a month later.
-  const back = useDisabledPressRef<HTMLButtonElement>();
-  const on = useDisabledPressRef<HTMLButtonElement>();
   return (
     <Calendar aria-label={t('datepick.calendar')} value={day} {...(month ? { focusedValue: month } : {})} onFocusChange={(d) => setMonth(d as CalendarDate)} minValue={calendarDay(min)} maxValue={calendarDay(max)} onChange={(d) => onPick(d.toString())} className={s.calendar}>
       <div className={s.month}>
         <Heading className={s.monthName} />
-        <AriaButton ref={back} slot="previous" className={s.iconButton} aria-label={t('datepick.previous')}><Icon name="chevron-left" size="sm" /></AriaButton>
-        <AriaButton ref={on} slot="next" className={s.iconButton} aria-label={t('datepick.next')}><Icon name="chevron-right" size="sm" /></AriaButton>
+        <BarePress slot="previous" className={s.iconButton} aria-label={t('datepick.previous')}><Icon name="chevron-left" size="sm" /></BarePress>
+        <BarePress slot="next" className={s.iconButton} aria-label={t('datepick.next')}><Icon name="chevron-right" size="sm" /></BarePress>
       </div>
       {/* Arabic has no short names: its "short" ones are the whole words. */}
       <CalendarGrid className={s.days} weekdayStyle={hubLocale().startsWith('ar') ? 'narrow' : 'short'}>
@@ -201,8 +199,8 @@ function DatePanel({ value, min, max, canClear, onType, onPick }: { value: strin
       />
       <Days value={reads ? day : ''} min={min} max={max} onPick={onPick} />
       <footer className={s.foot}>
-        <button type="button" className={s.quiet} disabled={(!!min && today < min) || (!!max && today > max)} onClick={() => onPick(today)}>{t('when.today')}</button>
-        {canClear ? <button type="button" className={cx(s.quiet, s.atEnd)} disabled={!value} onClick={() => onPick('')}>{t('clear')}</button> : null}
+        <BareButton className={s.quiet} disabled={(!!min && today < min) || (!!max && today > max)} onClick={() => onPick(today)}>{t('when.today')}</BareButton>
+        {canClear ? <BareButton className={cx(s.quiet, s.atEnd)} disabled={!value} onClick={() => onPick('')}>{t('clear')}</BareButton> : null}
       </footer>
     </div>
   );
@@ -279,7 +277,7 @@ function TimePanel({ value, step, canClear, onChange, close }: { value: string; 
         <div role="group" aria-label={t('when.minute')} className={s.numbers}>{Array.from({ length: 12 }, (_, i) => press(two(i * 5), read?.[2] === two(i * 5), `${read?.[1] ?? '00'}:${two(i * 5)}`, () => { set(`${read?.[1] ?? '00'}:${two(i * 5)}`); close(); }))}</div>
       </div>
       <footer className={s.foot}>
-        {canClear ? <button type="button" className={s.quiet} disabled={!value} onClick={() => { set(''); close(); }}>{t('clear')}</button> : null}
+        {canClear ? <BareButton className={s.quiet} disabled={!value} onClick={() => { set(''); close(); }}>{t('clear')}</BareButton> : null}
         <button type="button" className={cx(s.done, s.atEnd)} onClick={take}>{t('done')}</button>
       </footer>
     </div>
@@ -383,7 +381,7 @@ function BothPanel({ value, min, max, step, quick, canClear, draft, onPick }: { 
         </div>
       </div>
       <footer className={s.foot}>
-        {canClear ? <button type="button" className={s.quiet} disabled={value === null} onClick={() => onPick(null)}>{t('clear')}</button> : null}
+        {canClear ? <BareButton className={s.quiet} disabled={value === null} onClick={() => onPick(null)}>{t('clear')}</BareButton> : null}
         <button type="button" className={cx(s.done, s.atEnd)} disabled={!ready} onClick={take}>{t('when.set')}</button>
       </footer>
     </div>

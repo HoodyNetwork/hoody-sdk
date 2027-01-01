@@ -3,14 +3,17 @@ import type { PageAllow } from '@app/conformance/allow';
 // Conformance allow-list rows of this page (types and rule ids in app/conformance/allow.ts).
 // Paths are relative to this folder. Rows only shrink. Delete the file when it is empty.
 export const allow: PageAllow = {
+  'std.deepImport': {
+    // Not exported from the kit's barrel; a row goes when its part is.
+    'computerNotices.ts': true, // the type that says who has answered
+    'parts/Inbox.tsx': true, // who has answered, the line that says it, and the page's lead
+  },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.explain': {
     'parts/Learn.tsx': 3, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
-    'parts/NoticeDrawer.tsx overlay:notifications-notice': 4, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
   },
   'layout.explainGap': {
     'parts/Learn.tsx': 3,
-    'parts/NoticeDrawer.tsx overlay:notifications-notice': 2, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
     'parts/noticeBits.tsx': 1, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
     'view.tsx': 3, // the rule cannot follow a lazy component (Learn and Notices are lazy chunks in a Suspense, as ai/tab.tsx's screens), so their files count as roots of their own
   },

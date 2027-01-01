@@ -3,14 +3,12 @@
 // estimates whether a folder fits one .zip. Each takes the folder as one multi-part path (core's `*parts`), which core
 // writes (core/files-path.ts encodePathParts): a first part the files program would read as a command (stat, glob, its
 // health check ...) goes with its first letter as %XX, so such a top folder is listed like any other.
-// The picker still walks at most MAX_DEPTH parts; a deeper folder is typed, and its count is unknown.
+// How deep a folder lies does not matter; a path over 4,096 bytes, which no computer can name, is refused by core unsent.
 import { coreSource, defineRoute, type SourceTable } from '@core';
 import type { PathReads } from '@kit';
 import { useCallback, useMemo, useState } from 'react';
 import { subjectOf, targetOf, type Subject } from '../data';
 
-
-export const MAX_DEPTH = 8;
 /** The server's archive limit: more files than this never go in one .zip (hoody-files ARCHIVE_TOO_LARGE). */
 export const ZIP_FILE_LIMIT = 100_000;
 /** A pattern that names nothing, so the search walks the whole folder and only counts (total_scanned). */
@@ -32,7 +30,7 @@ export type Subfolders = string[] | null;
 /** An estimate, never a proof: the search skips .git, stops at its depth limit without saying so, and counts folders
  *  too, while the archive counts files, takes .git and refuses a too-deep tree. under: at most ZIP_FILE_LIMIT files
  *  and folders were found (it likely fits); over: more were found (it may not fit); unknown: the count could not say
- *  (a timeout, a refusal, a folder too deep for a route). Every state keeps the download: only the archive knows. */
+ *  (a timeout, a refusal, a path too long to name). Every state keeps the download: only the archive knows. */
 export type FolderCount = 'under' | 'over' | 'unknown';
 
 const obj = (v: unknown): Record<string, unknown> | undefined => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined);
@@ -98,32 +96,29 @@ const placed = (c: Who): boolean => { const x = subjectOf(c); return !!(x.id && 
 /** A folder's subfolders (the top folder `/` included), read while `enabled` (the picker is open on it). */
 export function useSubfolders(c: Who, path: string, enabled: boolean) {
   const n = depthOf(path);
-  const ok = n <= MAX_DEPTH && placed(c);
-  return source.useQuery<Subfolders, FolderParams>(n === 0 ? 'folder0' : 'folder', fp(c, path), { enabled: enabled && ok });
+  return source.useQuery<Subfolders, FolderParams>(n === 0 ? 'folder0' : 'folder', fp(c, path), { enabled: enabled && placed(c) });
 }
 
-/** The up-front count of a folder, read while `enabled` (before its Download shows). A folder deeper than the
- *  picker walks (MAX_DEPTH) counts as unknown without a read. */
+/** The up-front count of a folder, read while `enabled` (before its Download shows); unknown without a read for the top folder. */
 export function useFolderCount(c: Who, path: string, enabled: boolean): { count: FolderCount | undefined; checking: boolean } {
-  const n = depthOf(path);
-  const ok = n >= 1 && n <= MAX_DEPTH && placed(c);
+  const ok = depthOf(path) >= 1 && placed(c);
   const q = source.useQuery<FolderCount, FolderParams>('count', fp(c, path), { enabled: enabled && ok });
   if (!enabled) return { count: undefined, checking: false };
-  // Too deep, no address, or a failed read: the count cannot say.
+  // The top folder, no address, or a failed read: the count cannot say.
   if (!ok || q.isError) return { count: 'unknown', checking: false };
   return { count: q.data, checking: q.data === undefined };
 }
 
 /** The reads behind a kit PathField rooted at the computer's top folder (its value is the path without the leading
  *  "/"): the field asks for one folder at a time and is offered that folder's subfolders, never another folder's. A
- *  folder deeper than the picker walks, or a computer that cannot be read, lists nothing; the typed path stays the value. */
+ *  folder or a computer that cannot be read lists nothing; the typed path stays the value. */
 export function useFolderPathReads(c: Who): PathReads {
   const [dir, setDir] = useState<string | null>(null);
   const want = useCallback((d: string | null) => setDir(d), []);
   const path = '/' + (dir ?? '').replace(/\/+$/, '');
   const q = useSubfolders(c, path, dir !== null);
   const listed = dir !== null && Array.isArray(q.data) ? q.data : null;
-  const failed = dir !== null && !listed && (q.isError || q.data === null || depthOf(path) > MAX_DEPTH || !placed(c));
+  const failed = dir !== null && !listed && (q.isError || q.data === null || !placed(c));
   return useMemo(
     () => ({ entries: listed ? listed.map((name) => ({ name, dir: true })) : [], dir: listed ? dir : null, reading: dir !== null && !listed && !failed, failed, want }),
     [listed, dir, failed, want],

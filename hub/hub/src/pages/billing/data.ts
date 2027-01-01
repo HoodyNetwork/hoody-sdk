@@ -885,6 +885,9 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
       notes: base.notes.map((n) => (n.k === 'co.renewsFromWallet' ? { ...n, v: { ...n.v, price: cents(own) } } : n)),
     } : base;
     if (kind !== 'buy' || !p0) return p0;
+    // Still being read: no price yet. Another plan's or term's price first would look like a price that changed. The
+    // monthly term takes its lines from the same list.
+    if (prices.isPending || termQuotes.isPending) return undefined;
     const raw = termQuotes.data?.[`${item}:${term}`] ?? termQuotes.data?.[String(term)];
     const tq = raw ? attemptQuote('buy', raw, { generalCents: null, referralCents: 0, spendableCents: p0.balanceCents, server: '', termMonths: term }) : null;
     const wallet = p0.lines.filter((l) => l.label === 'buy.wallet' || l.label === 'buy.referral');
@@ -899,7 +902,7 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
       place: place ? { region: place.region, country: place.country, city: place.city } : null,
       ...(full ? { blocked: { k: 'loc.noRoomIn', v: { place: target?.regionName ?? '' } } as Word } : {}),
     };
-  }, [priceFrom, prices.data, quote.data, kind, region, regionsFx.data, item, target?.regionName, term, termQuotes.data]);
+  }, [priceFrom, prices.data, prices.isPending, quote.data, kind, region, regionsFx.data, item, target?.regionName, term, termQuotes.data, termQuotes.isPending]);
   const [state, dispatch] = useReducer(checkoutReducer, initialCheckout);
   const [renewOn, setRenewOn] = useState(false);
   const [renewAsk, setRenewAsk] = useState<number | null>(null);
@@ -930,13 +933,13 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
   }, []);
 
   useEffect(() => {
-    if (priced) dispatch({ type: 'quoted', quote: priced });
+    if (priced) dispatch({ type: 'quoted', quote: priced, kind });
     else if (priced === null) dispatch({ type: 'quoteFailed' });
     else if (quote.error)
       dispatch({
         type: quote.error.kind === 'forbidden' ? 'banned' : 'quoteFailed',
       });
-  }, [priced, quote.error]);
+  }, [priced, quote.error, kind]);
 
   // Reopened on a purchase whose outcome is still unknown: it stays unknown, never a fresh review.
   useEffect(() => {
@@ -1065,7 +1068,7 @@ function useCheckoutFx(kind: CheckoutKind, target: CheckoutTarget | null, title:
       dispatch({ type: 'again' });
       void quote.refetch().then((r) => {
         const next = priceFrom(r.data);
-        if (live.current && next) dispatch({ type: 'quoted', quote: next });
+        if (live.current && next) dispatch({ type: 'quoted', quote: next, kind });
       });
     },
     setConsent: (on) => dispatch({ type: 'consent', on }),
@@ -1836,7 +1839,9 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   // family link now resolving to another plan version) is dropped, so the drawer never shows one attempt's price while
   // Confirm sends another's ceiling.
   const [rawQuote, setRawQuote] = useState<{ att: commerce.Attempt; q: Parameters<typeof attemptQuote>[1] } | null>(null);
-  const [quoteErr, setQuoteErr] = useState<unknown>(null);
+  // So is a failure: a term refused at its price read is never taken for the refusal of the term the window went back to.
+  const [rawErr, setQuoteErr] = useState<{ att: commerce.Attempt; e: unknown } | null>(null);
+  const quoteErr = rawErr && rawErr.att === att ? rawErr.e : null;
   const attRef = useRef(att);
   attRef.current = att;
   const quoteNow = useCallback(() => {
@@ -1849,7 +1854,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         if (att.snapshot().pending && stateRef.current.phase === 'review') dispatch({ type: 'restore' });
       },
       (e: unknown) => {
-        if (attRef.current === att) setQuoteErr(e ?? {});
+        if (attRef.current === att) setQuoteErr({ att, e: e ?? {} });
       },
     );
   }, [att]);
@@ -1886,7 +1891,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
   const rentPriceHeld = (shown: CheckoutQuote) => priceRef.current.ended && priceRef.current.quote?.chargeCents === shown.chargeCents;
   useEffect(() => {
     if (quote) {
-      dispatch({ type: 'quoted', quote });
+      dispatch({ type: 'quoted', quote, kind });
       // A retained purchase of this target is still unknown: the drawer opens on it.
       if (att?.snapshot().pending || pm?.snapshot().state === 'indeterminate' || rentHeldFor(kind, target) || (pm && reserveHeldFor(kind, target, days))) dispatch({ type: 'restore' });
     } else if (quoteErr) {
@@ -2055,7 +2060,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
           // The current attempt adopted a kept request: show its unknown outcome (resent only through its dialog,
           // under its own ceiling), never a plain review whose Confirm would resend it.
           else if (cs?.pending) dispatch({ type: 'restore' });
-          else if (q) dispatch({ type: 'quoted', quote: q });
+          else if (q) dispatch({ type: 'quoted', quote: q, kind });
           // No current price (its quote failed while the drawer was posting, and that failure was not taken then):
           // ask again, else the drawer stays on quoting with no error and no Confirm. A quote only reads.
           else if (e.type === 'notSent') quoteNowRef.current();
@@ -2098,7 +2103,7 @@ export function useCheckoutLive(kind: CheckoutKind, target: CheckoutTarget | nul
         dispatch({ type: 'marketStale' });
         stateRef.current = checkoutReducer(stateRef.current, { type: 'marketStale' });
         const q = priceRef.current.quote;
-        if (q && q.chargeCents === a.ceiling) dispatch({ type: 'quoted', quote: q });
+        if (q && q.chargeCents === a.ceiling) dispatch({ type: 'quoted', quote: q, kind });
         else {
           // The shown price no longer stands: dropped, so a failing quote reaches the price error.
           setRawQuote(null);

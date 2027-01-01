@@ -34,6 +34,7 @@ import kitStrings from '../strings.en.json';
 import menuStrings from './Menu.strings.en.json';
 import strings from './strings.en.json';
 import corner from './cutCorner.module.css';
+import groupLook from './groupHead.module.css';
 import s from './Menu.module.css';
 import { type FooterActions, menuFooterClass } from './MenuFooter';
 import { actIcon } from './menuActs';
@@ -292,6 +293,62 @@ function ends(value: string): [string, string] {
   return [value.slice(0, value.length - end.length), end];
 }
 
+/** A list one picks from, with one or two actions under its last rule ("Another folder…", "Manage…"): they stand at the menu's foot as
+ *  its `footer` does, and only the rows above them scroll. So the way to what is not in the list is in sight in any window.
+ *  Rows that came while the menu was open are never the foot, and it stays the foot over them: nothing that was there moves. */
+function closingSection(all: readonly StillSection[]): { at: number; foot: StillSection } | undefined {
+  const at = all.findLastIndex((x) => !x.late);
+  const last = all[at];
+  if (!last?.rule || last.danger || last.select !== undefined || last.label !== undefined || last.notes.length > 0 || last.items.length > 2) return undefined;
+  return all.slice(0, at).some((x) => x.select === 'one') ? { at, foot: { ...last, rule: false } } : undefined;
+}
+
+/** Where the rows happen to end whole at the menu's edge (or at its foot), the menu gets lower by less than a row or two, so that the last
+ *  one is cut through its middle: a whole row in the fade reads as one that is switched off, and none in it as the end of the list. */
+function cutLastRow(list: HTMLElement) {
+  if (list.scrollTop > 0 || list.scrollHeight - list.clientHeight <= 1 || list.closest('[data-hub-tray]')) return;
+  const foot = list.querySelector(':scope > [data-menu-footer]');
+  const edge = foot ? foot.getBoundingClientRect().top : list.getBoundingClientRect().bottom;
+  const seen = [...list.querySelectorAll('[role^="menuitem"]')].filter((r) => !foot?.contains(r)).map((r) => r.getBoundingClientRect()).filter((r) => r.top < edge);
+  const last = seen.at(-1);
+  if (!last || seen.length < 2 || (edge - last.top > last.height * 0.3 && edge - last.top < last.height * 0.7)) return;
+  const cut = edge - last.top >= last.height * 0.7 ? last : seen.at(-2);
+  if (cut) list.style.maxHeight = `${Math.round(list.clientHeight - (edge - cut.top - cut.height / 2))}px`;
+}
+
+/** The menus whose first list has been drawn. */
+const opened = new WeakSet<HTMLElement>();
+
+/** Given its first group, says on the menu whether more rows follow below, for the fade there (Menu.module.css), and how much of it its
+ *  foot covers, so that a row reached by key stands above it. Measured, not a scroll timeline: not every browser has those. */
+const watchRows = (first: HTMLElement | null) => {
+  const list = first?.parentElement;
+  if (!list) return undefined;
+  const look = () => {
+    const foot = list.querySelector<HTMLElement>(':scope > [data-menu-footer]');
+    if (foot) list.style.setProperty('--foot-h', `${foot.offsetHeight}px`);
+    list.toggleAttribute('data-rows-follow', list.scrollHeight - list.clientHeight - list.scrollTop > 1);
+  };
+  const sizes = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(look);
+  // The groups too: one that gets lower (a line wraps anew) changes how far the menu scrolls, not the menu's own size.
+  const all = () => { look(); for (const x of [list, ...list.children]) sizes?.observe(x); };
+  all();
+  const rows = new MutationObserver(all);
+  rows.observe(list, { childList: true, subtree: true });
+  list.addEventListener('scroll', look, { passive: true });
+  // Once, before the menu is first painted: React Aria has given it its room by then. Another list in the open menu ("replaced") is not
+  // cut: React Aria places it anew by its whole height, and has not done so yet.
+  list.style.removeProperty('max-height');
+  const frame = opened.has(list) ? 0 : requestAnimationFrame(() => { cutLastRow(list); look(); });
+  opened.add(list);
+  return () => {
+    cancelAnimationFrame(frame);
+    sizes?.disconnect();
+    rows.disconnect();
+    list.removeEventListener('scroll', look);
+  };
+};
+
 /** Open a menu of commands from one labelled button. */
 export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, icon = 'dots', size = 'md', placement = 'bottom end', isOpen, onOpenChange, phone = 'tray', title, titleIsData, plain, footer: footerNow, overflow: overflowNow, footerNote }: ActionMenuProps) {
   const [ownOpen, setOwnOpen] = useState(false);
@@ -317,9 +374,13 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
       given0.push({ ...section, key: `overflow-${section.key}`, rule: given0.length > 0 });
     }
   }
-  const [sections, ownNext] = useStillRows(open, menuRef, given0);
-  const foot = footerSection(inList ? undefined : footer, sections, menuId);
-  const actions = new Map([...sections, ...(foot ? [foot] : [])].flatMap((x) => x.items.map((i) => [i.action.id, i.action] as const)));
+  const [all, ownNext] = useStillRows(open, menuRef, given0);
+  const given1 = footerSection(inList ? undefined : footer, all, menuId);
+  const closing = inList || given1 ? undefined : closingSection(all);
+  const sections = closing ? all.slice(0, closing.at) : all;
+  const foot: StillSection | undefined = given1 ?? closing?.foot;
+  const shown = [...sections, ...(foot ? [foot] : []), ...(closing ? all.slice(closing.at + 1) : [])];
+  const actions = new Map(shown.flatMap((x) => x.items.map((i) => [i.action.id, i.action] as const)));
   // The lead column is menu-wide: kept on every row once any row has an icon, a picture or a box.
   const large = [...actions.values()].some((a) => a.sign);
   // An entry whose page names no sign gets the one of its action (menuActs). A choice in a group has its check instead.
@@ -328,12 +389,12 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
     if (select !== undefined || i.checked !== undefined || i.sign || i.picture) return undefined;
     return i.copy !== undefined ? 'copy' as const : actIcon(i.id) ?? (i.tone === 'danger' ? 'trash' as const : i.external ? 'external' as const : undefined);
   };
-  const signed = [...sections, ...(foot ? [foot] : [])].some((x) => x.items.some((i) => signOf(i.action, x.select) !== undefined));
-  const anyLead = large || signed || [...actions.values()].some((a) => a.icon || a.picture || a.checked !== undefined) || sections.some((x) => x.select === 'many');
+  const signed = shown.some((x) => x.items.some((i) => signOf(i.action, x.select) !== undefined));
+  const anyLead = large || signed || [...actions.values()].some((a) => a.icon || a.picture || a.checked !== undefined) || shown.some((x) => x.select === 'many');
   const pictures = [...actions.values()].some((a) => a.picture);
   // A row with a line under its label (a reason or a description) is two lines tall, or more when the line wraps: the
   // tray's floor and reserves then keep the tallest such row whole (Menu.module.css .tray[data-two-line]).
-  const twoLine = [...sections, ...(foot ? [foot] : [])].some((x) => x.items.some((i) => i.line !== undefined && i.action.value === undefined));
+  const twoLine = shown.some((x) => x.items.some((i) => i.line !== undefined && i.action.value === undefined));
   // In the left menu it opens from the button into the page: the other way it would cover the strip beside the menu.
   const beside = useMemo(() => open && lastAt instanceof Element && lastAt.closest('[data-hub-sidebar]') !== null, [open]);
   const setOpen = (o: boolean) => {
@@ -469,7 +530,7 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
   // The row the keyboard is on may go while the menu stays open (More gives way to the rows behind it, a check's one row to the
   // whole list): the row now in its place takes the focus. React Aria would leave it on the menu, and the next arrow would start
   // at the top again.
-  const drawn = [...sections, ...(foot ? [foot] : [])].flatMap((x) => x.items.map((i) => i.action.id));
+  const drawn = shown.flatMap((x) => x.items.map((i) => i.action.id));
   const heldRow = useRef<string | undefined>(undefined);
   const wasDrawn = useRef<readonly string[]>([]);
   /** The row the keyboard goes to with the next change of the rows (into a `list`, and back). */
@@ -689,7 +750,7 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
           ref={menuRef}
           aria-describedby={footerNote ? `${menuId}-note` : undefined}
           className={s.menu}
-          data-list-fade={foot ? undefined : ''}
+          data-menu-foot={foot ? '' : undefined}
           data-pictures={pictures || undefined}
           data-large={large || undefined}
           data-list={inList ? '' : undefined}
@@ -699,7 +760,7 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
             if (i) choose(i);
           }}
         >
-          {[...sections, ...(foot ? [foot] : [])].map((x: StillSection, at) => {
+          {shown.map((x: StillSection, at) => {
             const head = x.label ?? (x.notes.length > 0 ? x.name : undefined);
             return (
               <MenuSection
@@ -707,6 +768,7 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
                 id={x.key}
                 className={x === foot ? menuFooterSectionClass : s.section}
                 data-menu-footer={x === foot ? '' : undefined}
+                {...(at === 0 ? { ref: watchRows } : {})}
                 // The name without a visible label (a Header, when there is one, names the section instead).
                 aria-label={x === foot ? t('menuActions') : x.label === undefined && x.name !== undefined ? x.name : undefined}
                 {...(x.select === 'one'
@@ -721,7 +783,7 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
                   <Header className={s.header}>
                     {/* The header's only named content is the label (or, without one, the group's name kept off screen),
                         so a note never joins the group's name. */}
-                    {head !== undefined && <span className={x.label !== undefined ? s.head : s.offscreen}>{head}</span>}
+                    {head !== undefined && <span className={x.label !== undefined ? cx(groupLook.head, s.head) : s.offscreen}>{head}</span>}
                     {x.notes.map((n) => (
                       <span key={n.id} id={n.id} className={x.lateNotes?.includes(n.id) ? s.offscreen : s.note} {...(x.emptyNotes?.includes(n.id) ? { style: { visibility: 'hidden' as const } } : { 'data-note': '' })} aria-hidden="true">
                         <Icon name="info" size="sm" />
@@ -773,6 +835,8 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
                         else el.removeAttribute('aria-disabled');
                       }}
                       data-unavailable={i.isDisabled || undefined}
+                      // A row of a list draws no line under its name, so it keeps no room for one.
+                      data-room-kept={(held && !line && !inList) || undefined}
                       className={cx(s.item, i.tone === 'danger' && s.danger, current && s.current, copied?.id === i.id && s.copied, isBack && s.back)}
                     >
                       {isBack ? listHead : inRow || <>

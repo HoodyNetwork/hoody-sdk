@@ -3,7 +3,7 @@
 // see: 8px becomes var(--sp-2), which is 8px in every look, light and dark and at every width (the scan refuses to run
 // when a step is set twice; a look file may set them, the run then says so). Run it again on every joined copy; a second run finds nothing left to do.
 //   node scripts/spacing-tokens.mjs <hub folder>            only counts
-//   node scripts/spacing-tokens.mjs <hub folder> --write    writes, scratch copies only (never under /Server)
+//   node scripts/spacing-tokens.mjs <hub folder> --write    writes, scratch copies only (never the live tree)
 //                                                           and the rows of the page rule (conformance/fixedSpacing.allow.json)
 //   ... --list <file>   every fixed number with file, line and what happens to it, as JSON lines
 // It swaps margin, padding and gap (scroll- forms too). Listed, never touched: positions (inset, top ...), 1 px, numbers
@@ -20,11 +20,11 @@ const listAt = args.indexOf('--list');
 const listFile = listAt >= 0 ? args[listAt + 1] : null;
 if (listAt >= 0 && (!listFile || listFile.startsWith('--'))) throw new Error('--list needs a file');
 const inLive = (p) => p.split(path.sep)[1] === 'Server';
-if (listFile && inLive(realpathSync(path.dirname(path.resolve(listFile))))) throw new Error('--list writes outside /Server only');
+if (listFile && inLive(realpathSync(path.dirname(path.resolve(listFile))))) throw new Error('--list writes outside the live tree only');
 const hub = args.find((a, i) => !a.startsWith('--') && (listAt < 0 || i !== listAt + 1));
 if (!hub) throw new Error('which Hub folder?');
 const SRC = path.join(realpathSync(hub), 'src');
-if (write && inLive(SRC)) throw new Error('writes scratch copies only, never /Server');
+if (write && inLive(SRC)) throw new Error('writes scratch copies only, never the live tree');
 
 const steps = stepsOf(readFileSync(path.join(SRC, 'kit/tokens.css'), 'utf8'));
 const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css')).sort();

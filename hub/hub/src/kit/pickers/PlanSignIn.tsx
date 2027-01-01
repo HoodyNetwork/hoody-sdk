@@ -131,7 +131,7 @@ export function usePlanWait(step: PlanStep | null): string | undefined {
 
 /** After this long without a link the line says that the wait goes on. */
 const SLOW_MS = 10_000;
-/** The same for an update of the plan's program (26 to 34 s on our test computer, 26 December 2026). */
+/** The same for an update of the plan's program (about half a minute). */
 const LONG_MS = 60_000;
 /** This many characters at once are a paste. */
 const PASTED = 8;

@@ -190,9 +190,10 @@ a.thing:hover .word {
   border: 0;
   border-radius: var(--r-1);
   outline: none;
-  background: none;
   color: var(--hx-muted-text);
   cursor: pointer;
+
+  --bare-hover: var(--hx-hover);
 }
 
 /* Its room stays; it is seen while the pointer is on the name or the row it stands in, or the focus is in it. */
@@ -209,8 +210,11 @@ a.thing:hover .word {
 .dots:hover,
 .menu:hover,
 .dots[data-pressed] {
-  background: var(--hx-hover);
   color: var(--hx-ink);
+}
+
+.dots[data-pressed] {
+  --bare-fill: var(--hx-hover);
 }
 
 .dots[data-focus-visible] {

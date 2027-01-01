@@ -18,7 +18,7 @@ import s from './wall.module.css';
 
 /** In one go. More is a second press. */
 const MOST = 16;
-/** From this many on one server on, the window warns: about 10 GB. With 14 to 18 a server stopped answering (29 December). */
+/** From this many on one server on, the window warns: about 10 GB. */
 const CROWD = 8;
 type Job = 'list' | 'signin' | 'empty' | 'agent';
 

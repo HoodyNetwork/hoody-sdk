@@ -224,9 +224,9 @@ describe('override shapes', () => {
 });
 
 describe('the real configs honour an entry for its own file only', () => {
-  it('ColorPicker.tsx may hold a hex colour and its sibling may not', async () => {
+  it('ColorPicker.pure.ts may hold a hex colour and its sibling may not', async () => {
     const code = "export const c = '#ff0000';\n";
-    expect(await lintRule('hub/no-raw-color', code, path.join(SRC, 'kit', 'forms', 'ColorPicker.tsx'))).toHaveLength(0);
+    expect(await lintRule('hub/no-raw-color', code, path.join(SRC, 'kit', 'forms', 'ColorPicker.pure.ts'))).toHaveLength(0);
     expect(await lintRule('hub/no-raw-color', code, path.join(SRC, 'kit', 'forms', 'hexColor.ts'))).toHaveLength(1);
   });
   it('a stylelint entry switches off its own file and leaves its sibling on', async () => {

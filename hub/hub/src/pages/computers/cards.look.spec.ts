@@ -152,7 +152,7 @@ for (const theme of ['light', 'dark'] as const) {
   // visible (clipped) card and takes a press: the footer wraps instead of clipping. Inside: within the clipped inner box
   // on all four sides, and clear of CutFrame's cut corner. The cut takes the bottom right along a 45° line 16 px from
   // the corner, so a control is clear when its own bottom-right point is at least 16 px from the box's, counted along
-  // the two edges together. Since 12-15 the footer's padding is 8 px down and the card's pad across, so a control may
+  // the two edges together. The footer's padding is 8 px down and the card's pad across, so a control may
   // end 8 px above the bottom: it is the card's inline pad that keeps the last one off the cut. Takes a press: the
   // topmost element at its middle and just inside each corner (inside its own rounding) is the control.
   test.describe(`card footers on a phone at 390 (${theme})`, () => {

@@ -1,11 +1,12 @@
 // The schedules page's data: its routes, queries and mutations, declared in one place.
 // Under the fixture transport (hub:dev, hub:shots, tests) the hooks read and write through core's pageFixtures; live, they
 // call the computer's own endpoints (live.ts, live-act.ts), with the same names and types.
-import { api, capture, computersPage, fixtureModeActive, onBump, keepsChanges, runningTargets, type Target, type UnseenReports, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures, type ComputerStanding } from '@core';
+import { api, capture, computersPage, fixtureModeActive, onBump, keepsChanges, runningTargets, type Target, type UnseenReports, hostEnv, recordOrEmpty, useCore, useCurrentComputer, version, pageFixtures, webCallRunRoute, webCallRunsRoute, type ComputerStanding } from '@core';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useShellData } from '@kit';
-import type { OutcomeKind } from '@kit';
+import type { OutcomeKind, WebCallReads } from '@kit';
 import { scheduleCountsAgain } from '../computers/links';
+import { loadLogMask } from '../logs/links';
 import { type Call, loadSchedules, type OnceKnown } from './live';
 import { type Act, needsSignIn, type NewWeb, type RawSchedules, type SchedRow, tookMs } from './logic';
 import { askTime, liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
@@ -375,8 +376,8 @@ export function runIds(xs: readonly Record<string, unknown>[], own: (x: Record<s
   return ids;
 }
 
-/** One schedule's past runs from its own kit: cron runs, exec history. Loops keep only their last fire, and a web
- *  request has none: the curl kit's job list does not say which schedule made a job. */
+/** One schedule's past runs from its own kit: cron runs, exec history. Loops keep only their last fire; a web request's runs
+ *  are read with their answers (useWebCallReads). */
 export async function readHistory(row: SchedRow, target: ReturnType<typeof useCurrentComputer>): Promise<{ runs: HistoryRun[]; partial?: boolean }> {
   const ctx = capture(target);
   const call = (route: Parameters<typeof api>[0], input: Record<string, unknown>) => api(route, { index: 1, ctx, ...input } as never);
@@ -446,6 +447,30 @@ function useHistoryLive(row: SchedRow, tick = 0) {
 export function useHistory(row: SchedRow, tick = 0): { data: { runs: HistoryRun[]; partial?: boolean } | undefined; isPending: boolean; error: unknown; refetch: () => unknown } {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   return fixtureModeActive() ? useHistoryFixture(row) : useHistoryLive(row, tick);
+}
+
+// ── What a web request got back (kit/webcalls) ───────────────────────────────────────
+
+function useWebCallReadsFixture(): WebCallReads {
+  const calls = source!.useQuery<{ lists: Record<string, unknown>; jobs: Record<string, unknown> }>('calls').data;
+  return useMemo(() => ({
+    runs: (schedule) => (calls ? Promise.resolve(calls.lists[schedule] ?? { items: [], meta: { total: 0 }, schedule_id: schedule }) : new Promise(() => { /* the sample is still on its way */ })),
+    job: (id) => (calls?.jobs[id] ? Promise.resolve(calls.jobs[id]) : Promise.reject({ status: 404, code: 'not_found' })),
+    mask: loadLogMask,
+  }), [calls]);
+}
+function useWebCallReadsLive(): WebCallReads {
+  const target = useCurrentComputer();
+  return useMemo(() => ({
+    runs: (schedule, limit, signal) => api(webCallRunsRoute, { index: 1, ctx: capture(target), signal, query: { schedule_id: schedule, page: 1, limit } } as never),
+    job: (id, signal) => api(webCallRunRoute, { index: 1, ctx: capture(target), signal, params: { id } } as never),
+    mask: loadLogMask,
+  }), [target]);
+}
+/** The runs of a web request on the computer shown, and one run with its answer. */
+export function useWebCallReads(): WebCallReads {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  return fixtureModeActive() ? useWebCallReadsFixture() : useWebCallReadsLive();
 }
 
 // ── Advanced: the exact text, read on request ────────────────────────────────────────

@@ -433,7 +433,7 @@
   "readers.end.failed": "Tidak diubah. Coba lagi",
   "room.title": "Penyimpanan akun Anda",
   "room.amount": "{{percent}}% dari {{limit}} MB terpakai",
-  "room.list_other": "{{count}} entri dalam daftar ini, {{size}}",
+  "room.list_other": "{{name}}: {{count}} entri, {{size}}",
   "room.used": "Seluruh akun: {{percent}}% dari {{limit}} MB terpakai",
   "use.where": "Tempat Anda membacanya",
   "use.inTerminal": "Terminal",

@@ -18,7 +18,7 @@ const st = vi.hoisted(() => ({
   queued: '',
   known: new Map<string, unknown>(),
 }));
-vi.mock('./parts/answerers', async (real) => ({ ...(await real<object>()), useAnswerers: (): Answerers => ({ partial: false, unread: () => false, ...st.who }) }));
+vi.mock('./parts/answerers', async (real) => ({ ...(await real<object>()), useAnswerers: (): Answerers => ({ told: true, partial: false, unread: () => false, awaited: () => false, ...st.who }) }));
 vi.mock('./parts/useWidgetPrefs', () => ({ useWriteTo: () => ({ to: st.to, ready: st.ready, keep: (x: { id: string; name: string }) => { st.kept.push(x); } }), useWidgetPrefs: () => ({ setFlag: () => undefined }) }));
 vi.mock('@kit/hooks', async (real) => ({ ...(await real<object>()), useShellData: () => ({ realms: [], realmId: 'all', computers: st.computers, computerId: 'c1', botHosts: st.hosts }) }));
 // What "@" lists for a Bot is its own part (pages/bots BotMentions, pages/mention): here it has one computer the Bot may use.
@@ -45,6 +45,7 @@ import { mentionsKept } from '@kit/mention/mention.kept';
 import { mentionsUnpacked } from '@kit/mention/mention.pure';
 import { AskBox } from './parts/AskBox';
 import { firstBot } from './parts/answerers';
+import states from '@kit/states/Heard.strings.en.json';
 import strings from './strings.en.json';
 import { attemptsOf, attemptTarget, queuedOf, setQueued, takeBackToDraft } from '@kit';
 
@@ -362,9 +363,83 @@ describe('what is written on Home', () => {
     });
   });
 
-  it('nobody is chosen and one computer’s list is missing: the first of the others does not get it, the right one does once it is there', async () => {
+  describe('one computer does not answer', () => {
+    const both = [{ id: 'c1', name: 'atlas', running: true }, { id: 'c2', name: 'borealis', running: true }];
+    const unread = (id: string) => id.startsWith('bot:c1~');
+    const enter = async () => { await userEvent.setup().type(box(), '{Enter}'); };
+    const waits = { bots: [bot('Chief', 'c2')], chats: [], reading: true, partial: true, unread };
+    const silent = { ...waits, reading: false };
+    const all = { bots: [bot('Chief', 'c1'), bot('Chief', 'c2')], chats: [], reading: false };
+
+    it('nobody is chosen: the first of those that answered is named and gets the words', async () => {
+      st.computers = both;
+      st.who = silent;
+      render(<AskBox />);
+      expect(box().placeholder).toBe(strings['to.hint'].replace('{{name}}', 'Chief'));
+      await say('Hello');
+      await waitFor(() => expect(st.left.mock.calls[0]![0]).toMatchObject({ botKey: bot('Chief', 'c2').key }));
+    });
+
+    it('Enter came while it was still waited for: the words stay, and the next Enter sends them to the one who is named by then', async () => {
+      st.computers = both;
+      st.who = waits;
+      const view = render(<AskBox />);
+      await say('Early');
+      expect(st.left).not.toHaveBeenCalled();
+      expect(box()).toHaveValue('Early');
+      st.who = silent;
+      view.rerender(<AskBox />);
+      expect(st.left).not.toHaveBeenCalled();
+      await enter();
+      await waitFor(() => expect(st.left.mock.calls[0]![0]).toMatchObject({ botKey: bot('Chief', 'c2').key, words: 'Early' }));
+    });
+
+    it('it answers while words stand in the box: they are still for the one who was named', async () => {
+      st.computers = both;
+      st.who = silent;
+      const view = render(<AskBox />);
+      await userEvent.setup().type(box(), 'Hello');
+      st.who = all;
+      view.rerender(<AskBox />);
+      await enter();
+      await waitFor(() => expect(st.left.mock.calls[0]![0]).toMatchObject({ botKey: bot('Chief', 'c2').key }));
+    });
+
+    it('the one used last lives there: that is said in the place of its name, nobody else gets the words, and another can be chosen', async () => {
+      st.computers = both;
+      st.to = { id: bot('Chief', 'c1').id, name: 'Chief' };
+      st.who = silent;
+      render(<AskBox />);
+      await say('Hello');
+      expect(st.left).not.toHaveBeenCalled();
+      const pick = screen.getByRole('button', { name: new RegExp(strings['to.label']) });
+      expect(pick).toHaveTextContent(states.missing.replace('{{names}}', 'atlas'));
+      const u = userEvent.setup();
+      await u.click(pick);
+      await u.click(await screen.findByRole('option', { name: /Chief/ }));
+      await enter();
+      await waitFor(() => expect(st.left.mock.calls[0]![0]).toMatchObject({ botKey: bot('Chief', 'c2').key }));
+    });
+
+    it('a chat was used last and its list is only on its way: the computer is not named before the wait is over', () => {
+      st.computers = both;
+      st.to = { id: chat('s1').id, name: 'Deploy' };
+      const list = { ...all, partial: false, unread: (id: string) => id.startsWith('chat:c1/') };
+      st.who = { ...list, awaited: list.unread };
+      const view = render(<AskBox />);
+      const pick = () => screen.getByRole('button', { name: new RegExp(strings['to.label']) });
+      const silentWords = states.missing.replace('{{names}}', 'atlas');
+      expect(pick()).not.toHaveTextContent(silentWords);
+      expect(screen.getByRole('button', { name: strings['to.send'] })).toHaveAttribute('aria-disabled', 'true');
+      st.who = list;
+      view.rerender(<AskBox />);
+      expect(pick()).toHaveTextContent(silentWords);
+    });
+  });
+
+  it('nobody is chosen and it is not known which computers there are: the first of the others does not get it, the right one does once it is there', async () => {
     st.computers = [{ id: 'c1', name: 'atlas', running: true }, { id: 'c2', name: 'borealis', running: true }];
-    st.who = { bots: [bot('Chief', 'c2')], chats: [], reading: false, partial: true, unread: (id) => id.startsWith('bot:c1~') };
+    st.who = { bots: [bot('Chief', 'c2')], chats: [], reading: false, told: false, partial: true, unread: (id) => id.startsWith('bot:c1~') };
     const view = render(<AskBox />);
     await say('For atlas');
     expect(st.left).not.toHaveBeenCalled();
@@ -423,6 +498,21 @@ describe('what is written on Home', () => {
     await say('Watch my site');
     expect(st.draft).toHaveBeenCalledWith('Watch my site');
     await waitFor(() => expect(box()).toHaveValue(''));
+  });
+
+  it('one computer does not answer: a Bot of another can be chosen and gets the words at once, and stays chosen when that one answers', async () => {
+    st.computers = [{ id: 'c1', name: 'atlas', running: true }, { id: 'c2', name: 'borealis', running: true }];
+    st.who = { bots: [bot('Chief', 'c2')], chats: [], reading: true, partial: true, unread: (id) => id.startsWith('bot:c1~') };
+    const view = render(<AskBox />);
+    const u = userEvent.setup();
+    await u.type(box(), 'Hello');
+    await u.click(screen.getByRole('button', { name: new RegExp(strings['to.label']) }));
+    await u.click(await screen.findByRole('option', { name: /Chief/ }));
+    expect(screen.getByRole('button', { name: strings['to.send'] })).not.toHaveAttribute('aria-disabled', 'true');
+    st.who = { bots: [bot('Chief', 'c1'), bot('Chief', 'c2')], chats: [], reading: false };
+    view.rerender(<AskBox />);
+    await u.type(box(), '{Enter}');
+    await waitFor(() => expect(st.left.mock.calls[0]![0]).toMatchObject({ botKey: bot('Chief', 'c2').key }));
   });
 
   it('while the Bots are still being read nothing goes, and nobody is named', async () => {

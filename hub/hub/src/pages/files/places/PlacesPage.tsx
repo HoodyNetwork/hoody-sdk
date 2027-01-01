@@ -369,7 +369,7 @@ function Placed({ c, anchor, second, parts, fold, onHosted }: { c: FilesComputer
   const diskWords = disk ? t('disk.free', { free: formatBinaryBytes(Math.max(0, disk.total - disk.used)), total: formatBinaryBytes(disk.total) }) : '';
   const foot = disk ? <RailFoot icon="server" title={t('disk', { name: anchor.name })} note={diskWords}><Meter value={(disk.used / disk.total) * 100} label={diskWords} /></RailFoot> : undefined;
   // How the uploads of every computer that runs stand: the open one's and the list's own reads say it, the others are asked in turn.
-  const { told, tell } = useTold();
+  const { told, tell, tellRound } = useTold();
   useEffect(() => tell(read.asked), [tell, read.asked]);
   useEffect(() => { if (beside) tell(other.asked); }, [tell, beside, other.asked]);
   const everyone = parts.computers.rows?.some((x) => x.id === c.id) ? parts.computers.rows : [...(parts.computers.rows ?? []), c];
@@ -416,10 +416,11 @@ function Placed({ c, anchor, second, parts, fold, onHosted }: { c: FilesComputer
   const rare = useRareItems();
   // On a phone the arrow before the title is the Hub's own way back; the way to the list of places is the menu's first line.
   const toList: RowActionEntry[] = isPhone && !listAlone ? [{ id: 'allPlaces', label: td('allPlaces'), icon: 'files', onAction: () => go(listHref(search)) }] : [];
-  // `Menu`: a place's own name opens it too (NamedMenu); Transfers and the like are no thing, so their title is plain.
-  const menuOf = (name: string, path: string | null, Menu: typeof ActionMenu = ActionMenu): ReactNode => (
-    <Menu label={t('more', { name })} about={{ name, sign: 'folder' }} items={[...toList, ...rare(path !== null && read.live ? outsideUrl(c, path) : '', () => askAgent(c.id))]} />
-  );
+  // `byName`: a place's own name opens it too (NamedMenu); Transfers and the like are no thing, so their title is plain.
+  const menuOf = (name: string, path: string | null, byName = false): ReactNode => {
+    const Menu = byName ? NamedMenu : ActionMenu;
+    return <Menu label={t('more', { name })} about={{ name, sign: 'folder' }} items={[...toList, ...rare(path !== null && read.live ? outsideUrl(c, path) : '', () => askAgent(c.id))]} />;
+  };
   // Where the list is not beside the page (a phone), its line about files that wait or did not get through stands over every page, so
   // nobody has to go back to the list to hear of it. Not on the page it leads to, and not over the one folder it is about: that
   // folder says it itself (folderScreen), or the page's own lines do (a folder this tab was sending to). So it is said once.
@@ -468,7 +469,7 @@ function Placed({ c, anchor, second, parts, fold, onHosted }: { c: FilesComputer
         title: p.name,
         ...(p.kind === 'storage' ? { sign: 'drive' as const } : {}),
         subtitle: closed ? t('open.lede') : p.who,
-        menu: menuOf(p.name, p.why ? null : p.path, NamedMenu),
+        menu: menuOf(p.name, p.why ? null : p.path, true),
         // Where its files can't be opened the page says why (PlacePage.tsx), and there is no button for them.
         ...(closed
           ? { primary: { label: work.mount.busy ? t('open.busy') : t('open.go'), busy: work.mount.busy, onPress: () => void openService(closed), ...(openOff ? { isDisabled: true, disabledReason: openOff } : {}) } }
@@ -621,7 +622,7 @@ function Placed({ c, anchor, second, parts, fold, onHosted }: { c: FilesComputer
     <PlaceRoots value={roots}>
       <FolderShares value={{ first: c.id, rows: beside ? [...read.given, ...other.given] : read.given, computers: everyone }}>
         <WriteGuard value={mayWrite}>
-          <AskInTurn rows={awake.filter((x) => !reads.includes(x.id))} computers={parts.computers} ready={read.settled} tell={tell} />
+          <AskInTurn rows={awake.filter((x) => !reads.includes(x.id))} computers={parts.computers} ready={read.settled} tell={tellRound} />
           <div ref={span} className={s.frame}>
             <PreviewSlot value={sided ? { slot, show: showPreview, closePreview, looking: preview, wide, setWide } : null}>
               <RailFrame ref={frame} width={railWidth} regionHeight={height} single={noRail || hosted} fill>

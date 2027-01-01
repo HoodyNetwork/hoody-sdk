@@ -77,6 +77,8 @@ import {
   useSubPath,
   usePageLink,
   usePageShortcuts,
+  useRestartNotice,
+  useStood,
   useStopQuestion,
   useStoredPaneFlag,
   type GateDraftStore,
@@ -90,7 +92,7 @@ import { links as computerLinks } from '../computers/links';
 import { BotPitch } from './parts/BotPitch';
 import { NeedServer } from './parts/NeedServer';
 import { type BotRow, type Computer, computerOf as readComputer, restartTarget, messageWaitsKey, useAgentLogin, useDelegates, useBotAction, useBotModelLabels, useBots, useComputers, useLinkOffer, useLinkUrls, useModels, useRealms, useShownComputer, useStartComputer, type HeldSend, type RunOutcome, type StartHold } from './data';
-import { rowMeans, useVisible, useNewVersion, alive, capture, computerSel, computersByHandle, filterComputer, hostEnv, isComputerRow, namesOneComputer, pickComputer, stillUnseen, useReportsSeenRev, useAgentScopeFacts, useComputersAll, useCore, type ComputerRow, type Ctx } from '@core';
+import { rowMeans, useCan, useVisible, useNewVersion, alive, capture, computerSel, computersByHandle, filterComputer, hostEnv, isComputerRow, namesOneComputer, pickComputer, stillUnseen, useReportsSeenRev, useAgentScopeFacts, useComputersAll, useCore, type ComputerRow, type Ctx } from '@core';
 import { AgentSignIn, useAgentSignIn, useSignedInSaid, type SignInComp } from '@app/AgentSignIn';
 import { BOT_STATUSES, STATUS_RANK, compareBots, listSummary, needsYou, parseBotKey } from './logic';
 import { rowActiveTasks } from './task.logic';
@@ -829,6 +831,17 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
   // No list at all because the computers' access rules keep the Hub out: the empty place says so, with the way out, and the strip
   // above it leaves those computers to it.
   const shut = emptyKind === 'unavailable' && bots.length === 0 && !sum.suspended ? running.filter((c) => shutComputerOf(c.readError) !== null) : [];
+  // The version is read after the list: one that is known too late for the first row is said at the page's edge, and the line here
+  // only has its question. On a wide start it stands under what waits, where it pushes nothing away.
+  const conversation = web && !!parsedSel && !onlyStart;
+  const updates = !notes && shownRow && version?.programs?.ready === true && !version.later ? [{ id: version.id, name: shownRow.name }] : [];
+  const stood = useStood(pageShown && !loading && !conversation && !(atStart && !phone), updates.map((c) => c.id));
+  const may = useCan('computers.actions.restart');
+  // Whoever may not restart gets no word at the page's edge: for them the line here says it.
+  const late = may && versionTarget ? updates.filter((c) => !stood(c.id)) : [];
+  const [asked, setAsked] = useState(0);
+  const [asking, setAsking] = useState(false);
+  useRestartNotice(late, () => setAsked((n) => n + 1), asking);
   const notices = (
     <>
     <ComputerNotesStrip
@@ -861,7 +874,7 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
       onCheckStart={() => start.readBack()}
       onDismissStart={(shown) => void start.dismiss(shown)}
     />
-    {!notes && shownRow && version?.programs?.ready && !version.later && <NoticeBox><NewVersionLine key={version.programs.newest} computer={{ id: version.id, name: shownRow.name }} target={versionTarget} fact={version} /></NoticeBox>}
+    {!notes && shownRow && version?.programs?.ready && !version.later && <NoticeBox><NewVersionLine key={version.programs.newest} computer={{ id: version.id, name: shownRow.name }} target={versionTarget} fact={late.length ? { ...version, later: true } : version} {...(late.length ? { asked, onAsking: setAsking } : {})} /></NoticeBox>}
     </>
   );
   let tableDrawn = false;
@@ -1021,7 +1034,6 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
 
   const allStopped = running.length === 0 && stopped.length > 0;
 
-  const conversation = web && !!parsedSel && !onlyStart;
   const needing = bots.filter((b) => b.key !== selected && needsYou(b));
   const compact = conversation || (web && phone);
   const creationInEmpty = tableDrawn && bots.length === 0 && !checking && (!gaps || sum.suspended > 0);
@@ -1073,7 +1085,7 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
   if (notes) return loading || failed ? null : notices;
   if (atStart) return (
     <>
-      {phone ? <PhoneList rows={bots} computerName={(id) => computerOf(id)?.name ?? ''} notices={loading ? undefined : notices} unsure={loading || botsQ.isError || computersQ.isError || gaps} /> : <Start notices={loading ? undefined : notices} noticesFirst={pausedOn.length > 0 || (resume.outcome !== 'idle' && resume.outcome !== 'done')} />}
+      {phone ? <PhoneList rows={bots} computerName={(id) => computerOf(id)?.name ?? ''} notices={loading ? undefined : notices} reading={loading || checking} unsure={loading || botsQ.isError || computersQ.isError || gaps} /> : <Start notices={loading ? undefined : notices} noticesFirst={pausedOn.length > 0 || (resume.outcome !== 'idle' && resume.outcome !== 'done')} />}
       <Faq faq={{ items }} />
       <GoneCreates listed={computersQ.data} />
     </>

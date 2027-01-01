@@ -72,6 +72,10 @@ describe('the hardware of a whole machine', () => {
     const text = () => (d.querySelector('#server-hardware')?.textContent ?? '').replace(/\s/g, ' ');
     await within(d).findByText('AMD Ryzen 9 5950X', undefined, T);
     for (const said of ['16 cores · 32 threads', '64 GB DDR4 ECC, 3,200 MHz', '2 × 500 GB NVMe (PCIe, Samsung PM9A1)', 'Unlimited traffic', 'Singapore', own['sd.raid.warning']]) expect(text()).toContain(said);
-    expect(text()).not.toMatch(/bit\/s|guaranteed/);
+    // Its speed stands once, as the server's own facts give it, and nothing promises it.
+    const speeds = [...d.querySelectorAll('#server-hardware bdi')].map((e) => (e.textContent ?? '').replace(/\s/g, ' ')).filter((x) => x.includes('bit/s'));
+    expect(speeds).toEqual(['1 Gbit/s']);
+    expect(text().match(/bit\/s/g)).toHaveLength(1);
+    expect(text()).not.toMatch(/guaranteed/i);
   }, LIMIT);
 });

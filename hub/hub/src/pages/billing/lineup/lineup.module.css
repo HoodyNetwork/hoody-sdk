@@ -53,7 +53,8 @@
 /* Who can buy, where a limited access key can't (parts/MayBuy.tsx). */
 .cannot { padding-block-end: var(--sp-4); }
 .cannot:empty { display: none; }
-.specs { display: grid; align-content: start; gap: var(--sp-2); margin: 0; padding: 14px 0 var(--sp-4); border-block-start: 1px solid var(--hx-line); color: var(--hx-ink); font: 400 15px/22px var(--font-text); list-style: none; }
+.specs { display: grid; align-content: start; gap: var(--sp-2); margin: 0; padding: 14px 0 var(--sp-4); border-block-start: 1px solid var(--hx-line); color: var(--hx-ink); list-style: none; }
+.specs, .bill del { font: 400 15px/22px var(--font-text); }
 .specs li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--sp-3); align-items: center; }
 .specs b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .flags { display: inline-flex; align-items: center; gap: 5px; }
@@ -125,7 +126,7 @@
 .bill dd { text-align: end; font-variant-numeric: tabular-nums; }
 .bill [data-sum] dt { color: var(--hx-ink); font-weight: 600; }
 .bill [data-sum] dd { font: 600 26px/28px var(--font-text); letter-spacing: -.035em; }
-.bill del { color: var(--hx-muted-text); font: 400 15px/22px var(--font-text); letter-spacing: 0; }
+.bill del { color: var(--hx-muted-text); letter-spacing: 0; }
 .bill em { display: block; color: var(--hx-ok); font: 600 13px/18px var(--font-text); letter-spacing: 0; }
 .bill [data-missing] dd { color: var(--hx-danger-text); font-weight: 600; }
 .terms { padding-block: var(--sp-2) var(--sp-1); }
@@ -133,13 +134,14 @@
 
 /* Beside the button only where the column that says how fast it is delivered stands further down. */
 .soon { display: none; white-space: nowrap; }
-.prepaid { margin: 0; padding-block: var(--sp-2); color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+.prepaid { margin: 0; padding-block: var(--sp-2); }
+.prepaid, .facts small { color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
 
 /* The machine's facts: the name, the fact that decides, what belongs to it small under it. */
 .facts > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-content: start; gap: var(--sp-3); }
 .facts b { display: block; font-weight: 600; }
 .yes { display: inline-flex; align-items: center; block-size: 20px; color: var(--hx-ok); }
-.facts small { display: block; color: var(--hx-muted-text); font: 400 13px/20px var(--font-text); }
+.facts small { display: block; }
 
 /* A part of the small line goes to the next line whole. */
 .facts small > span { display: inline-block; }

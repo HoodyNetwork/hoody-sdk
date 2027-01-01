@@ -11,7 +11,8 @@
 //     it (check(): a read, never a second send; a restart has none) or the person stops tracking it (dismiss(), after the
 //     host's warning). Both work on this page's own change only; another page's is said to be there and left to that page.
 //   - A script is called once with POST and never again by itself. No answer in time is `unknown`, not `failed`: it may
-//     have done its work. So is a 502, 503 or 504, which the way to the script answers in its place.
+//     have done its work. So is a 502 or 503 without hoody-exec's execution id, which the way to the
+//     script answers in its place, and a 504.
 //   - A connection counts for the shape it was chosen for: a `values` script is never run by a button.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActionId } from '../kit/theme/v3/tiles';
@@ -88,7 +89,9 @@ async function runScript(c: OwnScript, target: Target): Promise<Last> {
   const timer = setTimeout(() => stop.abort(), SCRIPT_TIMEOUT_MS);
   try {
     const r = await run(scriptRoute, target, c.path, { method: 'POST', index: c.folder, signal: stop.signal });
-    return r.status >= 200 && r.status < 300 ? 'done' : ON_THE_WAY.includes(r.status) ? 'unknown' : 'failed';
+    return r.status >= 200 && r.status < 300 ? 'done'
+      // With hoody-exec's execution id the answer is the script's own, except a 504: its time ran out and work may go on.
+      : ON_THE_WAY.includes(r.status) && (r.executionId === null || r.status === 504) ? 'unknown' : 'failed';
   } catch (e) {
     // Refused before it was sent, or answered with a status: known not to have worked. Anything else may have reached it.
     const x = isPlainRecord(e) ? e : {};

@@ -1,7 +1,7 @@
 // ActionMenu footer: at most two actions in the menu's last section ("Menu actions"), after the
 // danger area, with MenuFooter's sticky look. It is part of the menu: arrows and typeahead reach it, Enter runs it and the
 // menu closes with focus back on its trigger. A disabled footer item keeps its reason.
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { boot } from '@core/test/env';
@@ -89,6 +89,113 @@ describe('ActionMenu footer: the menu\'s last section', () => {
     await user.click(screen.getByRole('button', { name: 'Realm' }));
     const menu = await screen.findByRole('menu');
     expect(menu.querySelector('[aria-label="Menu actions"]')).toBeNull();
+  });
+});
+
+describe('a list one picks from, with an action under its last rule', () => {
+  const folders = { id: 'folder', select: 'one' as const, current: 'a', label: 'Folder', items: [{ id: 'a', label: 'Home', onAction: noop }, { id: 'b', label: 'tidewire', onAction: noop }] };
+  const drawn = async (items: MenuList) => {
+    render(<ActionMenu label="Folder" items={items} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Folder' }));
+    return screen.findByRole('menu');
+  };
+  const footOf = (menu: HTMLElement) => menu.querySelector('[data-menu-footer]')?.textContent;
+
+  it('keeps the action at the foot, so only the rows above it scroll', async () => {
+    const menu = await drawn([folders, { id: 'another', label: 'Another folder…', onAction: noop }]);
+    expect(footOf(menu)).toContain('Another folder…');
+    expect(footOf(menu)).not.toContain('tidewire');
+    expect(rowNames(menu)).toEqual(['Home', 'tidewire', 'Another folder…']);
+  });
+
+  it('keeps its foot when rows come late: they stand under it and are never the foot themselves', async () => {
+    const settings = { id: 'settings', label: 'Settings', onAction: noop }, late = { id: 'said', label: 'Not everywhere yet', onAction: noop };
+    const { rerender } = render(<ActionMenu label="Folder" items={[folders, settings]} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Folder' }));
+    const menu = await screen.findByRole('menu');
+    rerender(<ActionMenu label="Folder" items={[folders, { id: 'late', items: [late] }, settings]} />);
+    await screen.findByRole('menuitem', { name: 'Not everywhere yet' });
+    expect(rowNames(menu)).toEqual(['Home', 'tidewire', 'Settings', 'Not everywhere yet']);
+    expect(footOf(menu)).toContain('Settings');
+    expect(footOf(menu)).not.toContain('Not everywhere yet');
+  });
+
+  it.each([['with a foot', [folders, { id: 'another', label: 'Another folder…', onAction: noop }], true], ['without one', ITEMS, false]] as [string, MenuList, boolean][])('says that rows follow until the last one is in sight, in every browser: a menu %s', async (_, items, hasFoot) => {
+    const menu = await drawn(items);
+    expect(footOf(menu) !== undefined).toBe(hasFoot);
+    expect(menu.hasAttribute('data-rows-follow')).toBe(false);
+    Object.defineProperties(menu, { scrollHeight: { value: 600 }, clientHeight: { value: 400 } });
+    menu.dispatchEvent(new Event('scroll'));
+    expect(menu.hasAttribute('data-rows-follow')).toBe(true);
+    menu.scrollTop = 200;
+    menu.dispatchEvent(new Event('scroll'));
+    expect(menu.hasAttribute('data-rows-follow')).toBe(false);
+  });
+
+  // Rows of 40 px from 0 on, the menu's room ends at `room`: how high the menu makes itself, once, as it opens.
+  it.each([
+    ['ends right after a whole row', 80, '60px'],
+    ['ends in the first px of a row', 84, '60px'],
+    ['ends in the last px of a row', 116, '100px'],
+    ['cuts a row already', 100, ''],
+    ['has room for all rows', 160, ''],
+  ])('cuts the last row in sight through its middle: a menu that %s', async (_, room, high) => {
+    const four = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id, onAction: noop }));
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const at = four.findIndex((x) => x.id === this.getAttribute('data-key'));
+      return at >= 0 ? new DOMRect(0, at * 40, 200, 40) : new DOMRect(0, 0, 200, room);
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(room);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(160);
+    try {
+      const menu = await drawn(four);
+      await new Promise((done) => { requestAnimationFrame(done); });
+      expect(menu.style.maxHeight).toBe(high);
+    } finally { vi.restoreAllMocks(); }
+  });
+
+  it('is not cut again when another list takes the place of the first: it is placed anew by its whole height', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const at = Number(this.getAttribute('data-key')?.slice(1) ?? NaN);
+      return Number.isNaN(at) ? new DOMRect(0, 0, 200, 80) : new DOMRect(0, at * 40, 200, 40);
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80);
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(160);
+    const list = (name: string): MenuList => [0, 1, 2, 3].map((n) => ({ id: `${name}${n}`, label: `${name}${n}`, onAction: noop }));
+    const frame = () => new Promise((done) => { requestAnimationFrame(done); });
+    try {
+      const { rerender } = render(<ActionMenu label="Path" items={list('a')} />);
+      await userEvent.setup().click(screen.getByRole('button', { name: 'Path' }));
+      const menu = await screen.findByRole('menu');
+      await frame();
+      expect(menu.style.maxHeight).toBe('60px');
+      rerender(<ActionMenu label="Path" items={list('b')} />);
+      await screen.findByRole('menuitem', { name: 'b0' });
+      await frame();
+      expect(screen.getByRole('menu')).toBe(menu);
+      expect(menu.style.maxHeight).toBe('');
+    } finally { vi.restoreAllMocks(); }
+  });
+
+  it('keeps its foot when the list itself gets a row late', async () => {
+    const settings = { id: 'settings', label: 'Settings', onAction: noop };
+    const { rerender } = render(<ActionMenu label="Folder" items={[folders, settings]} />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Folder' }));
+    const menu = await screen.findByRole('menu');
+    rerender(<ActionMenu label="Folder" items={[{ ...folders, items: [...folders.items, { id: 'c', label: 'relay-cli', onAction: noop }] }, settings]} />);
+    await screen.findByRole('menuitemradio', { name: 'relay-cli' });
+    expect(rowNames(menu)).toEqual(['Home', 'tidewire', 'Settings', 'relay-cli']);
+    expect(footOf(menu)).toContain('Settings');
+    expect(footOf(menu)).not.toContain('relay-cli');
+  });
+
+  it('leaves a second list, three actions, a danger action and a menu without a list where they are', async () => {
+    const act3 = ['x', 'y', 'z'].map((id) => ({ id, label: id, onAction: noop }));
+    const cases: MenuList[] = [[folders, { ...folders, id: 'more', label: 'More', items: [{ id: 'c', label: 'c', onAction: noop }] }], [folders, ...act3], [folders, { id: 'd', label: 'Delete', tone: 'danger', onAction: noop }], [...ITEMS.slice(0, 1), '-', act3[0]!]];
+    for (const items of cases) {
+      expect(footOf(await drawn(items))).toBeUndefined();
+      cleanup();
+    }
   });
 });
 

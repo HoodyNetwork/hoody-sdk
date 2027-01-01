@@ -47,6 +47,7 @@ import {
   UNSTABLE_ToastRegion as ToastRegion,
   UNSTABLE_ToastStateContext as ToastStateContext,
 } from 'react-aria-components';
+import { Lamp } from '../chat/Lamp';
 import { Button, IconButton, cx } from '../controls/Button';
 import { FaqLink } from '../layouts/Faq';
 import { hubFrame } from '../hubFrame';
@@ -66,6 +67,19 @@ export { toastPlacement, trayToastBudget, trayViewportHeight } from './Toast.pla
 export type { Box, ToastPlace, TrayBudget } from './Toast.place';
 export type { ErrorToastOptions, ToastAction, ToastContentData, ToastTone } from './Toast.store';
 
+const WINDOW_SAYS = ':is([data-window-frame="dialog"], [data-window-frame="drawer"]) [data-outcome="pending"]';
+const inWindow = () => document.querySelector(WINDOW_SAYS) !== null;
+const windowsChange = (told: () => void) => {
+  const watch = new MutationObserver(told);
+  watch.observe(document.body, { childList: true, subtree: true, attributeFilter: ['data-outcome', 'data-window-frame'] });
+  return () => watch.disconnect();
+};
+const nothingChanges = () => () => undefined;
+const no = () => false;
+
+/** Whether an open window says that something may have gone through. The page is watched only while a toast that says so shows. */
+const useSaidInWindow = (asked: boolean) => useSyncExternalStore(asked ? windowsChange : nothingChanges, asked ? inWindow : no, no);
+
 function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
   const t = useStrings(kitStrings);
   const ts = useStrings(stateStrings);
@@ -74,11 +88,13 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
   // The queue this toast came from (the app's, or a gallery preview's own).
   const state = useContext(ToastStateContext);
   const tone = toast.content.tone ?? 'ok';
+  const needsYou = toast.content.needsYou === true;
+  const saidInWindow = useSaidInWindow(tone === 'unknown');
   const action = useToastAction(toast.content);
   const run = () => runToastAction(toast.content, busy, { close: () => state?.close(toast.key), setBusy, setNoAnswer });
   return (
-    <AriaToast toast={toast} className={cx(s.toast, s[tone])} data-outcome={tone === 'unknown' ? 'pending' : tone === 'error' ? 'failed' : undefined}>
-      <Icon name={ICON[tone]} className={s.icon} />
+    <AriaToast toast={toast} className={cx(s.toast, s[tone], needsYou && s.needsYou, action && !needsYou && s.acts)} data-outcome={tone === 'unknown' ? 'pending' : tone === 'error' ? 'failed' : undefined} data-said-in-window={saidInWindow || undefined} data-clear-of-boxes={toast.content.clearOfBoxes || undefined}>
+      {needsYou ? <Lamp state="needs" size={12} className={s.sign} /> : <Icon name={ICON[tone]} className={s.icon} />}
       <ToastContent className={s.content}>
         <Text slot="title" className={s.title}>
           {toast.content.title}
@@ -102,8 +118,9 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
         {toast.content.details && <ErrorDetails error={toast.content.details} mode="button" className={s.details} />}
       </ToastContent>
       {action && (
-        // Under an unknown outcome Check again is the one thing to do: it has a frame and a line of its own.
-        <Button {...(tone === 'unknown' ? ({ variant: 'secondary', chip: false } as const) : ({ variant: 'ghost' } as const))} size="sm" className={s.action} onPress={run} busy={busy}>
+        // Under an unknown outcome Check again is the one thing to do, and so is the action of a note that waits for the person: it
+        // has a frame and a line of its own.
+        <Button {...(tone === 'unknown' || needsYou ? ({ variant: 'secondary', chip: false } as const) : ({ variant: 'ghost' } as const))} size="sm" className={s.action} onPress={run} busy={busy}>
           {action.label}
         </Button>
       )}
@@ -122,7 +139,7 @@ const boxOf = (el: Element): Box | null => {
 };
 
 /** Measures the page and moves the region (CSS variables and data-at, no re-render) while toasts show. Returns what it
- *  measured against (the dialogs, the dock, the floating action button and the Bot composer), so their size changes can
+ *  measured against (the dialogs, the dock, the floating action button and the message boxes), so their size changes can
  *  be watched. */
 function place(region: HTMLElement): Element[] {
   const tray = document.querySelector<HTMLElement>('[data-hub-tray]');
@@ -143,9 +160,10 @@ function place(region: HTMLElement): Element[] {
   const containers = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((d) => !region.contains(d));
   if (dockEl && dock) containers.push(dockEl);
   // Controls fixed or sticky at the foot of the page sit under the toasts' column: the page's floating action button,
-  // the Bot composer and a detail's sticky footer (Pause, Check again, Save). Their controls count like a dialog's, so
-  // the toasts lift above them.
+  // the Bot composer and a detail's sticky footer (Pause, Check again, Save). Their controls count like a dialog's, so the
+  // toasts lift above them. Any other message box counts while a toast that asks for it shows (clearOfBoxes).
   containers.push(...document.querySelectorAll('[data-hub-fab], [data-say-dock], [data-hub-sticky-foot]'));
+  if (region.querySelector('[data-clear-of-boxes]')) containers.push(...document.querySelectorAll('[data-message-box]'));
   const controls = containers.flatMap((c) => [...c.querySelectorAll(CONTROLS)].map(boxOf).filter((b): b is Box => b !== null));
   const placed = toastPlacement({
     viewW: frame.width,

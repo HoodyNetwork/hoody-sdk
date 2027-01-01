@@ -6,6 +6,7 @@
 //   - Many tabs shrink first; those that no longer fit wait behind "3 more". The one in front always stands in the row.
 //   - Keys on a tab: arrows, Home and End walk, Enter opens, F2 (or a double press) renames, Delete closes.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { BareButton } from '../../../controls/BareButton';
 import { Button, IconButton } from '../../../controls/Button';
 import { isOwnEnter } from '../../../forms/ime';
 import { Icon } from '../../../icons';
@@ -113,7 +114,7 @@ export function MoreRow({ label, first, tabs, front, onPick, onRename, onClose, 
           {editing === x.n
             ? <Rename name={x.name} label={t('rename', { name: x.name })} onEnd={(name, back) => { endEdit(x.n, name); if (back) focus(x.n); }} />
             : <Tooltip content={x.name}><button type="button" data-more-n={x.n} className={s.name} aria-pressed={x.n === front} aria-keyshortcuts={onClose ? 'F2 Delete' : 'F2'} onClick={() => onPick(x.n)} onDoubleClick={() => setEditing(x.n)} aria-label={x.name}><bdi>{tight && x.n !== front ? (x.short ?? x.name) : x.name}</bdi></button></Tooltip>}
-          {onClose && editing !== x.n && <Tooltip content={t('close', { name: x.name })}><button type="button" tabIndex={-1} className={s.close} aria-label={t('close', { name: x.name })} onClick={() => onClose(x.n)}><Icon name="x" size="sm" /></button></Tooltip>}
+          {onClose && editing !== x.n && <Tooltip content={t('close', { name: x.name })}><BareButton tabIndex={-1} className={s.close} aria-label={t('close', { name: x.name })} onClick={() => onClose(x.n)}><Icon name="x" size="sm" /></BareButton></Tooltip>}
         </span>
       ))}
       {rest.length > 0 && (

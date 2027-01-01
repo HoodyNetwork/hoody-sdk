@@ -91,7 +91,9 @@ describe('rail pages keep the seam', () => {
     expect(read('pages/ai/parts/Conversation.module.css')).toMatch(/var\(--rail-region-h, 100dvh\)/);
   });
 
-  it('asks for no questions beside a detail in fill mode, unless the address targets one', () => {
-    expect(read('kit/layouts/ListDetailPage.tsx')).toMatch(/const faqShown = faq && \(mode !== 'fill' \|\| !hasDetail \|\| isFaqHash\(hash\)\);/);
+  it('has its questions once, with the list: they open from the "?" in the head, so none stands beside a detail', () => {
+    expect(read('kit/layouts/ListDetailPage.tsx').match(/<Faq /g)).toHaveLength(1);
+    expect(read('kit/layouts/ListDetailPage.tsx')).toMatch(/\{faq && <Faq faq=\{faq\} \/>\}/);
+    expect(read('kit/layouts/Faq.tsx')).toMatch(/useQuestionsSlot\(home\)/);
   });
 });

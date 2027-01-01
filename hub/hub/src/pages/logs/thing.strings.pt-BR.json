@@ -7,7 +7,6 @@
   "port": "Porta {{port}}",
   "none.command": "A saída não é armazenada, só o início, o fim e o código de saída.",
   "none.line": "A saída não é armazenada.",
-  "none.call": "As respostas ainda não podem ser associadas a este agendamento.",
   "none.bot": "Só as chamadas a um endereço web são registradas, e este Bot não tem nenhum.",
   "output": "Saída de {{name}}"
 }

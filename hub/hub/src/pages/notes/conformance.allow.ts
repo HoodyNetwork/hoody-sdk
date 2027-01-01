@@ -9,7 +9,6 @@ export const allow: PageAllow = {
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.explainGap': {
     'view.tsx': 2,
-    'parts/NewNote.tsx': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
   },
   'layout.slot': {
     'parts/NoteDetail.tsx': 1, // a page-local wrapper in a slot is judged by what it renders
@@ -21,13 +20,7 @@ export const allow: PageAllow = {
     'parts/NoteFrame.tsx': 1,
     'view.tsx': 1,
   },
-  'layout.explain': {
-    'parts/NewNote.tsx': 1, // more text in one place than the rule allows
-  },
   // layout:end
   // ui:begin (UI-standard allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
-  'ui.actionTwice': {
-    'view.tsx': 1,
-  },
   // ui:end
 };

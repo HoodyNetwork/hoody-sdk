@@ -15,7 +15,7 @@
 //     looks by itself, and once more when the question is answered (offerRestart, beginRestart). The place then goes on as after its
 //     own restart, and nothing is restarted a second time. After a wait without `needs`, core asks the server for the version.
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { askVersions, CoreQueryProvider, useKnownVersion, knownVersion, noteBotTarget, useWorkAtRestart, laterVersion, type VersionFact, beginRestart, cancelRestart, checkRestart, followRestart, offerRestart, restartedSince, restartHeld, restartListed, restartTaken, restartTaking, restartView, subscribeRestart, useCan, useCurrentComputer, type RestartOp, type Target } from '@core';
+import { askVersions, useVersionsAtOnce, CoreQueryProvider, useKnownVersion, knownVersion, noteBotTarget, useWorkAtRestart, laterVersion, type VersionFact, beginRestart, cancelRestart, checkRestart, followRestart, offerRestart, restartedSince, restartHeld, restartListed, restartTaken, restartTaking, restartView, subscribeRestart, useCan, useCurrentComputer, type RestartOp, type Target } from '@core';
 import { useShellData } from '../../shell/context';
 import { followPageLink, usePageLink } from '../../shell/pageLinks';
 import trackStrings from '../data/Track.strings.en.json';
@@ -90,6 +90,8 @@ export interface RestartSays {
   cancels?: boolean;
   /** Opens the question, for a row of a menu that stands elsewhere; only while the button asks. */
   open?: () => void;
+  /** The question is open. */
+  asking?: boolean;
 }
 
 /** A short text of a page may have no full stop: it gets one before a second sentence. */
@@ -199,6 +201,8 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
   // The question belongs to the computer it was opened for, and to the button it was opened from: once either is gone (another
   // computer is shown, somebody else restarted it) it is over, and it never opens again by itself.
   const [askingFor, setAskingFor] = useState<string | null>(null);
+  // While it stands open it goes by every answer, not by the round of all computers.
+  useVersionsAtOnce(askingFor ? [askingFor] : []);
   const who = { name: computer?.name || listed?.name || ts('top.computerUnnamed') };
   const wants = needs ?? null;
   const reachable = target !== null;
@@ -216,7 +220,7 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
     // Only a newer answer that nothing is waiting any more refuses it; the version line is gone with that answer.
     if (!target || !mayRestart || !place.current || (newest && knownVersion(id)?.programs?.ready === false)) return;
     place.current.pressed = true;
-    void beginRestart(target, 'restart', wants, { signal: place.current.owner.signal });
+    void beginRestart(target, 'restart', wants, { signal: place.current.owner.signal, update: newest !== undefined });
   };
   const offered = (view.at === 'idle' || (view.at === 'old' && newest !== undefined && programs?.ready === true)) && op === 'restart' && mayRestart && reachable;
   useEffect(() => { setAskingFor(null); }, [id, offered]);
@@ -315,7 +319,7 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
   if (!target) return says('ask', null);
   if (op === 'start') return says('ask', t('stopped', who), button(t('start', who), () => void beginRestart(target, 'start', wants)));
   const open = () => { setAskingFor(id); if (newest) askVersions([id]); };
-  return { ...says('ask', null, button(t('restart', who), open), null, ask), open };
+  return { ...says('ask', null, button(t('restart', who), open), null, ask), open, asking: askingFor === id };
 }
 
 // A specific notice about a missing capability takes precedence over the general update line on the same screen.
@@ -345,6 +349,8 @@ interface VersionLineProps {
   /** Counts the presses of a menu's row that asks for the same restart: each one opens the question, also while the words are put
    *  away. */
   asked?: number;
+  /** Told whether the question is open, or the line says what came of it: no other word about the restart then. */
+  onAsking?: (open: boolean) => void;
 }
 
 export function NewVersionLine(props: VersionLineProps) {
@@ -368,7 +374,7 @@ export function NewVersionLine(props: VersionLineProps) {
   return waits.later ? quiet : <VersionActions {...props} newest={waits.programs?.newest} />;
 }
 
-function VersionActions({ fact, computer, target, meanwhile, ended, newest, band = false, asked = 0, quiet = false }: VersionLineProps & { newest?: string | undefined; quiet?: boolean }) {
+function VersionActions({ fact, computer, target, meanwhile, ended, newest, band = false, asked = 0, onAsking, quiet = false }: VersionLineProps & { newest?: string | undefined; quiet?: boolean }) {
   const t = useStrings(strings);
   const allowed = useCan('computers.actions.restart');
   const says = useRestartComputer({ computer, target, look: band ? 'row' : 'text', ...(newest ? { newest } : {}) });
@@ -381,6 +387,12 @@ function VersionActions({ fact, computer, target, meanwhile, ended, newest, band
     heard.current = asked;
     open.current?.();
   }, [asked]);
+  const asking = says.asking === true || says.at !== 'ask';
+  useEffect(() => {
+    if (!asking || !onAsking) return undefined;
+    onAsking(true);
+    return () => onAsking(false);
+  }, [asking, onAsking]);
   if (quiet) return <>{says.question}</>;
   // Nothing opens here by itself afterwards, so only what goes on is said.
   // Without the right to restart, or before a version is known to wait, there is nothing else to say.

@@ -62,13 +62,13 @@ test('the ways of the marked row stand under the list', async () => {
   t.mockInput.pressEnter();
   await t.settle();
   const first = await t.settle();
-  expect(first).toMatch(/Server\s+Vivid Hawk/);
+  expect(first).toMatch(/\bServer\s+Vivid Hawk/);
   expect(first).not.toContain('Swift Otter');
   expect(first).not.toContain('Plain');
   t.mockInput.pressArrow('down');
   await t.settle();
   t.mockInput.pressArrow('down');
-  expect(await t.settle()).toMatch(/Server\s+Swift Otter/);
+  expect(await t.settle()).toMatch(/\bServer\s+Swift Otter/);
   t.renderer.destroy();
 });
 
@@ -78,7 +78,7 @@ test('a search that may have hidden the marked row takes its ways away', async (
   t.mockInput.pressTab();
   t.mockInput.pressEnter();
   await t.settle();
-  expect(await t.settle()).toMatch(/Server\s+Host of atlas/);
+  expect(await t.settle()).toMatch(/\bServer\s+Host of atlas/);
   await t.mockInput.typeText('cedar');
   await t.settle();
   const searched = await t.settle();

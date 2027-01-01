@@ -62,7 +62,7 @@ export function useWorkers() {
       const kept = book[selection(at)];
       if (kept || !__HUB_FIXTURES__ || !fixtureModeActive()) return kept;
       const s = at.index === 1 ? SAMPLE[at.computer.name] : undefined;
-      const realm = fixtureComputer(at.computer.id)?.realm_ids[0];
+      const realm = (fixtureModeActive() ? fixtureComputer(at.computer.id) : undefined)?.realm_ids[0];
       return s && realm ? { sid: s[0], name: s[1], computer: computerHandle(at.computer), realm, id: at.computer.id, at: 0 } : undefined;
     },
     keep: (rows: readonly Item[], worker: Worker) => {
@@ -73,7 +73,7 @@ export function useWorkers() {
     ownOf: (sid: string, id: string): { n: number; at: string } | undefined => {
       const kept = Object.entries(book).filter(([, w]) => w.sid === sid && w.id === id).sort((a, b) => b[1].at - a[1].at)[0]?.[0];
       const sample = __HUB_FIXTURES__ && fixtureModeActive() ? Object.entries(SAMPLE).find(([, s]) => s[0] === sid)?.[0] : undefined;
-      const world = sample ? fixtureComputer(id) : undefined;
+      const world = sample && fixtureModeActive() ? fixtureComputer(id) : undefined;
       const computer = world?.name === sample ? world : undefined;
       const at = kept ?? (computer ? selection({ computer: { ...computer, server_name: computer.server_name ?? '' }, index: 1 }) : undefined);
       const n = Number(at?.slice(at.lastIndexOf(':') + 1));

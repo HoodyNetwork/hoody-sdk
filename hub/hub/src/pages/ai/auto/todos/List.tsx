@@ -7,7 +7,7 @@
 // realm only (the page's, aiRealm.ts: under All realms the computer's own; with no one realm to tell, the page asks for a realm
 // and offers nothing); `?new=1` opens it (New chat's link).
 import { useAutomationViews } from '../views';
-import { ActionMenu, useIsPhone, Band, Button, CellLines, ComputerRequired, CountBadge, DataTable, EmptyState, ErrorState, PixelSign, MarkCell, RowNote, Stack, TextButton, When, createColumnHelper, useDataView, useDrawerParam, useSearchParam, useShellData, useStrings } from '@kit';
+import { ActionMenu, useIsPhone, Band, Button, CellLines, ComputerRequired, CountBadge, DataTable, EmptyState, ErrorState, PixelSign, MarkCell, RowNote, Stack, StateBody, StatusLine, TextButton, When, createColumnHelper, useDataView, useDrawerParam, useSearchParam, useShellData, useStrings } from '@kit';
 import { Nothing } from '../../place/Nothing';
 import { Place as ListDetailPage } from '../../place/Place';
 import { hostEnv, isRealmOrGlobal, useCurrentComputer } from '@core';
@@ -210,7 +210,7 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
   const drawer = <NewTodoDrawer computer={computer} realm={realm} isOpen={adding} onOpenChange={(open) => { if (!open && win === 'new-todo') closeDrawer(); else setAdding(open); }} onAdded={(id) => { setAdded(id); q.refetch(); }} />;
   const make = { label: ts('new'), icon: 'plus' as const, onPress: () => openDrawer('new-todo') };
   // An empty list offers it in its middle; while the list cannot be read the table shows the error there, so it stays here.
-  const none = rows !== undefined && rows.length === 0 && !q.error;
+  const none = rows !== undefined && rows.length === 0 && !q.error && !q.rest;
   // One accent per screen: an open TODO has its own actions, and a page without any TODO offers New TODO in its middle.
   const tab = ((TABS as readonly string[]).includes(view.query.filters.tab ?? '') ? view.query.filters.tab : start) as TodoTab;
   // Where something waits, its answer is the yellow button.
@@ -222,17 +222,19 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
   // A card that takes a yes shows what came of it itself; so does the opened TODO. A terminal has rows instead of cards.
   const told = new Set([view.activeId, ...(hostEnv().browserPage === true ? view.rows : []).slice(0, CARDS_READ).filter(takesYes).map((r) => r.key)]);
   const left = tab === 'waiting' && rows ? Object.entries(had).filter(([key]) => !told.has(key)) : [];
-  const few = isFew(view);
+  const few = !q.rest && isFew(view);
   // Only the chosen state is empty. The table does not see that switch, so it is told: else it would offer to clear filters.
   const idle = rows !== undefined && !none && !view.isFiltered && view.matched === 0;
   // On a phone the states are one filter beside the title. A narrow terminal keeps its row.
   const phone = useIsPhone() && hostEnv().browserPage === true;
   const countOf = (id: TodoTab) => rows?.filter((r) => r.tab === id).length ?? 0;
-  const waitsSaid = `${t('tab.waiting')} ${countOf('waiting')}`;
+  /** No number while part of the list is missing: it would be too low. */
+  const countSaid = (id: TodoTab) => (q.rest ? '…' : countOf(id));
+  const waitsSaid = q.rest ? t('tab.waiting') : `${t('tab.waiting')} ${countOf('waiting')}`;
   const choose = phone && view.activeId === undefined && rows && !none;
   const states = (
     <ActionMenu label={t('tab')} title={t('tab')} placement="bottom end" items={[
-      { id: 'tab', select: 'one' as const, current: tab, items: TABS.map((id) => ({ id, label: `${t(`tab.${id}`)}  ${countOf(id)}`, onAction: () => view.setFilter('tab', { kind: 'single', value: id }) })) },
+      { id: 'tab', select: 'one' as const, current: tab, items: TABS.map((id) => ({ id, label: `${t(`tab.${id}`)}  ${countSaid(id)}`, onAction: () => view.setFilter('tab', { kind: 'single', value: id }) })) },
       { id: 'again', icon: 'reload' as const, label: tc('refresh'), onAction: q.refetch },
     ]} trigger={(
       <Button variant="secondary" icon="filter" chip={false} literal>
@@ -240,10 +242,10 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
           <span className={s.shownRow}>
             <span className={s.shownFirst} />
             <span className={s.shownWords}>{t(`tab.${tab}`)}</span>{' '}
-            <span className={s.shownCount}>{countOf(tab)}</span>
+            <span className={s.shownCount}>{countSaid(tab)}</span>
           </span>
           {/* Another state is shown: what waits keeps its mark, at the corner, as in the bar below. */}
-          {tab !== 'waiting' && countOf('waiting') > 0 && <CountBadge className={s.shownWaits} tone="accent" count={countOf('waiting')} label={waitsSaid} />}
+          {tab !== 'waiting' && !q.rest && countOf('waiting') > 0 && <CountBadge className={s.shownWaits} tone="accent" count={countOf('waiting')} label={waitsSaid} />}
         </span>
       </Button>
     )} />
@@ -269,6 +271,16 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
       {t('pollFailed')}
     </Band>
   ) : undefined;
+  // A long list comes in pages: what is read stands at once, and how much is still missing is said.
+  const restSaid = q.rest && { n: q.rest.read, total: q.rest.total };
+  const restBand = restSaid && q.rest?.error ? (
+    <Band tone="warn" size="table" error={q.rest.error} actions={<TextButton onPress={q.rest.retry}>{t('retry')}</TextButton>}>
+      {t('rest.failed', restSaid)}
+    </Band>
+  ) : undefined;
+  const coming = q.rest?.coming === true;
+  // What is searched for may be among those not read yet.
+  const noMatch = !restSaid ? t('noMatch') : restBand ? t('rest.failed', restSaid) : coming ? t('rest.reading', restSaid) : t('pollFailed');
   return (
     <>
     <ListDetailPage views={views}
@@ -280,11 +292,12 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
         <>
           {view.activeId === undefined && rows && !none && !phone && (
             <Kinds label={t('tab')} value={tab} onChange={(id) => view.setFilter('tab', { kind: 'single', value: id })}
-              items={TABS.map((id) => ({ id, label: t(`tab.${id}`), count: rows.filter((r) => r.tab === id).length }))} />
+              items={TABS.map((id) => ({ id, label: t(`tab.${id}`), count: countSaid(id) }))} />
           )}
           {left.map(([key, title]) => <LeftTodoAction key={key} todoKey={key} title={title} />)}
           {/* Without any TODO the table has no toolbar for it. */}
           {(none || idle) && unchecked}
+          {restBand}
           <DataTable
             label={t('title')}
             // The line above chooses the tab; a short tab needs no search.
@@ -303,15 +316,19 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
               presentation: 'cards' as const, className: cards.two,
               cardRender: (r: TodoRow) => { const i = asking.indexOf(r.key); return <TodoCard row={r} reads={i < CARDS_READ} lead={i === 0} onOpen={() => view.open(r.key)} />; },
             } : {})}
-            countLabel={(n) => t('count', { count: n })}
-            noMatch={t('noMatch')}
+            countLabel={(n) => (q.rest ? '…' : t('count', { count: n }))}
+            pagerNamed={q.rest !== undefined}
+            noMatch={noMatch}
             empty={
               // No TODO at all: what one is good for, and New TODO. Else only the tab is empty.
               none
                 ? <Nothing scene="board" title={t('empty.title')} body={t('empty.body')} action={<Button variant="primary" icon="plus" onPress={make.onPress}>{ts('new')}</Button>} />
-                : <EmptyState icon="check" size="sm" title={t(`empty.${tab}`)} />
+                // One of this state may be among those not read yet: nothing is claimed before, the line below says what is still read.
+                : q.rest ? <></> : <EmptyState icon="check" size="sm" title={t(`empty.${tab}`)} />
             }
           />
+          {/* Below the list, so nothing moves when the last page is in. */}
+          <StatusLine>{restSaid && coming ? t('rest.reading', restSaid) : null}</StatusLine>
         </>
       }
       detail={
@@ -319,8 +336,9 @@ function TodosIn({ computer, realm }: TodosListProps & { realm: string }) {
           <TodoThread row={current} onGone={() => view.open(undefined)} />
         ) : rows ? (
           <Stack gap={3}>
-            <EmptyState icon="not-found" size="sm" title={t('t.notFound')} />
-            <HeldTodoAction todoKey={view.activeId} />
+            {/* It is said to be gone only once every TODO is read. */}
+            <StateBody state={!q.rest ? { kind: 'notHere', icon: 'not-found', title: t('t.notFound') } : coming ? { kind: 'loading' } : { kind: 'failed', title: t('t.error'), error: q.rest.error ?? q.error ?? q.pollError, onRetry: q.refetch }} />
+            {!q.rest && <HeldTodoAction todoKey={view.activeId} />}
           </Stack>
         ) : null
       }

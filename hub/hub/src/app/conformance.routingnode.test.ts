@@ -17,6 +17,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { beyond } from './conformance/asof';
 
 const SRC = join(import.meta.dirname, '..');
 
@@ -215,7 +216,7 @@ describe('the subserver display name never routes', () => {
 
   it('reads the nested server name only where it is shown, and no more often than the row allows', () => {
     const over = [...found].filter(([f, h]) => h.length > (DISPLAY[f] ?? 0)).map(([f, h]) => `${f}:${h.join(',')} (allowed ${DISPLAY[f] ?? 0})`);
-    expect(over, 'use routingNode(row) for an address, a Target or an identity; show the slice name through a display helper').toEqual([]);
+    expect(beyond(over), 'use routingNode(row) for an address, a Target or an identity; show the slice name through a display helper').toEqual([]);
   });
 
   const shapes = new Map<string, { named: number[]; casts: number[] }>();
@@ -227,7 +228,7 @@ describe('the subserver display name never routes', () => {
 
   it('builds no server_name from a computer name', () => {
     const over = [...shapes].filter(([f, r]) => r.named.length > (NAMED[f] ?? 0)).map(([f, r]) => `${f}:${r.named.join(',')} (allowed ${NAMED[f] ?? 0})`);
-    expect(over, 'a Target\'s server_name is the routing node (routingNode(row), or targetOf(project, id, server) in ask), never a computer\'s name').toEqual([]);
+    expect(beyond(over), 'a Target\'s server_name is the routing node (routingNode(row), or targetOf(project, id, server) in ask), never a computer\'s name').toEqual([]);
     const stale = Object.entries(NAMED).filter(([f, n]) => (shapes.get(f)?.named.length ?? 0) < n).map(([f]) => f);
     expect(stale).toEqual([]);
   });

@@ -3,7 +3,7 @@
 // resend, only the plain refusal. (billing-held-band.)
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { PAY } from './order/order.testing';
+import { findPriced, PAY } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -34,8 +34,11 @@ describe("clash-1's kept request, opened from clash-2", () => {
     await renderPage(page, { state: 'held-clash', path: '/billing?view=wallet' });
     const own = await screen.findAllByRole('button', { name: /^Pay now.*Build 2/ }, { timeout: 10_000 });
     await userEvent.click(own[own.length - 1] as HTMLElement);
-    const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: PAY.pay }, { timeout: 10_000 })).toBeInTheDocument();
+    const d = await screen.findByRole('dialog', {}, { timeout: 10_000 });
+    // Once the price is read: the button drawn while it loads is another one, and nothing of the order is final before.
+    await findPriced(d, PAY.pay);
+    expect(within(d).getAllByText(/Build 2/)).not.toHaveLength(0);
+    expect(within(d).queryByText(/Build 1/)).toBeNull();
     expect(within(d).queryByText(strings['held.unknownBody'])).toBeNull();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
   });

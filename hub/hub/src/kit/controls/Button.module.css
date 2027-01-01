@@ -29,11 +29,12 @@
      is the outer one moved by the border's diagonal, 1.414, less one line width). So the diagonal is the frame itself
      and meets the bottom and end lines without a step. On a grey plate the diagonal is painted a little wider than
      the frame (--plate-cut-grow) with a soft outer edge (--plate-cut-soft): a band of exactly one line between two
-     hard stops breaks up or vanishes on a plate of a fractional size or under browser zoom. */
+     hard stops breaks up or vanishes on a plate of a fractional size or under browser zoom.
+     The fill's stops never go below 0: without a cut they would, and Safari 26.0 then paints no fill at all. */
   border: var(--bw) solid transparent;
   border-radius: var(--press-r, var(--r-1)); /* --press-r: a look whose buttons are rounder than its fields */
   background:
-    linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow)), var(--plate) calc(var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow))) padding-box,
+    linear-gradient(var(--plate-angle), transparent max(0px, var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow)), var(--plate) max(0px, var(--plate-cut-at) - 0.414 * var(--bw) + var(--plate-cut-grow))) padding-box,
     linear-gradient(var(--plate-angle), transparent calc(var(--plate-cut-at) - var(--plate-cut-soft)), var(--plate-line) calc(var(--plate-cut-at) + var(--plate-cut-soft))) border-box;
   font-family: var(--font-text);
   font-size: var(--fs-md);

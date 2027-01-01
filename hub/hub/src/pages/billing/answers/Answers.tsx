@@ -1,4 +1,4 @@
-// The last card of Plans: every question somebody has before buying, answered in place (owner, 2026-12-30). A press opens an answer
+// The last card of Plans: every question somebody has before buying, answered in place. A press opens an answer
 // under its question; several may stay open. A wide card has the groups in two columns, a narrower one each name beside its questions.
 import { Button, Disclosure, Link, LinkButton, askOn, useAskDock, useLiveLocation, useStrings } from '@kit';
 import { Area } from '@kit/look';

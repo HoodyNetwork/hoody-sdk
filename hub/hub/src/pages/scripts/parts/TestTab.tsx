@@ -113,7 +113,8 @@ export function TestTab({ windowRoute, item, comp, focusSend = 0, onSendFocused,
   // `sent`: the request that produced it (as the banner keeps it, `last`), so the verdict by Send shows only while the form
   // still holds that request.
   const [answer, setAnswer] = useState<{ status: number; ms: number; body: string; headers?: ReadonlyArray<readonly [string, string]>; size?: number; at: string; unknown?: boolean; withheld: boolean; sent: Shown } | null>(null);
-  // The body shows only on the person's Show body; each new answer starts hidden. For a withheld answer
+  // The body shows only on the person's Show body; each new answer starts hidden, but for the script's own failure: its body is
+  // the error a person has to read to repair it (never opened for a withheld answer or an unknown outcome). For a withheld answer
   // (sentTypedValue) the same toggle, named Show answer, also holds back its content type and headers.
   const [bodyShown, setBodyShown] = useState(false);
   // The warned Send again / Stop tracking, bound to the hold it was opened for (null: this mount's own send, held nowhere else)
@@ -206,7 +207,12 @@ export function TestTab({ windowRoute, item, comp, focusSend = 0, onSendFocused,
     // Scrubbed once, here, against the request that produced it (not the form, which may change while it shows): only
     // the scrubbed text is kept.
     // Withheld is decided from that same request, never from the form.
-    if ((res?.outcome === 'done' || res?.outcome === 'pending') && res.data) setAnswer({ ...scrubAnswer(res.data, m === 'POST' && b ? [b] : []), at: new Date().toISOString(), withheld: sentTypedValue(m, r, b), sent: q, ...(res.outcome === 'pending' ? { unknown: true } : {}) });
+    if ((res?.outcome === 'done' || res?.outcome === 'pending') && res.data) {
+      const withheld = sentTypedValue(m, r, b);
+      setAnswer({ ...scrubAnswer(res.data, m === 'POST' && b ? [b] : []), at: new Date().toISOString(), withheld, sent: q, ...(res.outcome === 'pending' ? { unknown: true } : {}) });
+      // Only for the script's own address: another one was typed, and the error may repeat it.
+      if (res.outcome === 'done' && res.data.status >= 500 && !withheld && r === (probeRoute(item.path) ?? item.route)) setBodyShown(true);
+    }
   };
 
   // The unlock after "may have gone through": a test send has no read that proves whether it ran, so the way out is this choice.

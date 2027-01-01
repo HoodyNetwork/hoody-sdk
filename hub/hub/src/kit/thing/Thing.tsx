@@ -5,6 +5,7 @@
 //   - No `href` (gone, or not the person's to see): plain words, no card.
 import { useId, useRef, type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
+import { BarePress } from '../controls/BarePress';
 import { CountryFlag } from '../controls/CountryFlag';
 import { Link } from '../controls/Link';
 import { Face } from '../chat/Face';
@@ -120,7 +121,7 @@ export function ThingCard({ kind, name, face, word, line, flag, state, colour, p
           </p>}
         </div>
         {/* The card is for the pointer (HoverCard): by key the menu opens from the name itself. */}
-        {onMenu && <AriaButton excludeFromTabOrder className={s.menu} aria-label={t('menu', { name })} onPress={onMenu}><Icon name="dots" size="sm" /></AriaButton>}
+        {onMenu && <BarePress excludeFromTabOrder className={s.menu} aria-label={t('menu', { name })} onPress={onMenu}><Icon name="dots" size="sm" /></BarePress>}
       </div>
       {line && <p className={s.line} dir="auto">{flag ? <CountryFlag code={flag}>{line}</CountryFlag> : line}</p>}
       <ThingFacts facts={known} />
@@ -164,7 +165,7 @@ export interface ThingLinkProps extends ThingCardProps {
  *  row, list item or `data-thing-row` they stand in; without a pointer that hovers, always. */
 export function ThingDots({ name, onMenu }: { name: string; onMenu: (at: Element) => void }) {
   const t = useStrings(strings);
-  return <AriaButton className={s.dots!} aria-label={t('menu', { name })} aria-haspopup="menu" data-thing-dots="" onPress={(e) => onMenu(e.target)}><Icon name="dots" size="sm" /></AriaButton>;
+  return <BarePress className={s.dots} aria-label={t('menu', { name })} aria-haspopup="menu" data-thing-dots="" onPress={(e) => onMenu(e.target)}><Icon name="dots" size="sm" /></BarePress>;
 }
 
 export interface ThingHoverProps {

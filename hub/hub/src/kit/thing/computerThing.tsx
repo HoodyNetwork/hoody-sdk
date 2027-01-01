@@ -59,7 +59,7 @@ function ComputerNow({ id, running }: { id: string; running: boolean }) {
   const chats = waitingChats.filter((c) => c.id === id).length;
   const free = room && { free: formatBinaryBytes(room.free), total: formatBinaryBytes(room.total) };
   // Only a start the computer itself reported exactly.
-  const since = useKnownVersion(id)?.started;
+  const since = useKnownVersion(id, (f) => f?.started);
   const up = running && since ? Math.max(0, Math.floor((Date.now() - Date.parse(since)) / 1000)) : undefined;
   // Three lines at most: the disk gives way first, the server's own card says it too.
   const full = up !== undefined && bots.length > 0 && chats > 0;

@@ -67,7 +67,7 @@
   "details.hide": "أخف التفاصيل",
   "address": "عنوان تسجيل الدخول",
   "window": "نافذة تسجيل الدخول على {{computer}}",
-  "runs.claude": "يعمل عبر Claude على {{computer}}",
+  "runs.claude": "تستخدم حسابك الخاص في Claude Code، برنامج Anthropic نفسها، على {{computer}}. وشروط Anthropic تسمح بذلك.",
   "runs.antigravity": "يعمل عبر Antigravity على {{computer}}",
-  "terms": "شروط Anthropic"
+  "terms": "اقرأ الشروط"
 }

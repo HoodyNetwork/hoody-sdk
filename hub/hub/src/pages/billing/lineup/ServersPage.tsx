@@ -123,7 +123,7 @@ export function ServersPage({ t, banned, want = null, titleRef, ...suspension }:
   // failed read again each time it comes, without end.
   const buysFirst = hasNone(owned, ordered) || (owned.pending && noComputer && !ordered.any && !owned.machines.length);
   const mine = <Mine have={owned} banned={banned} from={here()} orders={ordered} />;
-  // Free: over the plans for who has none yet; who has it reads in one line that it stays. It is never one of the columns (owner, 2026-12-31).
+  // Free: over the plans for who has none yet; who has it reads in one line that it stays. It is never one of the columns.
   const free = useFreePart(banned);
   const free$ = useStrings(freeStrings);
   // Its place is kept while it is read, for who has no computer; for anyone else it comes when it is known.

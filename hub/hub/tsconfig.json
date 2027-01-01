@@ -57,7 +57,6 @@
     "src/kit/data/listRow.ts",
     "src/kit/overlays/popFooterSlot.ts",
     "src/kit/overlays/termDiscardAsk.tsx",
-    "src/kit/pickers/termBodyFocus.ts",
     "src/kit/pickers/termStop.tsx",
     "src/kit/states/termCopy.ts"
   ]

@@ -1,5 +1,7 @@
 {
   "docs": "Mehr dazu in der Dokumentation",
+  "sites": "Unbegrenzt viele Websites hosten",
+  "sites.tip": "Die Anzahl ist nicht begrenzt: Hoste so viele, wie auf deinen Server passen. Landingpages, Apps, APIs: Jede bekommt ihre eigene sichere Webadresse.",
   "http": "Alles ist HTTP",
   "http.tip": "Jedes Terminal, jede Datei, jeder Desktop und jede App auf deinen Computern hat eine eigene Webadresse. Du entscheidest, wer sie öffnen kann.",
   "api": "Volle API und SDK",

@@ -12,6 +12,7 @@ import { useShellData } from '../../shell/context';
 import { usePageLink } from '../../shell/pageLinks';
 import { ComputerSign } from '../data/ComputerSign';
 import { saysItsName } from '../overlays/plainText.pure';
+import { signStarts } from '../signGap';
 import { ThingHover } from '../thing/Thing';
 import { useComputerThing } from '../thing/computerThing';
 import { cx } from './Button';
@@ -72,3 +73,4 @@ export function ComputerLink({ name, handle, id, flag, variant = 'inline', plain
   );
 }
 saysItsName.add(ComputerLink);
+signStarts.add(ComputerLink);

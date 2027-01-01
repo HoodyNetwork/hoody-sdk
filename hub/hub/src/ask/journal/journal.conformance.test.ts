@@ -373,7 +373,8 @@ const IO_SITES: Record<string, number> = {
   "ask/journal/recover.ts::value@CallExpression::this.byKey(io, h, k, alive, readOnly)": 1,
   // ask/registry.ts
   "ask/registry.ts::import@NamedImports::{ liveIO, readStore, withFixtureDest, type AgentIO }": 1,
-  "ask/registry.ts::type@FunctionDeclaration::function fakeFor(slot: Slot): AgentIO { const fx = askfx(); const k = slotKey(slot) + '|' + fx; cons": 1,
+  // The scripted agent of the sample world, by its return type. It looks its sample computer up first, for the realm its chats are listed under.
+  "ask/registry.ts::type@FunctionDeclaration::function fakeFor(slot: Slot): AgentIO { const fx = askfx(); const pc = fixtureComputer(slot.computer": 1,
   "ask/registry.ts::type@FunctionDeclaration::function ioFor(slot: Slot, target: Target): AgentIO { if (__HUB_FIXTURES__ && fixtureModeActive()) r": 1,
   "ask/registry.ts::type@FunctionDeclaration::function sharedIO(k: string, slot: Slot, target: Target): AgentIO { let io = ios.get(k); if (!io) { ": 1,
   // ios (the shared connections) and fakes: in fixtures, the one scripted agent per slot and
@@ -392,7 +393,9 @@ const IO_SITES: Record<string, number> = {
   "ask/registry.ts::value@CallExpression::readActivity(sharedIO(k, a.slot, a.target), recs, cards)": 1,
   "ask/registry.ts::value@ExpressionStatement::io = ioFor(slot, target);": 1,
   "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, journal.view(ref.computer, ref.realm, ref.sid), realClock, { sid: ref.sid, j": 1,
-  "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations })": 1,
+  // The panel's own engine gets the shared connection with its journal, so guardIO stands before it. The options behind it (ownRealm: which realm
+  // a new chat goes to under All realms) carry no connection; the text is cut at 100 characters, inside that name.
+  "ask/registry.ts::value@NewExpression::new AskEngine(slot, io, store, realClock, { journal: { j: journal, handle }, usage, conversations, o": 1,
   "ask/registry.ts::value@PrefixUnaryExpression::!io": 1,
   "ask/registry.ts::value@ReturnStatement::return fakeFor(slot);": 1,
   "ask/registry.ts::value@ReturnStatement::return io;": 1,
@@ -749,7 +752,7 @@ describe('fork recovery conformance', () => {
     expect(holders(/\b(forkLockName|badForkLockName)\(/)).toEqual(['ask/engine.ts', 'ask/journal/locks.ts']);
     expect(holders(/\bholdIfFree\(/)).toEqual(['ask/engine.ts', 'ask/forkRecovery.ts', 'ask/journal/locks.ts']);
   });
-  it('holdIfFree( is never inside a send, record-lock or post callback (T is only ever tried first)', () => {
+  it('holdIfFree( is never inside a send, record-lock or post callback (T is only ever tried first)', { timeout: 40000 }, () => {
     for (const f of prod) {
       for (const c of enclosingCalls(f.text, /(^|\.)holdIfFree$/)) {
         expect(c.inside.filter((n) => /(withRecsLock|withFreeSendLock|\.post|sendJ|withLock)$/.test(n)), `${f.r}@${c.at}`).toEqual([]);

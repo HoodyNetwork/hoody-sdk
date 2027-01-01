@@ -3,7 +3,8 @@
 // data.ts reaches it, behind the fixtures flag; production builds never include it.
 import { utf8Bytes } from '@core/pure';
 import { fakeLogsDb, matchesFilters, type Row as FakeRow } from './fake-kit';
-import { PROGRAM_LOGS, split, type CallOpts, type LogsApi } from './api';
+import type { SampleCalls } from '@kit';
+import { PROGRAM_LOGS, split, WEB_RUN, type CallOpts, type LogsApi } from './api';
 import type { CoreStream } from './live';
 
 /** What a fixture computer holds: the rows of every source and how each read goes. All JSON. */
@@ -25,11 +26,14 @@ export interface World {
   /** Runs of a script, newest first, by script path. */
   runs?: Record<string, Record<string, unknown>[]>;
   runOutput?: Record<string, { lines: string[]; totalLines: number }>;
+  /** The scheduled web requests of the Curl program and their runs, in its wire shapes. */
+  webRequests?: unknown[];
+  webCalls?: SampleCalls;
   models?: unknown;
   agents?: unknown;
   /** The completion answer: the answer body, or a rejection to throw. */
   complete?: unknown;
-  /** A read that fails: `<read>` is logs, stats, programs, runs, output, helper, changes, account, models, agents, complete, download. */
+  /** A read that fails: `<read>` is logs, stats, programs, runs, calls, output, helper, changes, account, models, agents, complete, download. */
   faults?: Record<string, unknown>;
   /** Reads that never answer. */
   hang?: string[];
@@ -97,6 +101,13 @@ export function fixtureApi(world: World): LogsApi {
         return { logs: lines.slice(-Number(q.lines || 1000)).join('\n') };
       });
     }
+    if (k === 'curl') return read('calls', o, () => {
+      if (pathname === '/api/v1/curl/schedule') return { items: world.webRequests ?? [], meta: { total: world.webRequests?.length ?? 0 } };
+      if (pathname === '/api/v1/curl/jobs') return world.webCalls?.lists[q.schedule_id ?? ''] ?? { items: [], meta: { total: 0 }, schedule_id: q.schedule_id };
+      const job = world.webCalls?.jobs[decodeURIComponent(WEB_RUN.exec(pathname)?.[1] ?? '')];
+      if (!job) throw { status: 404, code: 'not_found' };
+      return job;
+    });
     return read('runs', o, () => {
       if (world.noRuns) throw { status: 404, code: 'not_found' };
       const all = (world.runs || {})[q.scriptPath || ''] || [];

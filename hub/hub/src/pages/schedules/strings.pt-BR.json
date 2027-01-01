@@ -742,7 +742,6 @@
   "bf.who.commands": "{{count}} por comandos",
   "bf.who.web": "{{count}} por requisições web",
   "bf.offMany": "{{count}} computadores estão desligados. Nada agendado neles é executado.",
-  "bf.log": "O log dele",
   "bf.nextIn": "Próxima {{when}}",
   "bf.paused": "{{count}} pausados",
   "faq.group.plan": "Agendar",

@@ -165,7 +165,8 @@ describe('a test send that may have gone through', () => {
   });
   it('the run lock has no read that could free it', async () => {
     const { sourceTable } = await import('./data');
-    expect((sourceTable.changes.trigger as { reads?: unknown }).reads).toBeUndefined();
+    // Its reads show how a run ended; only a `proves` verdict could free the lock (core source.ts), and it has none.
+    expect((sourceTable.changes.trigger as { proves?: unknown }).proves).toBeUndefined();
   });
 });
 

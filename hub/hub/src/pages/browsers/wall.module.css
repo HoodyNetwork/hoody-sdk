@@ -1,7 +1,9 @@
 /* The wall of live browsers. */
 
 .wall { display: grid; gap: var(--sp-4); min-inline-size: 0; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); min-block-size: 44px; }
+
+/* The gap is the least there is between its two ends. A wider one put them on two lines at 390 px until the first counts were there. */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); min-block-size: 44px; }
 .stopping { display: grid; gap: var(--sp-1); max-block-size: 240px; margin: 0 0 var(--sp-3); padding: 0; overflow: auto; list-style: none; }
 .stopping li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-block-size: 32px; border-block-end: 1px solid var(--hx-line); }
 .bar[data-picked] { box-sizing: border-box; padding: 6px var(--sp-2) 6px var(--sp-4); background: color-mix(in srgb, var(--hx-blue) 8%, var(--hx-card)); border-radius: var(--r-1); color: var(--hx-ink); font: 400 14px/20px var(--font-text); }

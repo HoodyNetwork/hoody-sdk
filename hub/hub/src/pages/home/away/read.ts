@@ -9,7 +9,7 @@
 //   - Nothing on the page waits for any of it. The lines come at once when every source answered, or after PATIENCE with what
 //     is there by then, so they do not push each other about.
 //   - What did not answer is named, and the mark of the last visit stays where it was (visit.ts).
-import { computersPage, runningTargets, useBotActivity, useCan, useCore, useEach, usePrefUpdate, useVisible, type QueryDef, type Target } from '@core';
+import { computersPage, queryClient, runningTargets, useBotActivity, useCan, useCore, useEach, usePatience, usePrefUpdate, useVisible, type QueryDef, type Target } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parsePrefs } from '../logic';
 import { entriesQuery, eventsQuery, linksQuery, logQuery, programsQuery, type LogOf } from './routes';
@@ -117,6 +117,10 @@ export function useAway(computers: readonly AwayComputer[] | undefined, whole: b
     };
   });
 
+  // A computer that hangs is named like one that failed, or the list would show its grey lines for as long as it is silent.
+  const over = usePatience(on ? running.flatMap((c, i) => (parts[i]?.parts.includes('loading') ? [c.id] : [])) : []);
+  const heard = parts.map((p, i) => (over(running[i]?.id ?? '') ? { ...p, parts: p.parts.map((x) => (x === 'loading' ? 'failed' : x)) } : p));
+
   const names = {
     computers: new Map((computers ?? []).map((c) => [c.id, c.name] as const)),
     links: new Map((links.data ?? []).map((l) => [l.id, l.name] as const)),
@@ -136,7 +140,7 @@ export function useAway(computers: readonly AwayComputer[] | undefined, whole: b
     from,
     fresh,
     account: visit === null || computers === undefined ? 'loading' : ofAccount,
-    computers: parts,
+    computers: heard,
     waiting: new Set((activity ?? []).flatMap((a) => a.bots.filter((b) => b.waits).map((b) => `said:${b.key}`))),
     hold: !late,
     cut,
@@ -152,6 +156,10 @@ export function useAway(computers: readonly AwayComputer[] | undefined, whole: b
 
   const again = () => {
     for (const q of [events, links, ...entries, ...programs, ...logs]) if (q.isError) void q.refetch();
+    // A read that hangs is given up first: asking again would only join it.
+    const anew = (q: Answer | undefined, queryKey: readonly unknown[]) => { if (q?.isPending) void queryClient.cancelQueries({ queryKey, exact: true }).then(() => q.refetch()); };
+    targets.forEach((x, i) => { if (over(x.container.id)) { anew(entries[i], entriesQuery.key(x)); anew(programs[i], programsQuery.key(x)); } });
+    read.forEach((b, i) => { if (over(b.target.container.id)) anew(logs[i], logQuery.key({ target: b.target, id: b.id, realm: b.realm })); });
     for (const a of activity ?? []) if (a.state === 'failed') a.again();
   };
   return { now: visit?.now ?? 0, away, look, again };

@@ -15,7 +15,7 @@ import { computerStanding } from './computer';
 import { snapshot } from './ctx';
 import type { LifecycleOp } from './power';
 import { onAuthPurge } from './realm';
-import { refreshComputerLists } from './server-refresh';
+import { awaitComputers, refreshComputerLists } from './server-refresh';
 
 /** Milliseconds between two reads of the lists; together the time limit. Tests make them short. */
 export const SETTLE: { gaps: readonly number[] } = { gaps: [1_500, 2_500, 4_000, 7_000, 12_000, 15_000, 18_000] };
@@ -50,6 +50,8 @@ export function resetSettling(): void {
   tell();
 }
 onAuthPurge(resetSettling);
+// Until a list shows it, or its time is over.
+awaitComputers(() => [...entries].flatMap(([key, e]) => (e.proved === null && !e.late ? [[e.account, (JSON.parse(key) as string[])[1]!] as const] : [])));
 
 function plan(e: Entry): void {
   clearTimeout(e.timer);

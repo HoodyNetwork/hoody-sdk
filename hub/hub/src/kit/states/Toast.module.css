@@ -49,7 +49,7 @@
 
 /* An open window says that something may have gone through: the note in the corner steps aside, or it stands there twice.
    Hidden, never closed: when the window goes, the note is back with its Check again. */
-:root:has([data-window-frame=dialog] [data-outcome=pending], [data-window-frame=drawer] [data-outcome=pending]) .toast[data-outcome=pending] {
+.toast.toast[data-outcome=pending][data-said-in-window] {
   display: none;
 }
 
@@ -109,6 +109,11 @@
   color: var(--hx-danger);
 }
 
+/* The "!" of "Needs you" is 12 px: this brings it to the middle of the title's first line. */
+.sign {
+  margin-block-start: var(--sp-1);
+}
+
 .content {
   display: flex;
   flex: 1;
@@ -138,8 +143,9 @@
   flex: none;
 }
 
-/* An answer that did not arrive has a sentence to read: its one action stands under the words, which keep the width. */
-.unknown:has(> .action) {
+/* An answer that did not arrive, and a note that waits for the person, have a sentence to read: the one action stands under the words,
+   which keep the width. */
+:is(.unknown, .needsYou):has(> .action) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   row-gap: var(--sp-1);
@@ -171,6 +177,47 @@
 
   .toast {
     width: 100%;
+  }
+}
+
+/* Not in a low window (a phone with its keyboard open): three messages have to fit there, each as low as it can be. */
+@media (width < 600px) and (height >= 600px) {
+  /* Beside its button a long message stood in a column of about 100 px. The button stands beside the words while no line of
+     them breaks there; longer words get the whole width and push it onto a row of its own, at the end side. The sign and
+     the close cross keep their corners, outside the wrapping. */
+  .toast.acts:not(.unknown) {
+    position: relative;
+    flex-wrap: wrap;
+    row-gap: var(--sp-1);
+    padding-inline: calc(var(--sp-3) + var(--sp-4) + var(--sp-3)) calc(var(--sp-2) + max(var(--sp-7), var(--touch-min)) + var(--sp-3));
+
+    & > .icon,
+    & > .close {
+      position: absolute;
+      inset-block-start: var(--sp-3);
+    }
+
+    & > .icon {
+      inset-inline-start: var(--sp-3);
+    }
+
+    & > .close {
+      inset-inline-end: var(--sp-2);
+    }
+
+    & > .content {
+      flex: 1 1 auto;
+      max-inline-size: 100%;
+    }
+
+    & > .action {
+      margin-inline-start: auto;
+    }
+  }
+
+  .unknown.acts > .action,
+  .toast.needsYou > .action {
+    justify-self: end;
   }
 }
 

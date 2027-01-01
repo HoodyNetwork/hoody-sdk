@@ -196,9 +196,9 @@ export const detailHeight = (rows: readonly PickRow[]): number => Math.min(PICK_
 })));
 
 /** How tall list and detail stand, in px: as tall as the longer of the two needs, and the same for every row. A line that wraps makes
- *  its row taller than reckoned here: Pick measures the drawn list too. */
+ *  its row taller than reckoned here: Pick measures the drawn list too. A heading is 40: its line (18 in the default look) and the room over and under it. */
 export function splitHeight(rows: readonly PickRow[]): number {
-  const list = PICK_ROOM + rows.reduce((h, r) => h + ((r.bits?.length && !r.flat) || r.line || r.disabledReason ? 48 : 40), 0) + new Set(rows.map((r) => r.group).filter(Boolean)).size * 38;
+  const list = PICK_ROOM + rows.reduce((h, r) => h + ((r.bits?.length && !r.flat) || r.line || r.disabledReason ? 48 : 40), 0) + new Set(rows.map((r) => r.group).filter(Boolean)).size * 40;
   return Math.max(200, detailHeight(rows), rows.length > PICK_WHOLE ? Math.min(PICK_TALL, list) : list);
 }
 

@@ -49,7 +49,7 @@ export function moreFault(more: More): MoreFault | undefined {
 
 type Query = Record<string, string | boolean>;
 /** The window of a browser and the screen its live picture shows (Small.tsx), in pixels. Without a size Chrome opens a window of about
- *  4080 x 4080: cut off in the live picture, and a page too small to read in the stills (seen on hoody.com). */
+ *  4080 x 4080: cut off in the live picture, and a page too small to read in the stills. */
 export const SCREEN = { width: 1100, height: 823 } as const;
 const WINDOW = JSON.stringify([`--window-size=${SCREEN.width},${SCREEN.height}`, '--window-position=0,0']);
 /** Only what differs from the usual. A phone has its own page size; otherwise the page follows its window. */
@@ -68,7 +68,7 @@ export function moreQuery(more: More, name: string): Query {
 }
 /** How a browser keeps the computer's address from sites: with a proxy nothing may go past it. */
 export const hiding = (proxy: string) => proxy.trim() ? 'disable_non_proxied_udp' : 'default_public_interface_only';
-/** The limit on sites goes in the body: as text in the address the program refuses the whole start (tried on hoody.com, 30 December). */
+/** The limit on sites goes in the body: as text in the address the program refuses the whole start. */
 const limitOf = (more: More) => { const only = more.only.trim() ? sitesOnly(more.only) : null; return only ? { allowedOrigins: only } : undefined; };
 
 const KEYS = ['launchArguments', 'showBrowser', 'browser', 'sessionName', 'fingerprintId', 'locale', 'timezoneId', 'proxyServer', 'viewport', 'noViewport', 'isMobile', 'hasTouch', 'colorScheme', 'forcedColors', 'reducedMotion', 'permissions', 'webrtcPolicy', 'defaultMotion', 'checkpointId'];

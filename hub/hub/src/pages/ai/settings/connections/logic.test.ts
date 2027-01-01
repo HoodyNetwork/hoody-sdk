@@ -1,6 +1,6 @@
 // The agent's GitHub status → rows and health, the device start → code and link, and what a fresh status read proves.
 import { describe, expect, it } from 'vitest';
-import { activeProved, deviceOf, githubLink, loginProved, logoutProved, statusOf, type GhStatus } from './logic';
+import { activeProved, deviceOf, githubLink, loginProved, logoutProved, statusOf, tokenOf, type GhStatus } from './logic';
 
 const at = { computer: 'c1', realm: 'global' };
 const a = (login: string, active = false) => ({ key: `github.com/${login}`, host: 'github.com', login, active });
@@ -63,5 +63,18 @@ describe('proofs (only "applied", only from the same computer and realm)', () =>
     expect(logoutProved(id, [[st([a('ada', true), a('ada-work')])]])).toBeUndefined();
     expect(logoutProved(id, [[statusOf({ accounts: null }, at)]])).toBeUndefined();
     expect(logoutProved(id, [[st([a('ada', true)], { computer: 'c2', realm: 'global' })]])).toBeUndefined();
+  });
+});
+
+describe('the token as typed, and what a token may do', () => {
+  it('cuts the ends and refuses anything that is not one token', () => {
+    expect(tokenOf(' abc_1\n')).toBe('abc_1');
+    for (const v of ['', '  ', 'a b', 'a\nb', 'ä', 'a'.repeat(513)]) expect(tokenOf(v)).toBeNull();
+  });
+  it('says "cannot push" only when GitHub named the rights (it names none for a fine-grained token)', () => {
+    const read = (scopes: unknown) => statusOf({ accounts: [], has_repo_scope: false, scopes }, at).repoScope;
+    expect(read(['read:org'])).toBe(false);
+    for (const v of [[], null]) expect(read(v)).toBeNull();
+    expect(statusOf({ accounts: [], has_repo_scope: true }, at).repoScope).toBe(true);
   });
 });

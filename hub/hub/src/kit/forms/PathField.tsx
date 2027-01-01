@@ -17,6 +17,7 @@ import b from './fieldBox.module.css';
 import f from './fields.module.css';
 import { fieldWidthClass, type FieldChrome, type FieldWidth } from './fields';
 import { useFieldLock } from './lock';
+import { frameEdge } from '../hubFrame';
 import { MenuFrame, menuPopoverClass } from '../overlays/Menu';
 import { MenuSign } from '../overlays/MenuSign';
 import m from './more.module.css';
@@ -239,7 +240,7 @@ export function PathField({ label, description, errorMessage, className, value, 
           {rootLabel !== null && !value.startsWith('/') && <SrOnly>{t('path.inside', { root: rootLabel })}</SrOnly>}
         </Text>
         <FieldError className={f.error}>{errorMessage}</FieldError>
-        <Popover className={cx(menuPopoverClass, m.comboPop)}><MenuFrame>
+        <Popover className={cx(menuPopoverClass, m.comboPop)} {...frameEdge()}><MenuFrame>
           <ListBox className={cx(m.listbox, m.comboList)} renderEmptyState={() => <div className={m.empty}>{typeOnly ? t(whole ? 'path.typeSlash' : 'path.typeOnly') : note}</div>}>
             {(e: PathEntry) => (
               <ListBoxItem id={e.name} textValue={listDir === null ? e.name : (abs ? '/' : '') + pathJoin(listDir, e)} className={m.option}>

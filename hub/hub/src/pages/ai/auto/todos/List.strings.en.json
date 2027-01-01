@@ -45,6 +45,8 @@
   "error.body": "To-dos on {{computer}} could not be read. Try again.",
   "pollFailed": "Could not check for changes. What is shown may be out of date.",
   "retry": "Try again",
+  "rest.reading": "Reading the rest: {{n}} of {{total}} to-dos so far",
+  "rest.failed": "Only {{n}} of {{total}} to-dos could be read.",
   "t.question": "An agent asks you",
   "t.body": "Details",
   "t.thread": "Activity",

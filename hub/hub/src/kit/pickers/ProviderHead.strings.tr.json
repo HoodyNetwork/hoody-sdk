@@ -9,7 +9,7 @@
   "gives.other": "Sohbetlerde ve Bot'larda {{provider}} modelleri",
   "about.anthropic": "Claude hesabınız nasıl kullanılır",
   "about.google": "Google hesabınız nasıl kullanılır",
-  "runs.anthropic": "Anthropic'in kendi programı olan Claude Code'u {{computer}} üzerinde siz çalıştırırsınız. Bu, Hoody aracılığıyla kiraladığınız kendi bulut bilgisayarınızdır. Kendi Claude hesabınızla oturum açarsınız.",
+  "runs.anthropic": "Anthropic'in kendi programı olan Claude Code'u {{computer}} üzerinde siz çalıştırırsınız. Bu, Hoody aracılığıyla kiraladığınız kendi bulut bilgisayarınızdır. Kendi Claude hesabınızla oturum açarsınız. Anthropic koşulları buna izin verir.",
   "runs.google": "Google hesabınızla Hoody, Google'ın kendi programı Antigravity'yi {{computer}} üzerinde çalıştırır. Kendi hesabınızla oturum açarsınız.",
   "more": "Oku",
   "terms.anthropic": "Anthropic koşulları",

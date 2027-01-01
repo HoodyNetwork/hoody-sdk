@@ -6,7 +6,9 @@
 //   AreaRestRow    one line in it: face, name, state in a word, one action.
 // A computer's group is ComputerGroup (kit/data/ComputerGroup.tsx), which draws the face, the flag and the lamp by itself.
 import { Children, useEffect, useId, useState, type ReactNode } from 'react';
-import { Button, Link, type PressEvent } from 'react-aria-components';
+import { useRouter as useAriaRouter } from 'react-aria/private/utils/openLink';
+import { Link, type PressEvent } from 'react-aria-components';
+import { BarePress } from '../controls/BarePress';
 import { cx } from '../controls/Button';
 import { SR_ONLY } from '../controls/SrOnly';
 import { Icon } from '../icons';
@@ -17,6 +19,7 @@ import { Tooltip } from '../overlays/Popover';
 import { PointFace } from '../PointSign';
 import { ThingHover, type ThingCardProps } from '../thing/Thing';
 import { useStoredPaneFlag } from './paneWidth';
+import type { useNear } from './useNear';
 import s from './AreaGroup.module.css';
 
 export interface AreaGroupProps {
@@ -65,7 +68,15 @@ export interface AreaGroupProps {
   few?: number;
   /** "Show 12 more"; without it all rows stand. */
   moreLabel?: (n: number) => string;
+  /** In a long list (useNear): its element, and whether it is near the visible part. Until then a folded one is its plain name. */
+  near?: ReturnType<typeof useNear> | undefined;
   children: ReactNode;
+}
+
+/** The head of a group out of view: its name as a plain link, in the same height and at the same place (`faced`: a face stands before it). */
+function PlainHead({ name, href, faced }: { name: string; href: string; faced: boolean }) {
+  const to = useAriaRouter().useHref(href);
+  return <div className={s.head} data-head=""><a className={cx(s.fold, s.leads)} href={to} data-row="">{faced && <span className={s.face} />}<bdi className={s.name}>{name}</bdi></a></div>;
 }
 
 /** Two marks, because a group can start open or folded: what the person did wins over how it starts. */
@@ -79,7 +90,7 @@ function useFold(id: string, first: boolean, holds?: string): [boolean, () => vo
   return [open, () => { setWoken(false); setFolded(open); setOpened(!open); }];
 }
 
-export function AreaGroup({ id, name, shown, face, flag, place, lamp, lampLabel, mark, count, add, dots, first = true, force = false, tip, few = 8, moreLabel, who, link, around, holds, asList, small, calm, children }: AreaGroupProps) {
+export function AreaGroup({ id, name, shown, face, flag, place, lamp, lampLabel, mark, count, add, dots, first = true, force = false, tip, few = 8, moreLabel, who, link, around, holds, asList, small, calm, near, children }: AreaGroupProps) {
   const [kept, toggle] = useFold(id, first, holds);
   const [all, setAll] = useState(false);
   const rows = useId();
@@ -90,6 +101,9 @@ export function AreaGroup({ id, name, shown, face, flag, place, lamp, lampLabel,
   const where = useId();
   const says = flag && place ? where : undefined;
   const { on: { 'aria-description': more, ...named }, tip: nameTip } = useHoverTip<HTMLElement>(link ? undefined : tip);
+  if (near && !near[1] && !open && link) {
+    return <section ref={near[0]} className={cx(s.group, small && s.small, calm && s.calm)} aria-label={name} data-headed=""><PlainHead name={name} href={link.href} faced={!!face} /></section>;
+  }
   const turn = <Icon name="chevron-right" size="sm" className={cx(s.turn, open && s.turned)} />;
   const inside = <>
     {small && turn}
@@ -104,7 +118,7 @@ export function AreaGroup({ id, name, shown, face, flag, place, lamp, lampLabel,
       <div className={s.head} data-head="" data-menu-open={dots?.open ? '' : undefined}>
         {link ? <>
           <Link className={cx(s.fold, s.leads)} href={link.href} onPress={link.onPress} aria-current={link.current ? 'page' : undefined} aria-describedby={says} data-row="">{inside}{count && <span className={s.end}><span className={s.count}>{count}</span></span>}</Link>
-          <Button className={s.arrow} aria-label={link.arrow} aria-expanded={open} aria-controls={open ? rows : undefined} aria-disabled={force || undefined} data-arrow="" onPress={() => { if (!force) toggle(); }}><Icon name="chevron-right" size="sm" className={cx(s.turn, open && s.turned)} /></Button>
+          <BarePress className={s.arrow} aria-label={link.arrow} aria-expanded={open} aria-controls={open ? rows : undefined} aria-disabled={force || undefined} data-arrow="" onPress={() => { if (!force) toggle(); }}><Icon name="chevron-right" size="sm" className={cx(s.turn, open && s.turned)} /></BarePress>
         </> : <button type="button" className={s.fold} aria-expanded={open} aria-controls={open ? rows : undefined} aria-disabled={force || undefined} aria-describedby={says} aria-description={says ? undefined : more} data-row="" onClick={() => { if (!force) toggle(); }}>
           {inside}
           <span className={s.end}>
@@ -113,13 +127,13 @@ export function AreaGroup({ id, name, shown, face, flag, place, lamp, lampLabel,
           </span>
         </button>}
         {add && (add.off
-          ? <><Tooltip content={add.off} placement="end"><Button className={s.add} aria-label={add.label} aria-describedby={why} aria-disabled><Icon name="plus" size="sm" /></Button></Tooltip><span id={why} className={SR_ONLY}>{add.off}</span></>
-          : <Button className={s.add} aria-label={add.label} onPress={add.onPress}><Icon name="plus" size="sm" /></Button>)}
-        {dots && <span data-more=""><Button className={cx(s.add, s.dots)} aria-label={dots.label} aria-haspopup="menu" aria-expanded={dots.open} onHoverStart={dots.onNear} onFocus={dots.onNear} onPress={dots.onPress}><Icon name="dots" size="sm" /></Button></span>}
+          ? <><Tooltip content={add.off} placement="end"><BarePress className={s.add} aria-label={add.label} aria-describedby={why} aria-disabled><Icon name="plus" size="sm" /></BarePress></Tooltip><span id={why} className={SR_ONLY}>{add.off}</span></>
+          : <BarePress className={s.add} aria-label={add.label} onPress={add.onPress}><Icon name="plus" size="sm" /></BarePress>)}
+        {dots && <span data-more=""><BarePress className={cx(s.add, s.dots)} aria-label={dots.label} aria-haspopup="menu" aria-expanded={dots.open} onHoverStart={dots.onNear} onFocus={dots.onNear} onPress={dots.onPress}><Icon name="dots" size="sm" /></BarePress></span>}
       </div>
   );
   return (
-    <section className={cx(s.group, small && s.small, calm && s.calm)} aria-label={name} data-headed="">
+    <section ref={near?.[0]} className={cx(s.group, small && s.small, calm && s.calm)} aria-label={name} data-headed="">
       {around ? around(head) : head}
       {open && (
         <Rows className={s.rows} id={rows}>
@@ -158,7 +172,7 @@ export function AreaGroupRow({ name, current, end, card, stands, tells, dots, on
   const line = !dots ? row : (
     <div className={s.line} data-menu-open={dots?.open ? '' : undefined}>
       {row}
-      <Button className={s.rowDots} aria-label={dots.label} aria-haspopup="menu" aria-expanded={dots.open} data-more="" onPress={dots.onPress}><Icon name="dots" size="sm" /></Button>
+      <BarePress className={s.rowDots} aria-label={dots.label} aria-haspopup="menu" aria-expanded={dots.open} data-more="" onPress={dots.onPress}><Icon name="dots" size="sm" /></BarePress>
     </div>
   );
   return card ? <ThingHover thing={card}>{line}</ThingHover> : line;
@@ -169,7 +183,7 @@ export function AreaGroupRow({ name, current, end, card, stands, tells, dots, on
 export function AreaGroupPlain({ title, add, children }: { title?: string; add?: { label: string; onPress: (event: PressEvent) => void } | undefined; children: ReactNode }) {
   return (
     <section className={cx(s.group, s.plain)} aria-label={title}>
-      {title && <div className={s.plainHead} data-menu-title=""><h4 className={s.partTitle}>{title}</h4>{add && <Button className={s.rowDots} aria-label={add.label} onPress={add.onPress}><Icon name="plus" size="sm" /></Button>}</div>}
+      {title && <div className={s.plainHead} data-menu-title=""><h4 className={s.partTitle}>{title}</h4>{add && <BarePress className={s.rowDots} aria-label={add.label} onPress={add.onPress}><Icon name="plus" size="sm" /></BarePress>}</div>}
       <div className={s.plainRows}>{children}</div>
     </section>
   );

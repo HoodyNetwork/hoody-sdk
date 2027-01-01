@@ -19,7 +19,7 @@ describe('computers: access rules', () => {
     expect(r).toEqual({
       version: 3,
       project: null,
-      groups: [{ name: 'team', kind: 'password' }, { name: 'ci', kind: 'token' }, { name: 'both', kind: 'mixed', noPassword: true, ranges: ['1.2.3.0/24'], rangeOnly: true }],
+      groups: [{ name: 'team', kind: 'password' }, { name: 'ci', kind: 'token' }, { name: 'both', kind: 'mixed', ways: ['ip'], noPassword: true, ranges: ['1.2.3.0/24'], rangeOnly: true }],
       grants: [{ group: 'team', programs: [{ program: 'terminal', rule: 'some', spec: '1' }, { program: 'files', rule: 'all' }, { program: 'exec', rule: 'none' }] }],
       allowByDefault: false,
       proxyOff: true,
@@ -78,7 +78,7 @@ describe('computers: access rules', () => {
 
   it('a Hoody sign-in group reads as its own kind, keeping none of its settings', () => {
     const r = rulesFrom(doc({ groups: { staff: { type: 'hoody-identity', audience: 'aud-secret-ish', users: ['u1'] } }, permissions: {} }));
-    expect(r?.groups).toEqual([{ name: 'staff', kind: 'identity' }]);
+    expect(r?.groups).toEqual([{ name: 'staff', kind: 'identity', accounts: 1 }]);
     expect(JSON.stringify(r)).not.toMatch(/aud-secret-ish|u1/);
   });
 

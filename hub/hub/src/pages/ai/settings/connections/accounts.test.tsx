@@ -21,6 +21,8 @@ import { codesWaiting, forgetLoggedOut, githubTable, pickAccountsPlace, useActiv
 import { githubRules, type GitHubOpts } from './fixtures';
 import { computerRealms } from '../../realmRules.testing';
 import kitStrings from '@kit/strings.en.json';
+import overlayStrings from '@kit/overlays/strings.en.json';
+import stateStrings from '@kit/states/strings.en.json';
 import mcpStrings from './Mcp.strings.en.json';
 import strings from './strings.en.json';
 
@@ -177,6 +179,18 @@ describe('GitHub accounts: list', () => {
     cleanup(); queryClient.clear();
     await show({ noPush: true });
     expect(await screen.findByText(strings.noPush, { exact: false })).toBeInTheDocument();
+  });
+
+  it('an accepted token GitHub names no rights for: nothing is said about pushing, either way', async () => {
+    await show({ noRights: true });
+    const ada = await row('ada');
+    expect(within(ada).getByText(strings['health.help.ok'])).toBeInTheDocument();
+    expect(screen.queryByText(strings['may.all'])).toBeNull();
+    expect(screen.queryByText(strings.noPush, { exact: false })).toBeNull();
+    cleanup(); queryClient.clear();
+    await show();
+    await row('ada');
+    expect(screen.getByText(strings['may.all'])).toBeInTheDocument();
   });
 
   it('All realms, a computer in several realms: reads nothing and asks for a realm', async () => {
@@ -1089,6 +1103,216 @@ describe('GitHub accounts is kit structure: no unstructured sections', () => {
     expect(within(dlg).getByRole('switch', { name: new RegExp(strings['add.activate']) }).closest('[data-setting-group]')).not.toBeNull();
     // Opening the dialog sends nothing: the code is asked for only by its own button.
     expect(posts('/github/auth/login')).toHaveLength(0);
+  });
+});
+
+// Adding an account with a token made at GitHub: it goes out once and only in the request's body; nothing keeps it after the
+// answer, after a failure or once the window is closed; an agent that gets no code says so and puts the token first.
+const TOKEN = 'made-up-token-for-this-test-0123456789';
+/** Every address and header that left, as show() records them for the token cases. */
+let tokenUrls: string[] = [];
+async function showToken(o: GitHubOpts = {}) {
+  sent = [];
+  tokenUrls = [];
+  const t = bootFixtureCore({ rules: githubRules({ ...o, onSend: (r) => sent.push(r) }) });
+  const real = t.fetch.bind(t);
+  t.fetch = (url, init, meta) => { tokenUrls.push(url, JSON.stringify(init?.headers ?? null)); return real(url, init, meta); };
+  await mount();
+}
+const logins = () => posts('/github/auth/login');
+const tokenDialog = () => screen.findByRole('dialog', { name: strings['add.title'] });
+const tokenField = async () => within(await tokenDialog()).getByLabelText<HTMLInputElement>(strings['tok.label']);
+const tokenGo = async () => within(await tokenDialog()).getByRole('button', { name: strings['tok.go'] });
+async function openToken() {
+  await userEvent.click(await screen.findByRole('button', { name: strings['add.start'] }));
+  await userEvent.click(within(await tokenDialog()).getByRole('radio', { name: strings['way.token'] }));
+}
+async function sendToken(v = TOKEN) {
+  await userEvent.click(await tokenField());
+  await userEvent.paste(v);
+  await userEvent.click(await tokenGo());
+}
+/** Everything that could still show or give the token: the page, its fields, core's changes and answers, the browser's stores. */
+const everywhere = () => JSON.stringify([
+  document.documentElement.outerHTML, [...document.querySelectorAll<HTMLInputElement>('input, textarea')].map((e) => e.value),
+  queryClient.getMutationCache().getAll().map((m) => m.state), queryClient.getQueryCache().getAll().map((q) => q.state),
+  // eslint-disable-next-line no-restricted-globals -- the sweep reads browser storage to prove the token never reached it
+  { ...localStorage }, { ...sessionStorage }, location.href, tokenUrls,
+]);
+
+describe('GitHub accounts: adding one with a token', () => {
+  it('sends the token once, in the body only, and shows the account', async () => {
+    await showToken();
+    await openToken();
+    await sendToken(` ${TOKEN}\n`);
+    expect(await screen.findByText(strings['add.done'].replace('{{login}}', 'ada-lab'))).toBeInTheDocument();
+    expect(logins().map((r) => r.body)).toEqual([{ token: TOKEN, activate: false }]);
+    expect(sent.some((r) => r.path.endsWith('/poll'))).toBe(false);
+    expect(await screen.findByText('ada-lab', { exact: true })).toBeInTheDocument();
+    expect(tokenUrls.join()).not.toContain(TOKEN);
+  });
+
+  it('Use it from now on goes with it', async () => {
+    await showToken();
+    await openToken();
+    await userEvent.click(within(await tokenDialog()).getByRole('switch', { name: strings['add.activate'] }));
+    await sendToken();
+    await waitFor(() => expect(logins()[0]?.body).toEqual({ token: TOKEN, activate: true }));
+  });
+
+  for (const [token, words] of [[undefined, 'add.done'], ['rejected', 'tok.rejected'], ['unchecked', 'tok.unchecked'], ['lost', 'add.held'], ['notApplied', 'add.held']] as const) {
+    it(`nothing keeps the token after the answer (${token ?? 'linked'})`, async () => {
+      const said = (['log', 'info', 'warn', 'error', 'debug'] as const).map((k) => vi.spyOn(console, k));
+      const def = (githubTable.changes as Record<string, { input?: (v: never) => unknown }>).token!;
+      const orig = def.input!;
+      const kept: unknown[] = [];
+      def.input = (v: never) => { const o = orig(v); kept.push(o); return o; };
+      try {
+        await showToken(token ? { token } : {});
+        await openToken();
+        await sendToken();
+        // A lost answer that did link is proved by the list read back at once; the others say their own words.
+        await screen.findByText(token === 'lost' ? 'ada-lab' : strings[words].replace('{{login}}', 'ada-lab'), { exact: true });
+        expect(logins()[0]!.body).toMatchObject({ token: TOKEN });
+        expect(kept.length).toBeGreaterThan(0);
+        expect(codesWaiting()).toBe(0);
+        expect(JSON.stringify(kept)).not.toContain(TOKEN);
+        expect((await tokenField()).value).toBe('');
+        expect(everywhere()).not.toContain(TOKEN);
+        expect(JSON.stringify(said.map((s) => s.mock.calls))).not.toContain(TOKEN);
+      } finally {
+        def.input = orig;
+      }
+    });
+  }
+
+  for (const token of ['rejected', 'unchecked'] as const) it(`the details copied for support carry no token (${token})`, async () => {
+    await showToken({ token });
+    const user = userEvent.setup();
+    const copied = vi.spyOn(navigator.clipboard, 'writeText');
+    await openToken();
+    await sendToken();
+    await screen.findByText(strings[token === 'rejected' ? 'tok.rejected' : 'tok.unchecked']);
+    await user.click(screen.getByRole('button', { name: stateStrings['err.details'] }));
+    await user.click(await screen.findByRole('button', { name: stateStrings['err.copy'] }));
+    await waitFor(() => expect(copied).toHaveBeenCalled());
+    const text = copied.mock.calls.map((c) => c[0]).join('\n');
+    expect(text).toContain('/github/auth/login');
+    expect(text).not.toContain(TOKEN);
+    expect(everywhere()).not.toContain(TOKEN);
+  });
+
+  it('closing the window with a token typed and not sent empties it', async () => {
+    await showToken();
+    await openToken();
+    await userEvent.click(await tokenField());
+    await userEvent.paste(TOKEN);
+    await userEvent.click(within(await tokenDialog()).getByRole('button', { name: strings['add.cancel'] }));
+    // A window with something typed asks first.
+    await userEvent.click(await screen.findByRole('button', { name: overlayStrings.discard }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(everywhere()).not.toContain(TOKEN);
+    await userEvent.click(await screen.findByRole('button', { name: strings['add.start'] }));
+    expect((await tokenField()).value).toBe('');
+    expect(logins()).toHaveLength(0);
+  });
+
+  it('left while the request is out: the store is empty at once, and the next visit says how it ended', async () => {
+    let open = () => {};
+    await showToken({ token: 'rejected', tokenGate: new Promise<void>((r) => { open = r; }) });
+    await openToken();
+    await sendToken();
+    await waitFor(() => expect(logins()).toHaveLength(1));
+    cleanup();
+    expect(codesWaiting()).toBe(0);
+    await mount();
+    // Still being checked: said, and no second sign-in is offered.
+    expect(await screen.findByText(strings['tok.sending'])).toBeInTheDocument();
+    expect(addOff()).toBe(true);
+    await act(async () => { open(); });
+    expect(await screen.findByText(`${strings['add.late']} ${strings['tok.rejected']}`)).toBeInTheDocument();
+    expect(screen.queryByText(strings['tok.sending'])).toBeNull();
+    expect(addOff()).toBe(false);
+    expect(logins()).toHaveLength(1);
+    expect(everywhere()).not.toContain(TOKEN);
+  });
+
+  it('a lost answer that linked is proved by the list: nothing to press, sent once', async () => {
+    await showToken({ token: 'lost' });
+    await openToken();
+    await sendToken();
+    await screen.findByText('ada-lab', { exact: true });
+    await waitFor(() => expect(document.querySelector('[data-outcome="pending"]')).toBeNull());
+    expect(logins()).toHaveLength(1);
+  });
+
+  it('a lost answer the list does not prove may have gone through: Check again reads only, Stop tracking frees it', async () => {
+    await showToken({ token: 'notApplied' });
+    await openToken();
+    await sendToken();
+    const line = await screen.findByRole('alert');
+    expect(line).toHaveAttribute('data-outcome', 'pending');
+    expect(screen.getByText(strings['add.held'], { exact: false })).toBeInTheDocument();
+    const before = reads().length;
+    await userEvent.click(within(line).getByRole('button', { name: /check again/i }));
+    await waitFor(() => expect(reads().length).toBeGreaterThan(before));
+    await waitFor(() => expect(within(screen.getByRole('alert')).getByRole('button', { name: /check again/i })).not.toBeDisabled());
+    expect(screen.getByRole('alert')).toHaveAttribute('data-outcome', 'pending');
+    await userEvent.click(screen.getByRole('button', { name: strings.dismiss }));
+    await confirmIn(strings.dismiss);
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    expect(logins()).toHaveLength(1);
+  });
+
+  it('a code declined at GitHub, then a token: only how the token ended is shown', async () => {
+    await showToken({ login: 'denied' });
+    await startAdd();
+    await screen.findByText(strings['add.denied']);
+    await userEvent.click(within(await tokenDialog()).getByRole('radio', { name: strings['way.token'] }));
+    await sendToken();
+    expect(await screen.findByText(strings['add.done'].replace('{{login}}', 'ada-lab'))).toBeInTheDocument();
+    expect(screen.queryByText(strings['add.denied'])).toBeNull();
+  });
+
+  it('two words or an empty field are not sent', async () => {
+    await showToken();
+    await openToken();
+    expect((await tokenGo()).hasAttribute('disabled') || (await tokenGo()).getAttribute('aria-disabled') === 'true').toBe(true);
+    await sendToken('two words');
+    expect(await screen.findByText(strings['tok.notOne'])).toBeInTheDocument();
+    expect(logins()).toHaveLength(0);
+  });
+});
+
+describe('GitHub accounts: an agent that gets no code from GitHub', () => {
+  it('the window closed before the answer: the reason stands under the list, once, and the window then opens with the token', async () => {
+    const g = gate();
+    await showToken({ noCode: true, startGate: g.p });
+    await startAdd();
+    await waitFor(() => expect(logins()).toHaveLength(1));
+    await userEvent.click(within(await tokenDialog()).getByRole('button', { name: strings['add.cancel'] }));
+    await waitFor(() => expect(addDialog()).toBeNull());
+    await act(async () => { g.open(); });
+    expect(await screen.findByText(strings['tok.noCode'])).toBeInTheDocument();
+    await openAdd();
+    expect(await tokenField()).toBeInTheDocument();
+    expect(screen.getAllByText(strings['tok.noCode'])).toHaveLength(1);
+  });
+
+  for (const noCode of [true, 'own'] as const) it(`says so in plain words, puts the token in front, and does so at once the next time (${noCode === 'own' ? 'its own code' : 'bad_request'})`, async () => {
+    await showToken({ noCode });
+    await userEvent.click(await screen.findByRole('button', { name: strings['add.start'] }));
+    await userEvent.click(within(await tokenDialog()).getByRole('button', { name: strings['add.go'] }));
+    expect(await screen.findByText(strings['tok.noCode'])).toBeInTheDocument();
+    expect(await tokenField()).toBeInTheDocument();
+    expect(document.querySelector('[data-outcome="failed"]')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/bad_request|unavailable|\b400\b/);
+    cleanup();
+    await mount();
+    await userEvent.click(await screen.findByRole('button', { name: strings['add.start'] }));
+    expect(await tokenField()).toBeInTheDocument();
+    await sendToken();
+    expect(await screen.findByText(strings['add.done'].replace('{{login}}', 'ada-lab'))).toBeInTheDocument();
   });
 });
 

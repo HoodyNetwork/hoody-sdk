@@ -721,7 +721,6 @@
   "bf.who.commands": "{{count}} durch Befehle",
   "bf.who.web": "{{count}} durch Webanfragen",
   "bf.offMany": "{{count}} Computer sind ausgeschaltet. Was darauf geplant ist, läuft nicht.",
-  "bf.log": "Sein Protokoll",
   "bf.nextIn": "Nächste Ausführung {{when}}",
   "bf.paused": "{{count}} pausiert",
   "faq.group.plan": "Planen",

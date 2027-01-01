@@ -6,7 +6,7 @@ import { answers, reply } from '@core';
 import archive from './Archive.strings.en.json';
 import { addFile, resetFiles } from './fixtures';
 import page from './page';
-import { findRoutes } from './ro.routes';
+import { findRoute } from './ro.routes';
 import files from './strings.en.json';
 
 const WAIT = { timeout: 15_000 };
@@ -30,7 +30,7 @@ it('in the top folder Extract here is off with its reason', async () => {
 it('an archive that Find opened from the top folder lies in its own folder: Extract here is offered, inside it too', async () => {
   addFile('/home/backup.zip', 1000);
   const found = answers.ok({ path: '/home', count: 1, entries: [{ name: '/home/backup.zip', is_dir: false, size: 1000, modified: Date.now() }] });
-  await renderPage(page, { path: '/files?files=old&a=atlas.00a1&ap=%2F', state: 'archive', rules: findRoutes.map((rt) => reply(rt, found)) });
+  await renderPage(page, { path: '/files?files=old&a=atlas.00a1&ap=%2F', state: 'archive', rules: [reply(findRoute, found)] });
   await userEvent.click((await screen.findAllByRole('button', { name: files['action.find'] }, WAIT))[0]!);
   const inHome = files['find.title'].replace('{{folder}}', '/home');
   await userEvent.click(await screen.findByRole('button', { name: inHome }, WAIT));

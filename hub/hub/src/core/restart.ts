@@ -21,12 +21,14 @@
 //   - The proxy can hold a request to a starting agent for seconds. A look taking longer than LOOK_WAIT_MS counts as down too.
 //   - A press can wait for the lock between this browser's tabs (a tab that hangs holds it). Not sent within RESTART_FIRST_MS, or its
 //     place closed meanwhile: it is withdrawn, so it can't go out once nobody expects it any more.
+//   - A new version that only an earlier visit knows of (newVersion.ts `kept`) restarts nothing by itself: a press to update first waits for the
+//     computer's own answer, REMEMBERED_WAIT_MS at most. Nothing newer: nothing is sent. No answer: it says so, and the person decides.
 //     One that waited longer than LOOK_WAIT_MS for it looks at the start time before it leaves: restarted since the press, nothing is
 //     sent, and it is followed as a restart from elsewhere (`restarted`).
 //   - "Another operation on this computer is running" (409) is no "nothing changed": it is watched too.
 //   - Only started_at_exact makes started_at a start time. It does not prove that the agent is back or what it can do.
 import { computerReadRoute } from './agent-signin';
-import { exactStart, forgetVersion, knownVersion, recheckVersion, versionPrograms } from './newVersion';
+import { exactStart, forgetVersion, knownVersion, recheckVersion, versionPrograms, versionRemembered } from './newVersion';
 import { api, type HubError } from './api';
 import { heldChanges, sendingChanges, subscribeChanges, type Leave } from './changes';
 import { computerStanding, type ComputerStanding } from './computer';
@@ -38,7 +40,7 @@ import { computerLifecycle, lifecycleLock } from './power';
 import { invalidateAfterChange } from './query';
 import { onAuthPurge } from './realm';
 import { routingOf } from './routing';
-import { refreshComputerLists } from './server-refresh';
+import { awaitComputers, refreshComputerLists } from './server-refresh';
 import { computerStatsRoute } from './sharedReads';
 import { isRecord } from './shape';
 import { startingPoll } from './starting-poll';
@@ -54,6 +56,8 @@ const LOOK_NOW = 5;
 const LOOK_FRESH_MS = 5_000;
 /** The person's press, and the next computer in turn, wait no longer than this for a look. */
 const LOOK_WAIT_MS = 4_000;
+/** A press that only a remembered version speaks for waits so long for the computer's own word. */
+export const REMEMBERED_WAIT_MS = 10_000;
 export const RESTART_ASK_MS = 3_000;
 /** By the clock, from the send: after that the page says what it knows and stops asking, also while an ask, or the press's own call,
  *  has no answer yet. So many asks fit in when each is answered at once. */
@@ -486,6 +490,8 @@ async function letGo(j: Job, sure: boolean): Promise<void> {
 interface Place {
   signal?: AbortSignal;
   open?: () => boolean;
+  /** Pressed to bring a new version. Any other Restart (of a computer that failed, for one) is never held up by a remembered version. */
+  update?: boolean;
 }
 
 function here(j: Job, place: Place): boolean {
@@ -534,7 +540,8 @@ function endNotSent(j: Job): void {
   // Once the retry no longer goes straight through, ask for confirmation again.
   if (jobs.get(key) !== j) return;
   j.timer = setTimeout(() => drop(j), RESTART_COUNTS_MS);
-  recheckVersion(id);
+  // What is only remembered goes with the computer's own answer: until then the person can try again.
+  if (!versionRemembered(id)) recheckVersion(id);
   readAgain(j);
 }
 
@@ -589,6 +596,7 @@ function make(target: Target, op: RestartOp, needs: string | null, elsewhere: bo
   tell();
   return j;
 }
+awaitComputers(() => [...jobs.values()].flatMap((j) => (j.view.at === 'working' ? [[j.ctx.account ?? null, j.target.container.id] as const] : [])));
 
 function startClocks(j: Job): void {
   const key = keyOf(j.target.container.id);
@@ -623,14 +631,28 @@ export async function beginRestart(target: Target, op: RestartOp, needs: string 
   j.release = () => { off(); place.signal?.removeEventListener('abort', leave); };
   if (!here(j, place)) return;
   if (op === 'restart') {
+    const pressed = Date.now(), remembered = place.update === true && needs === null && versionRemembered(id);
+    /** The computer has said itself by now that nothing newer waits there. */
+    const upToDate = (): boolean => remembered && knownVersion(id)?.programs?.ready === false;
+    const sendsNone = (): void => { j.unsent = true; end(j, { at: 'ready', op, n: ++readyCount, current: true }); };
     // Somebody may have restarted it since the place said "too old": then there is nothing to stop a second time.
     const can = await soon(canDo(j), j);
     if (jobs.get(keyOf(id)) !== j) return;
+    if (upToDate()) { sendsNone(); return; }
     if (!here(j, place)) return;
     if (can === true && needs !== null) { await cameBack(j); return; }
     // Or is restarting it right now. The list of computers does not tell: it can say "running" while the agent still starts.
     const recent = Date.now() - (waited.get(keyOf(id)) ?? -Infinity) < RESTART_COUNTS_MS;
     if ((can === 'down' || can === 'late') && !recent) { waitFirst(j, place); return; }
+    if (remembered && knownVersion(id)?.programs?.ready !== true) {
+      // Only an earlier visit knows of a new version: the computer's own answer decides. Without one nothing goes out, and the person
+      // can press again: that press still asks, but is not held up by silence.
+      const ready = await soon(updateReady(j), j, recent ? LOOK_WAIT_MS : pressed + REMEMBERED_WAIT_MS - Date.now());
+      if (jobs.get(keyOf(id)) !== j) return;
+      if (ready === false) { sendsNone(); return; }
+      if (!here(j, place)) return;
+      if (ready !== true && !recent) { endNotSent(j); return; }
+    }
   }
   await sendRestart(j, place);
 }
@@ -778,9 +800,9 @@ export function restartLeave(signal: AbortSignal): { readonly leave: Leave; read
 }
 
 /** The look, or 'late' when it takes too long: neither a press nor the next computer waits for a server that does not answer. */
-async function soon<T>(look: Promise<T>, j?: Job): Promise<T | 'late'> {
+async function soon<T>(look: Promise<T>, j?: Job, ms = LOOK_WAIT_MS): Promise<T | 'late'> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<'late'>((done) => { timer = setTimeout(() => done('late'), LOOK_WAIT_MS); });
+  const late = new Promise<'late'>((done) => { timer = setTimeout(() => done('late'), ms); });
   if (j) j.timer = timer;
   try { return await Promise.race([look, late]); } finally { clearTimeout(timer); }
 }
@@ -1003,7 +1025,7 @@ export async function restartGroup(targets: readonly Target[], allowed: (target:
         skip = why(target);
       }
       if (skip) { showStep(id, 'skipped', skip); continue; }
-      const place = { open: () => allowed(target), ...(signal ? { signal } : {}) };
+      const place: Place = { open: () => allowed(target), update: true, ...(signal ? { signal } : {}) };
       const step = await restartOne(target, place, (s) => showStep(id, s)).catch(() => 'slow' as const);
       if (step === 'slow' || step === 'refused' || step === 'notSent') stopped.push({ by: target, step });
       else endedAt.set(keyOf(id), Date.now());

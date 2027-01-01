@@ -8,7 +8,7 @@ import { computersPage } from './power';
 import { defineRoute } from './routes';
 import { askShutOut, onShutOut, probeShutOut, readShutOutAgain, resetShutOut, rulesChanged, shutOut, shutWhole, type ShutOut } from './shut-out';
 import { buildPortUrl } from './hosts';
-import { noteShutAnswer } from './shut-note';
+import { dropRefusal, noteShutAnswer, noteShutRows, noteShutSilence, refusalOf } from './shut-note';
 import { answers, reply, type FixtureAnswer, type FixtureRule } from './transport';
 import { fixtureWorld } from './world';
 
@@ -347,6 +347,54 @@ describe('a place that calls none of a computer’s programs by itself (its own 
     probeShutOut(targetOf(id!));
     await settled();
     expect(shutOut(id!)).not.toBeNull();
+  });
+});
+
+describe('a Hub opened from disk: a computer was silent before the list said whether it has rules', () => {
+  const rows = (id: string, scope: string): void => noteShutRows([{ id, proxy_permissions_scope: scope }]);
+  const place = () => {
+    const id = world.computers[0]!, t = targetOf(id), at = (program: string) => `${buildPortUrl(t.project, t.container, program, 1)}/a`;
+    return { id, t, at, says: () => refusalOf(id) && Object.fromEntries(refusalOf(id)!.programs) };
+  };
+  it('the silence waits for the list: with rules it is a question for them, and it is noted once', () => {
+    const { id, t, at, says } = place();
+    noteShutSilence(t, at('agent'));
+    noteShutSilence(t, at('notes'));
+    expect(says()).toBeUndefined();
+    rows(id, 'project');
+    expect(says()).toEqual({ 'agent-1': 'silent', 'notes-1': 'silent' });
+    noteShutAnswer(t, at('agent'), 200, null);
+    noteShutAnswer(t, at('notes'), 200, null);
+    rows(id, 'both');
+    expect(says()).toBeUndefined();
+  });
+  it('without rules it is none, also when some are set later', () => {
+    const { id, t, at, says } = place();
+    noteShutSilence(t, at('agent'));
+    rows(id, 'none');
+    rows(id, 'project');
+    expect(says()).toBeUndefined();
+  });
+  it('a program that answered since is not silent, and one that refused keeps its own reason', () => {
+    const { id, t, at, says } = place();
+    for (const p of ['agent', 'notes', 'files']) noteShutSilence(t, at(p));
+    noteShutAnswer(t, at('agent'), 200, null);
+    noteShutAnswer(t, at('notes'), 403, 'ACCESS_DENIED');
+    rows(id, 'project');
+    expect(says()).toEqual({ 'notes-1': 'rules', 'files-1': 'silent' });
+  });
+  it('a computer that let the Hub in since, and another account: nothing is left of it', () => {
+    const { id, t, at, says } = place();
+    noteShutSilence(t, at('agent'));
+    dropRefusal(id);
+    rows(id, 'project');
+    expect(says()).toBeUndefined();
+    resetShutOut();
+    noteShutSilence(t, at('agent'));
+    bump('test');
+    setIdentity({ id: '64f0be000000000000000009', username: 'bob', email: 'bob@example.com', banned: false });
+    rows(id, 'project');
+    expect(says()).toBeUndefined();
   });
 });
 

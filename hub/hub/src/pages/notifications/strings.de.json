@@ -4,7 +4,6 @@
   "needs.whyFirst": "Was dich braucht, steht zuerst. Der Rest ist zum Lesen, nach Tagen geordnet.",
   "needs.whyMore": "{{n}} oder mehr brauchen dich. Der Rest ist zum Lesen, nach Tagen.",
   "needs.whyNone": "Nichts braucht dich. Der Rest ist zum Lesen, nach Tagen.",
-  "needs.whyUnknown": "Der Hub konnte nicht prüfen, ob eine Zahlung fällig ist.",
   "needs.whyAll": "Du hast alles gelesen. Neue Meldungen landen hier.",
   "bell.rest": "Zum Lesen",
   "needs.more": "{{n}} weitere anzeigen",

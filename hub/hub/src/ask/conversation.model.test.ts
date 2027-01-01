@@ -849,6 +849,65 @@ it('continues without publishing when reservation times out', async () => {
   r.counted(0, 1);
 });
 
+/** A chat opened again on a page that starts anew: `read` counts how often its whole record is asked for, `asked` how often only
+ *  what stands behind its turns is. The first whole read gives the first record; every later answer gives `then`. */
+async function openedAgain(first: unknown, then: unknown = first, scene: Scene = fx.first) {
+  const r = await rig(fx.first);
+  const { rows } = await storage();
+  const record = (s: Scene, history: unknown) => ({ ...s.transcript, ...(history ? { history } : {}) });
+  let whole = 0, asked = 0;
+  const wire = { later: record(scene, then) };
+  r.reads.mockImplementation(async (_sid, _realm, after) => {
+    if (after) { asked++; return { ...wire.later, messages: [], turn_boundaries: [], after_turn: after, turns_returned: 0 }; }
+    return whole++ ? wire.later : record(fx.first, first);
+  });
+  return { ...r, rows, read: () => whole, asked: () => asked, answer: (s: Scene, history: unknown) => { wire.later = record(s, history); } };
+}
+const REV = { rev: 1700000000000000, gen: 0 };
+
+it('opening a chat reads its record once: what stands behind its turns proves it is still the newest, and it is kept', async () => {
+  const r = await openedAgain(REV);
+  await r.reopen(true);
+  await vi.waitFor(() => expect(r.rows.size).toBe(1));
+  expect(r.read()).toBe(1);
+  expect((await disk.readCached(r.ref))?.transcript?.turn_boundaries).toEqual(fx.first.transcript.turn_boundaries);
+  await r.flush(300000);
+  expect(r.read(), 'five minutes later, looked after all the time').toBe(1);
+  expect(r.asked()).toBeGreaterThan(1);
+  r.ordered('saved', 'First', 'Done successfully');
+  r.counted(0, 1);
+});
+
+it('a turn that ends here brings its record, also while it is asked whether the record moved', async () => {
+  const r = await openedAgain(REV);
+  await r.reopen(true);
+  const before = r.read(), wait = gate<unknown>();
+  // The question is out when the turn ends; its late answer still names the old revision, and so would every later one.
+  r.reads.mockReturnValueOnce(wait.promise);
+  r.engine().conversation().merge({ kind: 'require' });
+  await r.flush(300000);
+  r.move(fx.second);
+  r.answer(fx.second, REV);
+  r.frames(fx.second, 16);
+  wait.release({ ...fx.first.transcript, messages: [], turn_boundaries: [], after_turn: 1, turns_returned: 0, history: REV });
+  await r.flush();
+  r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done');
+  expect(r.read()).toBe(before + 1);
+});
+
+it.each([
+  ['the record moved on meanwhile', REV, { rev: 1700000000000001, gen: 0 }],
+  ['it was rewritten meanwhile', REV, { rev: 1700000000000000, gen: 1 }],
+  ['an older agent names no revision', null, null],
+  ['only the first read names one', REV, null],
+])('opening a chat reads its record again, shows and keeps the newer one, when %s', async (_, first, then) => {
+  const r = await openedAgain(first, then, fx.second);
+  await r.reopen(true);
+  await vi.waitFor(async () => expect((await disk.readCached(r.ref))?.transcript?.turn_boundaries).toEqual(fx.second.transcript.turn_boundaries));
+  expect(r.read()).toBeGreaterThan(1);
+  r.ordered('saved', 'First', 'Done successfully', 'Second', 'Done');
+});
+
 it.each([false, true])('resumes an opening read across a close, answer first %s', async first => {
   const r = await rig(fx.first);
   r.ordered('saved', 'First', 'Done successfully');

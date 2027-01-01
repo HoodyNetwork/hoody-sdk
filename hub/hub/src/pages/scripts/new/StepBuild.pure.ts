@@ -3,7 +3,7 @@
 // instance each, the ones useBuild uses). StepBuild.tsx re-exports the public names; maps, admitting, repairGen and
 // Answer are for StepBuild.tsx.
 import type { useBuildApi } from '../data';
-import type { ExtractError } from '../logic';
+import { saidOf, type ExtractError } from '../logic';
 import { answerCode, type SecretMap } from './prompt';
 import type { Refused } from './records';
 
@@ -16,7 +16,8 @@ export type Build =
   | { k: 'running'; n: number }
   | { k: 'stopping'; n: number }
   | { k: 'ready'; n: number; code: string; summary: string; beforeStop?: boolean }
-  | { k: 'no_script'; n: number; why: ExtractError | 'none' | 'map_lost' | 'unknown_placeholder' }
+  // said: the agent's words when it answered without code (often a question back), so the person can answer it in the description.
+  | { k: 'no_script'; n: number; why: ExtractError | 'none' | 'map_lost' | 'unknown_placeholder'; said?: string }
   | { k: 'failed'; n: number; code: string }
   | { k: 'stopped'; n: number }
   // reading: it is being asked now how the build stands.
@@ -49,7 +50,10 @@ export function buildOf(n: number, a: Answer | null, stopping = false, repair: {
   const reply = a.data?.reply;
   if (typeof reply !== 'string') return { k: 'no_script', n, why: 'none' };
   const x = answerCode(reply, repair);
-  if (!x.ok) return { k: 'no_script', n, why: x.why };
+  if (!x.ok) {
+    const said = x.why === 'no_block' ? saidOf(reply, repair.map?.map((e) => e.value)) : '';
+    return { k: 'no_script', n, why: x.why, ...(said ? { said } : {}) };
+  }
   return { k: 'ready', n, code: x.code, summary: x.summary, ...(stopping ? { beforeStop: true } : {}) };
 }
 export const maps = new Map<string, SecretMap>();

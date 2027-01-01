@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
-import { holds, tells } from './tells';
+import { holds, lacks, tells } from './tells';
 
 const near = tells('data-with-part');
 const far = tells('data-with-part', '.box');
@@ -57,6 +57,35 @@ it('a box that watches what others draw in it: parts and a named attribute', asy
     expect(box().hasAttribute('data-with-open')).toBe(box().querySelector('[aria-expanded="true"]') !== null);
   }
   expect(box()).toHaveAttribute('data-with-open');
+});
+
+it('marks each part of a box that has nothing to say, as `:not([aria-busy], :has(…))` did, and only the parts of that kind', async () => {
+  const watches = lacks('data-says-nothing', 'div', '[aria-busy]', 'p:not([data-empty]), [aria-busy]', ['data-empty', 'aria-busy']);
+  const draw = (words: string, busy = false, more = false) => (
+    <div ref={watches} data-testid="box">
+      <div aria-busy={busy || undefined}><div><p data-empty={words ? undefined : ''}>{words}</p></div></div>
+      <div><p>always</p></div>
+      <section />
+      {more && <div />}
+    </div>
+  );
+  const agree = () => {
+    for (const el of box().children) {
+      const before = el.matches('div') && !el.matches('[aria-busy]') && el.querySelector('p:not([data-empty]), [aria-busy]') === null;
+      expect(el.hasAttribute('data-says-nothing')).toBe(before);
+    }
+  };
+  const marked = () => box().querySelectorAll('[data-says-nothing]').length;
+  const r = render(draw(''));
+  agree();
+  expect(marked()).toBe(1);
+  for (const [words, busy, more, n] of [['now', false, false, 0], ['', false, true, 2], ['', true, true, 1], ['', false, false, 1]] as const) {
+    r.rerender(draw(words, busy, more));
+    await Promise.resolve();
+    agree();
+    expect(marked()).toBe(n);
+  }
+  expect(box()).not.toHaveAttribute('data-says-nothing');
 });
 
 it('stands before the browser draws, and without a selector on the parent alone', () => {

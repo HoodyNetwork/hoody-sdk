@@ -165,7 +165,7 @@ function useWidth() {
   return [ref, width] as const;
 }
 
-/** The payments of the time shown, each with what is left after it (the owner took the drawn curve out, 2026-12-31). */
+/** The payments of the time shown, each with what is left after it. There is no drawn curve. */
 function Line({ t, st, spend, name }: { t: T; st: Statement; spend: number | null; name: Name }) {
   const [box, width] = useWidth();
   const list = width > 0 && width < 600;

@@ -351,8 +351,8 @@ function NotesBody() {
     });
   }
   // No note to list because the access rules keep the Hub out of every computer that was read: the empty place says it, with the way
-  // out, and the banner leaves it to it.
-  const refused = useShutErrors(failures.map((f) => (f.reason === undefined ? f.error : null)), (i) => failures[i]?.retry?.());
+  // out, and the banner leaves it to it. A Hub opened from disk can't read the refusal: there it is a call without an answer.
+  const refused = useShutErrors(failures.map((f) => (f.reason === undefined || f.reason === 'unreachable' ? f.error : null)), (i) => failures[i]?.retry?.());
   const allShut = failedAll && !one && failures.length > 0 && refused.every((id) => id !== null) && kinds.failed.length === failures.length;
   const emptyBody = !shown.length || noneYet || unreadComputers.length === 0 ? (
     emptyLead

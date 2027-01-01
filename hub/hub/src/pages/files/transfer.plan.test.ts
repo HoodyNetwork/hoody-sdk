@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { copyProvesForTest, copyReadsForTest, usePartial, verdictKey, type FilesComputer } from './data';
+import { DEEP_DIR, LONG_DIR, TOO_LONG_NAME } from './deep.fixtures';
 import { copyJudge, copyProved, presentAt, keepBothName, moveProved, placeOf, sideBlock, transferBlock } from './plan';
 
 const C = 'c1';
@@ -30,6 +31,8 @@ describe('keepBothName', () => {
 describe('transferBlock', () => {
   const src = { computer: C, path: '/home/ada/site', dir: true };
   const ok = { computer: C, running: true, path: '/tmp', listed: true };
+  // A folder a computer can just name: nothing more fits in it.
+  const FULL = `${LONG_DIR}/${TOO_LONG_NAME.slice(1)}`;
   it('offers it to a listed folder of the same running computer', () => {
     expect(transferBlock(src, ok)).toBeNull();
   });
@@ -46,11 +49,12 @@ describe('transferBlock', () => {
     // A file is never "inside itself"; a sibling with a longer name is not inside the folder.
     expect(transferBlock({ ...src, dir: false }, { ...ok, path: '/home/ada/site/public' })).toBeNull();
     expect(transferBlock(src, { ...ok, path: '/home/ada/site2' })).toBeNull();
-    expect(transferBlock(src, { ...ok, path: '/a/b/c/d/e/f/g/h' })).toBe('deep');
+    expect(transferBlock(src, { ...ok, path: DEEP_DIR })).toBeNull();
+    expect(transferBlock(src, { ...ok, path: FULL })).toBe('deep');
   });
   it('an item-level reason wins over an unlisted other side (the more exact words)', () => {
     expect(transferBlock(src, { ...ok, path: '/home/ada/site/public', listed: false })).toBe('intoItself');
-    expect(transferBlock(src, { ...ok, path: '/a/b/c/d/e/f/g/h', listed: false })).toBe('deep');
+    expect(transferBlock(src, { ...ok, path: FULL, listed: false })).toBe('deep');
     expect(transferBlock(src, { ...ok, path: '/home/ada', listed: false })).toBe('sameFolder');
   });
 });

@@ -3,7 +3,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, fireEvent } from '@testing-library/react';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { addOdd, finishCopy, oldListingWhile, removeItem, resetFiles, rewriteFile, sentChanges } from './fixtures';
+import { LONG_DIR } from './deep.fixtures';
+import { addOdd, addPath, finishCopy, oldListingWhile, removeItem, resetFiles, rewriteFile, sentChanges } from './fixtures';
 import page from './page';
 import { interpolate } from '@kit';
 import strings from './strings.en.json';
@@ -429,8 +430,9 @@ describe('copy a folder', { timeout: LIMIT }, () => {
     expect(sentChanges).toEqual([]);
   }, LIMIT);
 
-  it('judged where it goes too: a destination that puts its files deeper than the Hub reads refuses it', async () => {
-    await renderPage(page, two('/home/ada', '/srv/a/b/c/d/e', 'atlas.00a1'));
+  it('judged where it goes too: a destination that makes the paths of its files longer than a computer can name refuses it', async () => {
+    addPath(LONG_DIR);
+    await renderPage(page, two('/home/ada', LONG_DIR, 'atlas.00a1'));
     await rowAction(/projects/, ts['action.copy']);
     const d = await dialog();
     expect(await within(d).findByText(fill(ts['walk.deep'], { name: 'projects' }))).toBeInTheDocument();

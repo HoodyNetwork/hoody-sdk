@@ -22,6 +22,7 @@ import nameStrings from '@kit/data/UnreadComputers.strings.en.json';
 import { useShellData } from '@kit/hooks';
 import { Pick, type PickRow } from '@kit/pick';
 import mentionStrings from '@kit/mention/strings.en.json';
+import heardStrings from '@kit/states/Heard.strings.en.json';
 import { useComputerPlaces } from '@kit/thing';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { links as ai, putDraft } from '../../ai/links';
@@ -71,10 +72,11 @@ function wordsBack(account: string | null | undefined) {
 export function AskBox({ quiet = false }: { quiet?: boolean }) {
   const t = useStrings(strings);
   const mt = useStrings(mentionStrings);
+  const ht = useStrings(heardStrings);
   const go = useGo();
   const { account, realm: shown } = useCore();
   const data = useShellData();
-  const { bots, chats, reading: listsRead, partial, unread } = useAnswerers();
+  const { bots, chats, reading: listsRead, told, partial, unread, awaited } = useAnswerers();
   const { to, ready, keep } = useWriteTo();
   // Until the kept choice and every list are read, whoever is first now may not be the one.
   const reading = listsRead || !ready;
@@ -93,8 +95,9 @@ export function AskBox({ quiet = false }: { quiet?: boolean }) {
   const chosen = useRef(false);
 
   const first = firstBot(bots, data.computerId);
-  // What the person chose counts as long as it is there, or may still come.
-  const id = whose?.id ?? (ready ? to?.id : undefined) ?? (reading || partial ? '' : first?.id ?? '');
+  // What the person chose counts as long as it is there, or may still come. Without a choice it is the first of those that answered: a
+  // computer that takes too long, or failed, holds nobody back.
+  const id = whose?.id ?? (ready ? to?.id : undefined) ?? (reading || (partial && !told) ? '' : first?.id ?? '');
   // A Bot made later under the same name is another one: the words were not written to it.
   const bot = bots.find((b) => b.id === id && !(whose?.uid && b.uid && b.uid !== whose.uid));
   const chat = chats.find((c) => c.id === id);
@@ -105,7 +108,9 @@ export function AskBox({ quiet = false }: { quiet?: boolean }) {
   const waits = missing && !off && (reading || unread(id));
   // A chat is listed among the latest only: one that is not there any more may just be older, so it is chosen again.
   const gone = missing && !off && !waits;
-  // A list is missing and others have Bots: whoever is first in those may not be the first one, so the person says who.
+  // The chosen one's computer does not answer: that stands in the place of its name, nobody else gets the words, and the person may choose.
+  const mutely = waits && !reading && !awaited(id) && host ? ht('missing', { names: host.name }) : '';
+  // Which computers there are is not known: whoever is first among these Bots may not be the first one, so the person says who.
   const asks = id === '' && !reading && partial && bots.length > 0 && whose === null;
   const none = id === '' && !reading && !asks;
   // Every computer is off or still starts: its Bots are not known, so nothing says that there are none.
@@ -169,7 +174,7 @@ export function AskBox({ quiet = false }: { quiet?: boolean }) {
   /** They go with the list of what they mention, of what the chosen one can have. */
   const out = mentions ? mentionsPacked(words, mentionsIn(words, mentions.known)) : words;
   const settles = mentions === undefined && mentionsIn(words, mentionsKept.of(PLACE)).length > 0;
-  const why = off ? (starts ? t('ask.state.starting', { name: host.name }) : t('to.off', { name, computer: host.name })) : waits || settles || (id === '' && reading) ? t('to.reading') : asks ? t('to.label') : asleep ? t(starts ? 'ask.state.starting' : 'ask.state.stopped', { name: asleep.name }) : mute ? t('ask.state.silent', { name: mute.name }) : gone ? t('to.gone', { name }) : [...out].length > FIRST_MESSAGE ? t('to.long') : '';
+  const why = off ? (starts ? t('ask.state.starting', { name: host.name }) : t('to.off', { name, computer: host.name })) : mutely ? mutely : waits || settles || (id === '' && reading) ? t('to.reading') : asks ? t('to.label') : asleep ? t(starts ? 'ask.state.starting' : 'ask.state.stopped', { name: asleep.name }) : mute ? t('ask.state.silent', { name: mute.name }) : gone ? t('to.gone', { name }) : [...out].length > FIRST_MESSAGE ? t('to.long') : '';
   /** Another box holds the words now: a reload finds them there, not here too, and neither does the way back to this page, which may
    *  have stayed loaded. */
   const handed = () => { kept.dropWords(account, PLACE); setText(''); setWhose(null); setFlag('asked'); };
@@ -226,7 +231,7 @@ export function AskBox({ quiet = false }: { quiet?: boolean }) {
         : gone ? <>{t('to.gone', { name })}{first ? <> <TextButton onPress={() => choose(first.id)}>{t('to.instead', { name: first.name })}</TextButton></> : <> <TextButton onPress={makeBot}>{t('to.goneMake')}</TextButton></>}</>
           : null;
   // (Not every list was read: a Bot may be there after all, and then it gets the words.)
-  const hint = none ? t(partial || asleep ? 'to.hintAny' : 'to.hintNone') : fresh ? t('to.hintNew') : name ? t('to.hint', { name }) : t('to.hintAny');
+  const hint = none ? t(partial || asleep ? 'to.hintAny' : 'to.hintNone') : fresh ? t('to.hintNew') : name && !mutely ? t('to.hint', { name }) : t('to.hintAny');
   const goes = t(none ? 'to.goNone' : fresh ? 'to.goNew' : 'to.send');
   const at = bot?.computer ?? chat?.computer ?? data.computerId ?? '';
   const place = data.chatHosts?.find((c) => c.id === at);
@@ -252,7 +257,7 @@ export function AskBox({ quiet = false }: { quiet?: boolean }) {
                 {(!none || bots.length > 0) && (
                   <Pick
                     label={t('to.label')} size="toolbar" className={h.to} rows={rows} recent={[]} value={missing ? undefined : id || undefined} onChange={choose} onOpenChange={setOpen}
-                    placeholder={name || t(none ? 'to.goneMake' : asks ? 'to.label' : 'to.reading')} searchPlaceholder={t('to.search')}
+                    placeholder={mutely || name || t(none ? 'to.goneMake' : asks ? 'to.label' : 'to.reading')} searchPlaceholder={t('to.search')}
                   />
                 )}
               </>

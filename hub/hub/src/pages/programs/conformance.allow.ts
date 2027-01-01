@@ -8,8 +8,6 @@ export const allow: PageAllow = {
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.explain': {
     'sandbox/SandboxPanel.tsx': 2, // anatomy-track-regions: the Verdict plate is a region of its own (its sentence, next and count lines)
-    'sandbox/SandboxFields.tsx overlay:programs-new-program': 1,
-    'sandbox/SandboxFields.tsx overlay:programs-sandbox-editor': 1,
   },
   'layout.explainGap': {
     'view.tsx': 2, // 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)

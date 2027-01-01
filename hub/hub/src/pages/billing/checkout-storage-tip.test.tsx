@@ -3,19 +3,20 @@
 // an info tip: part of the total is set aside for swap and the system, and support changes the sizes on request.
 import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, within } from '@app/testing';
-import { MORE, PAY } from './order/order.testing';
+import { ADD, MORE } from './order/order.testing';
 import page from './page';
 import serverStrings from './servers/strings.en.json';
 
 const open = async (item: string) => {
   await renderPage(page, { path: `/billing?checkout=rent&item=${item}&days=30` });
-  const dialog = await screen.findByRole('dialog');
-  await within(dialog).findByRole('button', { name: PAY.rent }, { timeout: 20000 });
+  const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+  // The sample's wallet does not cover the machine: once the price is read, the main button adds what is missing.
+  await within(dialog).findByRole('button', { name: ADD }, { timeout: 20000 });
   await userEvent.click(within(dialog).getByRole('button', { name: MORE }));
   return dialog.querySelector<HTMLElement>('[data-disclosure-panel]')!;
 };
 
-describe('What you get: the machine and the storage in total', () => {
+describe('What you get: the machine and the storage in total', { timeout: 60_000 }, () => {
   it('the Machine row names Hoody', async () => {
     const facts = await open('l01');
     expect(within(facts).getByText('A whole machine with Hoody, only yours')).toBeInTheDocument();

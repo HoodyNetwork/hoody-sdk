@@ -1,5 +1,5 @@
-// What an agent is told of its browsers. The skill it is sent to is looked up in the agent that ships: a name that is not there made every
-// agent's first step fail (seen on hoody.com, 12-29). So are the commands: an option a command does not know costs a step too.
+// What an agent is told of its browsers. The skill it is sent to is looked up in the agent that ships: with a name that is not there every
+// agent's first step fails. So are the commands: an option a command does not know costs a step too.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixtureWorld } from '@core';
@@ -10,8 +10,8 @@ import { machine, type Item } from '../logic';
 import { briefOf, SKILL } from './brief';
 import { firstMessage } from './firstMessage';
 
-const agent = siblingPath(process.env.HUB_AGENT, 'agent');
-const skill = agent && join(agent, 'internal/config/defaults/skills', SKILL.name);
+const skills = siblingPath(process.env.HUB_AGENT_SRC, 'agent', 'default-skills');
+const skill = skills && join(skills, SKILL.name);
 const GEN = 'gen_0123456789abcdef';
 const computer = machine(fixtureWorld.computer('atlas'))[0]!;
 const row = (index: number, more: object = {}) => ({ computer, index, ...more }) as Item;

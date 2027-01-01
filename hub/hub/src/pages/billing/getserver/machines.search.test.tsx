@@ -9,6 +9,16 @@ import strings from './strings.en.json';
 
 const T = { timeout: 20_000 };
 
+it('equal machines share a row that says how many there are, and the count is the machines\'', async () => {
+  await renderPage(page, { state: 'servers-equal', path: '/billing?view=plans&get=servers&gstep=machines' });
+  const list = await screen.findByRole('list', { name: strings['machines.title'] }, T);
+  const rows = within(list).getAllByRole('listitem').map((r) => r.textContent ?? '');
+  expect(rows).toHaveLength(12);
+  expect(rows.filter((x) => x.includes('7 left'))).toHaveLength(1);
+  expect(rows.filter((x) => /\d left/.test(x))).toHaveLength(2);
+  expect(screen.getByText(/^21 /)).toBeInTheDocument();
+}, 60_000);
+
 it('finds a machine by words of two fields, in any order, and Clear brings all back', async () => {
   await renderPage(page, { state: 'many', path: '/billing?view=plans&get=servers&gstep=machines' });
   const box = await screen.findByRole('searchbox', { name: strings.find }, T);

@@ -1,11 +1,14 @@
 // The Files page's change rules, pure: no React; from core only its path rule (protectedPath).
 //
 // Contract, in plain words:
-//   - nameProblem(name, parent, taken?): why a new name (New folder, Rename) cannot be sent, or null. It refuses
+//   - nameProblem(name, parent, taken?, own?): why a new name (New folder, Rename) cannot be sent, or null. `own`: the
+//     name an item has already, on its way to another folder or up from the PC: it keeps a `\`, which the program takes
+//     everywhere but in a rename and a link's file name. It refuses
 //     what the files program refuses or changes (empty, `/` or `\`, `.`/`..`, leading or trailing spaces, which it
 //     trims: Rust's trim also takes U+0085, a C1 control, refused anywhere), what core cannot address yet (a control
-//     character or `%` in a part, a name over 256 characters, an
-//     alias as the first part, past MAX_DEPTH: logic.ts blockedPath), and a name already in the folder.
+//     character, a name over 256 characters, an
+//     alias as the first part: logic.ts blockedPath), a path over the 4,096 bytes a computer can name ('deep', only
+//     reached many folders down), and a name already in the folder.
 //   - protectedPath(real): core's rule: a resolved path inside /bin /boot /dev /etc /lib* /proc /run /sbin /sys /usr /var
 //     /hoody (/lib* = any top-level name starting /lib: /lib, /lib64, /libexec, ...), `/` itself, or any path that is not
 //     clean ('//', '.', '..'), except mount contents (/run/hoody-files/vfs/…, /hoody/mounts/permanent/…). renameTyped asks a typed name to
@@ -42,17 +45,17 @@ import { blockedPath, joinPath, nameIn, parentOf, partsOf, type Entry } from './
 import { compareTrees, walkTree, type Manifest } from './tree';
 
 export type NameProblem = 'empty' | 'spaces' | 'dots' | 'chars' | 'long' | 'deep' | 'alias' | 'taken';
-const CONTROL_OR_SLASH = /[/\\%\u0000-\u001f\u007f-\u009f]/;
+const CONTROL_OR_SLASH = /[/\u0000-\u001f\u007f-\u009f]/;
 
-export function nameProblem(name: string, parent: string, taken: readonly string[] = []): NameProblem | null {
+export function nameProblem(name: string, parent: string, taken: readonly string[] = [], own = false): NameProblem | null {
   if (!name.trim()) return 'empty';
   if (name !== name.trim()) return 'spaces';
   if (name === '.' || name === '..') return 'dots';
-  if (CONTROL_OR_SLASH.test(name)) return 'chars';
+  if (CONTROL_OR_SLASH.test(name) || (!own && name.includes('\\'))) return 'chars';
   if (name.length > 256) return 'long';
   const b = blockedPath(joinPath(parent, name));
-  if (b === 'deep' || b === 'alias') return b;
-  if (b) return 'chars';
+  if (b === 'long') return 'deep';
+  if (b) return b === 'alias' ? b : 'chars';
   return taken.includes(name) ? 'taken' : null;
 }
 
@@ -257,7 +260,7 @@ export function transferBlock(src: { computer: string; path: string; dir: boolea
   if (side !== null && side !== 'otherUnlisted') return side;
   if (!other || other.path === null) return 'otherUnlisted';
   if (src.dir && inside(other.path, src.path)) return 'intoItself';
-  if (blockedPath(joinPath(other.path, leaf(src.path))) === 'deep') return 'deep';
+  if (blockedPath(joinPath(other.path, leaf(src.path))) === 'long') return 'deep';
   return other.listed ? null : 'otherUnlisted';
 }
 

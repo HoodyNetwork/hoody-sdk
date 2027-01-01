@@ -19,9 +19,12 @@ describe('terminal files', () => {
     expect(() => webDrawn('x', ' ')).toThrow('reason');
   });
   it('a terminal-only module without the marker is imported only by terminal files', () => {
+    // Every file is read once: once per module took longer than a test may.
+    const code = ALL.filter((f) => /\.tsx?$/.test(f)).map((f) => [f, readFileSync(join(SRC, f), 'utf8')] as const);
     for (const mod of Object.keys(TERMINAL_ONLY_MODULES)) {
       const stem = mod.slice(mod.lastIndexOf('/') + 1).replace(/\.tsx?$/, '');
-      const importers = ALL.filter((f) => /\.tsx?$/.test(f) && f !== mod && new RegExp(`from ['"][^'"]*/${stem}['"]`).test(readFileSync(join(SRC, f), 'utf8')));
+      const from = new RegExp(`from ['"][^'"]*/${stem}['"]`);
+      const importers = code.filter(([f, text]) => f !== mod && from.test(text)).map(([f]) => f);
       expect(importers.length, mod).toBeGreaterThan(0);
       expect(importers.filter((f) => !isTerminalFile(f)), mod).toEqual([]);
     }

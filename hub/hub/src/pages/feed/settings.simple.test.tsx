@@ -98,7 +98,7 @@ test.each(['refused', 'lost'])('a %s restart stays in the dialog with the Feed i
   expect(engineOf('blog')!.feeds).toHaveLength(1);
 });
 
-// Wrong once (29 December): with a key of a provider and no sign-in to its plan, "Sign in to choose its models" looked pressable and did nothing.
+// Wrong once: with a key of a provider and no sign-in to its plan, "Sign in to choose its models" looked pressable and did nothing.
 test('a plan that is not signed in, beside a key of the same provider: no row that promises a sign-in and has none', async () => {
   const [ai] = (SAMPLE_CHOICES.choices as { via: string }[]).filter((c) => c.via === 'hoody-ai');
   const key = { ...(JSON.parse(JSON.stringify(ai).replaceAll('hoody-ai/hoody-free', 'openai/gpt-6-luna').replaceAll('"via":"hoody-ai"', '"via":"key"')) as object), provider: 'openai', pays: 'key' };

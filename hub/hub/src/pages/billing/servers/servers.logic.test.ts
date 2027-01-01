@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { countryFlag } from '@kit';
 import { listings, reservations } from './fixtures';
-import { bareFromCents, coresPair, delivery, fromDollars, fromTerm, money, overdue, shortfall, termFor, type Term } from './logic';
+import { bareFromCents, coresPair, delivery, fromDollars, fromTerm, machinesIn, money, oneOfEach, overdue, rowOf, shortfall, termFor, units, type Listing, type Term } from './logic';
 
 describe('bare metal logic', () => {
   it('the Cores / threads cell: both when they differ, the cores alone otherwise, "— / 8" with threads only, empty with neither', () => {
@@ -45,6 +45,46 @@ describe('bare metal logic', () => {
   it('marks only pending reservations past their date overdue', () => {
     const now = Date.now();
     expect(reservations.filter((r) => overdue(r, now)).map((r) => r.id)).toEqual(['r02']);
+  });
+});
+
+describe('oneOfEach', () => {
+  const [a, b] = [listings[0]!, listings[1]!];
+  const stock = (id: string, over: Partial<Listing> = {}): Listing => ({ ...a, id, name: `server ${id}`, stockLeft: null, ...over });
+  it('puts equal machines on one row with their number, where the first of them stood', () => {
+    const rows = oneOfEach([stock('1'), b, stock('2', { datacenter: 'another hall' }), stock('3')]);
+    expect(rows.map((l) => [units(l), l.stockLeft])).toEqual([[3, 3], [1, b.stockLeft]]);
+    expect(rows[0]!.same).toEqual(['1', '2', '3']);
+    expect(rows[0]!.same).toContain(rows[0]!.id);
+    expect(rows[1]).toBe(b);
+    expect(machinesIn(rows)).toBe(4);
+  });
+  it('keeps machines apart that differ in the price, the place, the disks or the code', () => {
+    const t = a.terms[0]!;
+    const all = [stock('1'), stock('2', { terms: [{ ...t, totalCents: t.totalCents + 1 }] }), stock('3', { city: 'Elsewhere' }), stock('4', { disks: [] }), stock('5', { terms: a.terms.map((x) => ({ ...x, code: { percentOff: 5, listCents: 1, renewCents: 1, today: true, name: null } })) })];
+    expect(oneOfEach(all)).toEqual(all);
+  });
+  it('adds up the numbers the rows give, never mixes in a sold one, and invents none for a pre-order', () => {
+    expect(oneOfEach([stock('1', { stockLeft: 2 }), stock('2'), stock('3', { stockLeft: 0 })]).map((l) => l.stockLeft)).toEqual([3, 0]);
+    expect(oneOfEach([stock('1', { kind: 'offer' }), stock('2', { kind: 'offer' })]).map((l) => l.stockLeft)).toEqual([null]);
+  });
+  it('offers the same machine while it is there, and finds the row of each', () => {
+    const all = ['1', '2', '3', '4'].map((id) => stock(id));
+    const [row] = oneOfEach(all);
+    const other = all.find((l) => l.id !== row!.id)!;
+    expect(oneOfEach([...all].reverse())[0]!.id).toBe(row!.id);
+    expect(oneOfEach(all.filter((l) => l !== other))[0]!.id).toBe(row!.id);
+    expect(oneOfEach(all.filter((l) => l.id !== row!.id))[0]!.id).not.toBe(row!.id);
+    expect(rowOf([row!], other.id)).toBe(row);
+    // The one it offers is rented: the row of those left is still its row, down to the last.
+    expect(rowOf(oneOfEach(all.filter((l) => l.id !== row!.id)), row!.id)).toMatchObject({ stockLeft: 3 });
+    oneOfEach(all);
+    expect(rowOf(oneOfEach([other]), row!.id)).toBe(other);
+    // One that is listed apart from its former equals is no longer one of them.
+    oneOfEach([row!, { ...other, city: 'Elsewhere' }]);
+    expect(rowOf([other], row!.id)).toBeUndefined();
+    expect(rowOf([row!], 'gone')).toBeUndefined();
+    expect(rowOf([row!], undefined)).toBeUndefined();
   });
 });
 

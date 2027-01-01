@@ -265,6 +265,23 @@ describe('a program\'s page in a frame', () => {
     expect(read()).toContain('files-1 with login');
     expect(hand).not.toHaveBeenCalled();
   });
+  // location.origin there: "null" in Firefox, "file://" in Chromium and Safari.
+  it.each(['null', 'file://'])('a Hub opened from disk (origin %s) tells the browser no login, kept or not: a frame, a picture and a link get the plain address', async (origin) => {
+    await signIn(at('files-1'), ADA, keep);
+    expect(doorNeeded(address('files-1', '/a.png'))).toBe(true);
+    const env = { ...hostEnv(), pageAddress: { origin, pathname: '/hub.html', search: '', protocol: 'file:' } };
+    resetHostEnvForTests({ unresolved: true });
+    installHostEnv(env);
+    calls.length = 0;
+    const open = vi.fn(() => null), url = address('files-1', '/a.png');
+    vi.stubGlobal('open', open);
+    expect(doorNeeded(url)).toBe(false);
+    expect(await openReady(url)).toBe('open');
+    openTab(url, 'noopener');
+    expect(open.mock.calls).toEqual([[url, '_blank', 'noopener']]);
+    expect(calls).toEqual([]);
+    expect(hand).not.toHaveBeenCalled();
+  });
   it('a host that draws no pages (a terminal) has nothing to make ready', async () => {
     await signIn(at('files-1'), ADA, keep);
     const { handLogin: _none, ...bare } = hostEnv();

@@ -44,3 +44,13 @@ export function holds(mark: Mark, what: string | ((box: Element) => boolean), at
     return () => { watch.disconnect(); };
   };
 }
+
+/** Each direct part of the box that fits `part` carries the mark exactly while neither it is nor holds what the two say: `is`, a
+ *  selector for the part itself, `what`, one for anything in it. For parts that others draw; watched and meant as `holds`.
+ *  A watched box is never itself a direct part of another box watched for the same mark. */
+export function lacks(mark: Mark, part: string, is: string, what: string, attributes: readonly string[]): Tell {
+  return holds(mark, (box) => {
+    for (const el of box.children) if (el.matches(part)) el.toggleAttribute(mark, !el.matches(is) && el.querySelector(what) === null);
+    return false;
+  }, attributes);
+}

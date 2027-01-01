@@ -10,6 +10,7 @@ import { computerColor } from '@core';
 import { Icon, type IconName } from '../icons';
 import { PixelSign, type PixelSignName } from '../PixelSign';
 import { useSearchParam } from '../nav';
+import { frameEdge } from '../hubFrame';
 import { ActionMenu, MenuFrame, type MenuEntry } from '../overlays/Menu';
 import { stillList } from '../overlays/Menu.still';
 import { useCloseOnContextEnd, useCloseOnLeave, useIsPhone } from '../overlays/shared';
@@ -558,7 +559,7 @@ function MoreMenu<K extends string>({ items: given, anchor, label, open, setOpen
     );
   }
   return (
-    <Popover aria-label={label} triggerRef={anchor} placement="bottom end" offset={4} isOpen={open} onOpenChange={setOpen} className={menu.popover}>
+    <Popover aria-label={label} triggerRef={anchor} placement="bottom end" offset={4} {...frameEdge()} isOpen={open} onOpenChange={setOpen} className={menu.popover}>
       <CardScopeReset>
         <MenuFrame>
         {/* eslint-disable-next-line jsx-a11y/no-autofocus -- the person opened the menu from the tab and its arrows now move among choices */}
@@ -928,7 +929,16 @@ function TabsView<K extends string>({ items, shown, label, sticky, end, before, 
             stopRename(false);
           }
         }}
-        onBlur={() => stopRename(true)}
+        onBlur={(e) => {
+          if (e.relatedTarget && !(e.relatedTarget instanceof HTMLIFrameElement)) { stopRename(true); return; }
+          // A frame on the page may have taken the keyboard by itself; the field gets it back at once (overlays/typingStays.ts), and
+          // half a name must not be kept meanwhile. A press elsewhere or another window ends the rename, a moment later than before.
+          const at = e.currentTarget;
+          setTimeout(() => {
+            const back = at.ownerDocument.activeElement === at && at.ownerDocument.hasFocus();
+            if (at.isConnected && !back) stopRename(true);
+          }, 0);
+        }}
       />
     ) : null;
   const tabLabel = (x: TabItem<K>) => (

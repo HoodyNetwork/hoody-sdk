@@ -44,8 +44,8 @@
   overflow-wrap: anywhere;
 }
 
-/* Shared by the account menu, context sheet and command palette: a quiet small name over its rows, on their start edge.
-   No band: the rows are what a person reads. */
+/* Shared by the account menu, context sheet and command palette: a name over its rows, on their start edge. In a browser it
+   looks as in every menu (kit/overlays/groupHead.module.css); its quiet words further down are the terminal's. */
 .menuHead {
   margin: 0;
   padding: var(--sp-2) var(--pad-row-x) var(--sp-1);

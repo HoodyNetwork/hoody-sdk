@@ -93,7 +93,7 @@ const RICH: MenuEntry[] = [
 
 // The plain menu below (Grid, Rows with R, a separator, Equalise) as markup() reads it, taken from a recorded run.
 const PLAIN_MARKUP = [
-  '<div id="id1" data-list-fade="" class="menu" data-rac="" aria-labelledby="ext:button:Layout@5" aria-label="Layout" role="menu" tabindex="-1" data-collection="id2">',
+  '<div id="id1" class="menu" data-rac="" aria-labelledby="ext:button:Layout@5" aria-label="Layout" role="menu" tabindex="-1" data-collection="id2">',
   '<section class="section" data-rac="" role="group">',
   '<div class="item" data-rac="" id="id3" role="menuitem" aria-labelledby="id4" tabindex="0" data-collection="id2" data-key="a" data-react-aria-pressable="true" data-focused="true" data-focus-visible="true"><span class="labels"><span class="label" id="id4" slot="label">Grid</span></span></div>',
   '<div class="item" data-rac="" id="id5" role="menuitem" aria-labelledby="id6" tabindex="-1" data-collection="id2" data-key="c" data-react-aria-pressable="true"><span class="labels"><span class="label" id="id6" slot="label">Rows</span></span><kbd class="kbd">R</kbd></div></section>',

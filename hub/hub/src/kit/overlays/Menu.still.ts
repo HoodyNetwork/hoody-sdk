@@ -15,6 +15,8 @@ export interface StillItem extends Item {
 }
 export interface StillSection extends Omit<MenuSectionModel, 'items'> {
   items: StillItem[];
+  /** It came while the menu was open. */
+  late?: true;
   /** The notes that came after the section was drawn: read out, not drawn. */
   lateNotes?: readonly string[];
   /** The notes that hold no more: only their room stays. */
@@ -69,7 +71,7 @@ export function stillSections(was: readonly StillSection[] | undefined, now: rea
     taken.add(key);
     // Its title stands where the group began; here the group is only named. A note it shares with rows above is drawn up there.
     const own = was.some((w) => w.key === x.key);
-    sections.push({ key, danger: x.danger, rule: true, select: x.select, current: x.current, name: x.label ?? x.name, ...(own ? {} : { label: x.label }), notes: own ? [] : x.notes, items });
+    sections.push({ key, late: true, danger: x.danger, rule: true, select: x.select, current: x.current, name: x.label ?? x.name, ...(own ? {} : { label: x.label }), notes: own ? [] : x.notes, items });
   }
   return { sections, replaced: false };
 }

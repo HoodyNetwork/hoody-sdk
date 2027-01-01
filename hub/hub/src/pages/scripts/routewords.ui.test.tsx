@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('./data', async (orig) => {
   const real = await orig<Record<string, unknown>>();
   const { toItems } = await import('./logic');
-  const file = (p: string, label?: string) => ({ path: `default/1/${p}`, isDirectory: false, ...(label ? { magicComments: { label } } : {}) });
+  const file = (p: string, label?: string) => ({ path: `default/1/${p}`, isDirectory: false, ...(label ? { magicComments: { label, description: 'Price and stock of one article' } } : {}) });
   return {
     ...real,
     useOverview: () => {
@@ -88,6 +88,14 @@ describe('the Scripts list says a route file in words', () => {
     await userEvent.type(screen.getByRole('searchbox'), '/users/:id');
     expect(await screen.findByText('Users by id')).toBeTruthy();
     expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('finds a script by the description it shows', async () => {
+    open();
+    await screen.findByText('Hello');
+    await userEvent.type(screen.getByRole('searchbox'), 'stock of');
+    await waitFor(() => expect(screen.queryByText('Hello')).toBeNull());
+    expect(screen.getByText('Item lookup')).toBeTruthy();
   });
 });
 

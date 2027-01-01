@@ -1,5 +1,6 @@
 {
   "said": "{{name}} zamanlaması başlattı, {{at}}",
   "title": "Zamanlama {{name}}, {{at}}",
-  "open": "Zamanlamayı aç"
+  "again": "{{name}} zamanlamasının son çalışması başarısız oldu. Görevini şimdi yap.",
+  "open":"Zamanlamayı aç"
 }

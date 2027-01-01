@@ -1,5 +1,5 @@
-import { askVersions, can, knownVersion, laterVersion, restartGroup, restartsApart, routingNode, useCan, type GroupSkip, type GroupStep, type RealmsOf, type Target, type VersionFact } from '@core';
-import { Button, CellLines, Checkbox, Dialog, Link, RestartLine, RestartWork, Row, Stack, TextButton, useSearchParam, useStrings } from '@kit';
+import { askVersions, can, knownVersion, laterVersion, restartGroup, restartsApart, routingNode, useCan, useVersionsAtOnce, type GroupSkip, type GroupStep, type RealmsOf, type Target, type VersionFact } from '@core';
+import { Button, CellLines, Checkbox, Dialog, Link, RestartLine, RestartWork, Row, Stack, TextButton, useRestartNotice, useSearchParam, useStood, useStrings } from '@kit';
 import restartStrings from '@kit/states/RestartComputer.strings.en.json';
 import { UpdateBand } from '@kit/states/UpdateBand';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -35,9 +35,12 @@ export function useVersionUpdates({ computers, versions, available, serverOf }: 
   });
   const eligible = ready.filter((r) => r.target.container.server_name && available(r.computer));
   // "Later" puts only the band away, for a day: the tag on the card stands all the time.
-  const said = ready.filter((r) => !r.fact.later);
+  const waiting = ready.filter((r) => !r.fact.later);
+  const stood = useStood(!!computers?.length, waiting.map((r) => r.computer.id));
+  // Whoever may not restart gets no word at the page's edge (`late`): for them the band says every one.
+  const said = waiting.filter((r) => !may || stood(r.computer.id));
   const first = said[0];
-  const asks = eligible.filter((r) => !r.fact.later);
+  const asks = eligible.filter((r) => said.includes(r));
   const address = useSearchParam('win');
   const review = (rows: Choice[]) => {
     setOpened(rows);
@@ -46,6 +49,9 @@ export function useVersionUpdates({ computers, versions, available, serverOf }: 
   useWindowRequest('version-', may && !ready.length, (request) => {
     if (request === 'restart' && may && eligible.length && !opened) review(eligible);
   }, address);
+  // Known only after the list stood there: said at the page's edge, where no card moves for it.
+  const late = may ? eligible.filter((r) => waiting.includes(r) && !stood(r.computer.id)) : [];
+  useRestartNotice(late.map((r) => r.computer), (ids) => review(late.filter((r) => ids.includes(r.computer.id))), opened !== null);
   const close = useCallback(() => setOpened(null), []);
   return {
     /** The tag on a computer's own card or line: it asks about that one. None where it can't be restarted from here now. */
@@ -105,6 +111,7 @@ export function GroupQuestion({ choices, eligible, versions, realmsOf, close }: 
   const matches = (a: Choice, b: Choice) =>
     a.computer.id === b.computer.id && a.target.container.server_name === b.target.container.server_name &&
     a.target.project.id === b.target.project.id;
+  useVersionsAtOnce(choices.map((r) => r.computer.id));
   // Only a newer answer that nothing is waiting any more refuses one, never the age of the last answer.
   const valid = (target: Target) => {
     const choice = choices.find((r) => r.target === target);

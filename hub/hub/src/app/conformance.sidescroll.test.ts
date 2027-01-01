@@ -18,6 +18,7 @@ const BLIND =
 /** Each stays until its sideways overflow is fixed; then it moves to noSideScroll and leaves this list. */
 const OPEN: Record<string, string> = {
   'kit/layouts/nosidescroll.spec.ts': 'the proof of the old read',
+  'pages/ai/page.spec.ts': 'beside its own check of the label\'s boxes, which is the one that finds a cut line',
 };
 
 const specs = readdirSync(SRC, { recursive: true, encoding: 'utf8' })

@@ -15,6 +15,7 @@ import { Icon, type IconName } from '../icons';
 import { useSearchParam } from '../nav';
 import { ActionMenu, type MenuEntry } from '../overlays/Overlays';
 import { PageNameContext, usePageNamed } from '../look/pageName';
+import { LookPage, PageLead, usePhoneHead } from '../look/parts';
 import { useContentNarrow } from '../media';
 import { pageRegionOf } from '../pageRegion';
 import { motionOff } from '../perf';
@@ -33,6 +34,7 @@ import { StateBody } from './anatomy/StateBody';
 import type { EmptySpec, SectionProps, SectionState } from './anatomy/types';
 import an from './anatomy/anatomy.module.css';
 import { Faq, type FaqSpec } from './Faq';
+import { FrameHead } from './FrameHead';
 import { DetailHeader } from './ListDetailPage';
 import { PageHeader, type PageHeaderProps, PrimaryButton } from './PageHeader';
 import { useDetailPane } from './pane';
@@ -141,6 +143,19 @@ export interface PageLoadingProps {
  * draws the same thing with its own layout (its header, and a Skeleton as the content).
  */
 export function PageLoading({ title, subtitle, tabs, variant = 'detail', rows = 8 }: PageLoadingProps) {
+  const phone = usePhoneHead();
+  // On a phone every page has the one head of 52 px (PageLead), so the page that waits has it too: with another one, title and
+  // content jump up when the page comes, and the shell's strip of places stands above it until then.
+  if (phone) {
+    return (
+      <LookPage>
+        <PageLead title={title} {...(subtitle !== undefined ? { why: subtitle } : {})} {...(tabs !== undefined ? { tabs } : {})} />
+        <div data-page-loading="">
+          <Skeleton variant={variant} rows={rows} />
+        </div>
+      </LookPage>
+    );
+  }
   return (
     <PageFrame>
       <PageHeader title={title} {...(subtitle !== undefined ? { subtitle } : {})} {...(tabs !== undefined ? { tabsFollow: true } : {})} />
@@ -211,7 +226,7 @@ export function TablePage<K extends string = string>({ header, views, notice: gi
   const faq = keepSlot(givenFaq, 'faq', arrangement, blocks);
   return (
     <div className={cx(s.page, s.fill, className)} data-page-body="">
-      <PageHeader {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
+      <FrameHead {...header} tabsFollow={header.tabsFollow ?? views !== undefined} />
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {notice && <div className={s.noticeStack}>{notice}</div>}
       {stats && <div className={s.statsWrap}>{stats}</div>}
@@ -421,7 +436,7 @@ export function DetailPage<K extends string = string>({ header, titleWraps, titl
   return (
     <div ref={page} className={cx(s.page, s.capped, className)} data-page-body="">
       <NameMenuScope off={!titleIsName || !!header.titleFacts}>
-        <PageHeader {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={more} />
+        <FrameHead {...header} tabsFollow={header.tabsFollow ?? (views !== undefined || (tabs !== undefined && !banner && !notice))} menu={more} />
       </NameMenuScope>
       {views && <ViewStrip views={views} className={s.noticeStack} />}
       {banner && <div className={s.noticeStack}>{banner}</div>}

@@ -184,8 +184,13 @@ describe('odd names', () => {
     expect(q.get('select')).toBe(path.slice(5));
   });
   it('a path the Files page cannot show keeps its new tab, link and path, and loses the entries that lead into Files', () => {
+    const odd = '/srv/bell\u0007/j.txt';
+    expect([filesShows(odd), filesShows('/\\a/j.txt'), filesShows('/srv/50% off/a\\b.txt'), filesShows('/srv/app')]).toEqual([false, false, true, true]);
+    expect(make(thing(odd), { beside: vi.fn() }, true).ids).toEqual(['tab', 'link', 'copy', 'download', 'edit', 'who']);
+  });
+  it('how deep a path lies changes nothing', () => {
     const deep = '/a/b/c/d/e/f/g/h/i/j.txt';
-    expect([filesShows(deep), filesShows('/srv/50% off.txt'), filesShows('/srv/app')]).toEqual([false, false, true]);
-    expect(make(thing(deep), { beside: vi.fn() }, true).ids).toEqual(['tab', 'link', 'copy', 'download', 'edit', 'who']);
+    expect(filesShows(deep)).toBe(true);
+    expect(make(thing(deep), { beside: vi.fn() }, true).ids).toEqual(make(thing('/a/j.txt'), { beside: vi.fn() }, true).ids);
   });
 });

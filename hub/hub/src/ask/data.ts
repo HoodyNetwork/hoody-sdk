@@ -176,7 +176,8 @@ export interface AgentIO {
   /** Whether the chat runs on another agent's plan (Claude Code or Antigravity), from the same summary. */
   delegated(sid: string, realm: string): Promise<boolean>;
   replay(sid: string, realm: string): Promise<unknown>;
-  transcript(sid: string, realm: string): Promise<unknown>;
+  /** The saved record; with `after`, only what stands behind that many turns (its revision and number of turns come with it). */
+  transcript(sid: string, realm: string, after?: number): Promise<unknown>;
   confirm(sid: string, body: L.ConfirmBody, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
   answer(sid: string, body: L.AnswerBody, realm: string, tickets?: readonly Ticket[]): Promise<unknown>;
   approval(sid: string, realm: string): Promise<unknown>;
@@ -329,7 +330,7 @@ export function liveIO(target: Target): AgentIO {
     },
     state: (id, realm) => api(routes.state, { ...base, ...realmOf(realm), params: sid(id) }),
     replay: (id, realm) => api(routes.replay, { ...base, ...realmOf(realm), params: sid(id) }),
-    transcript: (id, realm) => api(routes.transcript, { query: { after_turn: 0 }, ...base, ...realmOf(realm), params: sid(id) }),
+    transcript: (id, realm, after = 0) => api(routes.transcript, { query: { after_turn: after }, ...base, ...realmOf(realm), params: sid(id) }),
     confirm: (id, body, realm, t) => api(routes.confirm, { ...base, ...realmOf(realm), params: sid(id), body, ...tix(t) }),
     answer: (id, body, realm, t) => api(routes.answer, { ...base, ...realmOf(realm), params: sid(id), body, ...tix(t) }),
     approval: (id, realm) => api(routes.approval, { ...base, ...realmOf(realm), params: sid(id) }),

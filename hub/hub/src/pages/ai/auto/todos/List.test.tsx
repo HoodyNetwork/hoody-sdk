@@ -28,7 +28,15 @@ const todo = (o: Record<string, unknown>) => ({ num: 1, state: 'ready', priority
 let items: Array<Record<string, unknown>> = [];
 let listRev = 3;
 let storeRev = 3;
-let full: Record<string, unknown> = {};
+/** The last page the agent answers; the ones after it fail. */
+let lastPage = Infinity;
+/** One page that fails by itself. */
+let badPage: number | null = null;
+/** One page whose answer does not come during the test. */
+let slowPage: number | null = null;
+/** What happens on the computer as a page is asked for. */
+let onPage: ((page: number) => void) | null = null;
+let full: Record<string, object> = {};
 let listReply: { status: number; body: unknown } | null = null;
 let revReply: { status: number; body: unknown } | null = null;
 
@@ -56,6 +64,10 @@ beforeEach(() => {
   queryClient.clear();
   listRev = 3;
   storeRev = 3;
+  lastPage = Infinity;
+  badPage = null;
+  slowPage = null;
+  onPage = null;
   listReply = null;
   revReply = null;
   items = [
@@ -74,7 +86,12 @@ beforeEach(() => {
   onFetch((c) => {
     const p = path(c.url);
     if (p.endsWith('/agent/todos') && listReply) return listReply;
-    if (p.endsWith('/agent/todos')) return { status: 200, body: { items, meta: { total: items.length }, revision: listRev } };
+    if (p.endsWith('/agent/todos')) {
+      const q = new URL(c.url).searchParams, page = Number(q.get('page') ?? 1), limit = Number(q.get('limit') ?? 0) || items.length;
+      onPage?.(page);
+      if (page > lastPage || page === badPage) return { status: 500, body: { error: 'no', code: 'internal' } };
+      return { status: 200, ...(page === slowPage ? { delayMs: 60_000 } : {}), body: { items: items.slice((page - 1) * limit, page * limit), meta: { total: items.length }, revision: listRev } };
+    }
     if (p.endsWith('/agent/todos/revision') && revReply) return revReply;
     if (p.endsWith('/agent/todos/revision')) return { status: 200, body: { revision: storeRev } };
     const m = /\/agent\/todos\/([^/]+)$/.exec(p);
@@ -90,6 +107,195 @@ afterEach(() => cleanup());
 const rowsShown = () => screen.queryAllByRole('row').map((r) => r.textContent ?? '');
 
 describe('TODOs list', () => {
+  const many = () => [...items, ...Array.from({ length: 1200 }, (_, i) => todo({ id: `todo_many${i}`, num: 10 + i, title: `Closed ${i}`, state: 'done', closed_at: '2026-10-26T00:00:00Z', body: 'x'.repeat(1000) }))];
+  const countOn = (tab: 'waiting' | 'done') => screen.getByRole('button', { name: new RegExp(`^${strings[`tab.${tab}`]} `) }).textContent?.replace(strings[`tab.${tab}`], '').trim();
+
+  it('a list of more than a megabyte is read in pages, to its end: then the numbers stand and nothing says that some are missing', async () => {
+    items = many();
+    await show();
+    expect(rowsShown().some((r) => r.includes('Pick the backup region'))).toBe(true);
+    expect(listCalls().map((c) => new URL(c.url).searchParams.get('page'))).toEqual(['1', '2', '3']);
+    expect(countOn('done')).toBe('1201');
+    expect(screen.queryByText(/of 1205/)).toBeNull();
+  });
+
+  it('a later page that cannot be read: what is there stays, the page says how much it is and claims no number; Try again reads the rest', async () => {
+    items = many();
+    lastPage = 1;
+    await show();
+    expect(rowsShown().some((r) => r.includes('Pick the backup region'))).toBe(true);
+    expect(screen.getByText(interpolate(strings['rest.failed'], { n: 500, total: 1205 }))).toBeInTheDocument();
+    expect(countOn('done')).toBe('…');
+    lastPage = Infinity;
+    const before = listCalls().length;
+    await userEvent.click(screen.getByRole('button', { name: strings.retry }));
+    await flush();
+    expect(countOn('done')).toBe('1201');
+    expect(screen.queryByText(/of 1205/)).toBeNull();
+    // Only what was missing is read; the page that is here is not read again.
+    expect(listCalls().slice(before).map((c) => new URL(c.url).searchParams.get('page'))).toEqual(['2', '3']);
+  });
+
+  it('a TODO that is not among the pages read is never said to be gone', async () => {
+    items = many();
+    lastPage = 1;
+    await show(`/ai/auto/todos?tab=done&sel=${R1}%2Ftodo_many1100`);
+    expect(screen.queryByText(strings['t.notFound'])).toBeNull();
+    expect(screen.getByText(strings['t.error'])).toBeInTheDocument();
+  });
+
+  const poll = async () => {
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.todosRev') }); });
+    await flush();
+  };
+  const pagesAsked = () => listCalls().map((c) => new URL(c.url).searchParams.get('page'));
+
+  it('a TODO removed between two pages: none is lost, and the numbers stand only once all pages are of one moment', async () => {
+    items = many();
+    let gone = false;
+    onPage = (page) => {
+      if (page !== 2 || gone) return;
+      gone = true;
+      // One of the first page goes: the first of page two moves to page one, which has been read already.
+      items = items.filter((x) => x.id !== 'todo_many0');
+      listRev = 4; // the poll has not seen it: the pages alone say it
+    };
+    await show('/ai/auto/todos?tab=done');
+    expect(gone).toBe(true);
+    // The first page once more, and nothing twice: the poll's older cursor has none of it read again.
+    expect(pagesAsked()).toEqual(['1', '2', '3', '1']);
+    expect(countOn('done')).toBe('1200');
+    await userEvent.type(screen.getByRole('searchbox'), 'Closed 495');
+    await flush();
+    expect(rowsShown().some((r) => r.includes('Closed 495'))).toBe(true);
+  });
+
+  it('a search while part of the list is missing never says that nothing matches', async () => {
+    items = many();
+    lastPage = 1;
+    await show('/ai/auto/todos?tab=done');
+    await userEvent.type(screen.getByRole('searchbox'), 'Closed 1100');
+    await flush();
+    expect(screen.queryByText(strings.noMatch)).toBeNull();
+    expect(screen.getAllByText(interpolate(strings['rest.failed'], { n: 500, total: 1205 })).length).toBeGreaterThan(0);
+    lastPage = Infinity;
+    await userEvent.click(screen.getByRole('button', { name: strings.retry }));
+    await flush();
+    expect(rowsShown().some((r) => r.includes('Closed 1100'))).toBe(true);
+    await userEvent.type(screen.getByRole('searchbox'), ' nowhere');
+    await flush();
+    expect(screen.getByText(strings.noMatch)).toBeInTheDocument();
+  });
+
+  it('a page that is here and cannot be read again: the list and its numbers stay, and it is said to be perhaps out of date', async () => {
+    items = many();
+    await show();
+    lastPage = 2;
+    listRev = storeRev = 4;
+    await poll();
+    expect(countOn('done')).toBe('1201');
+    expect(screen.queryByText(/of 1205/)).toBeNull();
+    expect(screen.getByText(strings.pollFailed)).toBeInTheDocument();
+    lastPage = Infinity;
+    items = items.filter((x) => x.id !== 'todo_many1100');
+    await userEvent.click(screen.getByRole('button', { name: strings.retry }));
+    await flush();
+    expect(screen.queryByText(strings.pollFailed)).toBeNull();
+    expect(countOn('done')).toBe('1200');
+  });
+
+  it('a list of one page that grows into two keeps its numbers until the second is read', async () => {
+    const all = many();
+    items = all.slice(0, 500);
+    await show();
+    expect(countOn('done')).toBe('496');
+    items = all.slice(0, 501);
+    listRev = storeRev = 4;
+    lastPage = 1;
+    await poll();
+    expect(countOn('done')).toBe('496');
+    expect(screen.getByText(strings.pollFailed)).toBeInTheDocument();
+    lastPage = Infinity;
+    await userEvent.click(screen.getByRole('button', { name: strings.retry }));
+    await flush();
+    expect(countOn('done')).toBe('497');
+  });
+
+  it.each([1, 2])('a first reading that fails as page %i is read again: a search says neither that it is still being read nor that nothing matches', async (failing) => {
+    items = many();
+    let third = false;
+    onPage = (page) => {
+      if (page === 3) { third = true; listRev = 4; }
+      else if (page === failing && third) badPage = failing;
+    };
+    await show('/ai/auto/todos?tab=done');
+    expect(countOn('done')).toBe('…');
+    expect(screen.queryByText(/of 1205/)).toBeNull();
+    await userEvent.type(screen.getByRole('searchbox'), 'nowhere');
+    await flush();
+    // Page 1 is the list's own read: the table says that it failed. A later one: what is shown may be out of date.
+    if (failing === 2) expect(screen.getAllByText(strings.pollFailed).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: strings.retry }).length).toBeGreaterThan(0);
+    expect(screen.queryByText(strings.noMatch)).toBeNull();
+    expect(screen.queryByText(/of 1205/)).toBeNull();
+  });
+
+  it('a list that is read again before the poll has seen the change has the open TODO read again too, once', async () => {
+    await show(`${OPEN}&sel=${R1}%2Ftodo_a`);
+    expect(screen.getByText('Use the vault for the new ones.')).toBeInTheDocument();
+    const before = todoCalls().length;
+    full.todo_a = { ...full.todo_a, body: 'Use the new vault.' };
+    listRev = storeRev = 4;
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => /auto\.todos"/.test(JSON.stringify(q.queryKey)) }); });
+    await flush();
+    expect(screen.getByText('Use the new vault.')).toBeInTheDocument();
+    await poll();
+    expect(todoCalls().length).toBe(before + 1);
+  });
+
+  it('a list that cannot be read for one poll and answers later at a newer cursor has the open TODO read after it', async () => {
+    await show(`${OPEN}&sel=${R1}%2Ftodo_a`);
+    storeRev = 4;
+    badPage = 1;
+    await poll();
+    full.todo_a = { ...full.todo_a, body: 'Use the vault in Frankfurt.' };
+    listRev = storeRev = 5;
+    badPage = null;
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => /auto\.todos"/.test(JSON.stringify(q.queryKey)) }); });
+    await flush();
+    await poll();
+    expect(screen.getByText('Use the vault in Frankfurt.')).toBeInTheDocument();
+  });
+
+  it('a poll that fails while the first reading still goes on: the page goes on saying that the rest is being read', async () => {
+    items = many();
+    revReply = { status: 500, body: { error: 'no', code: 'internal' } };
+    slowPage = 3;
+    await show('/ai/auto/todos?tab=done');
+    expect(pagesAsked()).toEqual(['1', '2', '3']);
+    expect(screen.getByText(strings.pollFailed)).toBeInTheDocument();
+    expect(screen.getByText(interpolate(strings['rest.reading'], { n: 1000, total: 1205 }))).toBeInTheDocument();
+  });
+
+  it('an older agent that knows no pages is asked once', async () => {
+    items = many();
+    listReply = { status: 200, body: { items, meta: { total: items.length }, revision: 3 } };
+    await show();
+    expect(pagesAsked()).toEqual(['1']);
+    expect(countOn('done')).toBe('1201');
+  });
+
+  it('the store moved: every page is read again', async () => {
+    items = many();
+    await show();
+    items = items.map((x) => (x.id === 'todo_many1100' ? { ...x, state: 'ready', closed_at: undefined } : x));
+    listRev = 4;
+    storeRev = 4;
+    await act(async () => { await queryClient.refetchQueries({ predicate: (q) => JSON.stringify(q.queryKey).includes('auto.todosRev') }); });
+    await flush();
+    expect(countOn('done')).toBe('1200');
+  });
+
   it('what waits for the person is the first tab when something waits: it holds only that, with what is asked under the title', async () => {
     await show();
     const row = rowsShown().find((r) => r.includes('Pick the backup region')) ?? '';

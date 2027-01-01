@@ -2,6 +2,8 @@
 // below the body's bottom edge a fade marks that edge ("more below"), in view at every size, the phone sheet included.
 import { hostEnv } from '@core';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { cx } from '@kit/controls/Button';
+import groupLook from '@kit/overlays/groupHead.module.css';
 import s from './board.module.css';
 
 export function FrameBody({ label, role, boxRef, children }: { label?: string; role?: 'region'; boxRef?: RefObject<HTMLDivElement | null>; children: ReactNode }) {
@@ -9,7 +11,7 @@ export function FrameBody({ label, role, boxRef, children }: { label?: string; r
   const box = boxRef ?? own;
   const below = useMoreBelow(box);
   return (
-    <div ref={box} className={s.browseBody} role={role} aria-label={label}>
+    <div ref={box} className={cx(groupLook.within, s.browseBody)} role={role} aria-label={label}>
       {children}
       {below ? <span className={s.moreBelow} data-more-below aria-hidden /> : null}
     </div>

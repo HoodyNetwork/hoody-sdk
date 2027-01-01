@@ -76,8 +76,13 @@ describe('a folder that was read after a failure', () => {
 });
 
 describe('the home folder a computer names', () => {
-  it.each<[string | null | undefined, string | null]>([['/home/ada', '/home/ada'], ['/root', '/root'], ['/', null], ['', null], [null, null], [undefined, null], ['/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q/r/s/t/u/v/w/x/y/z/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q/r/s/t/u/v/w/x/y/z/a/b/c/d/e/f/g/h/i/j/k/l/m/n/o/p/q/r/s/t/u/v/w/x/y/z', null]])('%s', (answer, home) => {
+  it.each<[string | null | undefined, string | null]>([['/home/ada', '/home/ada'], ['/root', '/root'], ['/', null], ['', null], [null, null], [undefined, null]])('%s', (answer, home) => {
     expect(homeNamed(answer)).toBe(home);
+  });
+  it('is taken however deep it lies, up to the 4,096 bytes a computer can name', () => {
+    const deep = '/a'.repeat(2048), over = '/a'.repeat(2049);
+    expect(homeNamed(deep)).toBe(deep);
+    expect(homeNamed(over)).toBeNull();
   });
 
   it.each<[string | null, readonly string[]]>([

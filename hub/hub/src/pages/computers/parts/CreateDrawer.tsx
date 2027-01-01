@@ -332,7 +332,7 @@ export function CreateDrawer({
     patch({ project: made.id });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [made?.id]);
-  // The browser has the window and the dropdowns the owner chose; the terminal keeps its own lists.
+  // The browser has the window and the dropdowns; the terminal keeps its own lists.
   const web = hostEnv().browserPage === true;
   const diff = create.held ? [] : changed(sendForm);
   // The New project form open with a name not yet sent: Get computer waits for it (a held project create was sent, so

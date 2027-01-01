@@ -8,9 +8,11 @@ import { SR_ONLY, interpolate } from '@kit';
 import { MAIL_PLANS } from '../fixtures';
 import know from '../getserver/strings.en.json';
 import page from '../page';
+import { ssdOnly, type DiskType, type Listing } from '../servers/logic';
 import market from '../servers/strings.en.json';
 import billing from '../strings.en.json';
 import { BARE_AI } from './offers.pure';
+import foot from './PlansFoot.strings.en.json';
 import words from './strings.en.json';
 import type { Offer } from './offers.pure';
 import { countriesLine, placesLine, setupLine, type W } from './words';
@@ -85,6 +87,24 @@ describe('a row', () => {
     await list();
     const all = plain(document.getElementById('machines'));
     for (const hidden of ['Falkenstein L', 'Tokyo L', 'Singapore M', 'Cascade Lake', 'Example DC']) expect(all, hidden).not.toContain(hidden);
+  }, SLOW);
+
+  it('equal machines are one row that says how many there are; the title counts the machines', async () => {
+    await list('', 'servers-equal');
+    const rows = ids().map((id) => plain(row(id)));
+    expect(rows).toHaveLength(12);
+    expect(rows.filter((x) => x.includes('D-2141I') && x.includes('Beauharnois'))).toEqual([expect.stringContaining('7 left')]);
+    expect(rows.filter((x) => x.includes('Warsaw'))).toEqual([expect.stringContaining('4 left')]);
+    expect(rows.filter((x) => /\d left/.test(x))).toHaveLength(2);
+    expect(plain(document.getElementById('machines'))).toContain('21');
+  }, SLOW);
+
+  it('a link to any of the equal machines opens the row they share', async () => {
+    await list('&sel=p11-5', 'servers-equal');
+    expect(screen.queryByText(words['table.gone'])).toBeNull();
+    const opened = document.querySelector('li[data-open]');
+    expect(plain(opened)).toContain('Beauharnois');
+    expect(plain(opened)).toContain('7 left');
   }, SLOW);
 
   it('the search and the filters stand above the machines', async () => {
@@ -417,7 +437,8 @@ describe('the Bare metal card', () => {
     expect(text).toContain(`${words['line.ai']} ${BARE_AI}x`);
     expect(text).toContain(`${limits.max_mailboxes} ${words['line.mail_other']}`);
     expect(text).toContain(interpolate(words['line.domains_other'], { count: String(limits.max_custom_domains) }));
-    expect(text).not.toMatch(/unlimited/i);
+    // Only the number of computers has no limit.
+    expect(text.replaceAll(words['computers.any'], '')).not.toMatch(/unlimited/i);
   }, SLOW);
 
   it.each(['plans-email-pending', 'plans-email-error'])('%s: no invented mailboxes, everything else stays', async (state) => {
@@ -437,3 +458,66 @@ describe('the Bare metal card', () => {
     }
   }, SLOW);
 });
+
+/** One column of the plans, by its name. */
+const column = async (name: string) => {
+  await list();
+  return within(await screen.findByRole('region', { name }, WAIT));
+};
+
+describe('storage', () => {
+  it('of a plan says SSD and NVMe, never hard drives', async () => {
+    await userEvent.click((await column('Plus')).getByRole('button', { name: words['line.storage'] }));
+    expect(await screen.findByText(words['line.storage.tip'], undefined, WAIT)).toBeInTheDocument();
+  }, SLOW);
+
+  it('of bare metal says nothing of the kind while one machine for rent has a hard drive', async () => {
+    const bare = await column(words.bare);
+    expect(bare.getByText(new RegExp(`${words['line.storage']}$`))).toBeInTheDocument();
+    expect(bare.queryByRole('button', { name: words['line.storage'] })).toBeNull();
+  }, SLOW);
+
+  it.each<[string, DiskType[][], boolean]>([
+    ['SSD and NVMe', [['NVMe'], ['SSD', 'NVMe']], true],
+    ['one hard drive among them', [['NVMe'], ['NVMe', 'HDD']], false],
+    ['SAS', [['SAS']], false],
+    ['a machine that names no kind', [['NVMe'], []], false],
+    ['no machine', [], false],
+  ])('%s', (_name, kinds, fast) => {
+    expect(ssdOnly(kinds.map((diskTypes) => ({ diskTypes, disks: diskTypes.map((type) => ({ type })) }) as unknown as Listing))).toBe(fast);
+  });
+  it('a machine with one drive that names no kind', () => {
+    expect(ssdOnly([{ diskTypes: ['NVMe'], disks: [{ type: 'NVMe' }, { type: null }] } as unknown as Listing])).toBe(false);
+  });
+});
+
+it.each([['Plus', MAIL_PLANS.paid_plans!.plus!], [words.bare, MAIL_PLANS.server_rental!]])('%s: mailboxes and own domains say what they are for and lead to the docs', async (name, limits) => {
+  const at = await column(name);
+  const own = limits.max_custom_domains as number;
+  const says = [
+    [words['line.mail_other'], words['line.mail.tip'], 'email-for-apps'],
+    [interpolate(words[own === 1 ? 'line.domains_one' : 'line.domains_other'], { count: String(own) }), words['line.domains.tip'], 'email-domain'],
+  ] as const;
+  for (const [term, tip, docs] of says) {
+    await userEvent.click(await at.findByRole('button', { name: term }, WAIT));
+    expect(await screen.findByText(tip, undefined, WAIT)).toBeInTheDocument();
+    expect((await screen.findByRole('link', { name: new RegExp(foot.docs) }, WAIT)).getAttribute('href')).toBe(`https://docs.hoody.com/web/${docs}/`);
+    await userEvent.keyboard('{Escape}');
+  }
+}, SLOW);
+
+it('processor, memory and snapshots say what they are: shared on a plan, all yours on bare metal', async () => {
+  const plus = await column('Plus');
+  const bare = within(await screen.findByRole('region', { name: words.bare }, WAIT));
+  const cores = bare.getByRole('button', { name: new RegExp(`^(${words['line.cores_one']}|${words['line.cores_other']})$`) });
+  const says = [
+    [plus.getByRole('button', { name: words['line.vcpu'] }), words['line.vcpu.tip']], [plus.getByRole('button', { name: words['line.ram'] }), words['line.ram.tip']],
+    [plus.getByRole('button', { name: words['line.snaps'] }), words['line.snaps.tip']], [cores, words['line.cores.tip']],
+    [bare.getByRole('button', { name: words['line.ram'] }), words['line.ram.own']],
+  ] as const;
+  for (const [term, tip] of says) {
+    await userEvent.click(term);
+    expect(await screen.findByText(tip, undefined, WAIT)).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+  }
+}, SLOW);

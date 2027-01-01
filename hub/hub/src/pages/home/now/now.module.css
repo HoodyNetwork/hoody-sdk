@@ -680,8 +680,8 @@
   display: none;
 }
 
-/* An example helps where nothing is there yet: with something that waits the page has its subject. */
-.main:has(> .board:not([data-calm])) [data-ask-ideas] {
+/* An example helps where nothing is there yet: with something that waits the page has its subject. What came late takes nothing away. */
+.main:has(> .board:not([data-calm], [data-below])) [data-ask-ideas] {
   display: none;
 }
 

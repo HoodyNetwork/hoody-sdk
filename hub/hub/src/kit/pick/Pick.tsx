@@ -11,6 +11,7 @@
 //   - No row has anything to tell: no detail side, and the list is as wide as its field.
 import { Fragment, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button as AriaButton } from 'react-aria-components';
+import { BareButton } from '../controls/BareButton';
 import { cx } from '../controls/Button';
 import { Link, type LinkProps } from '../controls/Link';
 import { ComputerSignSizeContext } from '../data/ComputerSign';
@@ -20,6 +21,7 @@ import { Icon } from '../icons';
 import { jumpTakes } from '../jumpWait';
 import { hubLocale } from '../lang';
 import { useMedia } from '../media';
+import groupLook from '../overlays/groupHead.module.css';
 import { Tooltip } from '../overlays/Popover';
 import { afterFrames, useIsPhone } from '../overlays/shared';
 import type { PickerAdd } from '../pickers/AddRow';
@@ -595,7 +597,7 @@ function Panel(props: PickProps & { ids: readonly string[]; phone: boolean; belo
             autoComplete="off"
             spellCheck={false}
           />
-          {searching ? <button type="button" className={s.iconButton} aria-label={t('clearSearch')} onClick={() => { setQuery(''); searchRef.current?.focus(); }}><Icon name="x" size="sm" /></button> : null}
+          {searching ? <BareButton className={s.iconButton} aria-label={t('clearSearch')} onClick={() => { setQuery(''); searchRef.current?.focus(); }}><Icon name="x" size="sm" /></BareButton> : null}
           <span className={s.srOnly} role="status">{searching ? t('found', { count: found.length }) : ''}</span>
         </div>
       ) : null}
@@ -637,7 +639,7 @@ function Panel(props: PickProps & { ids: readonly string[]; phone: boolean; belo
           >
             {groups.map((g) => (
               <div key={g.key} role={phone || !g.label ? undefined : 'group'} aria-label={g.label} className={s.group}>
-                {g.label ? <div className={s.groupHead} aria-hidden={phone ? undefined : true}><bdi>{g.label}</bdi></div> : null}
+                {g.label ? <div className={cx(groupLook.head, s.groupHead)} aria-hidden={phone ? undefined : true}><bdi>{g.label}</bdi></div> : null}
                 {g.rows.map(row)}
               </div>
             ))}
@@ -660,25 +662,25 @@ function Panel(props: PickProps & { ids: readonly string[]; phone: boolean; belo
       {turn || add || props.foot || (props.multiple && rows) ? (
         <footer className={s.foot}>
           {turn ? (
-            <button ref={addRef} type="button" className={s.add} data-turn="" onKeyDown={onAddKey} onFocus={() => setAtAdd(true)} onBlur={() => setAtAdd(false)} onClick={() => { (searchRef.current ?? listRef.current)?.focus({ preventScroll: true }); turn.onPress(); }}>
+            <BareButton ref={addRef} className={s.add} data-turn="" onKeyDown={onAddKey} onFocus={() => setAtAdd(true)} onBlur={() => setAtAdd(false)} onClick={() => { (searchRef.current ?? listRef.current)?.focus({ preventScroll: true }); turn.onPress(); }}>
               <Icon name={turn.back ? 'arrow-left' : 'menu'} size="sm" />
               <span>{turn.label}</span>
               {turn.note ? <span className={s.addNote}>{turn.note}</span> : null}
               {turn.back ? null : <Icon name="chevron-right" size="sm" />}
-            </button>
+            </BareButton>
           ) : null}
           {add ? (
-            <button ref={turn ? undefined : addRef} type="button" className={s.add} onKeyDown={onAddKey} onFocus={() => setAtAdd(true)} onBlur={() => setAtAdd(false)} onClick={() => { close(); afterFrames(add.onPress); }}>
+            <BareButton ref={turn ? undefined : addRef} className={s.add} onKeyDown={onAddKey} onFocus={() => setAtAdd(true)} onBlur={() => setAtAdd(false)} onClick={() => { close(); afterFrames(add.onPress); }}>
               <Icon name="plus" size="sm" />
               <span>{add.label}</span>
               {add.note ? <span className={s.addNote}>{add.note}</span> : null}
-            </button>
+            </BareButton>
           ) : null}
           {props.foot ? <span className={s.footEnd}>{props.foot(close)}</span> : null}
           {props.multiple ? (
             <>
-              <button type="button" className={s.quiet} disabled={pickable.every((id) => ids.includes(id))} onClick={() => props.onChangeMany([...new Set([...ids, ...pickable])])}>{t('all')}</button>
-              <button type="button" className={s.quiet} disabled={ids.length === 0} onClick={() => props.onChangeMany([])}>{t('clear')}</button>
+              <BareButton className={s.quiet} disabled={pickable.every((id) => ids.includes(id))} onClick={() => props.onChangeMany([...new Set([...ids, ...pickable])])}>{t('all')}</BareButton>
+              <BareButton className={s.quiet} disabled={ids.length === 0} onClick={() => props.onChangeMany([])}>{t('clear')}</BareButton>
               <span className={s.footCount} role="status">{ids.length ? t('count', { count: ids.length }) : t('none')}</span>
               <button type="button" className={s.done} onClick={close}>{t('done')}</button>
             </>

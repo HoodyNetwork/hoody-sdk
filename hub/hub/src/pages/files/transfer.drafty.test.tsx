@@ -3,7 +3,8 @@
 // what it leaves out stays in view (it decides whether to press Copy).
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { addOdd, resetFiles } from './fixtures';
+import { LONG_DIR } from './deep.fixtures';
+import { addOdd, addPath, resetFiles } from './fixtures';
 import page from './page';
 import strings from './strings.en.json';
 import ts from './Transfer.strings.en.json';
@@ -52,7 +53,8 @@ describe('copy / move dialogs', () => {
   });
 
   it('a refusal is one warn Band of table size, and the press stays off', async () => {
-    await renderPage(page, two('/home/ada', '/srv/a/b/c/d/e'));
+    addPath(LONG_DIR);
+    await renderPage(page, two('/home/ada', LONG_DIR));
     const d = await copyOf(/projects/);
     const refusal = await within(d).findByText(fill(ts['walk.deep'], { name: 'projects' }));
     expect(refusal.closest('[role="alert"]')).not.toBeNull();

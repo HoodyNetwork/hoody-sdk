@@ -10,8 +10,8 @@
 //     (the folders still needed), failed (a read failed), refused (why it cannot be copied and checked from the Hub),
 //     or done (its folders, files with sizes, links, and the pipes, sockets and devices the files program leaves out).
 //     Refused: an entry the listing could not read ('unreadable': the copy would stop part
-//     way); a name the Hub cannot read back at either end ('names': lossy, or one core cannot address); a path past
-//     the deepest folder core reads, at either end ('deep'); over WALK_MAX_ENTRIES entries or WALK_MAX_FOLDERS
+//     way); a name the Hub cannot read back at either end ('names': lossy, or one core cannot address); a path over
+//     the 4,096 bytes a computer can name, at either end ('deep'); over WALK_MAX_ENTRIES entries or WALK_MAX_FOLDERS
 //     folders ('big', said as soon as it is known). A path is judged at the source and where it goes, since the two
 //     sit at different depths.
 //     A link whose target the listing does not give as the link's own text is listed in `opaque`: it is copied, but
@@ -90,9 +90,9 @@ const abs = (root: string, rel: string) => (rel ? joinPath(root, rel) : root);
 function unreadable(src: string, dest: string, rel: string): 'names' | 'deep' | null {
   let deep = false;
   for (const p of [abs(src, rel), abs(dest, rel)]) {
-    // blockedPath says 'deep' only for a path whose names are all readable: any other answer is a name.
+    // blockedPath says 'long' only for a path whose names are all readable: any other answer is a name.
     const b = blockedPath(p);
-    if (b === 'deep') deep = true;
+    if (b === 'long') deep = true;
     else if (b) return 'names';
   }
   return deep ? 'deep' : null;

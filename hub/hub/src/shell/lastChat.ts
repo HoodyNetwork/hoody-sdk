@@ -1,11 +1,11 @@
 // The latest chat (the sign AI & Bots opens the overview, areaLinks.ts). The one open now; else the one last open in this tab, as long as it can be shown (its realm is
 // the one shown, its computer runs, nobody deleted it); else the one something happened in last, a Bot's or an agent's alike. New
 // only where there is no chat at all. Bare /ai, the jump key and the search all take it from here.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { computersByHandle } from '@core';
 import { useMissingChats } from '@kit/agent/missingChat';
 import type { PageManifest } from '@kit/page';
-import { useGo, useLiveRoute, useLocationHash, usePathname, useSearch } from '@kit/nav';
+import { useBarePath, useGo, useLiveRoute, useLocationHash, usePathname, useSearch } from '@kit/nav';
 import { shownStateOf, useShellData } from './context';
 import { accountMark } from './entryOwner';
 import { botHref, useAllMenuChats, useBotGone, useChatGone, useMenuBots } from './menuWork';
@@ -49,14 +49,14 @@ export function forgetChats(): void {
   left.clear();
 }
 
-export interface LastChat {
+interface LastChat {
   /** Where AI & Bots leads; undefined while nothing is known yet. */
   href: string | undefined;
   /** The chat something happened in last, of those known so far. */
   soFar: string | undefined;
 }
 
-export function useLastChat(pages: Pages): LastChat {
+function useLastChat(pages: Pages): LastChat {
   const data = useShellData();
   const visits = useLastPlaces();
   const bots = useMenuBots();
@@ -106,7 +106,7 @@ function useOpenChat(): { chat: string | null; address: string } {
 }
 
 /** The address of the latest chat. From an open chat it leads nowhere else: what is typed there stays. */
-export function useWorkHref(pages: Pages): string {
+function useWorkHref(pages: Pages): string {
   const { href } = useLastChat(pages);
   const { chat, address } = useOpenChat();
   const missing = useMissingChats();
@@ -124,9 +124,8 @@ export function focusChatBox(): void {
 /** So long the chats of all computers are waited for; after it the latest of those that answered is taken. */
 const WAIT_MS = 2500;
 
-/** Bare /ai is no page of its own in the browser: it leads on to the chat. True while that is being found, so that no empty page shows
- *  first. Also remembers the chats opened. */
-export function useLandOnChat(pages: Pages, on: boolean): boolean {
+/** Bare /ai is no page of its own in the browser: it leads on to the chat. Also remembers the chats opened. */
+function useLandOnChat(pages: Pages, on: boolean): void {
   const { chat, address } = useOpenChat();
   const hash = useLocationHash();
   const go = useGo();
@@ -151,14 +150,39 @@ export function useLandOnChat(pages: Pages, on: boolean): boolean {
   useEffect(() => {
     if (to && live() === AI) go(to, { replace: true });
   }, [to, go, live]);
-  return bare;
 }
 
-/** The same for whoever goes to the area by a key or from the search: straight to the chat. Off, an address stays as it is. */
-export function useToChat(pages: Pages, on: boolean): (to: string) => string {
-  const work = useWorkHref(pages);
-  return useCallback((to) => (on && to === AI ? work : to), [work, on]);
+// The latest chat follows the chats of every computer, the Bots, the places visited and the address with all it asks. So that not the
+// whole frame and the menu are drawn at each of these, one part that draws nothing reads them (LatestChat) and tells the result here.
+let work: string | undefined;
+const heard = new Set<() => void>();
+const listen = (f: () => void) => { heard.add(f); return () => void heard.delete(f); };
+const workNow = () => work;
+function tellWork(to: string | undefined): void {
+  if (to === work) return;
+  work = to;
+  for (const f of [...heard]) f();
 }
+
+/** Stands once in the frame: keeps the address of the latest chat, and leads bare /ai on to it. */
+export function LatestChat({ pages, on, lands }: { pages: Pages; on: boolean; /** Not while a link's realm is waited for. */ lands: boolean }): null {
+  useLandOnChat(pages, lands);
+  const to = useWorkHref(pages);
+  useLayoutEffect(() => {
+    tellWork(on ? to : undefined);
+    return () => tellWork(undefined);
+  }, [to, on]);
+  return null;
+}
+
+/** The address of the latest chat, as LatestChat found it; undefined where none stands. */
+export const useLatestWork = (): string | undefined => useSyncExternalStore(listen, workNow, workNow);
+
+/** Where bare /ai leads now, asked when somebody goes there; every other address stays as it is. */
+export const toLatestChat = (to: string): string => (to === AI ? work ?? to : to);
+
+/** True while the chat bare /ai leads to is being found, so that no empty page shows first. */
+export const useBareChat = (on: boolean): boolean => useBarePath(AI) && on;
 
 /** Whether a link leads to the very address that is open: a press on it then opens nothing and adds no step to go back over. */
 export function useIsHere(to: string): boolean {

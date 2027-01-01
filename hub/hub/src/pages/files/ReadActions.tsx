@@ -21,7 +21,7 @@ import { Find } from './Find';
 import { displayKind } from './kind';
 import { usePreviewSlot, useRootsOn } from './places/frame';
 import { LABEL_MAX, safeLabel } from './label';
-import { ALIAS_FIRST, OPEN_KEY, blockedPath, entryOk, joinPath, openLineOf, paneOpenOf, parentOf, partOk, partsOf, type Entry, type PaneKey, type PaneOpen } from './logic';
+import { ALIAS_FIRST, OPEN_KEY, blockedPath, entryOk, joinPath, openLineOf, paneOpenOf, parentOf, partsOf, type Entry, type PaneKey, type PaneOpen } from './logic';
 import type { PaneWindow } from './paneWindow';
 import { Preview, type PreviewFile } from './Preview';
 import { VersionsWindow } from './Versions';
@@ -149,7 +149,7 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask, li
     if (parts.length === 0) return t('ro.top');
     if ((kind === 'zip' || kind === 'download') && ALIAS_FIRST.has(parts[0]!)) return t('ro.alias');
     if (reservedWebdav(parts)) return t('ro.api');
-    if (parts.some((x) => !partOk(x))) return t('blocked.name');
+    if (blockedPath(p) === 'name') return t('blocked.name');
     return t('ro.noAddress');
   };
   const linkItem = (id: string, label: string, icon: 'download' | 'external' | 'pen', p: string, kind: LinkKind): RowActionEntry => {
@@ -160,8 +160,9 @@ export function useReadActions({ c, path, canChange, onMove, taken = [], ask, li
 
   // Open with: the apps-owned drawer, for this computer while it runs.
   const ow = useOpenWithEntry({ computerName: c.name, target: { project: { id: c.project_id }, container: { id: c.id, server_name: c.server_name } }, running: stateOf(c) === 'running' });
-  // The label is bounded so the launch's stored row name ("‹program› · ‹label›") is never cut later (OW_LABEL_UNITS).
-  const owFile = (p: string, name: string, e: Pick<Entry, 'dir' | 'type' | 'exec'>): OwFile => ({ path: p, name, label: safeLabel(name, LABEL_MAX, OW_LABEL_UNITS), type: e.type ?? (e.dir ? 'dir' : 'file'), ...(e.type ? {} : { typeGuessed: true }), ...(e.exec !== undefined ? { exec: e.exec } : {}) });
+  // The label is bounded so the launch's stored row name ("‹program› · ‹label›") is never cut later (OW_LABEL_UNITS). Read when
+  // something opens: a list makes the menu of every row in sight, and most are never pressed.
+  const owFile = (p: string, name: string, e: Pick<Entry, 'dir' | 'type' | 'exec'>): OwFile => ({ path: p, name, get label() { return safeLabel(name, LABEL_MAX, OW_LABEL_UNITS); }, type: e.type ?? (e.dir ? 'dir' : 'file'), ...(e.type ? {} : { typeGuessed: true }), ...(e.exec !== undefined ? { exec: e.exec } : {}) });
   const owOpen = (a: Parameters<typeof ow.open>[0]) => { setOpen(null); ow.open(a); };
   const owOff = ow.can ? null : t('ow.off');
   const owItem = (id: string, label: string, icon: 'terminal' | 'apps' | 'play' | 'programs', why: string | null, onAction: () => void): RowActionEntry =>

@@ -4,7 +4,7 @@
    The palette that stands behind the line `:root,` is the one in use: to choose another, move that line to its block. In the
    preview `?night=slate|ink|graphite|before` shows each of them (app/main.tsx). */
 
-/* Before 29 December: nearly black. Only to compare, until a palette is chosen. */
+/* Nearly black. Only to compare. */
 :root[data-hx-night="before"] {
   --night-strip: #060605; /* the strip of signs */
   --night-ground: #0e0e0d; /* the page and the menu */

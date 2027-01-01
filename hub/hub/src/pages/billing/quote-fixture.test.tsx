@@ -63,10 +63,10 @@ describe('quoteForListing', () => {
 
 const open = async (kind: 'rent' | 'reserve', item: string, days: number) => {
   await renderPage(page, { state: 'many', path: `/billing?checkout=${kind}&item=${item}&days=${days}` });
-  return screen.findByRole('dialog');
+  return screen.findByRole('dialog', undefined, { timeout: 20000 }); // the first window of a file loads its parts
 };
 
-describe('the fixture checkout quotes the opened item', () => {
+describe('the fixture checkout quotes the opened item', { timeout: 60_000 }, () => {
   it('Falkenstein L for 30 days is $69.00, not the one fixed price', async () => {
     const dialog = await open('rent', 'l01', 30);
     await waitFor(() => expect(lineOf(dialog, order.today)).toHaveTextContent('$69.00'));

@@ -224,10 +224,10 @@ export function liveSave(a: LiveSave): Promise<Out> {
 }
 
 /** What the chosen AI answered about the time in the words, as text; null when no usable answer came. One call, never sent again
- *  by itself. It changes nothing, so nothing is held for it. */
+ *  by itself. It changes nothing, so nothing is held for it and no note says a change may have gone through (recovers). */
 export async function askTime(model: string, words: string, now: number, zone: string, signal: AbortSignal): Promise<string | null> {
   try {
-    return readText(await api(routes.readTime, { ctx: capture(null), body: readBody(model, words, now, zone), signal } as never));
+    return readText(await api(routes.readTime, { ctx: capture(null), body: readBody(model, words, now, zone), signal, recovers: true } as never));
   } catch {
     return null;
   }

@@ -117,7 +117,7 @@ function One({ c, computers, ask, here, onScreen, onClose, onMove, onFile, onGon
     <>
       <ActionMenu
         trigger={null} anchor={at} isOpen={ask.isOpen} onOpenChange={(on) => { if (!on) onClose(); }} label={tp('more', { name })} about={{ name, ...(entry.dir ? { sign: top ? 'disk' as const : 'folder' as const } : {}) }}
-        items={manage ? [...items, '-', { id: 'manage', label: tp('manage'), icon: 'settings', onAction: () => go(manage) }] : items}
+        items={items} {...(manage ? { footer: [{ id: 'manage', label: tp('manage'), icon: 'settings' as const, onAction: () => go(manage) }] as const } : {})}
       />
       {open ? <RowWindows c={c} window={open} taken={taken} sayMade={sayMade} onWindow={setOpen} onOpenStorage={() => { setOpen(null); go(links.storage(computerHandle(c), c.id)); }} onLeft={(now) => setLeft({ now })} onClose={() => setOpen(null)} /> : null}
       {reads.overlay}

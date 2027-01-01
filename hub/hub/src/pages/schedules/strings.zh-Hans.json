@@ -700,7 +700,6 @@
   "bf.who.commands": "{{count}} 个由命令执行",
   "bf.who.web": "{{count}} 个由 Web 请求执行",
   "bf.offMany": "{{count}} 台电脑已关机。这些电脑上的定时任务都不会运行。",
-  "bf.log": "其日志",
   "bf.nextIn": "下一次：{{when}}",
   "bf.paused": "{{count}} 个已暂停",
   "faq.group.plan": "安排时间",

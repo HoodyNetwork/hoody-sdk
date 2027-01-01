@@ -192,7 +192,7 @@ test('billing: after the Buy button the focus is on the first action of the fini
   seen.push(look(p, 'enter', 80, 24));
   const terms = await tabTo(p, /terms|agree/i, 12);
   seen.push(look(p, `tab-to-terms(${terms})`, 80, 24));
-  await step(p, 'space');
+  // The agreement of a purchase opens ticked: Space would take the tick away.
   const confirm = await tabTo(p, /^Buy Plus for /, 12);
   seen.push(look(p, `tab-to-confirm(${confirm})`, 80, 24));
   await step(p, 'enter');
@@ -346,8 +346,8 @@ test('home: the control that replaces a pressed one takes the focus (What is Hoo
   await step(p, 'enter');
   seen.push(look(p, 'enter', 80, 24));
   const last = seen[seen.length - 1]!;
-  // The pressed control is gone from the page's head; the head's first one has the focus, by name.
-  const ok = at && last.focused && last.shown && /^New Bot/.test(last.name);
+  // The pressed control is gone from the page's head; the head's first one, the New menu, has the focus, by name.
+  const ok = at && last.focused && last.shown && /^New$/.test(last.name);
   report('home-what-is', seen, ok ? 'PASS' : 'FAIL');
   expect(ok).toBe(true);
 });

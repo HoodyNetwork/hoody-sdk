@@ -4,7 +4,6 @@
   "needs.whyFirst": "Prima viene ciò che richiede la tua attenzione. Il resto è da leggere, per giorno.",
   "needs.whyMore": "{{n}} o più richiedono la tua attenzione. Il resto è da leggere, per giorno.",
   "needs.whyNone": "Nulla richiede la tua attenzione. Il resto è da leggere, per giorno.",
-  "needs.whyUnknown": "L'Hub non ha potuto verificare se c'è un pagamento in sospeso.",
   "needs.whyAll": "Hai letto tutto. Le nuove notifiche arrivano qui.",
   "bell.rest": "Da leggere",
   "needs.more": "Mostra altri {{n}}",

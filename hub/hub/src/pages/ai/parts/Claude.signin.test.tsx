@@ -409,9 +409,10 @@ describe('the code field', () => {
     expect(screen.getByText(s('claude.codeShape'))).toBeInTheDocument();
   });
 
-  it('the code field is secret entry: masked, a one-time code, and emptied when the Hub\'s context ends', async () => {
+  it('the code field is secret entry: masked, never filled by the browser, and emptied when the Hub\'s context ends', async () => {
     const u = await signedInStep();
-    expect(field().getAttribute('autocomplete')).toBe('one-time-code');
+    expect(field().getAttribute('autocomplete')).toBe('new-password');
+    expect(field().getAttribute('data-1p-ignore')).toBe('true');
     expect(field().getAttribute('type')).toBe('password');
     await u.click(field());
     await u.paste(CODE);

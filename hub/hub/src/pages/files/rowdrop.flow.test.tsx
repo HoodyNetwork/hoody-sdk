@@ -573,9 +573,11 @@ describe('rowdrag.ts', () => {
     // Every rowsMayGo refusal stays one, on either pane, key or not.
     for (const pane of ['a', 'b'] as const) {
       for (const key of [false, true]) {
-        for (const dest of ['/home/ada', '/home/ada/projects', '/home/ada/projects/x', '/a/b\\c']) expect(dropHow(ok, at(pane, 'c1', dest), key)).toBeNull();
+        for (const dest of ['/home/ada', '/home/ada/projects', '/home/ada/projects/x', '/a/b\tc', '/\\a']) expect(dropHow(ok, at(pane, 'c1', dest), key)).toBeNull();
       }
     }
+    // A folder with a % or a \ in its name takes a drop like any other.
+    for (const dest of ['/a/b\\c', '/a/50% off']) expect(dropHow(ok, at('a', 'c1', dest), false)).toBe('move');
     // The same pane on another computer (a source that moved): no drop, never the cross-computer words.
     expect(dropHow(ok, at('a', 'c2', '/tmp'), false)).toBeNull();
   });
@@ -587,13 +589,17 @@ describe('rowdrag.ts', () => {
     expect(rowsMayGo(ok, 'c1', '/home/ada/projects/x')).toBe(false);
     expect(rowsMayGo(ok, 'c1', '/home/ada/projects2')).toBe(true);
     expect(rowsMayGo({ ...ok, items: [{ ...ok.items[0]!, dir: false }] }, 'c1', '/home/ada/projects/x')).toBe(true);
-    expect(rowsMayGo(ok, 'c1', '/a/b\\c')).toBe(false);
+    expect(rowsMayGo(ok, 'c1', '/a/b\tc')).toBe(false);
+    expect(rowsMayGo(ok, 'c1', '/\\a')).toBe(false);
+    expect(rowsMayGo(ok, 'c1', '/a/b\\c')).toBe(true);
   });
   it('says why rows cannot go into a destination on their computer: already there, a folder into itself, a blocked path', () => {
     expect(rowsNoGo(ok, '/home/ada')).toBe('here');
     expect(rowsNoGo(ok, '/home/ada/projects')).toBe('intoItself');
     expect(rowsNoGo(ok, '/home/ada/projects/x')).toBe('intoItself');
-    expect(rowsNoGo(ok, '/a/b\\c')).toBe('blocked');
+    expect(rowsNoGo(ok, '/a/b\tc')).toBe('blocked');
+    expect(rowsNoGo(ok, '/\\a')).toBe('blocked');
+    expect(rowsNoGo(ok, '/a/b\\c')).toBeNull();
     expect(rowsNoGo(ok, '/tmp')).toBeNull();
     expect(rowsNoGo(ok, '/home/ada/projects2')).toBeNull();
     expect(rowsNoGo({ ...ok, items: [{ ...ok.items[0]!, dir: false }] }, '/home/ada/projects/x')).toBeNull();

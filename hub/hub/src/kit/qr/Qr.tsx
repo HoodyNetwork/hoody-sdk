@@ -19,6 +19,7 @@ import { ExtLink, webAddress } from '../controls/Link';
 import { useCopy } from '../data/Ids';
 import { Icon } from '../icons';
 import { useWipeOn } from '../forms/wipe';
+import { frameEdge } from '../hubFrame';
 import { InfoTip } from '../overlays/InfoTip';
 import { afterFrames, useIsPhone } from '../overlays/shared';
 import { useStrings } from '../strings';
@@ -469,6 +470,7 @@ export function QrButton({ url, name, secret = true, keyed = secret, reach, rese
         onOpenChange={(o) => !o && close()}
         placement="bottom end"
         offset={6}
+        {...frameEdge()}
         className={s.popover}
       >
         <Dialog className={s.dialog} aria-label={t('qr.title', { name })}>

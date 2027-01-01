@@ -1,5 +1,5 @@
 // A discount code on a machine in stock, on the REAL core and the live hooks, against a small shop that keeps the API's
-// rules (rental.service.ts): a row's prices carry the code already, `sale.list_prices` holds the normal ones, `list_price`
+// rules: a row's prices carry the code already, `sale.list_prices` holds the normal ones, `list_price`
 // stands on a tier only where the machine's own offer is cheaper today and then names the renewal with the code taken off.
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the billing page in the app's router, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -47,7 +47,7 @@ const NORMAL: Record<string, number> = { '30': 10000, '90': 27000 };
 const calls: { method: string; route: string; body: Record<string, unknown> | null }[] = [];
 const rents = () => calls.filter((c) => c.method === 'POST' && c.route.endsWith('/rent'));
 
-/** The row as rental.service.ts builds it. */
+/** The row as the API answers it. */
 function machine() {
   const pct = S.code ?? 0;
   const tiers = Object.fromEntries(Object.entries(NORMAL).map(([d, list]) => {
@@ -210,15 +210,19 @@ describe('a machine in the list, and opened', () => {
   }, T);
 });
 
+/** The price to keep it longer, named by how long that is. */
+const MORE_DAYS = '30 more days';
+
 describe('the order window', () => {
-  it('code only, with a setup fee: the parts, the normal total struck, and the reduced renewal; paid at that price', async () => {
+  it('code only, with a setup fee: the normal rental, what the code takes off and the setup add up to today; the reduced renewal; paid at that price', async () => {
     S.setup = 2500;
     await open(ORDER);
     const d = await priced('$120.00');
-    await waitFor(() => expect(words(line(d, order.today))).toBe(`$125.00 $120.00${REDUCED}`), WAIT);
-    expect(words(line(d, order['part.rental']))).toBe('$95.00');
+    await waitFor(() => expect(words(line(d, REDUCED))).toBe('−$5.00'), WAIT);
+    expect(words(line(d, order['part.rental']))).toBe('$100.00');
     expect(words(line(d, order['part.setup']))).toBe('$25.00');
-    expect(words(line(d, order['then.machine']))).toBe('$95.00 for 30 more days');
+    expect(words(line(d, order.today))).toBe('$120.00');
+    expect(words(line(d, MORE_DAYS))).toBe('$95.00');
     await agreeAndPress(d);
     expect(rents().map((c) => c.body)).toEqual([{ rental_days: 30, max_charge_cents: 12000 }]);
     // The code is used up: the machines are read again, at the normal price.
@@ -229,15 +233,16 @@ describe('the order window', () => {
     S.offer = 20;
     await open(ORDER);
     const d = await priced('$80.00');
-    await waitFor(() => expect(words(line(d, order['then.machine']))).toBe(`$95.00 for 30 more days${REDUCED}`), WAIT);
+    await waitFor(() => expect(words(line(d, MORE_DAYS)?.parentElement)).toBe(`${MORE_DAYS}$95.00${REDUCED}`), WAIT);
     expect(words(line(d, order.today))).toBe('$80.00');
+    expect(line(d, REDUCED)).toBeFalsy();
   }, T);
 
   it('the machine\'s own offer only: at the list price afterwards', async () => {
     S.code = null; S.offer = 20;
     await open(ORDER);
     const d = await priced('$80.00');
-    await waitFor(() => expect(words(line(d, order['then.machine']))).toBe(order['then.sale']), WAIT);
+    await waitFor(() => expect(words(line(d, MORE_DAYS))).toBe(order['then.sale']), WAIT);
   }, T);
 
   it.each([['used up in the same second', 'SALE_CODE_STATE'], ['ended while the window was open', 'CHARGE_EXCEEDS_MAX']] as const)('the code %s: nothing charged, the normal price to agree to, and that is what is sent', async (_n, refuse) => {
@@ -249,9 +254,9 @@ describe('the order window', () => {
     d = await priced('$100.00');
     expect(words(d)).toContain('Nothing was charged.');
     expect(words(d)).not.toContain('nothing appears to have been charged');
-    await waitFor(() => expect(d.querySelector('del')).toBeNull(), WAIT);
+    await waitFor(() => expect(line(d, REDUCED)).toBeFalsy(), WAIT);
     await waitFor(() => expect(words(d)).toContain(strings['sale.over']), WAIT);
-    expect(words(line(d, order['then.machine']))).toBe('$100.00 for 30 more days');
+    expect(words(line(d, MORE_DAYS))).toBe('$100.00');
     expect(within(d).getByRole('checkbox')).not.toBeChecked();
     await agreeAndPress(d);
     expect(rents().map((c) => c.body?.max_charge_cents)).toEqual([9500, 10000]);

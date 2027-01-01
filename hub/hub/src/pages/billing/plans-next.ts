@@ -1,6 +1,6 @@
 // The facts behind each column's "Next" hint and the
 // Bare metal band. Pure: the page passes the catalogue columns and the market's listings, and words them itself.
-import { bareFromCents, type Listing } from './servers/logic';
+import { bareFromCents, ssdOnly, type Listing } from './servers/logic';
 import type { PlanCard } from './logic';
 
 /**
@@ -40,6 +40,8 @@ export interface BareFacts {
   cores: Span | null;
   ramGb: Span | null;
   diskGb: Span | null;
+  /** Every one of them has SSD and NVMe drives alone. */
+  ssdOnly?: boolean;
   /** The machines' network port speeds, in Mbps. */
   netMbps: Span | null;
   /** How many countries the machines are in (0 when no listing names one). */
@@ -68,6 +70,7 @@ export function bareFacts(read: { listings: readonly Listing[]; failed: readonly
     cores: span(month.map((l) => l.cores)),
     ramGb: span(month.map((l) => l.ramGb)),
     diskGb: span(month.map((l) => l.diskGb)),
+    ssdOnly: ssdOnly(month),
     netMbps: span(month.map((l) => l.bandwidthMbps)),
     countries: new Set(month.map((l) => l.country).filter(Boolean)).size,
     countryCodes: [...new Set(month.map((l) => l.country).filter((c): c is string => !!c))].sort(),

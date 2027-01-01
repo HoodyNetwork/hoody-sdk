@@ -83,7 +83,7 @@ export function TransferDialog(p: TransferProps) {
   const dest = useFolder(c, destFolder, true);
   const taken = dest.data && !dest.isError ? dest.data.entries.map((e) => e.name) : null;
   const newName = taken ? (taken.includes(entry.name) ? keepBothName(entry.name, taken, entry.dir) : entry.name) : null;
-  const nameBad = newName !== null && nameProblem(newName, destFolder) !== null;
+  const nameBad = newName !== null && nameProblem(newName, destFolder, [], true) !== null;
   const target = newName !== null && !nameBad ? joinPath(destFolder, newName) : null;
   // Why nothing can go into the folder shown: said under its field.
   const off = useWriteOff(c)(destFolder) ?? (dest.isError ? tw('unread') : null);

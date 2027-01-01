@@ -8,7 +8,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetUnknownCheckouts } from './data';
 import type * as Data from './data';
-import { PAY } from './order/order.testing';
+import { PAY, findPriced } from './order/order.testing';
 import order from './order/strings.en.json';
 import page from './page';
 import strings from './strings.en.json';
@@ -100,7 +100,7 @@ describe('a payment that went through', () => {
   const pay = async () => {
     await renderPage(page, { state: 'many', path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: PAY.pay }, { timeout: 20_000 });
+    await findPriced(dialog, PAY.pay);
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await userEvent.click(within(dialog).getByRole('button', { name: PAY.pay }));
     await waitFor(() => expect(charged()).toBeInTheDocument(), { timeout: 20_000 });
@@ -138,7 +138,7 @@ describe('a payment that went through', () => {
   it('the list read fails while the payment is out: "Paying" stays, with no Close over a request that is out', async () => {
     await renderPage(page, { state: 'send-slow', path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
     const dialog = await screen.findByRole('dialog');
-    await within(dialog).findByRole('button', { name: PAY.pay }, { timeout: 20_000 });
+    await findPriced(dialog, PAY.pay);
     await userEvent.click(within(dialog).getByRole('checkbox'));
     await userEvent.click(within(dialog).getByRole('button', { name: PAY.pay }));
     const paying = () => within(screen.getByRole('dialog')).getByText(strings['mkt.posting']);
@@ -156,7 +156,7 @@ describe('a payment that went through', () => {
   it('a kept payment opened from the band whose server is listed: its answer shows the receipt, not "settled"', async () => {
     await renderPage(page, { state: 'send-unknown-resolves', path: `/billing?view=wallet&checkout=pay&sub=${HELD}` });
     const first = await screen.findByRole('dialog');
-    await within(first).findByRole('button', { name: PAY.pay }, { timeout: 20_000 });
+    await findPriced(first, PAY.pay);
     await userEvent.click(within(first).getByRole('checkbox'));
     await userEvent.click(within(first).getByRole('button', { name: PAY.pay }));
     await within(first).findByRole('button', { name: strings['buy.checkAgain'] }, { timeout: 20_000 });
@@ -188,8 +188,8 @@ describe('a payment that went through', () => {
   ])('%s just bought: "Paid" and its amount stay when the reads after it fail, come back, or come back empty', async (_, query, name) => {
     await renderPage(page, { path: `/billing?view=plans&${query}` });
     const dialog = await screen.findByRole('dialog');
-    const tick = await within(dialog).findByRole('checkbox', undefined, { timeout: 20_000 });
-    await userEvent.click(tick);
+    // A purchase opens with the agreement ticked.
+    expect(await within(dialog).findByRole('checkbox', undefined, { timeout: 20_000 })).toBeChecked();
     await userEvent.click(within(dialog).getByRole('button', { name }));
     await waitFor(() => expect(paidStep()).toMatch(/\$\d/), { timeout: 20_000 });
     const said = paidStep();

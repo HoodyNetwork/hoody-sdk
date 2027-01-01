@@ -26,7 +26,7 @@
 //   it (standingWatch.ts), and when the person comes back to the tab, for a page that calls no computer (returnWatch.ts).
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { chatTitle } from '@kit/ask.pure';
-import { computerState, routingNode, targetOfRow, useCan } from '@core';
+import { askVersionAgain, computerState, routingNode, targetOfRow, useCan } from '@core';
 import { computerHandle, computerPlaces, computerServerFacts, computerServers, watchServerNames, chooseComputer, chooseNoComputer, computerBeingMade, computerChoiceRev, computerColor, computerRealmsKnown, computerShownState, computerStanding, computersPageOf, defineQuery, dropComputer, isComputerRow, noteComputerRows, pickComputer, queryClient, rememberedComputerId, useComputersAll, useCore, useLongMaking, useRealms } from '@core';
 import { computerOutsideRealm, containersRoute, notificationSummary, onNotificationSummary, snapshot, switchRevision, useBotsNeedingYou, useBotsWaitingRead, useChatAttention, useUnseenReports } from '@core/shell';
 import { countryFlag } from '@kit/format';
@@ -35,6 +35,7 @@ import { useStrings } from '@kit/strings';
 import { hostEnv } from '@core/host-env';
 import { BotAlertRunner } from './notify/botAlert';
 import { refreshRealms } from './realmsRefresh';
+import { sameRows } from './sameRows';
 import { requestSignOut } from './signOut';
 import { ShellDataProvider, type ShellComputer, type ShellData, type ShellRealm } from './context';
 import type { RoomRow } from '@core';
@@ -52,6 +53,7 @@ import { startSwitch } from './switchOp';
 import strings from './strings.en.json';
 
 const NO_HOSTS: NonNullable<ShellData['botHosts']> = [];
+const NO_NOTICES: NonNullable<ShellData['needNotices']> = [];
 
 /** A realm switch shows only once it has run this long, so a fast one never flashes. */
 export const SWITCH_SHOW_MS = 300;
@@ -295,7 +297,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   // Computers of other realms, where the list read holds them (see realmRows): only for what waits there.
   const farHosts = useMemo(() => (mayReadComputers && containers ? realmRows ?? [] : []).flatMap((c) => c.id && c.project_id && computerState(c.status) === 'running' && !containers?.includes(c)
     ? [{ id: c.id, project: c.project_id, name: textOf(c.name), node: routingNode(c) }] : []), [mayReadComputers, realmRows, containers]);
-  const realmChats = useRealmChats(computersRead === 'loading' ? undefined : chatHosts, farHosts, shownRow ? savedChats.map((r) => ({
+  const { chats: realmChats, unheard } = useRealmChats(computersRead === 'loading' ? undefined : chatHosts, farHosts, shownRow ? savedChats.map((r) => ({
     computer: computerHandle({ id: shownRow.id, name: textOf(shownRow.name) || t('top.computerUnnamed') }), id: shownRow.id, realm: r.realm, sid: r.id, title: chatTitle(r.name, r.firstMessage),
   })) : [], openGates);
   // The Bots' number holds those that wait in another realm too, once the first number may be said at all.
@@ -311,16 +313,24 @@ export function LiveShellData({ children }: { children: ReactNode }) {
   const menuBots = useMemo(() => botRows, [botRowsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- the key is all of it: the same rows keep the same list
   const silentKey = useSilentComputers(botHosts ?? NO_HOSTS).join(' ');
   const silent = useMemo(() => (silentKey ? silentKey.split(' ') : []), [silentKey]);
+  const wasSilent = useRef(silent);
+  useEffect(() => {
+    askVersionAgain(wasSilent.current.filter((id) => !silent.includes(id)));
+    wasSilent.current = silent;
+  }, [silent]);
 
   // What the notices and Billing say of "Needs you" (needNotices.tsx), each kept for the account it was read for.
-  const [noticesRead, setNoticesRead] = useState<{ account: string | null; rows: NonNullable<ShellData['needNotices']> }>();
+  const [noticesRead, setNoticesRead] = useState<{ account: string | null; rows: NonNullable<ShellData['needNotices']> | null }>();
   const [dueRead, setDueRead] = useState<DueRead & { account: string | null }>();
-  const onNotices = useCallback((read: NonNullable<ShellData['needNotices']>) => setNoticesRead({ account, rows: read }), [account]);
+  const onNotices = useCallback((read: NonNullable<ShellData['needNotices']> | null) => setNoticesRead({ account, rows: read }), [account]);
   const onDue = useCallback((read: DueRead) => setDueRead({ account, ...read }), [account]);
-  const needNotices = noticesRead?.account === account ? noticesRead.rows : undefined;
+  const noticesFailed = noticesRead?.account === account && noticesRead.rows === null;
+  // Those that could not be read have no rows, and the bell does not wait for them.
+  const needNotices = noticesRead?.account === account ? noticesRead.rows ?? NO_NOTICES : undefined;
   const due = dueRead?.account === account ? dueRead.due : undefined;
   const dueUnknown = dueRead?.account === account && !dueRead.known;
 
+  const [keep] = useState(() => sameRows<ShellComputer>());
   const value = useMemo<ShellData>(() => {
     const realms: ShellRealm[] = (realmsView.rows ?? []).map((r) => ({
       id: r.id,
@@ -332,7 +342,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
     const realmName = (id: string) => realms.find((r) => r.id === id)?.name ?? t('top.realmAll');
     const places = computerPlaces(listed ?? []);
     const servers = computerServers(listed ?? []);
-    const computers: ShellComputer[] = (listed ?? []).map((c, i) => ({
+    const computers = keep((listed ?? []).map((c, i): ShellComputer => ({
       id: c.id,
       project: c.project_id || undefined,
       projectName: textOf(c.project_alias) || undefined,
@@ -350,7 +360,7 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       ...(computerBeingMade(c.status) ? { making: long.has(c.id) ? 'long' as const : 'now' as const } : {}),
       // Only a normalised hex reaches the shell; anything else is no colour, so no mark.
       color: computerColor(c) ?? undefined,
-    }));
+    })));
     const selected = computers.find((c) => c.id === core.target?.container.id);
     const failed = computers.filter((c) => c.state === 'failed' || c.state === 'expired').map((c) => c.name);
     const id = core.identity;
@@ -405,15 +415,17 @@ export function LiveShellData({ children }: { children: ReactNode }) {
       chatsAtLeast: realmChats.atLeast,
       needNotices: needNotices?.filter((n) => !isTold(n, failed, due)),
       due: due ?? undefined,
-      dueUnknown,
+      // Billing that has not answered in time is as unknown as one that failed.
+      dueUnknown: dueUnknown || (account !== null && realmChats.late && due === undefined),
+      noticesUnread: noticesFailed || (account !== null && realmChats.late && needNotices === undefined),
       needsBeside: besideUnread(needNotices ?? [], failed, due),
       bellCounting: account !== null && !realmChats.late && (needNotices === undefined || due === undefined),
       chatHosts,
     };
-  }, [realmsView, realmRows, containers, whole, more, realm, listed, long, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, mayReadComputers, botsWaiting, botsNeedingYou, botsWaitingAtLeast, reports, realmChats, chatHosts, botHosts, menuBots, openGates, account, needNotices, due, dueUnknown, t]);
+  }, [realmsView, realmRows, containers, whole, more, realm, listed, long, computersRead, refetchComputers, watched, core.identity, core.target, core.gen, switchingTo, unread, unreadCapped, mayReadComputers, botsWaiting, botsNeedingYou, botsWaitingAtLeast, reports, realmChats, chatHosts, botHosts, menuBots, openGates, account, needNotices, noticesFailed, due, dueUnknown, keep, t]);
 
   return (
-    <ShellDataProvider value={value} silent={silent}>
+    <ShellDataProvider value={value} silent={silent} unheard={unheard}>
       {children}
       <StartedSay started={started} />
       <RoomWatch rows={containers as readonly RoomRow[] | undefined} account={core.loggingOut ? null : account} scope={JSON.stringify([realm, core.gen])} whole={whole} />

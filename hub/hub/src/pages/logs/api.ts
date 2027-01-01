@@ -12,14 +12,14 @@ import { levelIn, type Call } from './explain';
 import type { CoreStream } from './live';
 import { routes } from './routes';
 
-export type Kit = 'logs' | 'exec' | 'daemon';
+export type Kit = 'logs' | 'exec' | 'daemon' | 'curl';
 export interface CallOpts { signal?: AbortSignal }
 
 export interface SaveResult { ok: true; name: string; bytes: number }
 export type Save = (name: string, parts: unknown[], o: { maxBytes: number }) => SaveResult | { refused: string };
 
 export interface LogsApi {
-  /** A GET through one of the computer's kits (`logs`, `exec`, `daemon`). */
+  /** A GET through one of the computer's kits (`logs`, `exec`, `daemon`, `curl`). */
   kit(kit: Kit, path: string, o?: CallOpts): Promise<unknown>;
   /** The same read of the logs kit on another of the person's computers (how many lines match a search there). */
   elsewhere?(computer: AddressedTarget, path: string, o?: CallOpts): Promise<unknown>;
@@ -50,10 +50,18 @@ interface Resolved { route: (typeof routes)[keyof typeof routes]; params?: Recor
 const LOGS_PATH: Record<string, keyof typeof routes> = { '/_logs': 'list', '/_logs/stats': 'stats' };
 export const PROGRAM_LOGS = /^\/api\/v1\/daemon\/programs\/([^/]+)\/logs$/;
 
+export const WEB_RUN = /^\/api\/v1\/curl\/jobs\/([^/]+)$/;
+
 export function resolveKit(kit: Kit, path: string): Resolved | null {
   const { pathname, query: q } = split(path);
   if (kit === 'logs') { const k = LOGS_PATH[pathname]; return k ? { route: routes[k], query: q } : null; }
   if (kit === 'exec') return pathname === '/api/v1/exec/logs/executions' ? { route: routes.runs, query: q } : null;
+  if (kit === 'curl') {
+    if (pathname === '/api/v1/curl/schedule') return { route: routes.webRequests, query: q };
+    if (pathname === '/api/v1/curl/jobs') return { route: routes.webRuns, query: q };
+    const run = WEB_RUN.exec(pathname);
+    return run ? { route: routes.webRun, params: { id: decodeURIComponent(run[1] as string) }, query: q } : null;
+  }
   if (pathname === '/api/v1/daemon/programs') return { route: routes.programs, query: q };
   if (pathname === '/api/v1/daemon/programs/overview') return { route: routes.programsOverview, query: q };
   const m = PROGRAM_LOGS.exec(pathname);

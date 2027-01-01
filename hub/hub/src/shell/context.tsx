@@ -156,6 +156,8 @@ export interface ShellData {
   needsBeside?: number;
   /** The notices or Billing have not answered yet: the bell has no number, since it may still grow. */
   bellCounting?: boolean;
+  /** The notices that need the person did not answer in time: none being listed says nothing. */
+  noticesUnread?: boolean;
   /** The running computers whose chat lists may be looked at, with what those reads are asked by (menuWork.ts useAllMenuChats). */
   chatHosts?: readonly { id: string; project: string; name: string; node: string; /** The realms it is in; null: not told. */ realms?: readonly string[] | null }[];
   /** The Bots of every running computer that has answered: the one reading of who waits and who works. */
@@ -174,12 +176,26 @@ const NONE: readonly string[] = [];
  *  may be drawn for that, not all that reads the shell. */
 const SilentCtx = createContext<readonly string[]>(NONE);
 
+/** Of which running computers it is not known what waits there, by id. */
+export interface ChatsUnheard {
+  /** They did not answer, or ask for a password. */
+  readonly unread: readonly string[];
+  /** More run than are read, so these were not asked. */
+  readonly unasked: readonly string[];
+  /** One that came later is asked for the first time: its answer is waited for as long as the others' was. */
+  readonly asking: boolean;
+}
+const ALL_HEARD: ChatsUnheard = { unread: NONE, unasked: NONE, asking: false };
+/** Beside the shell data for the same reason: only a sentence that says there is nothing is drawn for it (heard.ts). */
+const UnheardCtx = createContext<ChatsUnheard>(ALL_HEARD);
+export const useChatsUnheard = (): ChatsUnheard => useContext(UnheardCtx);
+
 /** Supplies the current shell data to navigation and page controls. `silent`: the running computers that gave no answer when they were
  *  asked for their Bots, by id (menuWork.ts useSilentComputers). Every dot of a computer takes it from here, through useComputerLight; a provider
- *  inside another one that does not name them keeps the outer ones. */
-export function ShellDataProvider({ value, silent, children }: { value: ShellData; silent?: readonly string[]; children: ReactNode }) {
-  const outer = useContext(SilentCtx);
-  return <Ctx.Provider value={value}><SilentCtx.Provider value={silent ?? outer}>{children}</SilentCtx.Provider></Ctx.Provider>;
+ *  inside another one that does not name them keeps the outer ones. `unheard` goes the same way. */
+export function ShellDataProvider({ value, silent, unheard, children }: { value: ShellData; silent?: readonly string[]; unheard?: ChatsUnheard; children: ReactNode }) {
+  const outer = useContext(SilentCtx), outerUnheard = useContext(UnheardCtx);
+  return <Ctx.Provider value={value}><SilentCtx.Provider value={silent ?? outer}><UnheardCtx.Provider value={unheard ?? outerUnheard}>{children}</UnheardCtx.Provider></SilentCtx.Provider></Ctx.Provider>;
 }
 
 /** Reads the shell data visible to this component. */

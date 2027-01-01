@@ -47,6 +47,8 @@
   "error.body": "Impossibile leggere le attività su {{computer}}. Riprova.",
   "pollFailed": "Impossibile verificare la presenza di modifiche. I dati mostrati potrebbero non essere aggiornati.",
   "retry": "Riprova",
+  "rest.reading": "Lettura del resto: {{n}} attività su {{total}} finora",
+  "rest.failed": "È stato possibile leggere solo {{n}} attività su {{total}}.",
   "t.question": "Un agente ha una domanda per te",
   "t.body": "Dettagli",
   "t.thread": "Cronologia attività",

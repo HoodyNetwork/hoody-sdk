@@ -12,7 +12,7 @@ export function StopLine({ name, says, can, onStop, onClose }: StopLineProps) {
   const asks = says === 'ask' || says === 'reading';
   return <div className={s.stopLine} role="group" aria-label={t('stopName', { name })}>
     <span role="status">{says === 'ask' ? t('stop.ask', { name }) : t(`stop.${says}`)}</span>
-    {asks && <Button size="sm" variant="danger" icon="stop" isDisabled={!can} onPress={onStop}>{t('stop')}</Button>}
+    {asks && <Button size="sm" tone="danger" icon="stop" isDisabled={!can} onPress={onStop}>{t('stop')}</Button>}
     {says !== 'sending' && <Button size="sm" variant="ghost" onPress={onClose}>{asks ? t('stop.keep') : 'OK'}</Button>}
   </div>;
 }

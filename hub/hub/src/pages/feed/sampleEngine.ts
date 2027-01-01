@@ -25,7 +25,7 @@ interface WCard {
   rests_on: string[]; made: string; can: string[]; choices: { id: string; text: string; sub: string; show?: Tale['show'] }[]; show?: Tale['show']; spoken: string; state: string;
   answer: Wire | null; unsure: boolean; suggesting: boolean; small: boolean; items: { card: string; place: string; question: string; value: string }[];
   suggested: Wire | null; made_at: string; model: string; cost_usd: number;
-  /** Only an agent with the field sheet of 27 December sends these. */
+  /** An older agent does not send these. */
   outcomes?: Wire[]; answers_point?: number; goes_on_from?: Wire | null; recommended?: string;
   /** Of a Bot's question: what it asks for besides words, and where it sends the person. */
   wants?: string; save_as?: string; link?: string;
@@ -177,7 +177,7 @@ export class SampleEngine {
   readonly unread = new Set<string>();
   /** The agent is not signed in to Hoody: it cannot read any Bot's visitors, and says so. */
   agentOut = false;
-  /** The agent as it was until 28 December: of what somebody went past it took an answer to a question only. */
+  /** An older agent: of what somebody went past it took an answer to a question only. */
   isBefore1228 = false;
   /** Files that lie in the folder and are not the Feed's: name to text. */
   readonly lying = new Map<string, string>();

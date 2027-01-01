@@ -6,6 +6,7 @@ import { Header, type Key, Menu, MenuItem, MenuSection } from 'react-aria-compon
 import { cx } from '../controls/Button';
 import { Shortcut } from '../controls/Kbd';
 import { Icon, type IconName } from '../icons';
+import groupLook from '../overlays/groupHead.module.css';
 import { LanguageFlag } from '../pickers/LanguageFlag';
 import { PersonFace } from './PersonButton';
 import { rowKeys } from './rowKeys';
@@ -55,7 +56,7 @@ export function GroupMenuGroup({ title, label, as = 'rows', second, button, choo
     <MenuSection className={cx(s[as], second && s.second, button && s.withButton)} {...(label ? { 'aria-label': label } : {})}
       {...(choose ? { selectionMode: choose === 'one' ? 'single' as const : 'multiple' as const, disallowEmptySelection: choose === 'one', selectedKeys: chosen ?? [] } : {})}
       onSelectionChange={(picked) => { if (picked !== 'all') onChoose?.(picked); }}>
-      {title && <Header className={s.heading}>{title}</Header>}
+      {title && <Header className={cx(groupLook.head, s.heading)}>{title}</Header>}
       {children}
     </MenuSection>
   );

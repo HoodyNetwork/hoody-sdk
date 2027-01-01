@@ -1,0 +1,5 @@
+{
+  "reading": "Synchronisation…",
+  "missing": "Impossible de vérifier {{names}}",
+  "due": "Le Hub n’a pas pu vérifier si un paiement est dû."
+}

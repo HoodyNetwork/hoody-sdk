@@ -1,5 +1,6 @@
 {
   "said": "Iniciado pelo agendamento {{name}}, {{at}}",
   "title": "Agendamento {{name}}, {{at}}",
-  "open": "Abrir o agendamento"
+  "again": "A última execução do agendamento {{name}} falhou. Faça a tarefa dele agora.",
+  "open":"Abrir o agendamento"
 }

@@ -39,6 +39,8 @@ const shots = [
   { name: 'partial', state: 'partial' },
   { name: 'computer-stopped', state: 'stopped' },
   { name: 'no-computer', state: 'no-computer' },
+  { name: 'web-answers', path: '?sel=curl%3Ac1' },
+  { name: 'web-answers-old', state: 'calls-old', path: '?sel=curl%3Ac1' },
   { name: 'history-empty', state: 'history-empty', path: A1 },
   { name: 'history-error', state: 'history-error', path: A1, act: [{ hover: 'role=button[name="Try again"]' }] },
   // The names stay from the window's two old steps: empty, then a command ready to be created.

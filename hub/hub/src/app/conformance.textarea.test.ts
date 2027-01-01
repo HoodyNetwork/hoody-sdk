@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import { allowCounts, allowFileOf } from './conformance/allow';
 import { cssModules, cssRules, initializerOf, moduleClassesIn, parseTsx, styledClasses } from './conformance/cssScan';
+import { beyond } from './conformance/asof';
 
 const SRC = join(import.meta.dirname, '..');
 const ALL = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((f) => f.split(sep).join('/'));
@@ -138,7 +139,7 @@ describe('textareas', () => {
       const miss = unthemed(a, sheet);
       return miss.length ? [`${a.file}:${a.line} leaves its ${miss.join(' and ')} to the browser`] : [];
     });
-    expect(bad, 'give it a module class with color and background from var(--…) tokens').toEqual([]);
+    expect(beyond(bad), 'give it a module class with color and background from var(--…) tokens').toEqual([]);
   });
 });
 

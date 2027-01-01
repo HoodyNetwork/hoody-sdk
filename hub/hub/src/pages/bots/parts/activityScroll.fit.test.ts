@@ -229,6 +229,57 @@ describe('fitThread opens the page at its end until the reader or the layout mov
   });
 });
 
+describe('fitThread where bars take room', () => {
+  /** The page's bar takes 7 px of its width; a bar for sideways, unless it is hidden, 7 px of its height. */
+  const barred = (wide: number) => {
+    const set = (name: string, get: () => number) => Object.defineProperty(box, name, { configurable: true, get });
+    set('offsetWidth', () => 390);
+    set('clientWidth', () => 383);
+    set('scrollWidth', () => wide);
+    set('offsetHeight', () => 900);
+    set('clientHeight', () => (box.style.overflowX === 'hidden' ? 900 : 893));
+    window.dispatchEvent(new Event('resize'));
+    return root.style.getPropertyValue('--chat-h');
+  };
+
+  it('a sideways bar that only the page\'s own bar brings takes nothing from the tab, and the page can scroll sideways after', () => {
+    expect(barred(390)).toBe('742px');
+    expect(box.style.overflowX).toBe('');
+  });
+
+  it('puts back the word the page had of its own, with its rank', () => {
+    box.style.setProperty('overflow-x', 'auto', 'important');
+    expect(barred(390)).toBe('742px');
+    expect([box.style.getPropertyValue('overflow-x'), box.style.getPropertyPriority('overflow-x')]).toEqual(['auto', 'important']);
+    box.style.removeProperty('overflow-x');
+  });
+
+  it('a border is no bar: a page with one is measured as it is', () => {
+    // 7 px of border below and beside, no bar at all, and content 7 px too wide.
+    box.style.borderBottom = '7px solid';
+    box.style.borderRight = '7px solid';
+    expect(barred(390)).toBe('735px');
+    box.style.border = '';
+  });
+
+  it('a page that is wider than its box keeps its sideways bar, and the tab ends above it', () => {
+    expect(barred(500)).toBe('735px');
+    expect(box.style.overflowX).toBe('');
+  });
+
+  it('a page at its end stays there, also once the reader has touched it: the box is taller for a moment, which cuts the place', () => {
+    window.dispatchEvent(new Event('wheel'));
+    barred(390);
+    const end = () => box.scrollHeight - box.clientHeight;
+    let at = end();
+    // As a browser does it: the place is never past the end the box has right now.
+    Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => (at = Math.min(at, end())), set: (to: number) => { at = Math.min(to, end()); } });
+    window.dispatchEvent(new Event('resize'));
+    expect(root.style.getPropertyValue('--chat-h')).toBe('742px');
+    expect(box.scrollTop).toBe(165);
+  });
+});
+
 describe('fitThread after the router puts its kept place back (kit useRouteRendered)', () => {
   let route: { on: () => void; before?: () => void } | null = null;
   const start = async () => {

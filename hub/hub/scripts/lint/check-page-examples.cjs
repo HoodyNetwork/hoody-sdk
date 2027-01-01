@@ -26,7 +26,8 @@ module.exports = function check(hub, tmp) {
     const lines = list.map(n => lineFor(n).split('\n'));
     const imports = new Set(lines.flatMap(([imp]) => imp.split('{ ')[1].split(' }')[0].split(', ')));
     const code = `import { ${[...imports].join(', ')} } from '@kit';\n` + inputs + lines.map(([, tag]) => tag + ';').join('\n') + (list.includes('Button') ? '\n' + disabledButton + ';' : '');
-    const findings = inspect('src/pages/check/examples.tsx', code, parts);
+    // The heads are shown for their use; that a page hands its head to its layout is a rule of its own.
+    const findings = inspect('src/pages/check/examples.tsx', code, parts).filter((f) => f.rule !== 'page.ownHead');
     // Today's disabled Button deliberately illustrates the hint it triggers.
     if (list.includes('Button')) {
       const hint = findings.pop();
@@ -51,7 +52,7 @@ module.exports = function check(hub, tmp) {
       if (split && f === barrel) return list.map(n => `export { ${n} } from './data/${n}';`).join('\n');
       return read(f);
     };
-    const program = ts.createProgram([entry, path.join(hub, 'src/app/env.d.ts')], opts, host);
+    const program = ts.createProgram([entry, path.join(hub, 'src/app/env.d.ts'), path.join(hub, 'src/shell/search/virtual.d.ts')], opts, host);
     const diagnostics = [...errors, ...ts.getPreEmitDiagnostics(program)];
     if (diagnostics.length) throw Error(ts.formatDiagnostics(diagnostics, host));
   }

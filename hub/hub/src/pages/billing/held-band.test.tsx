@@ -2,7 +2,7 @@
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { describe, expect, it } from 'vitest';
 import { heldRows, subByWholeId, subHandleShared } from './logic';
-import { PAY } from './order/order.testing';
+import { PAY, findPriced } from './order/order.testing';
 import page from './page';
 import strings from './strings.en.json';
 import type { RawSub } from './types';
@@ -91,8 +91,8 @@ describe('the held band', () => {
     await userEvent.click(btn);
     // The link carries the whole id: the shared ending would name neither.
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'b'.repeat(16)}deadbeef` }));
-    const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: PAY.pay }, { timeout: 10_000 })).toBeInTheDocument();
+    const d = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
+    expect(await findPriced(d, PAY.pay)).toBeInTheDocument();
     expect(within(d).queryByText(strings.payAmbiguous)).toBeNull();
     expect(within(d).getAllByText(/Build 2/).length).toBeGreaterThan(0);
     expect(within(d).queryByText(/Build 1/)).toBeNull();
@@ -102,8 +102,8 @@ describe('the held band', () => {
     const { router } = await renderPage(page, { state: 'return-received-clash', path: '/billing?view=wallet' });
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.continuePay'] }, { timeout: 10_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'b'.repeat(16)}deadbeef` }));
-    const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: PAY.pay }, { timeout: 10_000 })).toBeInTheDocument();
+    const d = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
+    expect(await findPriced(d, PAY.pay)).toBeInTheDocument();
   });
 
   it("the AI usage row's Upgrade for twin-2 opens twin-2's own upgrade by its whole id", async () => {
@@ -118,7 +118,7 @@ describe('the held band', () => {
     const { router } = await renderPage(page, { state: 'return-received-orphan', path: '/billing?view=wallet' });
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.continuePay'] }, { timeout: 10_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'a'.repeat(16)}deadbeef` }));
-    const d = await screen.findByRole('dialog');
+    const d = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
     expect(await within(d).findByText(strings.payMissing, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(/other-1/)).toBeNull();
     expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
@@ -128,7 +128,7 @@ describe('the held band', () => {
     const { router } = await renderPage(page, { state: 'return-received-orphan-long', path: '/billing?view=wallet' });
     await userEvent.click(await screen.findByRole('button', { name: strings['subs.continuePay'] }, { timeout: 10_000 }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'pay', sub: `${'a'.repeat(16)}deadbeef` }));
-    const d = await screen.findByRole('dialog');
+    const d = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
     expect(await within(d).findByText(strings.payMissing, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(/other-1/)).toBeNull();
     expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
@@ -136,7 +136,7 @@ describe('the held band', () => {
 
   it('a link whose handle two servers share still refuses in plain words and offers no Confirm', async () => {
     await renderPage(page, { state: 'held-clash', path: '/billing?view=wallet&checkout=pay&sub=deadbeef' });
-    const d = await screen.findByRole('dialog');
+    const d = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
     expect(await within(d).findByText(strings.payAmbiguous, {}, { timeout: 10_000 })).toBeInTheDocument();
     expect(within(d).queryByText(strings.payMissing)).toBeNull();
     expect(within(d).queryByRole('button', { name: PAY.pay })).toBeNull();
@@ -149,7 +149,7 @@ describe('the held band', () => {
     if (machine.getAttribute('aria-expanded') !== 'true') await userEvent.click(machine);
     await userEvent.click(await screen.findByRole('button', { name: /^Upgrade Development 2\b/ }));
     await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'upgrade', sub: `${'d'.repeat(16)}0a0b0c0d` }));
-    const d = await screen.findByRole('dialog');
+    const d = await screen.findByRole('dialog', undefined, { timeout: 10_000 });
     await waitFor(() => expect(within(d).queryByText(strings.payAmbiguous)).toBeNull());
     expect(await within(d).findAllByText(/Development 2/, {}, { timeout: 10_000 })).not.toHaveLength(0);
   });

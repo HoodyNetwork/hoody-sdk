@@ -5,6 +5,7 @@
 import { answers, computerHandle, containersRoute, fixtureSession, fixtureWorld, reply, type FixtureRule } from '@core';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LONG_DIR, TOO_LONG_NAME } from '../deep.fixtures';
 import { resetFiles, seen } from '../fixtures';
 import type { Entry } from '../logic';
 import page from '../page';
@@ -176,23 +177,24 @@ describe('a folder with a strange name', () => {
     await renderPage(page, { state: 'placesFive', path: HOME });
     const broken = await row(/^caf/);
     expect(plain(broken.textContent)).toContain('Its name has a broken character.');
-    const percent = await row(/^odd%dir$/);
-    expect(plain(percent.textContent)).toContain("The Hub can't open names with %.");
-    // A file with such a name too; one with a usual name says nothing.
+    const tab = await row(/^tab\\x09dir$/);
+    expect(plain(tab.textContent)).toContain('Its name has a broken character.');
+    // A file with such a name too; one with a usual name says nothing, and a % is a usual name.
     expect(plain((await row(/^bell/)).textContent)).toContain('Its name has a broken character.');
+    expect(plain((await row(/^odd%dir$/)).textContent)).not.toMatch(/Rename|can't open/);
     expect(plain((await row(/^notes\.txt$/)).textContent)).not.toMatch(/Rename/);
     expect(screen.queryByText(/Can't act on this|Can't open here yet/)).toBeNull();
-    await userEvent.click(within(percent).getByRole('button', { name: 'Rename in a terminal' }));
+    await userEvent.click(within(tab).getByRole('button', { name: 'Rename in a terminal' }));
     // The same drawer as Open terminal here; its code comes only now.
     expect(await screen.findByRole('dialog', {}, { timeout: 20_000 })).toHaveTextContent(/terminal/i);
   }, 40_000);
 
   it('where nothing can be run or changed it says why, and promises nothing', async () => {
     await renderPage(page, { state: 'placesFive', path: HOME, rules: [fixtureSession({ kind: 'token', caps: ['computers.read'] })] });
-    const percent = await row(/^odd%dir$/);
-    expect(plain(percent.textContent)).toContain("The Hub can't open names with %.");
-    expect(plain(percent.textContent)).not.toMatch(/Rename/);
-    expect(within(percent).queryByRole('button', { name: /Rename/ })).toBeNull();
+    const tab = await row(/^tab\\x09dir$/);
+    expect(plain(tab.textContent)).toContain('Its name has a broken character.');
+    expect(plain(tab.textContent)).not.toMatch(/Rename/);
+    expect(within(tab).queryByRole('button', { name: /Rename/ })).toBeNull();
   });
 
   it('the page before keeps its short word', async () => {
@@ -205,12 +207,13 @@ describe('a folder with a strange name', () => {
   it('the reason fits the name', () => {
     const e = (name: string, dir = true): Entry => ({ name, dir, size: null, modified: null, lossy: name.includes('\ufffd') });
     expect(oddOf('/home/ada', e('caf\ufffd'))).toEqual({ why: 'lossy', way: 'rename' });
-    expect(oddOf('/home/ada', e('100%'))).toEqual({ why: 'name', way: 'rename', sign: '%' });
-    expect(oddOf('/home/ada', e('a\\b'))).toEqual({ why: 'name', way: 'rename', sign: '\\' });
+    for (const n of ['100%', 'a\\b', '\\a']) expect(oddOf('/home/ada', e(n)), n).toBeNull();
+    expect(oddOf('/', e('\\a'))).toEqual({ why: 'name', way: 'rename', sign: '\\' });
     expect(oddOf('/', e('stat'))).toEqual({ why: 'alias', way: 'outside' });
-    expect(oddOf('/1/2/3/4/5/6/7/8', e('9'))).toEqual({ why: 'deep', way: 'outside' });
-    // Every file in the deepest folder is one too deep: that is said by its actions, not in each row.
-    expect(oddOf('/1/2/3/4/5/6/7/8', e('9.txt', false))).toBeNull();
+    expect(oddOf('/1/2/3/4/5/6/7/8', e('9'))).toBeNull();
+    // A path no computer can name; of a file that is said by its actions, not in its row.
+    expect(oddOf(LONG_DIR, e(TOO_LONG_NAME))).toEqual({ why: 'long', way: null });
+    expect(oddOf(LONG_DIR, e(TOO_LONG_NAME, false))).toBeNull();
     expect(oddOf('/home/ada', e('notes.txt', false))).toBeNull();
   });
 });

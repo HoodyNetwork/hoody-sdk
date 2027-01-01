@@ -107,12 +107,18 @@ export function letsIn(rules: AccessRules, who: string | null, program: string):
   return places.map((at) => letsFrom(rules, name, at, program)).sort((a, b) => MOST_OPEN.indexOf(a.is) - MOST_OPEN.indexOf(b.is))[0]!;
 }
 
+const onlyAccounts = (g: Group): boolean => (g.ways ?? [g.kind]).join() === 'identity';
+/** A group of Hoody accounts that is neither for any account nor for named ones, where that is told: for administrators only. */
+export const otherAccounts = (g: Group): boolean => onlyAccounts(g) && !g.anyAccount && !g.accounts && !g.untold;
+
 /** `name`: the group whose sign-in they have; `from`: the range they come from. */
 function letsFrom(rules: AccessRules, name: string | null, from: Span | null, program: string): Verdict {
   const own = (group: string, p: string) => rules.grants.find((g) => g.group === group)?.programs.find((x) => x.program === p);
   const isLogs = program === 'logs';
-  const account = rules.groups.some((g) => g.name === name && g.kind === 'identity');
-  const isIn = (g: Group) => g.name === name || g.range === EVERYONE_RANGE || (account && !!g.anyAccount) || (from !== null && spansOf(g).some((s) => holds(s, from)));
+  // Of several sign-ins the row speaks of each: only where all are accounts does everybody in it have one.
+  const account = rules.groups.find((g) => g.name === name && onlyAccounts(g));
+  // One of a group for administrators only is an administrator; anybody else counts as an ordinary account.
+  const isIn = (g: Group) => g.name === name || g.range === EVERYONE_RANGE || (!!account && !!(otherAccounts(account) ? g.anyAdmin : g.anyAccount)) || (from !== null && spansOf(g).some((s) => holds(s, from)));
   const hasPassword = (g: Group) => g.kind === 'password' || (g.kind === 'mixed' && !g.noPassword);
   const some: Grant[] = [];
   let refused = false;
@@ -403,8 +409,17 @@ const q = (v: string) => JSON.stringify(maskAddress(v.length > 120 ? `${v.slice(
 
 const KIND_TEXT: Record<AccessRules['groups'][number]['kind'], string> = {
   ip: 'IP range', password: 'password sign-in', jwt: 'signed token (JWT)', token: 'access token',
-  identity: 'Hoody account sign-in', mixed: 'any of several sign-ins', other: 'another kind of sign-in',
+  identity: 'Hoody account sign-in, not for every account', mixed: 'any of several sign-ins', other: 'another kind of sign-in',
 };
+
+/** Who is in a group: each of its ways in, with its address ranges, and of Hoody accounts whether any will do or how many are
+ *  named, never which. */
+function groupText(g: AccessRules['groups'][number]): string {
+  const ranges = [...(g.range ? [g.range] : []), ...(g.ranges ?? [])].map(q).join(', ');
+  const accounts = [...(g.anyAccount ? ['any Hoody account'] : g.anyAdmin ? ['any Hoody administrator'] : []), ...(g.accounts ? [`these Hoody accounts: ${g.accounts}`] : []), ...(g.untold ? ['Hoody account sign-in (whose accounts count is not told)'] : [])];
+  const one = (k: AccessRules['groups'][number]['kind']): string => (k === 'identity' && accounts.length ? accounts.join(', ') : k === 'ip' && ranges ? `${KIND_TEXT.ip} ${ranges}` : KIND_TEXT[k]);
+  return g.ways?.length ? `${KIND_TEXT.mixed}: ${g.ways.map(one).join(', ')}` : one(g.kind);
+}
 
 function grantText(p: Grant): string {
   const what = p.program === '*' ? '"*" (every program; never grants the group logs)' : q(p.program);
@@ -427,7 +442,7 @@ function docLines(r: AccessRules): string[] {
   for (const g of r.groups) {
     const grant = r.grants.find((x) => x.group === g.name);
     const opens = !grant ? 'nothing granted' : grant.programs.length ? grant.programs.map(grantText).join('; ') : 'nothing';
-    lines.push(`  group ${q(g.name)}: ${KIND_TEXT[g.kind]}${g.range ? ` ${q(g.range)}` : ''}; may open: ${opens}`);
+    lines.push(`  group ${q(g.name)}: ${groupText(g)}; may open: ${opens}`);
   }
   for (const grant of r.grants) {
     if (!r.groups.some((g) => g.name === grant.group)) lines.push(`  rule for undefined group ${q(grant.group)}: ${grant.programs.map(grantText).join('; ') || 'nothing'}`);

@@ -8,7 +8,7 @@ import { useRunScript } from './parts/runScript';
 import strings from './strings.en.json';
 import type { CompScripts, ScriptItem } from './types';
 
-export type RowVerb = 'open' | 'test' | 'delete' | 'toggle' | 'run' | 'ai';
+export type RowVerb = 'open' | 'test' | 'delete' | 'toggle' | 'run' | 'ai' | 'rename';
 
 /** Leads to the place where it is done; only a run is sent at once. `open`: how the page itself shows a script. */
 export function useScriptVerb(exec: number, open?: (id: string) => void): (i: ScriptItem, verb: RowVerb) => void {
@@ -20,6 +20,7 @@ export function useScriptVerb(exec: number, open?: (id: string) => void): (i: Sc
     else if (verb === 'test') to(i, '&tab=test');
     else if (verb === 'toggle') to(i, '&tab=settings');
     else if (verb === 'delete') to(i, '&tab=settings&delete=1');
+    else if (verb === 'rename') to(i, '&win=rename');
     else if (verb === 'ai') to(i, '&ai=1');
     else run(i);
   };
@@ -48,6 +49,7 @@ export function useScriptEntries(): (i: ScriptItem, o: { computers: readonly Com
       // Its runs. Logs reads folder 1 only (logic.ts toHandoff): a script of another folder has its calls on its own page.
       ...logs(script ? { computer: computerSel({ id: i.compId, name: i.compName }), script, window: '24h', from: links.item(i.id) } : null),
       '-',
+      ...(w === 'ok' && on?.caps?.moves ? [{ id: 'rename', label: t('menu.rename'), icon: 'pen' as const, onAction: () => onAction(i, 'rename') }] : []),
       { id: 'delete', label: t('menu.delete'), icon: 'trash', tone: 'danger', isDisabled: w === 'old', ...(w === 'old' ? { disabledReason: t('group.problem.old') } : {}), onAction: () => onAction(i, 'delete') },
     ];
   };

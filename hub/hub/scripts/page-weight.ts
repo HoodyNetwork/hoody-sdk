@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/** Measured 28 Dec 2026: Home 196, shell 78. Raise a limit only with a measurement on a slow line. */
+/** Measured: Home 196, shell 78. Raise a limit only with a measurement on a slow line. */
 export const LIMITS = { home: 240, shell: 110 };
 
 /** The files of the menu counts and top bar parts, as the page manifests name them (`navCount`, `topBar`). */

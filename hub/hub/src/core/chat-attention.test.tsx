@@ -12,7 +12,7 @@ import { bump, setTarget, snapshot, startLoggingOut } from './ctx';
 import { bootFixtureCore } from './fixture-boot';
 import { versionRoute } from './kit-io';
 import { queryClient, useCore } from './query';
-import { noteComputerRealms, switchTo } from './realm';
+import { switchTo } from './realm';
 import { answers, reply, type FixtureRequest, type FixtureRule } from './transport';
 import { fixtureWorld } from './world';
 
@@ -218,8 +218,6 @@ describe('useChatAttention: hidden reads, case by case', () => {
     observe([reply(chatListRoutes.gates, () => { realms.push(snapshot().realm); return answers.ok({ items: [], meta: { total: 0 } }); })]);
     await flush();
     expect(realms.length).toBe(1);
-    // A switch keeps the computer shown only where its last read row holds the new realm too: this one is in both.
-    noteComputerRealms([{ id: snapshot().target!.container.id, realm_ids: [PERSONAL, ACME] }]);
     await hide(true);
     await act(async () => { await switchTo(ACME); });
     // The computer shown was one of the realm left: none is shown until one of the new realm is chosen (realm.ts), as its list does.

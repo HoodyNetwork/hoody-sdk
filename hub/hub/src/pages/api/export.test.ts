@@ -39,7 +39,7 @@ describe('the operation list download', () => {
     const text = opListText(catalog);
     expect(text).not.toContain(catalog.accountBase);
     expect(text).not.toMatch(/:\/\//);
-    expect(text).not.toMatch(/hoody\.(?!com\b)[a-z]{2,}(?![a-z0-9(_-]|\.[a-z])|localhost|127\.0\.0\.1/);
+    expect(text.replace(/hoody\.com\b/g, '')).not.toMatch(/hoody\.|localhost|127\.0\.0\.1/);
     for (const s of Object.values(catalog.sources)) if (s.length > 8) expect(text).not.toContain(s);
     // As keys (a query parameter may well be named `host`: that is the API's own word, not an address).
     expect(text).not.toMatch(/"(hosts|accountBase|sources|notesAuth|host|instanceBy|originalPath|description|example)":/);

@@ -24,7 +24,7 @@ export function briefOf(rows: readonly Item[], id: string, computer: string, roo
     : `${rows.length === 1 ? 'Work in this browser' : 'Work in these browsers'}:\n${list.join('\n')}`;
   const how = rows.length === 0 ? ''
     : 'They run already and the person watches them. Work in the open tab unless another one is needed. The person can click and type in them at any time without telling you: when a page is not as you expected, keep what the person did and say so. Do not start others in their place, and do not stop or restart them unless asked. Do what was asked, then say it in one or two sentences.\n'
-      // Seen on hoody.com, 12-30: the agent's own sign-in holds for its realm only.
+      // The agent's own sign-in holds for its realm only.
       + (far ? '403 INSUFFICIENT_PERMISSIONS for a browser of another computer: that one is in a realm you do not reach. Do the rest, say which browser it was, and do not look for a way around it.\n' : '');
   const given = rows.map((row) => ({
     index: row.index, far: row.computer.id === id ? undefined : row.computer.id, generation: row.entry?.session?.generation, tab: row.entry?.tabs?.find((tab) => tab.active)?.id,

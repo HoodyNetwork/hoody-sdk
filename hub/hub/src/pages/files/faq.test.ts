@@ -1,16 +1,14 @@
 // Vitest: the Files page's questions. The builder is the one list the page shows: eleven questions in a fixed
 // order, each answered from its own strings. The answers that repeat a number or a list the page enforces elsewhere are
-// checked against that source (the upload, copy and depth limits; the storage services; the dialog's lines), so a
+// checked against that source (the upload and copy limits; the storage services; the dialog's lines), so a
 // change there fails here instead of leaving the answer stale.
 import { said } from '@kit/layouts/faq.testing';
 import { describe, expect, it } from 'vitest';
 import { pageFaq } from './faq';
-import { MAX_DEPTH } from './logic';
 import { linkFaq } from './places/linkFaq';
 import { SEVERAL_FOLDERS_MAX, SEVERAL_MAX } from './several';
 import { LIMITS } from './upload';
 import mountStrings from './Mount.strings.en.json';
-import linkStrings from './link/link.strings.en.json';
 import { PROVIDERS } from './storage/providers';
 import pcStrings from './pc/pc.strings.en.json';
 import placesStrings from './places/strings.en.json';
@@ -48,19 +46,19 @@ describe('files pageFaq', () => {
     }
   });
 
-  it('the limits answer names the bounds the upload, copy and depth checks use; the search says its own', () => {
+  it('the limits answer names the bounds the upload and copy checks use; the search says its own', () => {
     const a = byId.limits.a;
     expect(a).toContain(`${thousands(LIMITS.files)} files`);
     // Binary units, as the bounds are counted (LIMITS / GiB) and as the upload panel says them: "50 GiB", "10 GiB a file".
     expect(a).toContain(`${LIMITS.batchBytes / GiB} GiB`);
     expect(a).toContain(`${LIMITS.fileBytes / GiB} GiB a file`);
     expect(a).toContain(`${SEVERAL_MAX} items, at most ${SEVERAL_FOLDERS_MAX} folders when copying`);
-    expect(a).toContain(`${MAX_DEPTH} levels deep`);
+    // How deep a folder lies has no bound of the Hub's.
+    expect(a).not.toMatch(/deep|level/);
     // The search bound stands in the search's own result line, both forms alike.
     for (const k of ['find.count_one', 'find.count_other'] as const) expect(strings[k]).toContain('A search looks at up to 50,000 items');
-    // The link limits are the window's own numbers. It says GB, as its free disk beside them; this answer counts in GiB throughout.
-    const [, size, hours] = /up to (\d+) GB and take up to (\d+) hours\./.exec(linkStrings['opt.limits'])!;
-    expect(a).toContain(`${size} GiB and ${hours} hours`);
+    // The limits of the computer's downloader for a link (hoody-files): said here only, the window leaves them out.
+    expect(a).toContain('100 GiB and 12 hours');
   });
 
   it('a terminal\'s limits answer is the same but for the size of one file (its bound: term/jsx/filePick.term.test.tsx)', () => {

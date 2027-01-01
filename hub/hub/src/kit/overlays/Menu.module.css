@@ -87,7 +87,7 @@
 
 .menu {
   --surface-inset: var(--pad-menu);
-  --list-fade: calc(var(--pop-row-h) + var(--sp-5)); /* more than a row, so its last one never looks switched off: a menu longer than its room fades out while more rows follow (base.css data-list-fade) */
+  --list-fade: calc(var(--pop-row-h) * 0.7); /* less than a row, so no whole one looks switched off: a menu longer than its room fades out while more rows follow (Menu.tsx data-rows-follow), through the middle of a row (cutLastRow) */
 
   overflow: auto;
   scroll-padding-block-end: var(--list-fade); /* the row the keyboard goes to stands above the fade */
@@ -115,6 +115,33 @@
   margin-block-end: calc(-1 * var(--pad-menu));
   padding-block-end: var(--pad-menu);
 }
+
+/* Without a foot the menu itself fades out while more rows follow. */
+.menu[data-rows-follow]:not([data-menu-foot]) { mask-image: linear-gradient(to top, transparent, var(--hx-ink) var(--list-fade)); }
+
+/* Rows that came while the menu was open stand under the foot (Menu.tsx closingSection). */
+.menu > .footer:not(:last-child) { margin-block-end: 0; }
+
+/* The row the keyboard goes to stands above the foot (its height: Menu.tsx) and its fade. In px alone: React Aria reads it as one number,
+   and takes a min() or a percentage for none. */
+.menu[data-menu-foot] { scroll-padding-block-end: calc(var(--foot-h, var(--list-fade)) + var(--list-fade)); }
+
+/* While more rows follow under the foot, a shade over it says so, as in the lists of a message box (mention/mention.module.css), and the
+   row above it fades out: where the foot happens to stand right under a whole row, the list would seem to end there. */
+.menu > .footer::before {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  block-size: var(--list-fade);
+  background:
+    linear-gradient(transparent, color-mix(in srgb, var(--hx-ink) 14%, transparent)) bottom / 100% 12px no-repeat,
+    linear-gradient(transparent, color-mix(in srgb, var(--pop-bg) 80%, transparent));
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+}
+
+.menu[data-rows-follow] > .footer::before { opacity: 1; }
 
 /* A host menu's search row (the footer's mirror at the top): sticky at the block start of the menu's scroller, on the
  * popover's surface with a hairline below, so the rows scroll under it. Its field takes the whole row. */
@@ -508,6 +535,24 @@
   padding-block: var(--sp-1);
 }
 
+/* The line under the label has gone and only its room is left (Menu.still.ts): the signs stand level with the label, not in the middle of
+   both. The label itself stays where it was. */
+.item[data-room-kept] {
+  --label-line: calc(2 * var(--sp-1) + var(--lh-box-body));
+
+  & > :not(.labels, kbd) {
+    align-self: flex-start;
+    align-items: center;
+    block-size: var(--label-line);
+  }
+
+  /* A key has a frame of its own height. */
+  & > kbd {
+    align-self: flex-start;
+    margin-block-start: calc((var(--label-line) - var(--kbd-h)) / 2);
+  }
+}
+
 .label {
   overflow: hidden;
   padding-block: var(--label-pad);
@@ -532,7 +577,7 @@
   color: var(--hx-warn-text);
 }
 
-/* A group's label, in the one label shape, and the notes that say a shared reason once. */
+/* A group's label (its look: groupHead.module.css), and the notes that say a shared reason once. */
 .header {
   display: flex;
   flex-direction: column;
@@ -540,8 +585,6 @@
 
 .head {
   padding: var(--sp-2) var(--pop-row-x) var(--sp-1);
-  color: var(--hx-muted);
-  font: 400 12px/16px var(--font-text);
 }
 
 .offscreen {

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button as AriaButton, ListBox, ListBoxItem, Tab, TabList, TabPanel, Tabs, Text } from 'react-aria-components';
 import { Button, cx, IconButton } from '../controls/Button';
+import { useDisabledPressRef } from '../controls/disabledPress';
 import { SearchField } from '../forms/fields';
 import { Icon } from '../icons';
 import overlayStrings from '../overlays/strings.en.json';
@@ -110,6 +111,17 @@ function KindWords({ f, said }: { f: FilterChip; said: string | undefined }) {
   );
 }
 
+/** A phone's row of a kind: its choices unfold under it. */
+function KindFold({ f, said, on, onPress }: { f: FilterChip; said: string | undefined; on: boolean; onPress: () => void }) {
+  const press = useDisabledPressRef<HTMLButtonElement>();
+  return (
+    <AriaButton ref={press} className={s.kind} data-filter-kind="" aria-expanded={on} onPress={onPress}>
+      <KindWords f={f} said={said} />
+      <Icon name="chevron-down" size="sm" className={s.turn} />
+    </AriaButton>
+  );
+}
+
 export function FilterWindow(p: FilterWindowProps) {
   const t = useStrings(strings);
   const kt = useStrings(kitStrings);
@@ -145,10 +157,7 @@ export function FilterWindow(p: FilterWindowProps) {
           const on = f.id === open;
           return (
             <div key={f.id} className={s.fold}>
-              <AriaButton className={s.kind} data-filter-kind="" aria-expanded={on} onPress={() => setOpen(on ? '' : f.id)}>
-                <KindWords f={f} said={said(f)} />
-                <Icon name="chevron-down" size="sm" className={s.turn} />
-              </AriaButton>
+              <KindFold f={f} said={said(f)} on={on} onPress={() => setOpen(on ? '' : f.id)} />
               {on ? <Choices f={f} /> : null}
             </div>
           );

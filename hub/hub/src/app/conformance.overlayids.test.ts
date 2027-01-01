@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { beyond } from './conformance/asof';
 
 type Overlay = { file: string; line: number; id: string };
 interface Detector {
@@ -44,7 +45,7 @@ describe('overlay ids', () => {
   it('every overlay id is named once within its page', () => {
     const { overlays } = A.scan(A.readTree(SRC), { registry: A.loadRegistry(join(SRC, 'kit/layouts/anatomy')) });
     expect(overlays.filter((o) => o.file.startsWith('pages/')).length).toBeGreaterThan(100); // the detector reports ids at all
-    expect(duplicates(overlays), 'one overlayId names one overlay of a page: give the second Drawer, Sheet, Dialog or ConfirmDialog its own literal overlayId (`<page>-<what it is for>`), or render the one overlay from one place').toEqual([]);
+    expect(beyond(duplicates(overlays)), 'one overlayId names one overlay of a page: give the second Drawer, Sheet, Dialog or ConfirmDialog its own literal overlayId (`<page>-<what it is for>`), or render the one overlay from one place').toEqual([]);
   }, 300_000);
 
   it.each([

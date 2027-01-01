@@ -55,3 +55,17 @@ export function Thing({ api, kind, name: named, port, onBack, backElsewhere, onA
     </Stack>
   );
 }
+
+/** The same head over a scheduled web request: its runs are all there is, so no line about its log and no program behind it. */
+export function ThingHead({ name, onBack, onAll }: { name: string; onBack: () => void; onAll: () => void }) {
+  const t = useStrings(strings);
+  return (
+    <Stack gap={2}>
+      <Rows label={name}><ThingRow sign="web" name={name} /></Rows>
+      <Row wrap>
+        <Button size="sm" icon="arrow-left" chip={false} aria-label={t('backTo', { name })} onPress={onBack}>{t('back')}</Button>
+        <Button size="sm" chip={false} onPress={onAll}>{t('all')}</Button>
+      </Row>
+    </Stack>
+  );
+}

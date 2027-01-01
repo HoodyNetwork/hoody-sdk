@@ -99,6 +99,12 @@ export function useLocationHash(): string {
   return useLocationPart((l) => l.hash);
 }
 
+/** Whether the address is just this path, with nothing asked of it and no anchor. Unlike the hooks above it draws again only when
+ *  that changes, not at each parameter of the page shown. */
+export function useBarePath(path: string): boolean {
+  return useLocationPart((l) => l.pathname === path && !l.hash && Object.values(l.search as Record<string, unknown>).every((v) => v === undefined || v === null));
+}
+
 /** The history entry the location is, by its key: the same link pushed again is a new entry, a re-render (StrictMode's
  *  second run, a kept page drawn on its own last location) is the same one. '' when the history gives no key. */
 export function useLocationEntry(): string {

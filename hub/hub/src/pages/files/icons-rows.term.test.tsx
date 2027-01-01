@@ -48,7 +48,7 @@ test('Icons view: rows keep their notes', async () => {
   // The press took: Icons is what the pane shows now.
   expect(shown().get()).toBe('icons');
   await p.keys.press('escape');
-  const frame = await until(p, (f) => f.includes('odd%dir') && !f.includes(kit['table.present']));
+  const frame = await until(p, (f) => f.includes('tab\\x09dir') && !f.includes(kit['table.present']));
   expect(frame).toContain(strings['row.lossy']);
   expect(frame).toContain(strings['row.closed']);
   expect(p.failures).toEqual([]);

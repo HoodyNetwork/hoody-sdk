@@ -2157,7 +2157,6 @@ export const EDGE_TOKENS: Readonly<Record<string, string>> = {
   '--hx-notice-line': LINE,
   '--hx-notice-warn-line': LINE,
   '--hx-notice-danger-line': LINE,
-  '--hx-verdict-edge': LINE,
   '--menu-sep': LINE,
   '--night-pop-sep': LINE,
   '--pop-line': 'the frame of a menu, a list or a small window: a rim one line wide, what it holds stands on its own ground inside it',
@@ -2617,7 +2616,9 @@ describe('the stacked-wash census', () => {
     expect([...im.untraced].filter((u) => !IMPERATIVE_UNTRACED.some(([re]) => re.test(u))).sort()).toEqual([]);
     for (const [re, why] of IMPERATIVE_UNTRACED) expect([...im.untraced].some((u) => re.test(u)), why).toBe(true);
     // the marks set through a name (IMPERATIVE_UNTRACED): their callers are these, and none names a layer
-    expect(StackCensus.sourceFiles().filter((f) => /\bfrom '[^']*\/(?:tells|openMarks)'/.test(readFileSync(f, 'utf8'))).map(relOf)).toEqual(MARK_CALLERS);
+    // (a caller takes them from their own file or, by name, from the kit: kit/index.ts only passes one on and names no mark)
+    const takesMarks = (text: string) => /\bfrom '[^']*\/(?:tells|openMarks)'/.test(text) || /^import\b[^;'{]*\{[^}]*\b(?:holds|tells|lacks|openMarks)\b[^}]*\}\s*from '(?:@kit|[^']*\/kit|\.\.?(?:\/\.\.)*)(?:\/index)?'/m.test(text);
+    expect(StackCensus.sourceFiles().filter((f) => takesMarks(readFileSync(f, 'utf8'))).map(relOf).filter((f) => f !== 'kit/index.ts')).toEqual(MARK_CALLERS);
     for (const f of MARK_CALLERS) for (const a of lc.attrs) expect(readFileSync(join(SRC, f), 'utf8'), `${f} ${a}`).not.toContain(`'${a.slice(1, -1)}'`);
     expect(readFileSync(join(SRC, 'shell/bar/give.ts'), 'utf8')).toContain("const STEP = ['give', 'giveAi', 'names'] as const;");
     // a landing (smooth false) never marks
@@ -2661,6 +2662,11 @@ describe('the stacked-wash census', () => {
     const c = plantedCensus(css, tsx);
     expect([...c.unreadUnder]).toEqual([`${P('box')}${SEP}?zz-planted/P.tsx:8 <held.Inner>`]);
     expect([...c.found].filter((x) => x.includes('zz-planted/'))).toEqual([`${P('box')}${SEP}${P('item')}`]);
+    // SoftRow, named above, hides nothing: a wash in it is found under the wash around it, and so is one its own class paints
+    expect(readFileSync(join(SRC, 'kit/controls/SoftRow.tsx'), 'utf8')).toContain("type Tag = 'span' | 'div' | 'nav' | 'dl';");
+    const row = (jsx: string) => plantedStacks(css, `${PLANT_IMPORTS}import { SoftRow } from '../kit/controls/SoftRow';\nexport function P() { return <div className={s.box}>${jsx}</div>; }\n`);
+    expect(row('<SoftRow as="div"><span className={s.item}>i</span></SoftRow>')).toEqual([`${P('box')}${SEP}${P('item')}`]);
+    expect(row('<SoftRow className={s.item}>i</SoftRow>')).toEqual([`${P('box')}${SEP}${P('item')}`]);
   }, 600000);
 
   it('only token tables and the CutFrame specimen name a layer in a string', () => {
@@ -2674,7 +2680,8 @@ describe('the stacked-wash census', () => {
       expect(line, label).toBeGreaterThanOrEqual(0);
       return `${gallery}:${line + 1} ${token}`;
     });
-    expect(census.tokenStrings([...WASH_TOKENS, ...Object.keys(EDGE_TOKENS), ...Object.keys(STANDS_FOR)]).filter((u) => !named(u)).sort()).toEqual(facts.sort());
+    // (the edge of a state is drawn as a border only, so no table above names it: it is asked for here)
+    expect(census.tokenStrings([...WASH_TOKENS, ...Object.keys(EDGE_TOKENS), ...Object.keys(STANDS_FOR), '--hx-verdict-edge']).filter((u) => !named(u)).sort()).toEqual(facts.sort());
     // a planted inline style is caught, in a .tsx and in a .js file; the census reads the Hub's JavaScript too
     const c = plantedCensus('', `export function P() { return <div style={{ background: 'var(--nav-hover)' }}>x</div>; }\n`);
     expect(c.tokenStrings([...WASH_TOKENS])).toEqual(['zz-planted/P.tsx:1 --nav-hover']);
@@ -3014,6 +3021,7 @@ const UNTRACED_TAGS: readonly (readonly [RegExp, string])[] = [
   [/\?kit\/layouts\/Answer\.tsx:\d+ <b\.kind>$/, "an answer's list: 'ul' or 'ol' (answerBlocks), an element"],
   [/\?pages\/support\/parts\/Answers\.tsx:\d+ <b\.kind>$/, "an answer's list: 'ul' or 'ol' (answerBlocks), an element"],
   [/\?pages\/domains\/addresses\/Fields\.tsx:\d+ <(?:Https|Line)>$/, "a 'div' on the web or for a pair, else a Fragment: an element or nothing, what it holds is read there"],
+  [/\?kit\/controls\/SoftRow\.tsx:\d+ <Row>$/, "a row that may run over sideways: a span, div, nav or dl its caller picks (Tag in SoftRow.tsx), no ground of its own; what it holds is read under what it stands in (planted in the test)"],
   [/\?kit\/chat\/AtBox\.tsx:\d+ <Large>$/, `the message box with every tool, once its code is there (kit/chat MessageBoxPart): ${OWN_ROOT}`],
   [/\?pages\/bots\/parts\/AppHandle\.tsx:\d+ <Handle>$/, `the link to an app's name, plain or with Copy (AppHandle, AppHandleCopy, both of this file): ${OWN_ROOT}`],
   [/\?pages\/programs\/runwin\/docker\/DockerParts\.tsx:\d+ <parts\.RunTiles>$/, `the tiles to pick from, handed in by the page (launch/run/parts.tsx RunTiles): ${OWN_ROOT}`],
@@ -3110,8 +3118,8 @@ const MULTI_LAYER: Readonly<Record<string, string>> = {
   'pages/apps/shelf/shelf.module.css | .tile:hover::after, .first:hover::after: --hx-hover --run-ground':
     "a hovered app that runs: text does read on both, and is measured on both (runningAppUnder: its name and its state at 4.5:1 in every look).",
 };
-/** The files that hand openMarks (kit/openMarks.ts) and holds or tells (kit/tells.ts) the names of their marks. */
-const MARK_CALLERS = ['kit/data/DataTable.tsx', 'pages/files/places/Columns.tsx', 'pages/files/places/Desk.tsx', 'pages/mail/parts/Compose.tsx', 'pages/mail/parts/MailList.tsx', 'shell/AreasMenu.tsx'];
+/** The files that hand openMarks (kit/openMarks.ts) and holds, tells or lacks (kit/tells.ts) the names of their marks. */
+const MARK_CALLERS = ['kit/data/DataTable.tsx', 'pages/ai/place/Place.tsx', 'pages/files/places/Columns.tsx', 'pages/files/places/Desk.tsx', 'pages/mail/parts/Compose.tsx', 'pages/mail/parts/MailList.tsx', 'shell/AreasMenu.tsx'];
 /** The attribute sets from code whose name or element the census cannot trace, and why none is a layer key. */
 const IMPERATIVE_UNTRACED: readonly (readonly [RegExp, string])[] = [
   [/^kit\/data\/clipTitle\.ts:\d+ setAttribute\(tipAttribute\(\)\)$/, "a cut text's whole wording, in the attribute the tip reads: no layer is painted from it"],

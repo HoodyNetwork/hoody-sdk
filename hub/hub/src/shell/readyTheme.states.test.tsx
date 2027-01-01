@@ -2,9 +2,10 @@
 // the person or went wrong. Simple may drop cards, never one of these. Each case is read under Full first, so a fixture
 // that no longer draws the state fails there and not silently under Simple.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render, screen, waitFor } from '@app/testing';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@app/testing';
 import { bootFixtureCore, queryClient } from '@core';
 import { projectReadyTheme } from '@core/hubReadyTheme';
+import restart from '@kit/states/RestartComputer.strings.en.json';
 import kitStates from '@kit/states/strings.en.json';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
@@ -122,14 +123,20 @@ describe('Simple keeps what Home must say', () => {
   it('Needs you: every line and its action, above the cards', async () => {
     await open('attention');
     const region = () => screen.findByRole('region', { name: strings['needs.title'] });
-    const lines = async () => [...(await region()).querySelectorAll('[data-need]')].map((el) => [el.getAttribute('data-need'), el.querySelector('a[href]')?.getAttribute('href') ?? null]);
-    // The waiting Bot comes from the shell's own read, after the computers, and a third thing that waits after both: every
-    // line with its action.
-    await waitFor(async () => expect(await lines()).toHaveLength(3));
+    // A line's action is a link; the new version's alone is a button (Restart asks first, on this page).
+    const action = (el: Element) => (el.getAttribute('data-need') === 'version' ? [...el.querySelectorAll('button')].at(-1)?.textContent : el.querySelector('a[href]')?.getAttribute('href')) ?? null;
+    const lines = async () => [...(await region()).querySelectorAll('[data-need]')].map((el) => [el.getAttribute('data-need'), action(el)]);
+    // The new version of atlas comes from its project's answer, the waiting Bot from the shell's own read after the computers,
+    // and a fourth thing that waits after both: every line with its action.
+    await waitFor(async () => expect(await lines()).toHaveLength(4));
     const full = await lines();
     expect(full.map(([need]) => need)).toEqual(expect.arrayContaining(['bots', 'computers']));
-    expect(full.every(([, href]) => href !== null)).toBe(true);
+    expect(full[0]).toEqual(['version', restart['ask.go']]);
+    expect(full.every(([, does]) => !!does)).toBe(true);
     await drawSimple();
+    // Simple shows the first three, the restart before all, and the rest behind one press that says how many there are.
+    await waitFor(async () => expect(await lines()).toEqual(full.slice(0, 3)));
+    fireEvent.click(within(await region()).getByRole('button', { name: strings['needs.all'].replace('{{n}}', '4') }));
     await waitFor(async () => expect(await lines()).toEqual(full));
     const cards = main().querySelector('[data-flow]')!;
     expect((await region()).compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

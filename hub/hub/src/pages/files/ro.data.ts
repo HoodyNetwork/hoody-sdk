@@ -15,13 +15,15 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FilesComputer } from './data';
 import { blockedPath, partsOf } from './logic';
 import { ROW_THUMB_BYTES, ROW_THUMB_SIZE, THUMB_BYTES, THUMB_SIZE, TEXT_ASK, TEXT_BYTES, TEXT_FIRST, TEXT_LINES, foundOf, imageDataUrl, previewKind, textHitsOf, TEXT_HITS, TEXT_HITS_FILE, textPreviewOf, type Found, type TextHit } from './ro';
-import { findRoutes, linesRoutes, textRoutes, thumbRoutes } from './ro.routes';
+import { findRoute, linesRoute, textRoute, thumbRoute } from './ro.routes';
 
 interface At { id: string; project: string; server: string; path: string }
 const atOf = (c: FilesComputer | undefined, path: string): At => ({ id: c?.id ?? '', project: c?.project_id ?? '', server: c?.server_name ?? '', path });
 const placed = (p: At) => !!(p.id && p.project && p.server);
 const target = (p: At) => ({ project: { id: p.project }, container: { id: p.id, server_name: p.server } });
-const params = (p: At) => Object.fromEntries(partsOf(p.path).map((s, i) => [`p${i}`, s]));
+// The top folder has none of these reads: no parts, and nothing asks for it.
+const params = (p: At): Record<string, string[]> => { const parts = partsOf(p.path); return parts.length ? { parts } : {}; };
+const canAsk = (c: FilesComputer | undefined, path: string) => !!c && partsOf(path).length > 0 && !blockedPath(path);
 
 export type PreviewState =
   | { readonly kind: 'loading' }
@@ -42,9 +44,8 @@ export function previewProblem(err: unknown, image: boolean): PreviewState {
  *  small pictures are switched off on this computer; `too_large`: over ROW_THUMB_BYTES). */
 export async function readThumb(c: FilesComputer, path: string, signal: AbortSignal): Promise<string | null> {
   const p = atOf(c, path);
-  const route = thumbRoutes[partsOf(path).length - 1];
-  if (!route || !placed(p) || blockedPath(path)) return null;
-  const res = await download(route, { target: target(p), params: params(p), signal, query: { thumbnail: '', size: ROW_THUMB_SIZE }, maxBytes: ROW_THUMB_BYTES });
+  if (!placed(p) || !canAsk(c, path)) return null;
+  const res = await download(thumbRoute, { target: target(p), params: params(p), signal, query: { thumbnail: '', size: ROW_THUMB_SIZE }, maxBytes: ROW_THUMB_BYTES });
   return imageDataUrl(new Uint8Array(await new Blob(res.parts).arrayBuffer()));
 }
 
@@ -63,10 +64,9 @@ export function usePreview(c: FilesComputer | undefined, path: string, name: str
   useEffect(() => {
     if (!enabled) return;
     const setState = (state: PreviewState) => setGot({ of: key, state });
-    const n = partsOf(path).length;
-    const route = (image ? thumbRoutes : linesRoutes)[n - 1];
+    const route = image ? thumbRoute : linesRoute;
     setState({ kind: 'loading' });
-    if (!route || !placed(p) || blockedPath(path)) { setState({ kind: 'failed' }); return; }
+    if (!placed(p) || partsOf(path).length === 0 || blockedPath(path)) { setState({ kind: 'failed' }); return; }
     if (!image && !readable) { setState({ kind: 'notText' }); return; }
     const ac = new AbortController();
     let live = true;
@@ -107,10 +107,11 @@ export function usePreview(c: FilesComputer | undefined, path: string, name: str
 // ── Find by name ────────────────────────────────────────────────────────────────────────────────────────────
 interface FindParams extends At { q: string; round: number }
 export interface FoundList { readonly base: string; readonly items: readonly Found[]; readonly capped: boolean }
-const reads: Record<string, NonNullable<SourceTable['reads']>[string]> = {};
-findRoutes.forEach((route, i) => {
-  reads[`find${i + 1}`] = {
-    route,
+/** The lines a search inside files found (`cut`: it stopped before its end). */
+export interface TextList { readonly base: string; readonly items: readonly TextHit[]; readonly cut: boolean }
+const reads: Record<string, NonNullable<SourceTable['reads']>[string]> = {
+  find: {
+    route: findRoute,
     input: (p: FindParams) => (placed(p) ? { target: target(p), params: params(p), query: { q: p.q } } : { params: params(p), query: { q: p.q } }),
     select: (raw: unknown, p: FindParams): FoundList => {
       const got = foundOf(raw, p.path);
@@ -118,13 +119,9 @@ findRoutes.forEach((route, i) => {
       return { base: p.path, ...got };
     },
     staleTime: 30_000,
-  };
-});
-/** The lines a search inside files found (`cut`: it stopped before its end). */
-export interface TextList { readonly base: string; readonly items: readonly TextHit[]; readonly cut: boolean }
-textRoutes.forEach((route, i) => {
-  reads[`text${i + 1}`] = {
-    route,
+  },
+  text: {
+    route: textRoute,
     input: (p: FindParams) => {
       const query = { pattern: p.q, fixed_string: 'true', ignore_case: 'true', max_count: String(TEXT_HITS_FILE), max_matches: String(TEXT_HITS) };
       return placed(p) ? { target: target(p), params: params(p), query } : { params: params(p), query };
@@ -135,20 +132,16 @@ textRoutes.forEach((route, i) => {
       return { base: p.path, ...got };
     },
     staleTime: 30_000,
-  };
-});
+  },
+};
 const source = coreSource('files-find', { reads });
 
 /** Searches below `base` while `enabled` and `q` is set (findQuery checked it). */
 export function useFind(c: FilesComputer | undefined, base: string, q: string, round: number, enabled: boolean) {
-  const n = partsOf(base).length;
-  const ok = !!c && n >= 1 && n <= findRoutes.length && !blockedPath(base) && !!q;
-  return source.useQuery<FoundList, FindParams>(`find${ok ? n : 1}`, { ...atOf(c, base), q, round }, { enabled: enabled && ok });
+  return source.useQuery<FoundList, FindParams>('find', { ...atOf(c, base), q, round }, { enabled: enabled && canAsk(c, base) && !!q });
 }
 
 /** Searches inside the text files below `base`, upper and lower case alike, the text taken as it is written. */
 export function useFindText(c: FilesComputer | undefined, base: string, q: string, round: number, enabled: boolean) {
-  const n = partsOf(base).length;
-  const ok = !!c && n >= 1 && n <= textRoutes.length && !blockedPath(base) && !!q;
-  return source.useQuery<TextList, FindParams>(`text${ok ? n : 1}`, { ...atOf(c, base), q, round }, { enabled: enabled && ok });
+  return source.useQuery<TextList, FindParams>('text', { ...atOf(c, base), q, round }, { enabled: enabled && canAsk(c, base) && !!q });
 }

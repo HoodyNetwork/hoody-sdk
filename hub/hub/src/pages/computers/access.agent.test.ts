@@ -47,7 +47,7 @@ describe('computers: access summary and Agent snapshot', () => {
   it('every group, grant, range, default, proxy switch, hook and the project level is in the snapshot', () => {
     const { text, left } = snapshotOf({ rules: rulesFrom(full)!, project: 'yes' });
     expect(left).toBe(0);
-    for (const s of ['"team": password sign-in', '"ci": access token', '"signed": signed token (JWT)', '"staff": Hoody account sign-in', 'IP range "198.51.100.0/24"', 'any of several sign-ins',
+    for (const s of ['"team": password sign-in', '"ci": access token', '"signed": signed token (JWT)', '"staff": these Hoody accounts: 1', 'IP range "198.51.100.0/24"', 'any of several sign-ins: password sign-in, IP range "203.0.113.0/24"',
       '"terminal": only 1, 2', '"files"', '"exec": refused', '"http": only 8080', '"https": only 8000-8100', '"*" (every program; never grants the group logs); "logs"',
       'rule for undefined group "ghost"', 'everyone not in a group: kept out', "web addresses: on", 'hooks: 1', 'Project document: it has rules', 'version: 5',
       // How the edge combines them, said every time: per-program merge, the switch and default, logs never granted by "*".

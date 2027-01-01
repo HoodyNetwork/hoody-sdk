@@ -70,6 +70,11 @@ export interface Funds {
   changed: string | null;
   /** One quiet fact at the left of the window's foot; none where nothing is sent or awaited. */
   safe: string | undefined;
+  /** What the form would start with for a shortfall in cents: raised to the provider's smallest payment, as it is read from
+   *  the server. Null while that is not known, or while another payment is still open. */
+  adds: (missing: number) => number | null;
+  /** The button that named this amount (in cents) was pressed: the form starts with it, whatever was typed or refused before. */
+  begin: (amount: number) => void;
   /** The form holds an amount: leaving it asks nothing, but the drawer counts it as input. */
   dirty: boolean;
   /** A send or a read-back is in flight: nothing closes the drawer. */
@@ -666,5 +671,17 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
   const safe = stage === 'leaving' ? f('safeLeaving') : stage === 'held' ? undefined : formShown && handoff === null && !webHub ? f('safeForm') : undefined;
   const changed = shape !== 'form' || !fresh || !payment.change ? null
     : payment.change === 'terms' ? f('paymentChanged') : f('amountChanged', { from: cents(payment.change.from), to: cents(payment.change.to) });
-  return { stage, body, footer, changed, safe, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
+  // The amount the form starts with for a shortfall (the effect above), for a button that names it before the form opens.
+  const adds = (missing: number): number | null => {
+    if (held || banned || readFailed || topup.avail.state === 'loading' || !chosen) return null;
+    const range = commerceRules.topUpCents(chosen);
+    return range.min > range.max ? null : Math.min(Math.max(missing, range.min), range.max);
+  };
+  const begin = (cents: number): void => {
+    amountTouched.current = false;
+    setEntry(amountText(cents));
+    setTyped(false);
+    setPhase((p) => (p.kind === 'error' && !p.unknown ? { kind: 'form' } : p));
+  };
+  return { stage, body, footer, changed, safe, adds, begin, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
 }

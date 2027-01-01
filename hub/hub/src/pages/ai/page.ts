@@ -14,6 +14,8 @@ export default definePage({
   // Settings: the shell's main scrolls (Models & keys and the other settings screens scroll #hub-main); the AI pane
   // (parts/Pane.tsx) stays beside them, sticky and as tall as the page region.
   layout: 'settings',
+  // Chats, Agent roles, Automations ... stand above it.
+  titleLower: true,
   load: () => import('./tab'),
   searchHide: { load: () => import('./searchHide') },
   searchFind: { load: () => import('./searchFind') },

@@ -8,6 +8,7 @@ import { type ReactElement, type RefObject, useEffect, useId, useLayoutEffect, u
 import { Button as AriaButton, Dialog, DialogTrigger, Menu, MenuItem, MenuTrigger, Popover, Text } from 'react-aria-components';
 import { Button, cx, IconButton } from '../controls/Button';
 import { SegmentedControl } from '../controls/SegmentedControl';
+import { frameEdge } from '../hubFrame';
 import { MenuFrame, menuPopoverClass } from '../overlays/Menu';
 import { stillList } from '../overlays/Menu.still';
 import { Icon } from '../icons';
@@ -147,7 +148,7 @@ function Chip({ f }: { f: FilterChip }) {
     body = (
       <DialogTrigger isOpen={rangeOpen} onOpenChange={setRangeOpen}>
         {button}
-        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start"><MenuFrame>
+        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start" {...frameEdge()}><MenuFrame>
           <Dialog className={s.filtersDialog} aria-label={f.label}>
             <RangePanel f={f} close={() => setRangeOpen(false)} />
           </Dialog>
@@ -159,7 +160,7 @@ function Chip({ f }: { f: FilterChip }) {
     body = (
       <MenuTrigger isOpen={listOpen} onOpenChange={setListOpen}>
         {button}
-        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start"><MenuFrame>
+        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start" {...frameEdge()}><MenuFrame>
           <Menu
             className={s.menu}
             aria-label={f.label}
@@ -188,7 +189,7 @@ function Chip({ f }: { f: FilterChip }) {
     body = (
       <MenuTrigger isOpen={listOpen} onOpenChange={setListOpen}>
         {button}
-        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start"><MenuFrame>
+        <Popover className={cx(menuPopoverClass, s.popover)} placement="bottom start" {...frameEdge()}><MenuFrame>
           <Menu
             className={s.menu}
             aria-label={f.label}

@@ -21,7 +21,7 @@ describe('a computer', () => {
     ['a label before the id', `Computer ID: ${BOREALIS}`], ['its name', 'boreal'], ['its name in a link', 'borealis.00b2'], ['a name of before, with the long end', 'oldname.0000000000b2'],
     ['the terminal', host('terminal-1')], ['its short name', host('t-1')], ['files with a path', `${host('files-1')}/home/user/notes.md?x=1`], ['a port', `${host('http-3000')}/`],
     ['the address without https', host('display-3').slice(8)], ['the address as it is shown', '6a00…0002-c0a7…00b2-terminal-1.fra-7.computers.hoody.com'],
-    ['another domain of ours', `https://${ACME}-${BOREALIS}-notes-1.fra-7.computers.hoody.com/`],
+    ['the notes program', `https://${ACME}-${BOREALIS}-notes-1.fra-7.computers.hoody.com/`],
     ['the SSH host', `${ACME}-${BOREALIS}-ssh.fra-7.computers.hoody.com`], ['the SSH host by name', 'borealis.ssh.cloud.example'],
     ['an ssh command', `ssh -p 22 -i ~/.ssh/id_ed25519 user@${ACME}-${BOREALIS}-ssh.fra-7.computers.hoody.com`], ['an ssh command by name', '$ ssh borealis.ssh.cloud.example'],
     ['an ssh command with a command', 'ssh -L 3000:localhost:3000 root@borealis.ssh.cloud.example uptime'], ['scp', 'scp ./a.txt user@borealis.ssh.cloud.example:/tmp/'],

@@ -211,7 +211,7 @@
       "Button": 1
     },
     "src/pages/billing/order/Order.tsx": {
-      "Button": 2
+      "Button": 1
     },
     "src/pages/billing/order/Renew.tsx": {
       "Button": 1
@@ -2213,15 +2213,14 @@
       "grid-auto-flow": 1
     },
     "src/pages/billing/lineup/plansFoot.module.css": {
-      "display": 6,
+      "display": 5,
       "flex": 1,
-      "flex-wrap": 3,
+      "flex-wrap": 2,
       "align-items": 4,
-      "justify-content": 2,
+      "justify-content": 1,
       "gap": 4,
       "min-block-size": 1,
       "grid-template-columns": 1,
-      "column-gap": 1,
       "inline-size": 2
     },
     "src/pages/billing/lineup/rent.module.css": {
@@ -2317,9 +2316,9 @@
       "min-block-size": 3,
       "padding-inline-end": 2,
       "display": 17,
-      "grid-template-columns": 14,
+      "grid-template-columns": 12,
       "gap": 14,
-      "font": 6,
+      "font": 4,
       "border": 3,
       "border-radius": 2,
       "flex-direction": 1,
@@ -2333,8 +2332,8 @@
       "justify-items": 2,
       "border-inline-start": 1,
       "grid-column": 1,
-      "align-items": 7,
-      "font-weight": 4,
+      "align-items": 6,
+      "font-weight": 2,
       "font-variant-numeric": 3,
       "font-size": 1,
       "line-height": 1,
@@ -2342,7 +2341,6 @@
       "inset-block-start": 1,
       "padding-block-start": 3,
       "flex-wrap": 2,
-      "letter-spacing": 1,
       "min-inline-size": 1,
       "align-self": 1,
       "margin-block": 1,
@@ -2798,7 +2796,7 @@
       "gap": 37,
       "align-self": 2,
       "inline-size": 18,
-      "font": 18,
+      "font": 17,
       "min-block-size": 8,
       "flex": 25,
       "position": 21,
@@ -7532,5 +7530,5 @@
       "Icon": 1
     }
   },
-  "checksum": "6cacde08ec7be9131fd7dc4364a4657eeae9ed0ae0dfa38c0ac67421fd69c3b7"
+  "checksum": "8738dc562ded422988de4e186c86d57996f8ba483647e025301534d7d9b16054"
 }

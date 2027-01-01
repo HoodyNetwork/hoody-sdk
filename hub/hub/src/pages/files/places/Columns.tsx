@@ -9,7 +9,7 @@ import { ownMenu, ThingDots } from '@kit/thing';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { useFolders, type FilesComputer } from '../data';
 import { displayKind } from '../kind';
-import { blockedPath, displayName, entryOk, joinPath, partsOf, type Entry } from '../logic';
+import { blockedPath, displayName, entryOk, joinPath, partsOf, stillShown, type Entry } from '../logic';
 import type { PathMenus } from '../pathAsk';
 import { KindSign } from './KindSign';
 import { WAY_MAX, columnWidths, needOf } from './columnWidths';
@@ -83,7 +83,7 @@ export function Columns({ c, path, top, nameOf, hrefOf, fileHrefOf, onMove, drop
   const all = useMemo(() => wayTo(top, path).filter((dir) => blockedPath(dir) === null).slice(-WAY_MAX), [top, path]);
   const reads = useFolders(c, all);
   // Until a folder is read its column has a middle width.
-  const widths = columnWidths(room ?? 0, all.map((dir) => { const rows = reads.get(dir)?.data?.entries; return rows ? needOf(rows.slice(0, ROWS).map((e) => e.name)) : 200; }));
+  const widths = columnWidths(room ?? 0, all.map((dir) => { const rows = stillShown(reads.get(dir), c.rules).entries; return rows ? needOf(rows.slice(0, ROWS).map((e) => e.name)) : 200; }));
   const way = widths.length ? all.slice(-widths.length) : [];
   const wide = widths.reduce((sum, w) => sum + w, 0);
   const at = usePlaceBeside(box, way.length > 0);
@@ -93,15 +93,15 @@ export function Columns({ c, path, top, nameOf, hrefOf, fileHrefOf, onMove, drop
         <div className={s.way} data-columns="">
           {way.map((dir, i) => {
             const next = way[i + 1] ?? path;
-            const q = reads.get(dir);
+            const { entries, failed } = stillShown(reads.get(dir), c.rules);
             return (
               <Column
                 key={dir}
                 dir={dir}
                 width={widths[i]!}
                 name={nameOf?.(dir) ?? (dir === '/' ? c.name : displayName(dir.slice(dir.lastIndexOf('/') + 1)))}
-                rows={q?.data?.entries}
-                failed={q?.isError === true && !q.data}
+                rows={entries}
+                failed={failed}
                 next={next.slice(next.lastIndexOf('/') + 1)}
                 hrefOf={hrefOf}
                 fileHrefOf={fileHrefOf}

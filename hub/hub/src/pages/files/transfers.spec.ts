@@ -1,5 +1,5 @@
 // Playwright: the Transfers tab in a real browser. A quiet computer says nothing is moving; a
-// link download started in Browse is a row of the Transfers table with its progress and Cancel, never its link. axe
+// link download started in Browse is a row of the Transfers list with its progress and Cancel, never its link. axe
 // finds nothing on the tab.
 import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
@@ -30,25 +30,19 @@ test('transfers: a quiet computer, then a running link download with Cancel; axe
   await d.getByRole('textbox', { name: ls['field.link'] }).fill('https://downloads.example/big.iso?token=SECRET');
   await d.getByRole('button', { name: ls.send }).click();
   // The window stays open and shows the download; its Cancel is a Close now.
+  await expect(d.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0);
   await d.getByRole('button', { name: ls.close, exact: true }).last().click();
   await expect(d).toHaveCount(0);
   await page.getByRole('tab', { name: xs['tab.transfers'] }).click();
   await expect(page).toHaveURL(/tab=transfers/);
-  await expect(page.getByText('big.iso → tmp')).toBeVisible();
+  await expect(page.locator('#files-transfers').getByRole('listitem').filter({ hasText: 'big.iso' }).filter({ hasText: 'to tmp on atlas' })).toBeVisible();
   await expect(page.getByRole('button', { name: `${ls.cancel} big.iso` })).toBeEnabled();
   await axeClean(page);
-  // Details is kept at every table width; it drops only with the table, into the list row's line 2 (list mode is one
-  // "Item → folder" column whose row still shows the details).
+  // What the state alone does not say stands under the row, at every width.
   const detail = ls['line.runningBusy'].replace('{{folder}}', 'tmp');
   for (const width of [1440, 1100, 900, 768, 600]) {
     await page.setViewportSize({ width, height: 900 });
-    const heads = page.locator('#files-transfers').getByRole('columnheader');
-    const shown = async () => {
-      const n = await heads.count();
-      if (n > 1) return (await heads.filter({ hasText: xs['col.detail'] }).count()) === 1;
-      return (await page.locator('#files-transfers').getByText(detail).count()) > 0;
-    };
-    await expect.poll(shown, { message: `Details at ${width}` }).toBe(true);
+    await expect(page.locator('#files-transfers').getByText(detail), `Details at ${width}`).toBeVisible();
   }
   expect(await page.content()).not.toContain('SECRET');
 });

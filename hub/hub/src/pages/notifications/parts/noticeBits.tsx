@@ -20,7 +20,7 @@ export function feedFrame(page: ReactNode): ReactNode {
 }
 
 /** The list of notices in the card every list stands in. `note`: where the person stands today, under its title. */
-export function listCard(title: string, list: ReactNode, note?: string): ReactNode {
+export function listCard(title: string, list: ReactNode, note?: ReactNode): ReactNode {
   return <Area sign="list" title={title} note={note}>{list}</Area>;
 }
 

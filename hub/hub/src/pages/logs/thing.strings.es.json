@@ -7,7 +7,6 @@
   "port": "Puerto {{port}}",
   "none.command": "No se guarda la salida, solo el inicio, el fin y el código de salida.",
   "none.line": "No se guarda la salida.",
-  "none.call": "Sus respuestas aún no se pueden asociar a esta programación.",
   "none.bot": "Solo se registran las llamadas a una dirección web, y este Bot no tiene ninguna.",
   "output": "Salida de {{name}}"
 }

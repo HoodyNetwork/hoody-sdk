@@ -172,15 +172,20 @@
 .phoneRow > .leadMark { margin-inline-end: var(--sp-2); }
 /* The last step: a title that still finds no room takes two lines of 22 px in the row's 52; only a longer one is cut. */
 .phoneRow[data-step="2"] > .title { flex: 0 1 auto; max-block-size: 44px; line-height: 22px; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
-.phoneRow[data-step="2"] > .title > .titleDoor > span { max-block-size: 44px; text-align: start; }
-.phoneRow[data-step="2"] > .title [data-name-words] { max-block-size: 44px; }
+.phoneRow[data-step="2"] > .title :is(.titleDoor > span, [data-name-words]) { display: -webkit-box; max-block-size: 44px; text-align: start; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+
+/* Beside a button that keeps its word there (`shortStays`), the sign leaves its room to the name. */
+.phoneRow[data-keeps] > .leadMark { display: none; }
+
+/* The "?" stands behind the "..." as Help: the name has its room (NAME_LEAST in parts.tsx). */
+.phoneRow[data-tucked] > :global([data-head-questions]) { display: none; }
 .phoneMore { display: flex; flex: none; align-items: center; gap: var(--sp-1); }
 .phoneMain { display: flex; flex: none; margin-inline-start: var(--sp-1); }
 /* The yellow button as its sign: the words stay for a screen reader. */
 /* The short word is drawn in place of the button's own words, which stay its name. */
 .phoneMain[data-short] :global([data-btn-label]) { font-size: 0; line-height: 0; letter-spacing: 0; text-box: normal; }
 .phoneMain[data-short] :global([data-btn-label])::before { content: var(--short); content: var(--short) / ""; display: block; font-size: 14px; line-height: 20px; letter-spacing: -.01em; }
-.phoneRow[data-step="2"] > .phoneMain :global([data-btn-label]) { position: absolute; inline-size: 1px; min-inline-size: 0; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.phoneRow[data-step="2"]:not([data-keeps]) > .phoneMain :global([data-btn-label]) { position: absolute; inline-size: 1px; min-inline-size: 0; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .phoneLead > .why { padding-block-end: var(--sp-2); }
 .phoneSheet { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); }
 .phoneLead .tabs { scrollbar-width: none; }

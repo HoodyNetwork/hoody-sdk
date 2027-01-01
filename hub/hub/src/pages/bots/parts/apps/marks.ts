@@ -1,4 +1,4 @@
-// The chat apps' own marks in their own colours (hoody-website assets, brands/telegram, slack, discord), for the large mark of a card.
+// The chat apps' own marks in their own colours (Telegram, Slack, Discord), for the large mark of a card.
 // Small marks beside words stay the kit's one-colour ones.
 import type { ChannelKind } from '../../data';
 

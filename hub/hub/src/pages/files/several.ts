@@ -7,7 +7,7 @@
 //     gets the Keep-both name when onTaken is 'keep' (never a name taken when Files checked), or is left out
 //     ('taken') when it is 'skip'. Items whose own names are free are placed first, so a Keep-both name never takes another selected
 //     item's own name. Left out too: no free Keep-both name ('noName'), a name the files program refuses there
-//     ('badName'), too deep for core ('deep'), and a folder going into itself ('intoItself').
+//     ('badName'), too deep for a path of 4,096 bytes ('deep'), and a folder going into itself ('intoItself').
 //   - planRest(src, dest, missing, dirs) plans Copy the rest: each item a held folder copy is missing
 //     goes to its own place in that copy, never under a Keep-both name; a name refused there or too deep is left out.
 //   - SEVERAL_MAX: how many items one press sends; SEVERAL_FOLDERS_MAX: how many of them may be folder copies (each is
@@ -42,7 +42,7 @@ export function planSeveral(items: readonly SevItem[], destFolder: string, taken
       if (kb === null) return out('noName');
       name = kb;
     }
-    const p = nameProblem(name, destFolder);
+    const p = nameProblem(name, destFolder, [], true);
     if (p === 'deep') return out('deep');
     if (p !== null) return out('badName');
     const dest = joinPath(destFolder, name);
@@ -60,7 +60,7 @@ export function planRest(src: string, dest: string, missing: readonly string[], 
     const name = rel.slice(rel.lastIndexOf('/') + 1);
     const to = joinPath(dest, rel);
     const item: SevItem = { path: joinPath(src, rel), name, dir: dirs.has(rel), size: null, modified: null };
-    const p = nameProblem(name, parentOf(to));
+    const p = nameProblem(name, parentOf(to), [], true);
     if (p === 'deep') return { item, name: null, dest: null, skip: 'deep' };
     if (p !== null) return { item, name: null, dest: null, skip: 'badName' };
     return { item, name, dest: to, skip: null };

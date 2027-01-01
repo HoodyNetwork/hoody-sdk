@@ -32,6 +32,13 @@ export function timerSaid(text: string, sender: Sender | undefined): string {
   return m ? makeT(strings)('said', { name: m.name, at: timerWhen(m.at) }) : text;
 }
 
+/** What a person sends to have a failed run's task done after all. The line itself wakes its run only once: sent again, the agent
+ *  ignores it. */
+export function timerAgain(text: string, sender: Sender | undefined): string {
+  const m = sender === 'system' ? timerMessage(text) : null;
+  return m ? makeT(strings)('again', { name: m.name }) : text;
+}
+
 /** The same as a chat's title: shorter, the schedule first. */
 export function timerTitle(text: string, sender: Sender | undefined): string {
   const m = sender === 'system' ? timerMessage(text) : null;

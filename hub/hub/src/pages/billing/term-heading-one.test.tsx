@@ -2,6 +2,8 @@
 // plan whose one term on sale is longer (monthly off for new sales) shows no catalogue price: it is not what is sold.
 import { describe, expect, it, vi } from 'vitest';
 import { renderPage, screen, within } from '@app/testing';
+import { lineOf } from './order/order.testing';
+import order from './order/strings.en.json';
 import page from './page';
 import type * as Data from './data';
 
@@ -52,7 +54,7 @@ describe('the order of a plan and the catalogue monthly price', () => {
   it('a plan sold monthly alone says its monthly price', async () => {
     const dialog = await open('fam-pro', 'checkout-terms-medium');
     expect(within(dialog).getByRole('heading', { name: 'Get Pro' })).toBeInTheDocument();
-    expect(dialog.textContent).toMatch(/\$25\.00 a month/);
+    expect(lineOf(dialog, order['again.month'])).toHaveTextContent('$25.00');
   });
   it('a price read that says another price: the catalogue\'s is not named beside it', async () => {
     const dialog = await open('fam-pro');

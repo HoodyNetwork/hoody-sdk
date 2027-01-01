@@ -1,4 +1,4 @@
-// As the owner saw it on 30 December 2026: a turn whose automatic review had run stood twice in its chat, once from the saved record and
+// The fault this keeps out: a turn whose automatic review had run stood twice in its chat, once from the saved record and
 // once as this visit saw it. One turn is drawn once, at every moment: while it runs, under review, in the moment between its end and the
 // next read of the record, and after it; also when the chat was left and opened again, or the page loaded again. The same words sent twice
 // are two messages.
@@ -97,7 +97,7 @@ describe('a turn with an automatic review stands once', () => {
     expect(drawn(eng)).toMatchObject({ said: [ASK, ASK], replies: [ANSWER, ANSWER], steps: 4, reviews: 2 });
   });
 
-  // (the owner's second picture: after the next question the reviewed turn stood below it, with the saved copy still above)
+  // (the second form of the fault: after the next question the reviewed turn stood below it, with the saved copy still above)
   for (const leave of [false, true]) {
     it(`a second question after it${leave ? ', the chat left and opened again between' : ''}: both once, in the order of their time, also after a reload`, async () => {
       const t = setup([REVIEWED, [{ k: 'text', text: 'It gave no answer.' }]]), own = new Conversations();

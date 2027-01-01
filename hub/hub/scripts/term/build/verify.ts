@@ -107,8 +107,7 @@ export function outsideHeaders(code: string): string[] {
  *  uses (OpenTUI's tree-sitter grammars were 5 MB) must be left out at build time, not shipped. */
 export const ASSET_BUDGETS: ReadonlyArray<{ cls: string; re: RegExp; maxEach: number; maxTotal: number; maxCount: number }> = [
   { cls: 'native library', re: /\.(so|dylib|dll)$/, maxEach: 8_000_000, maxTotal: 8_000_000, maxCount: 1 },
-  // 3.3 MB: the per-band pack v2 was about 1.74 MB; with the pages of 2026-12-15 about 2.66 MB, with those of 2026-12-25 3.0 MB.
-  // 4.5 MB: with those of 2026-12-30 it was 6.6 MB; pack v3 (each different entry once per module) made it 3.55 MB, the release has 4.05 MB.
+  // 4.5 MB: pack v3 stores each different entry once per module and comes to about 4 MB for all pages.
   { cls: 'class-style tables', re: /^css-tables-[a-z0-9]+\.json$/, maxEach: 4_500_000, maxTotal: 4_500_000, maxCount: 1 },
   { cls: 'wasm / grammar', re: /\.(wasm|scm)$/, maxEach: 0, maxTotal: 0, maxCount: 0 },
   // The Node build's launcher (build/node-runtime.ts with the demo account): about 0.2 MB.

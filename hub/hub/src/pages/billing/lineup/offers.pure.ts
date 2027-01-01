@@ -2,7 +2,7 @@
 import type { commerceRules } from '@core';
 import type { PlanCard } from '../logic';
 import type { PlanRegion } from '../plans-regions';
-import { delivery, fromTerm, splitTerm, termRates, type Delivery, type Listing, type TermCode } from '../servers/logic';
+import { delivery, fromTerm, splitTerm, termRates, units, type Delivery, type Listing, type TermCode } from '../servers/logic';
 
 /**
  * Public plan terms that no answer of the API names before one buys. The website's plan table says the same; the first is
@@ -110,8 +110,11 @@ export function drivesOf(o: Offer): number | null {
   return groups.length && groups.every((d) => d.count) ? groups.reduce((n, d) => n + (d.count ?? 0), 0) : null;
 }
 
-/** Worth saying that few are left. */
-export const few = (o: Offer): boolean => o.onSale && o.left !== null && o.left > 0 && o.left <= 3;
+/** Worth saying how many are left: few, or a row that stands for several equal machines. */
+export const few = (o: Offer): boolean => o.onSale && o.left !== null && o.left > 0 && (o.left <= 3 || !!o.listing?.same);
+
+/** How many machines these rows are: equal ones share a row. */
+export const machineCount = (rows: readonly Offer[]): number => rows.reduce((n, o) => n + units(o.listing), 0);
 
 /** The cheapest by the month, rented for the switch's term or not: a longer term never makes the "from" of the card rise. */
 export const cheapest = (all: readonly Offer[]): Offer | undefined =>

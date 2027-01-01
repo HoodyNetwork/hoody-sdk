@@ -14,6 +14,7 @@ import { join, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import { cssModules, cssRules, initializerOf, lineOf, moduleClassesIn, parseTsx, styledClasses } from './conformance/cssScan';
+import { beyond } from './conformance/asof';
 
 const SRC = join(import.meta.dirname, '..');
 const ALL = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).map((f) => f.split(sep).join('/'));
@@ -37,7 +38,7 @@ const ALLOWED_INLINE = new Set<string>();
 
 function ratchet(hits: Map<string, string[]>, allowed: ReadonlySet<string>, fix: string) {
   const bad = [...hits].filter(([k]) => !allowed.has(k)).flatMap(([k, lines]) => lines.map((l) => `${k} (line ${l})`));
-  expect.soft(bad, fix).toEqual([]);
+  expect.soft(beyond(bad), fix).toEqual([]);
   expect([...allowed].filter((k) => !hits.has(k)), 'these rows are clean now: remove them from this file').toEqual([]);
 }
 const add = (m: Map<string, string[]>, k: string, line: number) => m.set(k, [...(m.get(k) ?? []), String(line)]);

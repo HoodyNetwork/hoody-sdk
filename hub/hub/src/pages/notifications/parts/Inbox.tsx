@@ -52,7 +52,10 @@ import {
   Drawing,
   artBell,
 } from '@kit';
+import { useHeard } from '@kit/heard';
 import { PageLead } from '@kit/look';
+import { HeardLine } from '@kit/states/HeardLine';
+import { allHeard, type Heard } from '@kit/states/heardWords';
 import { alive, capture, computerSel, hostEnv, hubSiteOrigin, identityEpoch, officialPageSite, useCore, type Ctx } from '@core';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -265,7 +268,15 @@ export function Inbox() {
   const now = useMemo(() => Date.now(), [unread.data, archive.data]);
   // On the web a read one leaves that card for its day in the list, so its rows are as many as its number says; and one that a
   // row of its own tells already (a failed computer, a payment) stands in the list from the start.
-  const { rows: besideNotices, own, unknown: dueUnknown } = useNeedsBeside();
+  const { rows: besideNotices, own } = useNeedsBeside();
+  // Chats and Bots that wait stand on this page too: until all of it has answered nobody can say that nothing needs the person.
+  const waitsHeard = useHeard();
+  const heard: Heard = {
+    ...waitsHeard,
+    reading: waitsHeard.reading || fromComputers.heard.reading,
+    unread: [...new Set([...waitsHeard.unread, ...fromComputers.heard.unread])],
+    unsure: waitsHeard.unsure || fromComputers.heard.unsure,
+  };
   const ownIds = own?.join(' ');
   /** Whether a notice that needs the person stands under "Needs you": while unread, in a terminal for the rest of the visit too. */
   const waiting = useCallback((n: Notice) => (hostEnv().browserPage === true
@@ -1018,7 +1029,7 @@ export function Inbox() {
       ) : undefined;
   const unreadNeeds = needRows.length + asksWaiting;
   // Where the person stands today: at the head of the list. The page's own sentence never changes.
-  const today = lifted && rows ? (unreadNeeds > 0 ? (cappedUnread ? t('needs.whyMore', { n: unreadNeeds }) : t('needs.whyFirst')) : dueUnknown ? t('needs.whyUnknown') : (unreadNow ?? 0) > 0 ? t('needs.whyNone') : t('needs.whyAll')) : undefined;
+  const today = lifted && rows ? (unreadNeeds > 0 ? (cappedUnread ? t('needs.whyMore', { n: unreadNeeds }) : t('needs.whyFirst')) : <HeardLine heard={heard}>{t((unreadNow ?? 0) > 0 ? 'needs.whyNone' : 'needs.whyAll')}</HeardLine>) : undefined;
   const lead = web ? (
     <>
       <PageLead title={t('title')} sign="bell" why={t('lead')} tabs={<PlaceLinks current="inbox" />} more={<>
@@ -1123,7 +1134,8 @@ export function Inbox() {
               <EmptyState
                 icon="bell"
                 picture={<Drawing art={artBell} />}
-                title={t('noneAtAll')}
+                // While a computer has not said what its programs reported, the line above the list says so, and the same place has the page's name.
+                title={t(allHeard(fromComputers.heard) ? 'noneAtAll' : 'title')}
                 body={t('noneAtAllHint')}
                 secondary={<FaqLink item={byId.kinds}>{t('noneAtAllMore')}</FaqLink>}
                 action={<Button onPress={() => go(links.learn)}>{t('h.tab.learn')}</Button>}

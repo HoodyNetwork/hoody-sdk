@@ -700,7 +700,6 @@
   "bf.who.commands": "명령어가 {{count}}개",
   "bf.who.web": "웹 요청이 {{count}}개",
   "bf.offMany": "컴퓨터 {{count}}대가 꺼져 있어요. 여기에 예약된 작업은 실행되지 않아요.",
-  "bf.log": "로그",
   "bf.nextIn": "다음 실행: {{when}}",
   "bf.paused": "{{count}}개 일시정지",
   "faq.group.plan": "계획하기",

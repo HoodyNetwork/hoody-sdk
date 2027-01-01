@@ -30,6 +30,13 @@
   unicode-bidi: isolate;
 }
 
+/* The space before the sign (kit/signGap.ts), as wide as the one after it: a space of no size of its own, so only the 5px count,
+   and at the end of a line it goes away as every space does. */
+:global([data-sign-gap]) {
+  font-size: 0;
+  word-spacing: 5px;
+}
+
 .sign {
   position: absolute;
   inset-block-start: calc(0.62em - 8px);

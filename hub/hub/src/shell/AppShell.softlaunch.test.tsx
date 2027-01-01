@@ -1,13 +1,14 @@
-// The soft-launch band in the real AppShell: the shell's first row, after the skip link and before the sidebar and the
-// top bar; its Support link goes to the Support page this load serves (plain text when it serves none); inert behind
-// the phone More drawer like the rest of the chrome; drawn on a live page only (fixtures show it on request alone).
+// The soft-launch welcome in the real AppShell: a toast over the page, never a row above the shell, so the left bar and the page keep
+// their place; its Support button only when this load serves that page; shown on a live page only (fixtures show it on request alone).
+// drawn: where it stands in the shell shows only in the drawn shell.
 import '@app/fixtures';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { definePage, type PageManifest } from '@kit/page';
+import { toastQueue } from '@kit/states/Toast.store';
 import { buildRouter } from '../app/router';
 import { SOFT_LAUNCH_SEEN_KEY, __softLaunchSeams } from './SoftLaunchNotice';
 import strings from './strings.en.json';
@@ -72,68 +73,46 @@ async function shell(pages: PageManifest[]) {
   await screen.findByRole('heading', { level: 1, name: 'Board' });
 }
 
-const band = () => document.querySelector<HTMLElement>('[data-hub-softlaunch]');
-const shellRoot = () => document.querySelector<HTMLElement>('[data-hub-shell]') as HTMLElement;
-/** `a` comes before `b` in document (and so focus) order. */
-const before = (a: Node, b: Node) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+/** The welcome, as the kit's toast over the page. */
+const note = () => screen.queryByRole('alertdialog');
+const row = () => document.querySelector<HTMLElement>('[data-hub-notice-row]') as HTMLElement;
 
 beforeEach(() => {
   window.localStorage.removeItem(SOFT_LAUNCH_SEEN_KEY);
 });
 
 afterEach(() => {
+  act(() => { for (const x of [...toastQueue().visibleToasts]) toastQueue().close(x.key); });
   cleanup();
   __softLaunchSeams.pretendLive(false);
   vi.unstubAllGlobals();
 });
 
-describe('the soft-launch band in the shell', () => {
-  it('fixtures: not drawn (no other shell test or shot sees it)', async () => {
+describe('the soft-launch welcome in the shell', () => {
+  it('fixtures: not shown (no other shell test or shot sees it)', async () => {
     setViewport(1440);
     await shell([page('board', 'Board', 1), page('support', 'Support', 2)]);
-    expect(band()).toBeNull();
+    expect(note()).toBeNull();
   });
 
-  it('live: the first row, after the skip link and before the sidebar; Support links to the Support page (hash route)', async () => {
+  for (const width of [1440, 390]) it(`live: a toast over the page at ${width}, and the notice row above the shell stays without it`, async () => {
     __softLaunchSeams.pretendLive(true);
-    setViewport(1440);
+    setViewport(width);
     await shell([page('board', 'Board', 1), page('support', 'Support', 2)]);
-    const b = band() as HTMLElement;
-    expect(b).not.toBeNull();
-    // The band sits in the notice row (notices.tsx NoticeRow), the row in the shell's notice region. Read
-    // as focus order (the skip link the first stop, then the notice row, then the sidebar and the top bar), not as the
-    // shell element's child indexes, so a shell document that moves the regions keeps the rule.
-    const row = b.closest('[data-hub-notice-row]') as HTMLElement;
-    const skip = document.querySelector('a[href="#hub-main"]') as HTMLElement;
-    const stops = [...shellRoot().querySelectorAll<HTMLElement>('a[href], button, [data-hub-notice-row]')];
-    expect(stops[0]).toBe(skip);
-    expect(before(skip, row)).toBe(true);
-    expect(stops.filter((el) => before(el, row) && !row.contains(el))).toEqual([skip]);
-    expect(before(row, shellRoot().querySelector('nav') as HTMLElement)).toBe(true);
-    expect(before(row, shellRoot().querySelector('header') as HTMLElement)).toBe(true);
-    expect(within(b).getByRole('status')).toHaveTextContent(strings['softLaunch.support']);
-    expect(within(b).getByRole('link', { name: strings['softLaunch.support'] })).toHaveAttribute('href', '#/support'); // the Hub's hash route
+    const n = await screen.findByRole('alertdialog');
+    expect(n).toHaveTextContent('Thanks for being here early during our public soft launch!');
+    expect(within(n).getByRole('button', { name: strings['softLaunch.support'] })).toBeInTheDocument();
+    expect(row().contains(n)).toBe(false);
+    expect(row().textContent).toBe('');
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBe('1');
   });
 
-  it('a load that serves no Support page names Support as plain text, no link that lands on Not Found', async () => {
+  it('a load that serves no Support page names Support in the words alone, no button that lands on Not Found', async () => {
     __softLaunchSeams.pretendLive(true);
     setViewport(1440);
     await shell([page('board', 'Board', 1)]);
-    const b = band() as HTMLElement;
-    expect(within(b).getByRole('status')).toHaveTextContent(strings['softLaunch.support']);
-    expect(within(b).queryByRole('link')).toBeNull();
-  });
-
-  it('phone: inert behind the open More drawer, like the top bar', async () => {
-    __softLaunchSeams.pretendLive(true);
-    setViewport(375);
-    await shell([page('board', 'Board', 1), page('support', 'Support', 2)]);
-    const row = (band() as HTMLElement).closest('[data-hub-notice-row]')?.parentElement as HTMLElement;
-    expect(row).not.toHaveAttribute('inert');
-    const more = screen.getByRole('button', { name: strings['bottom.more'] });
-    more.focus();
-    fireEvent.click(more);
-    expect(row).toHaveAttribute('inert');
+    const n = await screen.findByRole('alertdialog');
+    expect(n).toHaveTextContent(strings['softLaunch.support']);
+    expect(within(n).queryByRole('button', { name: strings['softLaunch.support'] })).toBeNull();
   });
 });

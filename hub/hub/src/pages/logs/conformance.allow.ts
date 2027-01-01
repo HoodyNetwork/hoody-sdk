@@ -20,10 +20,9 @@ export const allow: PageAllow = {
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.actionRow': {
-    'parts/Bands.tsx': 1,
     'parts/ExplainDrawer.tsx': 1,
     'parts/LogList.tsx': 3,
-    'view.tsx': 4,
+    'view.tsx': 1,
   },
   'layout.cssGap': {
     'parts/Logs.module.css': 4,
@@ -33,7 +32,7 @@ export const allow: PageAllow = {
   },
   'layout.explainGap': {
     'parts/Bands.tsx': 2, // 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
-    'parts/ExplainDrawer.tsx': 5,
+    'parts/ExplainDrawer.tsx': 4,
     'parts/IpBadge.tsx': 1, // country-name flag label + unknown title; data labels, not prose
     'parts/LogList.tsx': 1,
     'parts/ProgramOutput.tsx': 5,

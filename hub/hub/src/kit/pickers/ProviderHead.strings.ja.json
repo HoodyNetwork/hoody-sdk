@@ -9,7 +9,7 @@
   "gives.other": "チャットとBotで使える{{provider}}モデル",
   "about.anthropic": "Claudeアカウントの使われ方",
   "about.google": "Googleアカウントの使われ方",
-  "runs.anthropic": "Anthropic自身のプログラムであるClaude Codeを、あなたが{{computer}}で実行します。これはHoodyを通じて借りている、あなた専用のクラウドコンピューターです。ログインにはご自身のClaudeアカウントを使います。",
+  "runs.anthropic": "Anthropic自身のプログラムであるClaude Codeを、あなたが{{computer}}で実行します。これはHoodyを通じて借りている、あなた専用のクラウドコンピューターです。ログインにはご自身のClaudeアカウントを使います。これはAnthropicの利用規約で認められています。",
   "runs.google": "Googleアカウントを使って、HoodyがGoogle自身のプログラムであるAntigravityを{{computer}}で実行します。ログインにはご自身のアカウントを使います。",
   "more": "読む",
   "terms.anthropic": "Anthropicの利用規約",

@@ -4,9 +4,12 @@ import { cx, Skeleton, TextButton, useHiddenNow, useIsPhone, useStrings } from '
 import { hostEnv } from '@core';
 import { useBarNow } from '@kit/atWork';
 import { useFeedAsks } from '@kit/feedAsks';
+import { useHeard, useWorkHeard } from '@kit/heard';
 import { Steady } from '@kit/hold';
 import { useContentNarrow } from '@kit/media';
-import { Suspense, useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { HeardLine } from '@kit/states/HeardLine';
+import { allHeard, type Heard } from '@kit/states/heardWords';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import { AgentsControl } from '../../ai/links';
 import { BotNotices, DoneWords } from '../../bots/links';
 import { shortWhen } from '../away/AwayList';
@@ -61,13 +64,25 @@ export function firstOf(places: readonly YardPlace[], most: number, inUse: strin
   return [...places].sort((a, b) => rank(a) - rank(b)).slice(0, most);
 }
 
-/** Under the title, on a phone where Needs you stands: that nothing waits, once that is known. Where something does, the parts of the page say it with their own numbers.
- *  `lines`: how many the page itself lists (HomeNow's onLines); undefined before it does. */
-export function useSay(lines: number | undefined): string | undefined {
+/** How many things wait on the page itself, and whether the computers have said their versions. */
+export interface Said { readonly lines: number; readonly versions: Heard }
+
+/** Under the title, on a phone where Needs you stands: that nothing waits, once everything that could has answered. Where something does,
+ *  the parts of the page say it with their own numbers. `said`: of HomeNow's onSaid; undefined before the page lists anything. */
+export function useSay(said: Said | undefined): ReactNode {
   const t = useStrings(strings);
-  // The bar's list too, so the page never says anything else than the line above it, and nothing before every computer has answered.
-  const { needs, counting, capped } = useBarNow();
-  return lines === 0 && needs.length === 0 && !counting && !capped ? t('say.calm') : undefined;
+  // The bar's list too, so the page never says anything else than the line above it.
+  const { needs, capped } = useBarNow();
+  const heard = useHeard();
+  if (!said || said.lines > 0 || needs.length > 0) return undefined;
+  const { versions } = said;
+  const all: Heard = {
+    reading: heard.reading || versions.reading,
+    unread: [...new Set([...heard.unread, ...versions.unread])],
+    dueUnread: heard.dueUnread,
+    unsure: heard.unsure || versions.unsure || capped,
+  };
+  return <HeardLine heard={all}>{t('say.calm')}</HeardLine>;
 }
 
 export interface HomeNowProps {
@@ -75,8 +90,10 @@ export interface HomeNowProps {
   items: readonly NeedItem[];
   /** The Bots and chats that wait, all of them; `items` names the first. */
   who: readonly Waiting[];
+  /** Whether the computers have said their versions (parts/useVersions.ts). */
+  versions: Heard;
   /** Told how many things wait on the page. */
-  onLines: (lines: number | undefined) => void;
+  onSaid: (said: Said | undefined) => void;
   places: readonly YardPlace[];
   /** The computer in use; none where the person has not chosen one. */
   inUse?: { readonly id: string; readonly name: string };
@@ -87,7 +104,7 @@ export interface HomeNowProps {
   first: ReactNode;
 }
 
-export function HomeNow({ ov, items, who, onLines, places, inUse, ask, main, first }: HomeNowProps) {
+export function HomeNow({ ov, items, who, versions, onSaid, places, inUse, ask, main, first }: HomeNowProps) {
   const t = useStrings(strings);
   const a = useStrings(awayStrings);
   const facts = useFacts(ov);
@@ -96,11 +113,13 @@ export function HomeNow({ ov, items, who, onLines, places, inUse, ask, main, fir
   const lines = countOf(waits) + feeds;
   // Hidden behind another page it keeps what the head says: the way back shows it in its first frame.
   const hidden = useHiddenNow();
-  useLayoutEffect(() => { onLines(lines); return () => { if (!hidden()) onLines(undefined); }; }, [onLines, lines, hidden]);
+  const said = useMemo((): Said => ({ lines, versions }), [lines, versions]);
+  useLayoutEffect(() => { onSaid(said); return () => { if (!hidden()) onSaid(undefined); }; }, [onSaid, said, hidden]);
   const [at, narrow] = useContentNarrow(NARROW);
-  const waiting = <WaitsPart waits={waits} feeds={feeds} ov={ov} desk={!narrow} />;
+  const waiting = <WaitsPart key="waits" waits={waits} feeds={feeds} ov={ov} desk={!narrow} />;
   const working = facts.talks.filter((x) => x.works);
   const { counting, worksCapped } = useBarNow();
+  const heard = useHeard(), workHeard = useWorkHeard();
   const hasComputer = ov.computers.length > 0;
   const stands = useTogether(!facts.reading && !counting);
   const later = useLater(!facts.reading) && hasComputer && hostEnv().browserPage === true;
@@ -109,14 +128,20 @@ export function HomeNow({ ov, items, who, onLines, places, inUse, ask, main, fir
   const onWords = useCallback((chat: string, said: string) => setWords((had) => (had[chat] === said ? had : { ...had, [chat]: said })), []);
   const most = useTall() ? TALL_LINES : LINES;
   // The head of a phone has no room for a sentence, it would stand behind a "?".
-  const say = useSay(lines);
+  const say = useSay(said);
   const calm = useIsPhone() ? say : undefined;
-  const quiet = waits.length + feeds === 0;
+  const none = waits.length + feeds === 0;
+  // What comes after the page stood there without it (the versions are read last, and a computer may answer long after it was given up)
+  // goes under what is finished, for as long as something of it stands: over it, it would push away what one is about to press.
+  const [below, setBelow] = useState(false);
+  const soon = stands && !(allHeard(heard) && allHeard(versions));
+  if (none && below !== soon) setBelow(soon);
+  const quiet = none || below;
   const band = useBand() && hasComputer;
   // In the desk it has the room of what waits.
   const mostDone = quiet ? most + 2 : most;
   const done = (
-    <Sect title={t('done')} className={s.done} count={facts.reading ? 0 : facts.done.length} note={facts.since === null ? undefined : t('done.since', { time: shortWhen(facts.since, facts.now) })}>
+    <Sect key="done" title={t('done')} className={s.done} count={facts.reading ? 0 : facts.done.length} note={facts.since === null ? undefined : t('done.since', { time: shortWhen(facts.since, facts.now) })}>
       {/* All of it at once (away/read.ts, 2.5 s at most): a line that came later would move another one under the hand. */}
       {facts.reading ? <Skeleton rows={3} /> : facts.done.length > 0 ? <Steady><Few most={mostDone}>{facts.done.map((d) => <DoneLine key={d.id} large={quiet} done={d} now={facts.now} hereName={inUse?.name} words={d.ref ? words[d.ref] : undefined} />)}</Few></Steady> : !facts.unread && <p className={s.none}>{t('done.none')}</p>}
       {!facts.reading && facts.unread && <p className={s.none} role="status">{facts.unread} <TextButton onPress={facts.again}>{a('again')}</TextButton></p>}
@@ -135,10 +160,9 @@ export function HomeNow({ ov, items, who, onLines, places, inUse, ask, main, fir
             {hasComputer && !stands && <div className={s.soon}><Skeleton rows={5} /></div>}
             {/* It is there already, unseen: what the Feed asks is read in it. */}
             {hasComputer && (
-              <div className={s.board} hidden={!stands} data-calm={quiet ? '' : undefined}>
+              <div className={s.board} hidden={!stands} data-calm={none ? '' : undefined} data-below={below ? '' : undefined}>
                 {calm && <p className={s.calm}>{calm}</p>}
-                {waiting}
-                {quiet && done}
+                {[quiet && done, waiting]}
               </div>
             )}
           </div>
@@ -148,7 +172,7 @@ export function HomeNow({ ov, items, who, onLines, places, inUse, ask, main, fir
             <div className={s.side} hidden={!stands}>
               <Sect title={t('works')} count={working.length} atLeast={worksCapped} className={s.works} way={later && working.length > 0 && <ErrorBoundary fallback={() => null}><Suspense fallback={null}><AgentsControl /></Suspense></ErrorBoundary>}>
                 {/* That nobody works is said only when every computer was heard. */}
-                {working.length > 0 ? <Steady><Few most={most}>{working.map((x) => <TalkLine key={x.id} talk={x} now={facts.now} />)}</Few></Steady> : counting ? <Skeleton rows={2} /> : <p className={s.none}>{(worksCapped && facts.unread) || t('works.none')}</p>}
+                {working.length > 0 ? <Steady><Few most={most}>{working.map((x) => <TalkLine key={x.id} talk={x} now={facts.now} />)}</Few></Steady> : counting ? <Skeleton rows={2} /> : <p className={s.none}><HeardLine heard={workHeard}>{t('works.none')}</HeardLine></p>}
               </Sect>
               {!quiet && done}
               {places.length > 0 && (

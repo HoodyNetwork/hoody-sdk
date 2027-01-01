@@ -17,7 +17,7 @@ export const allow: PageAllow = {
     'parts/Forwarding.tsx overlay:mail-fwd-rule': 1, // more text in one place than the rule allows
   },
   'layout.explainGap': {
-    'parts/Addresses.tsx overlay:mail-address-new': 2, // Dynamic or helper-composed text in this region is opaque to static counting.; 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'parts/Addresses.tsx overlay:mail-address-new': 1, // Dynamic or helper-composed text in this region is opaque to static counting.; 1 -> 2: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/Addresses.tsx overlay:mail-mailbox-new': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/Addresses.tsx overlay:mail-subdomain': 1, // Dynamic or helper-composed text in this region is opaque to static counting.
     'parts/Compose.tsx overlay:mail-compose': 8, // Dynamic or helper-composed text in this region is opaque to static counting.; 3 -> 8: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
@@ -52,7 +52,7 @@ export const allow: PageAllow = {
     'parts/Reader.module.css': 14, // Page CSS applies theme surface, border, or type tokens to bespoke layout parts.
   },
   'ui.rawUrl': {
-    'parts/MailList.tsx': 2, // An email address as a row's words (where it arrived; its sender beside an open email): the row opens the email, so no link stands inside it.
+    'parts/MailList.tsx': 1, // An email address as a row's words (where it arrived; its sender beside an open email): the row opens the email, so no link stands inside it.
   },
   // ui:end
 };

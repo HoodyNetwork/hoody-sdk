@@ -13,6 +13,9 @@ export const PAY = {
   upgrade: /^Upgrade( for|$)/,
 } as const;
 
+/** With too little in the wallet the window's main button adds the money instead of buying ("Add $5.00"). */
+export const ADD = /^Add \$\d/;
+
 /** The pay button once its price is read. Until then it says the thing alone ("Get Plus"), and nothing of the order is final. */
 export async function findPriced(dialog: HTMLElement, name: string | RegExp): Promise<HTMLElement> {
   await waitFor(() => expect(within(dialog).getByRole('button', { name })).toHaveAccessibleName(/\$/), { timeout: 20000 });

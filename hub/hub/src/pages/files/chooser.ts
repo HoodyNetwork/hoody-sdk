@@ -127,9 +127,10 @@ export function useFileChooserHost(extra?: FilesComputer): FileChooserHost {
   const found = ask !== null && fq.data && fq.data.base === base ? fq.data : null;
   const find = useMemo(() => ({
     of: ask,
-    items: found ? found.items.map((e) => {
+    // Of two matches with one path one row is shown, and it can't be chosen.
+    items: found ? found.items.filter((e, i, all) => !e.twin || all.findIndex((x) => x.path === e.path) === i).map((e) => {
       const cut = e.path.lastIndexOf('/');
-      return { ...entryOf({ ...e, name: e.path.slice(cut + 1) }, lossy), dir_in: chooserDir(e.path.slice(0, cut)) };
+      return { ...entryOf({ ...e, name: e.path.slice(cut + 1) }, lossy), ...(e.twin ? { off: tp('find.twin') } : {}), dir_in: chooserDir(e.path.slice(0, cut)) };
     }) : [],
     reading: ask !== null && !found && !fq.isError && words !== null && !!fc,
     failed: ask !== null && !found && (fq.isError || words === null || !fc),

@@ -272,9 +272,10 @@ describe('buying with a code', () => {
     await open('/billing?checkout=buy&plan=plus-s&exact=true');
     const d = await dialog();
     await within(d).findByText(used('$7.00', '$10.00'), {}, WAIT);
-    // Card, window, button, request and receipt: one reduced price, the normal one struck beside it.
-    expect(lineOf(d, order.today)).toHaveTextContent('$10.00 $7.00');
-    expect(d.querySelector('del')).toHaveTextContent('$10.00');
+    // Card, window, button, request and receipt: one reduced price. The window starts from the normal one and takes the saving off.
+    expect(lineOf(d, 'Plan (1 month)')).toHaveTextContent('$10.00');
+    expect(lineOf(d, '30% off with your code')).toHaveTextContent('−$3.00');
+    expect(lineOf(d, order.today)).toHaveTextContent('$7.00');
     const before = gets('/subserver-plans').length;
     await agreeAndPress(d, /^Get Plus for \$7\.00/);
     await waitFor(() => expect(posts()).toHaveLength(1), WAIT);
@@ -305,10 +306,14 @@ describe('buying with a code', () => {
     expect(posts()).toHaveLength(1);
   }, T);
 
-  it('on a longer term both amounts are that term\'s', async () => {
+  it('on a longer term the rows say that term\'s amounts, the sentence the monthly price that stays', async () => {
     await open('/billing?checkout=buy&plan=plus-s&exact=true&term=12');
     const d = await dialog();
-    await within(d).findByText(/\$75\.60 instead of \$108\.00 for 12 months\. For as long as you keep the plan, the monthly price is \$7\.00 instead of \$10\.00\./, {}, WAIT);
+    await within(d).findByText(used('$7.00', '$10.00'), {}, WAIT);
+    await waitFor(() => expect(lineOf(d, order.today)).toHaveTextContent('$75.60'), WAIT);
+    expect(lineOf(d, 'Plan (12 months)')).toHaveTextContent('$120.00');
+    expect(lineOf(d, 'Yearly · 10% off')).toHaveTextContent('−$12.00');
+    expect(lineOf(d, '30% off with your code')).toHaveTextContent('−$32.40');
   }, T);
 
   // The New Year code: 40 % off Plus and Pro, on every term, today and for as long as the plan is kept.
@@ -329,17 +334,20 @@ describe('buying with a code', () => {
     }, T);
 
     it.each([
-      ['plus-s', 'Plus', 1, 600, '$6.00', '$10.00', '$6.00', '$10.00'],
-      ['plus-s', 'Plus', 6, 3420, '$34.20', '$57.00', '$6.00', '$10.00'],
-      ['plus-s', 'Plus', 12, 6480, '$64.80', '$108.00', '$6.00', '$10.00'],
-      ['pro-s', 'Pro', 1, 1500, '$15.00', '$25.00', '$15.00', '$25.00'],
-      ['pro-s', 'Pro', 6, 8550, '$85.50', '$142.50', '$15.00', '$25.00'],
-      ['pro-s', 'Pro', 12, 16200, '$162.00', '$270.00', '$15.00', '$25.00'],
-    ] as const)('%s (%s) for %i months: %i cents are sent; today, the normal price and what stays are said', async (id, name, months, sent, now, was, month, monthWas) => {
+      ['plus-s', 'Plus', 1, 600, '$6.00', '$10.00', null, '−$4.00', '$6.00', '$10.00'],
+      ['plus-s', 'Plus', 6, 3420, '$34.20', '$60.00', '−$3.00', '−$22.80', '$6.00', '$10.00'],
+      ['plus-s', 'Plus', 12, 6480, '$64.80', '$120.00', '−$12.00', '−$43.20', '$6.00', '$10.00'],
+      ['pro-s', 'Pro', 1, 1500, '$15.00', '$25.00', null, '−$10.00', '$15.00', '$25.00'],
+      ['pro-s', 'Pro', 6, 8550, '$85.50', '$150.00', '−$7.50', '−$57.00', '$15.00', '$25.00'],
+      ['pro-s', 'Pro', 12, 16200, '$162.00', '$300.00', '−$30.00', '−$108.00', '$15.00', '$25.00'],
+    ] as const)('%s (%s) for %i months: %i cents are sent; today, each discount with its reason and what stays are said', async (id, name, months, sent, now, full, term, code, month, monthWas) => {
       await open(`/billing?checkout=buy&plan=${id}&exact=true${months > 1 ? `&term=${months}` : ''}`);
       const d = await dialog();
-      await within(d).findByText(months === 1 ? used(now, was) : `Your code ${CODE} is used with this purchase: ${now} instead of ${was} for ${months} months. For as long as you keep the plan, the monthly price is ${month} instead of ${monthWas}.`, {}, WAIT);
-      await waitFor(() => expect(lineOf(d, order.today)).toHaveTextContent(`${was} ${now}`), WAIT);
+      await within(d).findByText(used(month, monthWas), {}, WAIT);
+      await waitFor(() => expect(lineOf(d, order.today)).toHaveTextContent(now), WAIT);
+      expect(lineOf(d, `Plan (${months} month${months > 1 ? 's' : ''})`)).toHaveTextContent(full);
+      if (term) expect(lineOf(d, months === 12 ? 'Yearly · 10% off' : 'Every 6 months · 5% off')).toHaveTextContent(term);
+      expect(lineOf(d, '40% off with your code')).toHaveTextContent(code);
       await agreeAndPress(d, new RegExp(`^Get ${name} for \\${now}`));
       await waitFor(() => expect(posts()).toHaveLength(1), WAIT);
       expect(posts()[0]!.body).toMatchObject({ plan_id: id, max_charge_cents: sent });
@@ -389,13 +397,16 @@ describe('buying with a code', () => {
   it.each([
     ['the sale is over', 'plus-s', false, '$10.00'],
     ['a code arrived', 'plus-n', true, '$7.00'],
-  ] as const)('a reload of the drawer once %s: the plan opens at today\'s price, agreed to anew', async (_n, id, on, price) => {
+  ] as const)('a reload of the drawer once %s: the plan opens at today\'s price', async (_n, id, on, price) => {
     S.open = on;
     await open(`/billing?checkout=buy&plan=${id}&exact=true&family=${FAM}`);
     const d = await dialog();
     await within(d).findByRole('button', { name: new RegExp(`^Get Plus for \\${price}`) }, WAIT);
     expect(text(d)).not.toContain(strings['co.planGone']);
-    expect(within(d).getByRole('checkbox')).not.toBeChecked();
+    // Ticked on purpose, though an older link may have stood at another price: a purchase opens ticked at the first price the
+    // window shows, also after a reload or from an older link. Where the window says that a sale is
+    // over, it asks (the next case).
+    expect(within(d).getByRole('checkbox')).toBeChecked();
     await agreeAndPress(d, new RegExp(`^Get Plus for \\${price}`));
     await waitFor(() => expect(posts()).toHaveLength(1), WAIT);
     expect(posts()[0]!.body).toMatchObject({ plan_id: on ? 'plus-s' : 'plus-n', max_charge_cents: on ? 700 : 1000 });
@@ -407,6 +418,11 @@ describe('buying with a code', () => {
     const d = await dialog();
     await within(d).findByRole('button', { name: /^Get Plus for \$10\.00/ }, WAIT);
     expect(text(d)).toContain(strings['sale.over']);
+    // It is asked, and what the person then ticks stays.
+    await waitFor(() => expect(within(d).getByRole('checkbox')).not.toBeChecked(), WAIT);
+    await userEvent.click(within(d).getByRole('checkbox'));
+    await act(flush);
+    expect(within(d).getByRole('checkbox')).toBeChecked();
     cleanup();
     await open(`/billing?checkout=buy&plan=plus-n&exact=true&family=${FAM}`);
     const n = await dialog();

@@ -6,7 +6,7 @@
 export { storageRules } from './storage/fixtures';
 export { shareRules } from './shares/fixtures';
 export { folderRoute, putRoute, rootRoute } from './routes';
-/** A text preview's read (a file's first lines), one route per depth. */
-export { linesRoutes } from './ro.routes';
+/** A text preview's read (a file's first lines). */
+export { linesRoute } from './ro.routes';
 /** The storage and shares of atlas as this page's first state (placesHome) shows them, so both pages show the same. */
 export { fivePlaces as atlasStorage, oneBroken as atlasStorageBroken, uploadsWaiting as atlasStorageWaiting, cedarPhotos, atlasProjects } from './places.fixtures';

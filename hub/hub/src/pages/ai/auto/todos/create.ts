@@ -15,10 +15,11 @@
 //     tracking it. A lost filing that was deduped made nothing new, so no look-alike shows (it stays unknown until dismissed).
 import { alive, api, capture, defineRoute, errorInfo, onBump, outcomeOf, stringOrEmpty as str, type CallInput, type Ctx, type Route, agent } from '@core';
 import { folderOk } from '../../new/logic';
+import { LIST_BYTES } from './data';
 
 export const createRoute = defineRoute({ method: 'POST', path: '/todos', scope: 'agent', realm: 'realm', body: ['title', 'body', 'priority', 'tags', 'cwd'] });
 /** The realm's open TODOs (a lost filing's check). */
-export const openRoute = defineRoute({ method: 'GET', path: '/todos', scope: 'agent', realm: 'realm', query: ['open_only'] });
+export const openRoute = defineRoute({ method: 'GET', path: '/todos', scope: 'agent', realm: 'realm', query: ['open_only'], maxBytes: LIST_BYTES });
 
 /** The agent's limits (see the head of this file for where each is read). */
 export const TITLE_MAX = 200;

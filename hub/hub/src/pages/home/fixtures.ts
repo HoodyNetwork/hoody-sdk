@@ -345,7 +345,7 @@ export default defineFixtures({
     sixty: [list([...here.map((c) => raw(c)), ...manyComputers(60 - here.length).map((c) => ({ ...raw(c), realm_ids: [personal] }))]), yardBots, keys(2)],
     // A calm day: two computers run, their Bots are done, nothing waits for the person (Billing and Feed have a `calm` of their own).
     calm: [
-      noPlan, noEvents,
+      noPlan, noEvents, newVersion([]),
       reply(awayRoutes.log, answers.ok({ items: [], has_more: false })),
       reply(awayRoutes.entries, answers.ok({ entries: [], total: 0 })),
       reply(chatListRoutes.sessions, answers.ok({ items: [], meta: { total: 0 } })),
