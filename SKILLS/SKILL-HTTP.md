@@ -1,4 +1,4 @@
-> _**HTTP skill (basic)** · ~28,621 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill (basic)** · ~28,865 tokens · hoody-sdk v1.0.12_
 
 # HTTP mode — drive Hoody with curl
 
@@ -79,7 +79,7 @@ ssh "root@$P-$C-ssh.$N.$K"
 | A virtual machine, such as Windows | `vm` | `1. From an installer` |
 | Go online with another address: a rented proxy, the person's own machine | `egress` | `1. Send a program's`, `2. Go online` |
 | Copy a big file from one computer to another | `pipe` | `1. Send a file` |
-| Show a site on the person's laptop to others; let the computer reach their database | `tunnel` | `1. Show a local`, `2. Use a local` |
+| Show a site on the person's own device to others; let the computer reach their database | `tunnel` | `1. Show a local`, `2. Use a local` |
 
 **AI for the person's own app, free and without a key:** from inside the computer, `https://ai.hoody.com/api/v1` (OpenAI-compatible), model `hoody-ai/hoody-free`, API key `computer-x` (any word after `computer-`). More: `https://hoody.com/SKILLS/SKILL.md`, section `Hoody AI`.
 
@@ -91,7 +91,7 @@ ssh "root@$P-$C-ssh.$N.$K"
 
 **This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-HTTP.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page or an app), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Status codes`, `Error envelope`, `19. Vault`, `24. Account inbox` (look there once per session), `25. When a call fails` (what may be sent again; the same in Python), `26. Big files` (send and fetch, go on after a break), `27. Start a computer` (and wait until it runs).
 
-**The person's own laptop** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-HTTP.md`, section `The person's own laptop`.
+**Their own device** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-HTTP.md`, section `Their own device`.
 
 ## What is Hoody
 
@@ -188,7 +188,7 @@ Refused by the Source IP Guard: Hoody Kit programs are reached through their URL
 
 ## One URL form from everywhere
 
-Use the kit URL over HTTPS from your laptop, from another computer and from inside the computer itself; the `hoody` CLI and the SDK do. Requests from inside computers get the same permission checks, hooks and `proxyLogs` records as any other (`logs`, `egress` and `cdp` take no hooks: `404`).
+Use the kit URL over HTTPS from the person's own device, from another computer and from inside the computer itself; the `hoody` CLI and the SDK do. Requests from inside computers get the same permission checks, hooks and `proxyLogs` records as any other (`logs`, `egress` and `cdp` take no hooks: `404`).
 
 A process in computer X calls a kit of computer Y by Y's kit URL, for example Y's files at `https://{P-of-Y}-{C-of-Y}-files-1.{N-of-Y}.computers.hoody.com/api/v1/files/{path}`, and must pass Y's rules. A Token gate on Y is a fixed value that X sends on every call; it does not check Hoody auth tokens or realms.
 
@@ -231,7 +231,7 @@ If-Match: file:v<N+1>
 
 - **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`; other programs stay as they are. For `http` and `https` that covers every port: the ports you list open with the password, all others stay shut, a public site on another port too.
 - **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, and `sqlite` every database, so a password on one of them leaves the others open.
-- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
+- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Then also give `owner` the list of its private ports for that program, for example `http` `[4000]`: without it a browser gets `403` there and no login window. The list replaces the `*` for that program, so name every port the owner needs; with `https` do the same. Test without a login: `terminal`, `files`, `sqlite` and each private port answer `401`, a public one `200`; then that the owner's login opens the private ones. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
 - **Token, JWT, IP and Hoody identity groups restrict nothing without step 3:** under `allow`, a caller who matches no group gets in.
 - To open one site to some addresses only, leave the default alone: `api` namespace, workflow 2.
 - With nothing stored, a project is `allow` and a computer is `inherit` (its project's). A full `set` that leaves `default` out stores `deny`.
@@ -320,31 +320,31 @@ Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux de
 - It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for anything but the desktop. Printing the link starts nothing: to start the desktop yourself and open a program on it, see `SKILL-HTTP/display.md`, "Open a program on "desktop 1"".
 - `desktop_env` counts only when the desktop starts. To switch, use a free index. Stopping the display (`POST /api/v1/system/displays/{display}/stop`) closes the desktop and every program on it, unsaved work lost: only when the person asked for it.
 
-## The person's own laptop
+## Their own device
 
 You cannot see their laptop, PC or phone, or start anything there. For most wishes they type one `hoody` line in a terminal on that machine, never in the computer and never inside `ssh hoody.com`. It works only while that line runs and the machine is awake. Give the finished line with the real computer id (on a computer: `printenv HOODY_COMPUTER_ID`), and say what it opens and that Ctrl+C ends it.
 
-| The person wants | The line on their laptop | Good to know |
+| The person wants | The line on their device | Good to know |
 |---|---|---|
-| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Everything in the folder can be read there, `.env` and key files too. Without `--read-only`, what you change or delete there changes on the laptop, with no bin. Needs `rclone` there |
-| The computer's files as a folder on the laptop | `hoody mount <computerId>:/home/user/project ./project` | Needs `rclone` there, on Windows also WinFsp. A change or a deletion on either side reaches the other |
-| A program in the computer uses a database or other TCP port of the laptop | `hoody -c <computerId> tunnel pull 5432 --port 5432` | In the computer it is `127.0.0.1:5432`, not public. That port is taken there: `--port 5433`, and the program uses 5433 |
+| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Everything in the folder can be read there, `.env` and key files too. Without `--read-only`, what you change or delete there changes on their device, with no bin. Needs `rclone` there |
+| The computer's files as a folder on their device | `hoody mount <computerId>:/home/user/project ./project` | Needs `rclone` there, on Windows also WinFsp. A change or a deletion on either side reaches the other |
+| A program in the computer uses a database or other TCP port of their device | `hoody -c <computerId> tunnel pull 5432 --port 5432` | In the computer it is `127.0.0.1:5432`, not public. That port is taken there: `--port 5433`, and the program uses 5433 |
 | You open and test the app on their `localhost:3000` | `hoody -c <computerId> browser look 3000` | The app must run first. Does the page ask a second port, such as its API on 8000: `browser look 3000 8000`. It refuses a port where nothing answers. It prints the number of a browser that you use: page `browser`, `An app that runs on` |
 | Somebody else opens the app on their `localhost:3000` | `hoody -c <computerId> tunnel expose 3000` | Only on the person's yes: anyone with the printed link can open the app. The link also holds the computer's id, and whoever knows that address can open the computer's terminal and files unless access rules forbid it. So for anyone but the owner make a short address and give only that: page `tunnel`, `1. Show a local website` |
 | You use a site where they are signed in | `hoody -c <computerId> browser share` | A separate window opens there. They sign in, press Enter and leave it open; you get only those sites: page `browser`, `A browser window`. A file downloaded there does not come to the computer: they send it, or share its folder. Tried on Linux and Windows, not on a Mac |
 | Requests leave from their internet address | `hoody -c <computerId> egress local start` | Only for programs that use the computer's egress address. While it runs, anyone who has that address goes online through their connection: say so first. Page `egress`, `2. Go online` |
 
-**A page of the computer on their laptop** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. It is `https://{P}-{C}-http-8080.{N}.computers.hoody.com`. Whoever has the link can open it (§ How to gate). `localhost` on their laptop never shows the computer.
+**A page of the computer on their device** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. It is `https://{P}-{C}-http-8080.{N}.computers.hoody.com`. Whoever has the link can open it (§ How to gate). `localhost` on their device never shows the computer.
 
-**Open only what they named,** the folder, port, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on the laptop.
+**Open only what they named,** the folder, port, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on their device.
 
 **A project folder.** Send only the files that Git tracks or would add, changes that are not committed yet included; never `.env` files or `node_modules`. Work on a branch of its own. Commit and push only when the wish says so ("Open a pull request", "Deploy on every push"), and say if the repository is public. Never merge and never force a push on your own. Change project instructions only when asked, and show the diff.
 
 **One file, or 5 GB.** Look first that there is room (`df -h`) and that the name is free: every line here replaces a file of the same name, in both directions (a file that is there already: page `files`, `1. Read, write, list`).
 
-- Up to 128 MiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. It refuses a bigger file.
-- Bigger, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
-- Bigger, without SSH: in the computer `hoody pipe receive "$NAME" --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on the laptop `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
+- Up to 10 GiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. After a break it starts again from the beginning.
+- Bigger, or over a line that breaks, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
+- Bigger, without SSH: in the computer `hoody pipe receive "$NAME" --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on their device `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
 - Back, any size: `hoody -c <computerId> files get /home/user/big.mp4 --out-file ./big.mp4`. It cannot go on after a break.
 - No terminal, or a phone: **Files** in the Hub (`https://hub.hoody.com`), up to 10 GiB a file. Or a link that takes or gives one file: page `pipe`, `3. A page for a person`.
 
@@ -353,15 +353,15 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 **Not possible today. Say so in one sentence, then offer the nearest thing:**
 
 - `hoody share` from Windows. They upload the folder as a zip in the Hub, or work on the computer's files with `hoody mount`.
-- You run, install, click or type something on the laptop, outside the shared browser window. You give the line, they run it.
+- You run, install, click or type something on their device, outside the shared browser window. You give the line, they run it.
 - Use their everyday browser window with its open tabs. `browser share` opens a window of its own.
 - Reach their printer or USB devices, or switch on their camera yourself. They download the file and print it. Files on a USB stick are a folder: share it.
-- `ssh -L`, `ssh -R` and UDP. A web page of the computer has its link. A program on the laptop that needs a database of the computer gets one connection: use `hoody pipe forward`, page `pipe`, `7. Two-way`.
-- Go on while the laptop sleeps or is off. Copy the files to the computer first, then the job no longer needs the laptop.
+- `ssh -L`, `ssh -R` and UDP. A web page of the computer has its link. A program on their device that needs a database of the computer gets one connection: use `hoody pipe forward`, page `pipe`, `7. Two-way`.
+- Go on while their device sleeps or is off. Copy the files to the computer first, then the job no longer needs that device.
 
 **`hoody` is not found there:** Mac and Linux `curl -fsSL https://install.hoody.com | sh`, Windows PowerShell `irm https://install.hoody.com/install.ps1 | iex`. Then a new terminal, `hoody login --web`, and the same line again.
 
-**End everything:** Ctrl+C in each of those windows. Then on the laptop run `hoody share list` (still one there, because its window was just closed: run `hoody share stop <name>`), run `hoody browser share stop`, and run `hoody mount --list` (still one there: run `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
+**End everything:** Ctrl+C in each of those windows. Then on their device run `hoody share list` (still one there, because its window was just closed: run `hoody share stop <name>`), run `hoody browser share stop`, and run `hoody mount --list` (still one there: run `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
 
 ## SSH access — shell through the host-side SSH proxy
 
@@ -401,9 +401,9 @@ Give the link as a Markdown link the person can click, such as `[Open the site](
 
 **Which program.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link; use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec. Registered (`POST /api/v1/daemon/programs/add` with `enabled` and `boot`, then `POST /api/v1/daemon/programs/{id}/start`), it keeps running after your session ends and comes back after a restart. Tell the person they can stop it from the Programs page of the Hub. Give its checked link rather than the files, and suggest an outside host only when the person asks for one.
 
-**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after a comma its alias host when it gets one, in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
+**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after commas every other name visitors will use (an alias, a `hoody.link` address, the person's own domain, also with `www`), in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable: names only, no `https://`. Vite answers `403` for any other name; restart the program after a change. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
 
-- **Sharing files:** copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files, and only on a link with a password: files never go on a web link that opens without one, so serve nothing before it is set, then give the checked link. A password group you set by hand (§ How to gate) closes every other `http` port of the computer, a published site too: look what is served there and tell the person first (the Hoody Agent's `site_password` closes only its own port). Make a new folder for each share (plain `mkdir` refuses one that exists). Keep a backup of a web page outside the folder that is served. A Files kit link opens every file of the computer, so it is for the owner only. If the Bot's file-type setting refuses a file such as `.html` or `.zip`, say so plainly and give the file's full path, which the person opens in Files in the Hub; never tell the person to open the folder on the computer.
+- **Sharing files:** copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files, and only on a link with a password: files never go on a web link that opens without one, so serve nothing before it is set, then give the checked link: to anyone but the owner a proxy alias of the port, never the port's own link, which leads to the computer's tools. A password group you set by hand (§ How to gate) closes every other `http` port of the computer, a published site too: look what is served there and tell the person first (the Hoody Agent's `site_password` closes only its own port). Make a new folder for each share (plain `mkdir` refuses one that exists). Keep a backup of a web page outside the folder that is served. A Files kit link opens every file of the computer, so it is for the owner only. If the Bot's file-type setting refuses a file such as `.html` or `.zip`, say so plainly and give the file's full path, which the person opens in Files in the Hub; never tell the person to open the folder on the computer.
 - **A private site** is still served and still gets its checked link: private means an access rule on its Hoody link. Set a password yourself before you start the site (§ How to gate; in the Hoody Agent: `hoody_proxy_permissions_set` with `site_password: {"port": 3000, "on": true}` and `asked`, the person's own words that ask for it, which makes the password and shows it once), check that the link refuses without it and opens with it (`curl -u <user>:<password>`), then give the link and name the private file that holds the login.
 - **A backup** is a Hoody snapshot of the computer (`POST /api/v1/computers/{id}/snapshots`, restored with `PUT /api/v1/computers/{id}/snapshots/{name}`), not a zip on the same disk: say where it is and how to restore it. **A restore rolls the whole computer back:** everything changed since the snapshot is lost (`api`, workflow 4, says what to show first).
 - **Email** goes through Hoody Email, the mailboxes and sending of the person's account (`POST /api/v1/mail/mailboxes/{id}/send`, see the `api` namespace), before any third-party service. If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. Never write SMTP code that needs the person's own credentials without asking them first.
@@ -418,7 +418,7 @@ For every page, site or app that people look at or use, asked for or not:
 4. **Never invent** prices, names, addresses, phone numbers or opening hours. Where one is needed, show a clearly marked place ("Price: please tell me"), and name the missing facts in one line at the end.
 5. **Visitors who book, order or sign up** pick from the free times or items on the page, never type a date or time. Hours not given: take one hour per booking and ordinary opening hours, marked on the page as "Example hours: please tell me yours", and name both at the end. Times are in the person's time zone, not in UTC: if you don't know it, ask once or say which one you took. Nothing can be taken twice: let the database refuse it, tell whoever comes second kindly, and offer the next free one. The page always says whether a time is booked for sure (the usual) or still gets confirmed. With example hours, save a booking request and tell the visitor "We'll confirm your time." After sending, visitors see what they booked, but nothing about others. Limit how much and how often one can send.
 6. **The owner's page** (bookings, orders, received webhooks, a dashboard) shows all entries, the next one first, with every detail and photo. Protect it and its data with a login inside the app before the first start. A separate port alone does not close it. Check that a visitor can read neither. Give its link, the user name and the password once.
-7. **Real entries only with the tools closed.** The app's login guards only its own pages: from the link anyone can work out the tools' addresses and read the database there. So when the person says "Put it online" or wants to use the page for real, first do "Close the tools, open nothing wider" (§ How to gate) with its test. Only then switch saving on, try it once more, and hand it over. On a new computer do it and say it; if others or their programs use the tools, say who loses access and wait for the yes.
+7. **Real entries only with the tools closed.** The app's login guards only its own pages: from the link anyone can work out the tools' addresses and read the database there. So when the person says "Put it online" or wants to use the page for real, first do "Close the tools, open nothing wider" (§ How to gate) with its test. Only then switch saving on, try it once more, and hand it over. On a computer you made in this job, which nobody else uses yet and which has no access rules, do it and say it. Otherwise say who gains and loses access, the person's own programs and pages too, and wait for the yes.
 
 ## Friendly aliases — `<alias>.{N}.computers.hoody.com`
 
@@ -934,7 +934,7 @@ inbox '?unread_only=true&limit=20'     # only when the "When" rule below says to
 | `429` | Nothing was done. Wait `Retry-After` seconds (without it: 2, 4, 8), then send it again, a POST too |
 | No connection, `408`, `500`, `502`, `503`, `504` | GET, DELETE and a PUT that replaces: send it again after a wait. **POST, PATCH and an append: look first, it may have been done**. The same for every method when the answer names `DOMAIN_CHANGE_UNCONFIRMED`: read the domain first |
 | `502` or `503` just after a start | The kits of the computer are still starting: ask again for about 20 seconds, first with a GET |
-| `401`, `403`, `404`, `409`, `412`, `422` | Sending it again changes nothing: `message` (a kit: `error`) says what is wrong. Only `409` with the code `FILE_PATH_BUSY` may go again after a wait: nothing was done |
+| `401`, `403`, `404`, `409`, `412`, `422` | Sending it again changes nothing: `message` (a kit: `error`) says what is wrong. Only `409` with the code `FILE_PATH_BUSY` may go again after a wait: nothing was done. A `412` to a PUT that you sent a second time can be your own first one that worked: read before you change it again |
 
 ```bash
 # GET, DELETE or a PUT that replaces. curl waits Retry-After by itself; without --fail-with-body an error answer looks like success.
@@ -999,8 +999,9 @@ In another language: write the body to the disk piece by piece, and after a brea
 
 ```bash
 st() { curl -sS -f "$API/computers/$C" -H "Authorization: Bearer $TOKEN" | jq -r .data.status; }
-if [ "$(st)" != stopped ] || curl -sS --fail-with-body -X POST "$API/computers/$C/start" -H "Authorization: Bearer $TOKEN"; then
-  for i in $(seq 60); do S=$(st); case "$S" in running|failed|deleted) break ;; esac; sleep 3; done; echo "$S"      # 3 minutes at most
+case "$(st)" in stopped) A=start ;; paused) A=resume ;; *) A= ;; esac
+if [ -z "$A" ] || curl -sS --fail-with-body -X POST "$API/computers/$C/$A" -H "Authorization: Bearer $TOKEN"; then
+  for i in $(seq 60); do S=$(st); case "$S" in running|failed|deleted) break ;; esac; sleep 3; done; echo "$S"      # 3 minutes at most; anything but running: it is not up
 fi
 ```
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `sqlite` namespace** · ~14,157 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `sqlite` namespace** · ~14,216 tokens · hoody-sdk v1.0.12_
 
 # `sqlite` — SQLite HTTP API
 
@@ -147,6 +147,7 @@ const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }
 
 - **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
 - **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": create a new, empty database beside the live one (`client.sqlite.databases.create`; a restore into a missing one is a 404), restore the copy into that and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
+- **A big database takes longer than the usual 30 seconds.** Pass `{ db, timeout: 300, timeoutMs: 330_000 }` as the second argument of `runMaintenance` (seconds for the service, at most 300; milliseconds for the client). No answer does not mean not done: look for the copy and check it before you make another, and **never repeat a restore before you know that the first one did nothing**: a second one throws away what was written since.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas
@@ -170,7 +171,7 @@ const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }
 - `400 directory-mode: invalid path input: path must be absolute`: a relative path, or `:memory:`, on a key-value call.
 - `400 absolute database paths outside /hoody/databases are disallowed`: this computer allows only that folder.
 - `400 invalid database name; allowed: letters, numbers, dot, dash, underscore`; `400 in-memory databases are not supported`.
-- `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL`: also for text that is no SELECT at all.
+- `400 GET /query only accepts read-only SELECT/WITH queries …`: also for text that is no SELECT at all, and for one with a `;` in it, at the end too.
 - `400 items[0].value must be a string`: workflow 7.
 - `409 TIME_TRAVEL_CHAIN_GAP`: a change that was not recorded, or was pruned, lies in between.
 - A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (a key table this server cannot record), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
@@ -213,7 +214,7 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name |
+| `key` | path | Key name. A / in it stands as %2F in the address |
 | `history` | query | Store this write's value in history; false records only that the write happened, not what it wrote |
 | `ifMatch` | header `If-Match` | Applies the write only if the key's current ETag matches. |
 | `queryHistory` | header `X-Hoody-History` | skip: leave this read out of the query history. Writes are always recorded. |
@@ -223,10 +224,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 ```typescript
 client.sqlite.kv.clearTtl(key: string, options: { db: string; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
 ```
-
-| Parameter | In | Description |
-|---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 
 **HTTP:** `POST /api/v1/sqlite/kv/{key}/persist`
 **CLI:** `hoody kv ttl clear <key> --db <db>`
@@ -297,7 +294,6 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 | `db` | query | Database file path or directory |
 | `path` | query | JSON path for nested value extraction. The extracted value is returned as JSON with an X-JSON-Path header; a path that does not exist in the value answers 404. Ignored with at_timestamp. |
 | `at_timestamp` | query | Unix timestamp. Returns the value the key held at that moment, in a JSON envelope instead of the current value. The value is reconstructed from the key's recorded history. When no recorded write establishes it, the current value is returned if it was already in place at that moment: with op_number 0 when the key has recorded history, and without op_number or op_timestamp when it has none (for example, a key written through SQL). A write made with history=false that leaves the value at that moment unknown answers 409 TIME_TRAVEL_CHAIN_GAP. 0 or omitted reads the current value; a time in the future is rejected with 400. A directory (directory mode) is rejected with 400 in this mode. |
@@ -317,7 +313,6 @@ client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; ti
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 | `ifNoneMatch` | header `If-None-Match` | Answers 304 while the key's current ETag matches. |
 
 **HTTP:** `GET /api/v1/sqlite/kv/{key}/entry`
@@ -535,7 +530,6 @@ client.sqlite.kv.setTtl(key: string, options: { db: string; ttl: number; table?:
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 | `ttl` | query | Seconds from now until the key expires; at least 1 |
 
 **HTTP:** `POST /api/v1/sqlite/kv/{key}/expire`
@@ -763,9 +757,9 @@ client.sqlite.sql.run<Row = Record<string, unknown>>(request: SqliteSqlRequest, 
 
 | Parameter | In | Description |
 |---|---|---|
+| `key` | path | Key name. A / in it stands as %2F in the address |
 | `history` | query | Store this write's value in history; false records only that the write happened, not what it wrote |
 | `ifMatch` | header `If-Match` | Applies the write only if the key's current ETag matches. |
-| `key` | path | Key name |
 | `path` | query | JSON path to nested array |
 
 #### `pop` — Remove from array end

@@ -1,4 +1,4 @@
-> _**HTTP skill · `cron` namespace** · ~6,169 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `cron` namespace** · ~6,338 tokens · hoody-sdk v1.0.12_
 
 # `cron` — managed crontab entries per system user
 
@@ -49,8 +49,8 @@ The answer has the entry's `id` and `next_runs`, the next three run times with t
 - **07:30 in the person's zone, all year**: Example 1 has the lines that work out the schedule, with both hours when the clocks differ, and the check in front of the command. Is it another weekday in the computer's zone? Shift the schedule's weekdays too. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
 - **Once, at a set time**: name the day and the month (`0 21 27 12 *`) and let the entry expire an hour later (in UTC); without an expiry it runs again every year. In 20 minutes: `date -d '+20 minutes' '+%-M %-H %-d %-m *'` on the computer prints the schedule.
 - **Never twice at once**: cron starts a run even while the last one is still going. Begin the command with `flock -n /home/user/job.lock /bin/sh /home/user/job.sh`: a run that finds the lock taken ends at once, with exit code 1.
-- **The command** is one line: put a whole program into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
-- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables, and its output is not kept: send it to a file, as above.
+- **The command** is one line of at most about 700 bytes: put a longer one into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
+- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables and none of the built-in `HOODY_…` ones (`HOODY_COMPUTER_ID` is empty): write the value itself. Variables set for the whole computer (`computers env`) do arrive, a change with the next run. Its output is not kept: send it to a file, as above.
 - **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`. So a job can tell the person itself: `hoody notifications send --display-id 1 --summary "$(find /home/user/photos -type f | wc -l) files"` (on their phone too, once they switched alerts on: `notifications`). Anything else (exit code mostly `77`) needs `hoody login`, run once as the job's user; from then on every `hoody` command in that user's jobs needs `--computer <id>`.
 
 Then start it once and look at what it did (workflow 6).
@@ -78,6 +78,8 @@ curl -sS --fail-with-body -X PATCH "$KIT/api/v1/cron/users/user/entries/$ID" \
 ```
 
 PATCH also takes `schedule`, `command`, `name`, `comment`, `expires_at`, and `clear_expiration: true` (keep it forever; it wins over `expires_at`).
+
+**An entry named `hoody-timer-…` belongs to a Bot or a chat of the agent.** You can pause it here, but never change its schedule or command here: the timer keeps its own times and may then skip every run. Ask that Bot or chat for the other time, or for a repeating one use `PATCH /api/v1/agent/timers/{timer_id}` with `days`, `at` and `zone`. `days` is a list such as `["mon","tue"]`, `at` a time such as `10:00`; the timer's id is the folder name after `.hoody/timers/` in the entry's command.
 
 A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. But an entry with `expires_at` is removed on that day, paused or not: clear it first (`"clear_expiration":true`) if the pause can last longer, and set it again later. Runs missed while an entry is paused are not made up. Delete only after the person's yes; a pause can be undone.
 
@@ -111,7 +113,7 @@ A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer loo
 - No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. A run of an `@reboot` job waits up to 10 s for this service, so that it is in the list. It is still missing when the service takes longer to start or is an older version: then let the job write to a file and look there.
 - A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (GET /info names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
 - Creating the same entry again returns the existing one and writes nothing: an id from a create can be a job of the person. Look at it before you change it, and delete it only after their yes. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
-- `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
+- No `command`, `name` (120 bytes) or `comment` (500 bytes) may be empty or contain a line break; the last two are stored as sent.
 
 ## Common errors
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `egress` namespace** · ~2,592 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `egress` namespace** · ~2,622 tokens · hoody-sdk v1.0.12_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -44,11 +44,11 @@ https_proxy="$EGRESS:443" http_proxy="$EGRESS:443" ./scraper.sh      # curl, pip
 
 - `socks5h` lets the proxy look up names; `socks5` looks them up on the computer; `http` and `https` are HTTP proxies.
 - Without an upstream the same address goes out with the computer's own IP.
-- **A browser's proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`.
+- **In a browser on the person's own device the proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`. Hoody's own browser takes the address as its proxy setting (`browser`, workflow 5, step 1).
 
 ### 2. Go online with the address of the person's own machine
 
-Run it on that machine (the laptop at home). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
+Run it on that machine (their own device). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
 
 It cannot be started over HTTP: use the CLI (`hoody egress local start`) or the SDK (`startLocalExit`) on that machine. `GET /api/v1/egress/upstream` then shows scheme `socks5h`, host `127.0.0.1`.
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~20,173 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `terminal` namespace** · ~20,422 tokens · hoody-sdk v1.0.12_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -45,21 +45,21 @@ In a terminal of its own (a free number from 1 to 1600), where the shell keeps i
 ```typescript
 const slot = { serviceIndex: 100 };
 await client.terminal.sessions.create({ terminal_id: '100', exclusive: true, cwd: '/home/user/app' }, slot); // 409 SESSION_EXISTS: taken, use another number everywhere
-const r = await client.terminal.run('make test', { terminalId: 100, timeout: 1800 }); // starts it and asks until it has ended, for about 40 minutes at most
+const r = await client.terminal.run('make test', { terminalId: 100, timeout: 1800 }); // starts it and asks until it has ended, here for 30 minutes at most
 console.log(r.exitCode, r.stdout);
 ```
 
-`client.terminal.run` is a helper of the SDK and not in the Reference. It resolves to `{ stdout, stderr, exitCode, timedOut }` without `.data`. With a `terminalId` it uses that terminal, or makes it when there is none, and stderr is part of `stdout`. In a terminal that is already yours, leave the `create` out.
+`client.terminal.run` is a helper of the SDK and not in the Reference. It resolves to `{ stdout, stderr, exitCode, timedOut }` without `.data`. With a `terminalId` it uses that terminal, or makes it when there is none, and stderr is part of `stdout`. Without a `timeout` it waits until the command has ended, however long it prints nothing, and rejects with `code: 'COMMAND_STILL_RUNNING'` when it still runs after 40 minutes: give a longer one a `timeout`, and one that may never end a `timeout` or a `signal`. After the timeout (in the terminals 5001 to 7999 it is 600 s without one) it resolves with `timedOut: true` and exit code 124. It rejects with `code: 'COMMAND_NOT_RUN'` when the terminal gave the command up before it started. In a terminal that is already yours, leave the `create` out.
 
 To ask yourself: `client.terminal.commands.run({ command: 'make test', timeout: 1800, wait: false }, { terminal_id: '100' }, slot)` answers at once with a `command_id` for `client.terminal.commands.get(commandId, undefined, slot)`. With `wait: true` the client gives up on the answer after 30 s while the command runs on.
 
 - **Always give `commands.run` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124, and the command runs on. `exit_code` is the command's own only when `completion` is `marker`.
 - **No answer, or the connection dropped? Do not send the command again: it may be running.** Ask with its `command_id`. Without one, list the terminal's commands: `client.terminal.commands.list('100', slot)`. Old results drop off that list, so a missing command or a `404` does not prove that it never ran.
 - **Still `running` and `stdout` does not grow? It may wait for an answer** ("Proceed? [Y/n]", a password). Look at the end of `stdout` (while `client.terminal.run` waits, read the screen with `client.terminal.sessions.getSnapshot({ terminal_id: '100' }, slot)`), then type the answer into the terminal: `client.terminal.sessions.write({ input: 'y' }, { terminal_id: '100' }, slot)`. Say yes only to what the person asked for; a password they type themselves in that terminal's page. Do not send a second command for it: that one waits for the first. Once something was typed, a command that has already timed out can no longer be cancelled by its id (409). Better: start the command so that it does not ask (`apt-get -y`).
-- `stdout_truncated: true` in the result: the output was longer than the server keeps. `client.terminal.run` with a `terminalId` does not tell you: ask `client.terminal.commands.get(r.commandId, undefined, slot)`. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
+- `stdout_truncated: true` in the result: the output was longer than the server keeps. `client.terminal.run` rejects then with `code: 'OUTPUT_TRUNCATED'`; what there is stands in `err.result`. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
 - Without `exclusive: true`, `sessions.create` on a number in use hands you the terminal somebody else works in.
 - Stop the command: `client.terminal.commands.cancel(commandId, undefined, slot)` sends Ctrl+C, and the shell survives. Only the first cancel acts (a second answers 409). For a hard stop make that first one forced (`{ force: true }`): it kills the shell too. A program that survives: Example 5.
-- When you are done, end the terminal you made: `client.terminal.sessions.delete('100', undefined, slot)`. By itself it ends after 5 minutes with no running program and nobody attached, and its results go with it.
+- When you are done, end the terminal you made: `client.terminal.sessions.delete('100', undefined, slot)`. By itself a kept terminal does not end while its shell runs, also when nobody is attached; once the shell has ended it is cleared away, normally 5 minutes after the last activity, and its results go with it.
 
 ### 2. One short command, no terminal kept
 
@@ -69,6 +69,7 @@ console.log(one.stdout, one.stderr, one.exitCode);
 ```
 
 Without a `terminalId` the command stops when the connection is lost: a long one goes into a terminal of its own (workflow 1).
+It ends when every program it started has closed its output. To leave a server running, put brackets around the whole line: `(cd app && node server.js) > server.log 2>&1 &`. Without them the call waits for the server, and the timeout (600 s unless given) stops it.
 
 ### 3. Drive a program on the screen (vim, htop, a menu)
 
@@ -151,7 +152,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `processes.pause` / `processes.resume` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `processes.resume`.
 - `processes.signal` by name matches the same way: the kernel `comm`, case-insensitive, so a name longer than 15 characters matches nothing (`404 PROCESS_NOT_FOUND`), and a server whose `/proc` shows another PID namespace refuses a name with `409 PID_NAMESPACE_MISMATCH`: there the pids `processes.list` shows are not the kit's own, so do not signal a pid taken from that list. Unlike pause and resume, `processes.signal` guards only SIGSTOP and SIGCONT: it attempts any other signal (SIGTERM, SIGKILL) to PID 1 or to the terminal server's own PID, subject only to the kernel's own protections, and stopping the terminal server ends the kit you are working through.
 - `sessions.sendMouseEvents` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
-- Idle reaping: `terminal-idle-timeout` **300s**; `ephemeral-result-timeout` 300s (min 10s).
+- Idle reaping: `terminal-idle-timeout` **300s** (a kept terminal only once its shell has ended); `ephemeral-result-timeout` 300s (min 10s).
 
 ## Common errors
 
@@ -160,7 +161,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `sessions.create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
 - `409 EPHEMERAL_SESSION` on `sessions.create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: if it is your own, `sessions.delete` it and create it again, else take another id (the delete ends somebody's command), and send one-off ephemeral commands to the `terminal-0` host.
-- `409 PROGRAM_IN_FRONT` on `commands.run`: somebody has a program open in that terminal, and the message names it. Nothing was typed or run. Use another terminal, or `ephemeral=true` without a terminal number. Do not retry with `into_program: true` unless the program should read the line as its input; `write`, `press` and `paste` are never refused.
+- `409 PROGRAM_IN_FRONT` on `commands.run`: somebody has a program open in that terminal, and the message names it. Nothing was typed or run. Use another terminal, or `ephemeral=true` without a terminal number. Do not retry with `into_program: true` to give the program input: what it types is the terminal's own shell line around the command, which only a shell in that program understands. Input goes through `write`, `press` and `paste`, which are never refused.
 - `409 PERSISTENT_SESSION` on `commands.run` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop it, or send the command to the `terminal-0` host.
 - `404` on `commands.get` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
 - `404 COMMAND_NOT_FOUND` on `commands.get` or `commands.cancel`: the command id does not exist, or the request went to another terminal than the command's own. Pass the command's terminal as `{ serviceIndex: N }` in the template-vars argument (`0` for an ephemeral command).

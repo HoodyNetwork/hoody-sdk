@@ -1,4 +1,4 @@
-> _**HTTP skill · `terminal` namespace** · ~17,636 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `terminal` namespace** · ~17,702 tokens · hoody-sdk v1.0.12_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -57,7 +57,7 @@ curl -sf "$KIT/result/$CID" | jq '{status, completion, exit_code, stdout}'   # a
 - `stdout_truncated: true` in the result: the output was longer than the server keeps. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
 - Without `"exclusive":true`, `POST /api/v1/terminal/create` on a number in use hands you the terminal somebody else works in.
 - Stop the command: `POST /api/v1/terminal/execute/{command_id}/abort` with `{}` on the terminal's own host sends Ctrl+C, and the shell survives. Only the first cancel acts (a second answers 409). For a hard stop make that first one forced (`{"force":true}`): it kills the shell too. A program that survives: Example 5.
-- When you are done, end the terminal you made: `DELETE /api/v1/terminal/100` on its own host. By itself it ends after 5 minutes with no running program and nobody attached, and its results go with it.
+- When you are done, end the terminal you made: `DELETE /api/v1/terminal/100` on its own host. By itself a kept terminal does not end while its shell runs, also when nobody is attached; once the shell has ended it is cleared away, normally 5 minutes after the last activity, and its results go with it.
 
 ### 2. One short command, no terminal kept
 
@@ -150,7 +150,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `POST /api/v1/system/processes/freeze` / `POST /api/v1/system/processes/unfreeze` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `POST /api/v1/system/processes/unfreeze`.
 - `POST /api/v1/system/process/signal` by name matches the same way: the kernel `comm`, case-insensitive, so a name longer than 15 characters matches nothing (`404 PROCESS_NOT_FOUND`), and a server whose `/proc` shows another PID namespace refuses a name with `409 PID_NAMESPACE_MISMATCH`: there the pids `GET /api/v1/system/processes` shows are not the kit's own, so do not signal a pid taken from that list. Unlike pause and resume, `POST /api/v1/system/process/signal` guards only SIGSTOP and SIGCONT: it attempts any other signal (SIGTERM, SIGKILL) to PID 1 or to the terminal server's own PID, subject only to the kernel's own protections, and stopping the terminal server ends the kit you are working through.
 - `POST /api/v1/terminal/mouse` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
-- Idle reaping: `terminal-idle-timeout` **300s**; `ephemeral-result-timeout` 300s (min 10s).
+- Idle reaping: `terminal-idle-timeout` **300s** (a kept terminal only once its shell has ended); `ephemeral-result-timeout` 300s (min 10s).
 
 ## Common errors
 
@@ -159,7 +159,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `POST /api/v1/terminal/create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
 - `409 EPHEMERAL_SESSION` on `POST /api/v1/terminal/create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: if it is your own, `DELETE /api/v1/terminal/{terminal_id}` it and create it again, else take another id (the delete ends somebody's command), and send one-off ephemeral commands to the `terminal-0` host.
-- `409 PROGRAM_IN_FRONT` on `POST /api/v1/terminal/execute`: somebody has a program open in that terminal, and the message names it. Nothing was typed or run. Use another terminal, or `ephemeral=true` without a terminal number. Do not retry with `into_program: true` unless the program should read the line as its input; `write`, `press` and `paste` are never refused.
+- `409 PROGRAM_IN_FRONT` on `POST /api/v1/terminal/execute`: somebody has a program open in that terminal, and the message names it. Nothing was typed or run. Use another terminal, or `ephemeral=true` without a terminal number. Do not retry with `into_program: true` to give the program input: what it types is the terminal's own shell line around the command, which only a shell in that program understands. Input goes through `write`, `press` and `paste`, which are never refused.
 - `409 PERSISTENT_SESSION` on `POST /api/v1/terminal/execute` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop it, or send the command to the `terminal-0` host.
 - `404` on `GET /api/v1/terminal/result/{command_id}` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
 - `404 COMMAND_NOT_FOUND` on `GET /api/v1/terminal/result/{command_id}` or `POST /api/v1/terminal/execute/{command_id}/abort`: the command id does not exist, or the request went to another terminal than the command's own. Send it to the command's own `terminal-N` host (`terminal-0` for an ephemeral command).

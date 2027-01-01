@@ -1,4 +1,4 @@
-> _**HTTP skill · `watch` namespace** · ~3,651 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `watch` namespace** · ~3,671 tokens · hoody-sdk v1.0.12_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -175,7 +175,7 @@ curl -sf -X DELETE "$KIT/watchers/$WID"
 
 - `watch_CreateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: watch_WatchEventKind[]|null, paths*: string[], recursive: bool|null, skip_hidden: bool|null }`
   - Create a watcher. Only `paths` is required. A field the service does not know (a misspelt option such as `recursiv`) is refused with 400 `INVALID_REQUEST` naming it, as on update, rather than ignored.
-  - `include` — Optional include glob patterns. If non-empty, a path must match one include; omitted or `[]` means no include filter.
+  - `include` — Optional include glob patterns. If non-empty, a path must match one include; omitted or `[]` means no include filter. `*` also matches `/`: `/srv/app/*.ts` takes the files of its subfolders too.
 - `watch_UpdateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: watch_WatchEventKind[]|null, paths: string[]|null, recursive: bool|null, skip_hidden: bool|null }`
   - … Every field is optional; an omitted field keeps the watcher's current value, but at least one field must be given. … Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap.
 - `watch_WatchEventKind` — `"created" | "modified" | "removed" | "renamed" | "metadata" | "overflow" | "other"`

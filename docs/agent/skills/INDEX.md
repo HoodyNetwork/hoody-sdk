@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~5,090 tokens · hoody-sdk v1.0.11_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~5,089 tokens · hoody-sdk v1.0.12_
 
 # Hoody — index
 
@@ -22,7 +22,7 @@ rules, domains, mail, billing** have no page of their own: they are on `api`. **
 - `daemon`: `1. Keep a program`, password `2. Put a password on`, crash and logs `5. Find a program` · `cron`: `1. Schedule a job` · `exec`: `1. Write, validate`, every night do it and tell me `2. Run a script on a schedule` · `terminal`: `1. Run a command`
 - `files`: `2. Find files`, older versions `4. Bring an old version`, give a stranger one file `6. Give someone else`, cloud drive `8. Remote storage` · `sqlite`: `1. SQL`, `2. Keep a value` · `notes`: `1. Add text` · `watch`: `1. Follow a folder`
 - `browser`: `1. Open a page`, `6. Fill in a form` · `display`: `2. See, act` · `agent`: `1. Make a Bot` · `notifications`: phone `1. Send a message`, `2. Set up a phone` · `proxyLogs`: `1. List recent`
-- `curl`: `1. One request`, GET link `5. Any request` · `run`: use GIMP or another app in the browser `1. Open an app` · `egress`: `1. Send a program's` · `pipe`: a big file from computer to computer `1. Send a file` · `tunnel`: a site on their laptop `1. Show a local`, their database `2. Use a local` · `code`: `1. Open the editor` · `vm`: `1. From an installer`
+- `curl`: `1. One request`, GET link `5. Any request` · `run`: use GIMP or another app in the browser `1. Open an app` · `egress`: `1. Send a program's` · `pipe`: a big file from computer to computer `1. Send a file` · `tunnel`: a site on their device `1. Show a local`, their database `2. Use a local` · `code`: `1. Open the editor` · `vm`: `1. From an installer`
 
 ## When to pick CLI, SDK or HTTP
 
@@ -46,8 +46,8 @@ rules, domains, mail, billing** have no page of their own: they are on `api`. **
   protect it (password, IP, JWT) → `api` (`computers.proxy`); for a short public address,
   which protects nothing → `api` (`addresses`), and only where none can be made
   `proxy.aliases`. Use `tunnel` for traffic
-  between **their laptop** and the computer: EXPOSE a laptop HTTP service to
-  the world through the computer, or PULL a laptop TCP service, such as a
+  between **their own device** and the computer: EXPOSE an HTTP service there to
+  the world through the computer, or PULL a TCP service there, such as a
   local database, onto the computer's loopback. Do not use it for something
   already running **inside** the computer.
 
@@ -55,7 +55,7 @@ rules, domains, mail, billing** have no page of their own: they are on `api`. **
   computer's files here", "let my computer reach my database" → the CLI on **their**
   machine: `hoody share`, `hoody mount`, `hoody tunnel` (`tunnel` page). Their own
   browser → `browser`. It all works only while that command runs. Every line, and
-  what is not possible: § The person's own laptop in `SKILL-HTTP.md`.
+  what is not possible: § Their own device in `SKILL-HTTP.md`.
 
 - **"SSH into it"** → each computer has an SSH host, `ssh root@{P}-{C}-ssh.{N}.computers.hoody.com`
   (port 22, key only); the public key is set on the computer through `api` (`computers.update`).

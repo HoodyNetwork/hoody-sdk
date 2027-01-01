@@ -1,4 +1,4 @@
-> _**HTTP skill · `display` namespace** · ~12,263 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `display` namespace** · ~12,263 tokens · hoody-sdk v1.0.12_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 

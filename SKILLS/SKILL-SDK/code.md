@@ -1,4 +1,4 @@
-> _**SDK skill · `code` namespace** · ~6,653 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `code` namespace** · ~6,730 tokens · hoody-sdk v1.0.12_
 
 # `code` — VS Code in the browser, per computer
 
@@ -52,6 +52,8 @@ const url = `https://${P}-${C}-code-1.${N}.computers.hoody.com/?folder=${encodeU
 3. To share it: first a password on the program `code`, then a short address of its own (an alias with the landing query in `target_path`), both only on the person's yes. In that order: the address is open as soon as it exists. Both calls are in Example 4, from "First the password" on.
 
 ### 3. Stage a VSIX, apply it, confirm it installed
+
+**Has `code` a password** (Example 4)? Then every call here needs it, the one for the page's frame too: make the client with `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`, and give each `fetch` of step 2 the header `Authorization: Basic <base64 of user:password>`.
 
 ```typescript
 // 1. stage it: downloaded (up to 60 s; without timeoutMs the client gives up after 30 s), not installed yet

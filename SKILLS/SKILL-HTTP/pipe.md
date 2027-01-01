@@ -1,4 +1,4 @@
-> _**HTTP skill · `pipe` namespace** · ~11,927 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `pipe` namespace** · ~12,007 tokens · hoody-sdk v1.0.12_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -54,7 +54,7 @@ Everybody, the sender too, gives the same number of receivers (`?n=3`, at most 2
 
 ### 3. A page for a person
 
-The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). A viewer link shows the screen, camera or microphone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
+The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). **The link holds the computer's ids:** by default whoever has it can open the terminal and the files too, and a password on `pipe` alone does not change that. Give it only to someone the person trusts with the whole computer, or close the tools first, after their yes (`SKILL-HTTP.md § Proxy URLs`, "Close the tools"). A viewer link shows the screen, camera or microphone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
 
 `<kit>` is the pipe URL; values are percent-encoded, a name part by part between its `/`.
 

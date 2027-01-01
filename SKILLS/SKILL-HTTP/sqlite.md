@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~9,684 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `sqlite` namespace** · ~9,730 tokens · hoody-sdk v1.0.12_
 
 # `sqlite` — SQLite HTTP API
 
@@ -155,6 +155,7 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 
 - **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
 - **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": create a new, empty database beside the live one (`POST /api/v1/sqlite/db/create`; a restore into a missing one is a 404), restore the copy into that and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
+- **A big database takes longer than the usual 30 seconds.** Add `&timeout=300` (seconds, the most the service takes) and let your client wait longer than that. No answer does not mean not done: look for the copy and check it before you make another, and **never repeat a restore before you know that the first one did nothing**: a second one throws away what was written since.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas
@@ -178,7 +179,7 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 - `400 directory-mode: invalid path input: path must be absolute`: a relative path, or `:memory:`, on a key-value call.
 - `400 absolute database paths outside /hoody/databases are disallowed`: this computer allows only that folder.
 - `400 invalid database name; allowed: letters, numbers, dot, dash, underscore`; `400 in-memory databases are not supported`.
-- `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL`: also for text that is no SELECT at all.
+- `400 GET /query only accepts read-only SELECT/WITH queries …`: also for text that is no SELECT at all, and for one with a `;` in it, at the end too.
 - `400 items[0].value must be a string`: workflow 7.
 - `409 TIME_TRAVEL_CHAIN_GAP`: a change that was not recorded, or was pruned, lies in between.
 - A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (a key table this server cannot record), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
@@ -263,10 +264,9 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 
 **Param notes:**
 
-- `key` — Key name (supports / for hierarchical keys) _(on `POST /api/v1/sqlite/kv/{key}/persist`, `GET /api/v1/sqlite/kv/{key}`, `GET /api/v1/sqlite/kv/{key}/entry` +1 more)_
+- `key` — Key name. A / in it stands as %2F in the address
 - `history` — Store this write's value in history; false records only that the write happened, not what it wrote
 - `If-Match` — Applies the write only if the key's current ETag matches.
-- `key` — Key name _(on `POST /api/v1/sqlite/kv/{key}/decr`, `DELETE /api/v1/sqlite/kv/{key}`, `HEAD /api/v1/sqlite/kv/{key}` +5 more)_
 - `delta` — Amount to decrement: a positive integer; the operation sets the direction _(on `POST /api/v1/sqlite/kv/{key}/decr`)_
 - `path` — JSON path to nested numeric value _(on `POST /api/v1/sqlite/kv/{key}/decr`, `POST /api/v1/sqlite/kv/{key}/incr`)_
 - `db` — Database file path or directory _(on `DELETE /api/v1/sqlite/kv/{key}`, `HEAD /api/v1/sqlite/kv/{key}`, `GET /api/v1/sqlite/kv/{key}` +2 more)_
@@ -317,7 +317,7 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 
 **Param notes:**
 
-- `key` — Key name
+- `key` — Key name. A / in it stands as %2F in the address
 - `path` — JSON path to nested array
 - `history` — Store this write's value in history; false records only that the write happened, not what it wrote
 - `If-Match` — Applies the write only if the key's current ETag matches.

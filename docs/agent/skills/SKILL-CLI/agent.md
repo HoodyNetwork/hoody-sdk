@@ -1,4 +1,4 @@
-> _**CLI skill · `agent` namespace** · ~43,788 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `agent` namespace** · ~43,939 tokens · hoody-sdk v1.0.12_
 
 # `agent` — In-computer AI coding agent over HTTP
 
@@ -55,9 +55,9 @@ Create the Bot, post the task to it, wait until its work is done, read its log. 
 ```bash
 hoody agent bots create --id release-bot --name 'Release bot' --role 'Ships the weekly release.' &&
 hoody agent bots messages send --id release-bot --text 'Check the staging build and tell me if it is green.' &&
-for i in $(seq 1 60); do sleep 10   # at most 10 minutes: until nothing runs any more, or the Bot itself waits for a decision
+for i in $(seq 1 60); do sleep 10   # at most 10 minutes: until nothing runs any more, or the Bot or a delegate waits for a decision
   hoody agent bots get --id release-bot -o json |
-    jq -e '.pending_gate != null or (.turn_running or .queued > 0 or (.working_delegates // 0) > 0 | not)' >/dev/null && break
+    jq -e '.pending_gate != null or (.waiting_delegates // 0) > 0 or (.turn_running or .queued > 0 or (.working_delegates // 0) > 0 | not)' >/dev/null && break
 done
 hoody agent bots logs get --id release-bot --tail -o json |
   jq -r '.items[] | select(.role == "bot" or .role == "system") | "\(.role) \(.trigger // "-"): \(.text)"'
@@ -100,7 +100,7 @@ hoody agent bots logs get --id release-bot --tail -o json |
 
   Every answer is a flag. `--id` names a second Bot of the same kind; the same command with the same id finishes what is missing and never makes a second Bot. `add` also sends the first message (`--no-start` leaves that out). `hoody agent bots templates remove <id>` takes back what `add` made and asks first; `--files` also removes the person's data in the Bot's folder, so ask them before you use it.
 - **An added ready-made Bot is not yet at work.** It answers the first message in its log and may ask something, such as the time zone: ask the person, and send their answer. A Bot with a timer watches only when its `templates status` says `running`. News comes only into the Bot's chat unless the person names another place, such as their phone: tell the Bot.
-- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. Do not build it yourself: a `cron` job that sends the reminder itself hardly ever arrives, and a loop is gone when the agent restarts.
+- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. For a message in the Bot's chat only its timer works: a `cron` job of your own can send a notification (page `notifications`; on a phone only where alerts are on), never a message into this chat, and a loop is gone when the agent restarts.
 - **Have it look at things by itself:** `hoody agent bots watch set --id <id> --enabled --sites https://example.com --disk-percent 90` has the agent look every few minutes, without a model and at no cost. The call replaces ALL settings of the watch: read them first (`hoody agent bots watch get --id <id>`) and send everything that should stay. On with nothing to look at is refused 400. What broke stands in `hoody agent bots noticed list`; the answer `repair` sends the Bot a message, so it starts to work, which can cost. Leave the answer to the person.
 - **"Send me a test alarm":** hand in one fault under a key that `hoody agent bots noticed list` does not show, then close only this one: `hoody agent bots noticed report --id <id> --type test --key test-<time> --title "Test alarm, nothing is broken" --notify`, then the same `--type` and `--key` with `--over`. Two messages reach the person, the alarm and its end: say so before.
 - **Alarms in Telegram, Slack or Discord** come only when the channel's `push_events` has `fault` and the channel has a home chat. That list replaces the old one: read the channel first (`hoody agent bots channels get --id <id> --channel-id <cid>`) and send what is on already, with `fault` added: `hoody agent bots channels update --id <id> --channel-id <cid> --settings-push-events report,gate,fault`.
@@ -118,7 +118,7 @@ hoody agent bots delegates list --id <bot> --state open -o json            # eac
 hoody agent bots delegates stop --id <bot> --delegate-id <session_id>      # once per delegate
 ```
 
-A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries in the computer's schedule: pause them, page `cron`), chat apps (`hoody agent bots channels settings update --id <bot> --channels-paused`) and its Bot URL (`hoody boturls update <bu_…> --no-enabled`). "Stop everything" means those too: ask which.
+A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries named `hoody-timer-…` in the computer's schedule: only pause them there, page `cron`), chat apps (`hoody agent bots channels settings update --id <bot> --channels-paused`) and its Bot URL (`hoody boturls update <bu_…> --no-enabled`). "Stop everything" means those too: ask which.
 
 **What it did, its files.** `hoody agent bots logs get` rows have `at` (time), `role`, `text`, `files`. `hoody agent bots files list` shows your files (`source: "owner"`), its delegates' (`"delegate"`) and those a key holder of its Bot URL sent (`"key"`: somebody else's file, not the person's), newest first, gone after `expires_at` (7 days by default).
 
@@ -207,6 +207,7 @@ A turn that needs a decision parks a gate and waits. Open gates are in `hoody ag
 - **Confirm:** `hoody agent gates approve --session-id <id> --gate-id <gate.id> --generation <n> --no-remember` or `hoody agent gates deny --session-id <id> --gate-id <gate.id> --generation <n> --reason "<why>"`. Without `--no-remember` an approved file change is REMEMBERED for the rest of the session.
 - **Question:** `hoody agent gates answer --session-id <id> --gate-id <gate.id> --answer "<text>"`; several questions in one gate: `--answers <question id>=<answer>`, repeated. An answer with no text at all is `400 bad_request` and the question stays open. Sending the same answer again after a lost 200 is safe (`replayed: true`).
 - **A gate with `human_only: true` is the person's decision:** show it to them and send what they say, never your own choice.
+- **What a yes does:** an approval may carry `plain.text`, one sentence from the program itself, never from a model. Show it as it stands, with `plain.fields` when present; `plain.content: true` means that something is written: show that too. Without `plain.text` show the whole step, and do not guess what it does. In a Bot's `pending_gate`, `text_cut: true` means that the step is not shown in full: offer only the refusal.
 - `hoody agent gates suggest` only DRAFTS an answer to the lead's open question with a helper model (202; read it with `hoody agent jobs result get` or as `event.question_suggestion`; one at a time per session, `409 no_pending_gate` when no question is open). You still send the answer yourself.
 
 What a refused decision means:

@@ -1,4 +1,4 @@
-> _**SDK skill · `browser` namespace** · ~43,536 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `browser` namespace** · ~43,871 tokens · hoody-sdk v1.0.12_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -76,10 +76,12 @@ writeFileSync('page.pdf', Buffer.from(pdf.data));      // data is an ArrayBuffer
 
 Type name and password into the form (workflow 6), let the person sign in (workflow 4), or set a session cookie you were given (Example 1, one runnable script). For each of them:
 
-1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`.
+1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program: a browser with a window also stands on a display of its own (`display-<500+X>`), which stays open, and whoever can open the terminal still gets at the browser. To shut those too: `SKILL-SDK.md § How to gate`, "Close the tools, open nothing wider". Your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`.
 2. Start on an empty slot (workflow 1) and add `useRemoteDebuggingPort: false`, which turns `cdp-X` off. For a cookie taken from another browser also use its `userAgent`, `viewport` and `locale`.
 3. Send the start's `instanceGeneration` on every call: after an idle stop (1 h) a call without it starts a fresh browser that is not signed in.
 4. When the job is done, also after a failed step, end the browser you started for it with `instances.stop`: the login goes with it. In a browser that stays, `cookies.clear` empties the whole cookie jar, other sites included, and the open page stays open.
+
+**Your own page behind HTTP Basic** (also a password group): in Chromium open `https://<user>:<password>@<host>/` once, both percent-encoded, then work at the address without them; on the first, the page's `fetch('/…')` fails. The tab list and metadata show the password: share neither, and stop the browser when done.
 
 ### 3. JS eval + logs
 
@@ -131,7 +133,7 @@ await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interact
 
 For a website project or business research, **offer** the user a recorded browser of its own that they can watch. Start it when they agree, not unprompted.
 
-1. Start it with a window on an empty slot, e.g. 2: `client.browser.instances.start({}, { serviceIndex: 2 })`. Chromium's window opens at 1920×1080. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
+1. Look for an empty slot as in workflow 1, then start it there with a window, e.g. on 2: `client.browser.instances.start({ exclusive: true }, { serviceIndex: 2 })`. `409 INSTANCE_EXISTS`: somebody has that slot, take another one (without `exclusive` you would get their browser, and your proxy would not apply). Chromium's window opens at 1920×1080. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions. **A SOCKS proxy with a login is refused with `400`,** and so is a login inside the proxy's URL: take the provider's HTTP or HTTPS proxy, with name and password in their own fields. If there is only SOCKS, make it the computer's upstream (`egress`, workflow 1) and give the browser the egress address, `https://{P}-{C}-egress-1.{N}.computers.hoody.com:443`, as its proxy, without a login; that works only where the access rules ask for none. Check in the browser which IP a site sees before you rely on it.
 2. Give the user `https://{P}-{C}-browser-2.{N}.computers.hoody.com/?view=display&start=false`, the live view. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (workflow 2, step 1). Keep `start=false`: without it the link starts a browser with default options on an empty slot, and only `instances.stop` and a new start bring yours. That loses what the person opened there: ask first. Without the whole query the link is a dashboard: the same view plus tabs, captures, history and logs.
 3. `instances.getDevtoolsUrls` gives a second link, a live DevTools inspector. It is full control of the browser: only for someone you would give the browser to.
 4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`; Example 3). `history.clear` cannot be undone and has no domain filter: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Say what goes and wait for the yes.
@@ -161,7 +163,7 @@ await client.browser.page.wait({ instanceGeneration: gen, condition: { kind: 'te
 ```
 
 - **A 200 from `page.act` or `page.actMany` means that the browser did it, not that the site accepted it:** end with a wait, as here for the password field to be gone (`hidden` also holds when the page no longer has it), or for a text only the next page shows. A `page.wait` that is not met is 504 `TIMEOUT`.
-- Actions: `click | fill | type | press | select | check | hover | scroll | drag | upload | drop` (`drop`: workflow 7). The target is a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`.
+- Actions: `click | fill | type | press | select | check | hover | scroll | drag | upload | drop` (`drop`: workflow 7). The target is a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. `select` needs `values`, a list of option values or labels (`"values":["pro"]`); `check` needs `checked`, `true` or `false`.
 - Wait conditions (`kind`): `target` (with `state` `visible`, `hidden`, `enabled`, ...), `text`, `url` (`url` or `urlPrefix`), `loadState`, `count`, `attribute`, `checked`, `response`, `networkQuiet`, or `all`/`any` over several. For search results wait for the first row (`target`, `visible`), not for a word that may already be on the page.
 - A batch (`page.actMany`) has 1 to 20 steps under one time budget (default 10 s, at most 30 s; stay below that, because the client itself gives up after 30 s and then you do not see what ran), stops at the first failing step (`details.failedStep`) and rolls nothing back. Send it again only when the error's `details.outcome` is `not-started` and `details.completedSteps` is 0.
 - `details.outcome` `unknown` means that it may have run: look at the page before you repeat a click or a submit.

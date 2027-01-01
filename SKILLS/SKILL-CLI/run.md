@@ -1,4 +1,4 @@
-> _**CLI skill · `run` namespace** · ~7,682 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `run` namespace** · ~7,682 tokens · hoody-sdk v1.0.12_
 
 # `run` — open an app by its name, or get the command that starts it
 

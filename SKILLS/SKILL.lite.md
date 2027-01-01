@@ -1,4 +1,4 @@
-> _**compact tier-0 skill (always-loaded by agents)** · ~5,836 tokens · hoody-sdk v1.0.11_
+> _**compact tier-0 skill (always-loaded by agents)** · ~5,865 tokens · hoody-sdk v1.0.12_
 
 # Hoody is where you build and host what the person asked for: on their Hoody computer, not on a laptop
 
@@ -8,7 +8,7 @@
 
 **Copy to the Hoody computer only what the task needs there, and say what you copied.** Never `.env` files, keys or other secrets unless the person asks for them, and no `node_modules`.
 
-A disk, a file, a page or a desktop in the task means the one on the Hoody computer, unless the person says otherwise.
+A disk, a file, a page or a desktop in the task means the one on the Hoody computer, unless the person says otherwise. If "on my computer" could mean either device, ask which one before you write. Say where you put each file.
 
 **A wish that comes with this address ("Show my disk use on a page", "Put my website online") is done on the Hoody computer and gets a link there. This address is never the thing to work on.** "My app", "my website", "my services" and "we" are the person's own: look in the folder you work in first; they never mean Hoody's pages or services.
 
@@ -133,7 +133,7 @@ if (!ok) throw new Error('not working: read the program status and log');
 | Ordinary site, page, app or API the person will open; any long-running service | **`daemon`** | A registered program: logs kept, restart after a crash |
 | One-shot script to run *now* and forget | **`terminal`** (ephemeral) | No service lifecycle needed; output comes back in the response. To keep the logs after it exits: `daemon.ephemeralPrograms` |
 | Site or app that goes online for good | **`daemon`** + **`api.addresses`** | A codebase run under `daemon`, at `https://<name>.hoody.link/` |
-| Expose something on **your laptop** to the world via the computer | **`tunnel`** | Reverse tunnel; its URL is on the computer's own host |
+| Expose something on **their own device** to the world via the computer | **`tunnel`** | Reverse tunnel; its URL is on the computer's own host |
 
 To gate a URL → `computers.proxy` in `api`: a password group with access to it is enough (for `http` it also closes every port you do not list); token, IP and JWT groups also need `default: 'deny'`, which closes every other link without a grant of its own, the owner's included. An address or an alias (`addresses`, `proxy.aliases` in `api`) hides the ids, but is no gate. YOLO mode and trust grants are no yes to going online or to a change of access.
 
@@ -158,7 +158,7 @@ To gate a URL → `computers.proxy` in `api`: a password group with access to it
 | `curl` | Full HTTP client gateway (cookie sessions, jobs, schedules) + **REST-as-GET-URL bridge** (turn any HTTP call into a GET URL) — also where transport-level errors (timeouts, TLS, connection failures) belong |
 | `pipe` | Zero-storage streaming HTTP rendezvous (fan-out, live video, no disk) |
 | `proxyLogs` | **"Who hit my service?"** — *access logs* for `-http-N` ports (`daemon`/`exec` stdout lives elsewhere). |
-| `tunnel` | Hoody-native tunnels: EXPOSE a laptop HTTP service publicly, PULL a laptop TCP port onto computer loopback |
+| `tunnel` | Hoody-native tunnels: EXPOSE an HTTP service of their device publicly, PULL a TCP port of it onto computer loopback |
 | `watch` | **"Notify me when files change"** — Linux inotify file-change streams (`created`/`modified`/`removed`/`renamed` events) with replay. Use for *reactive* workflows on `/home/user` paths. |
 | `notifications` | **Reach the human operator remotely** — the agent sends a notification and it reaches the devices where the user enabled alerts, best effort (the user opens `{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` once per device and taps Enable); also drives computer X11 desktop toasts |
 | `notes` | **Knowledge notebooks** — Notion-style collaborative pages (sections, pages, structured databases, attachments). NOT for executing code; to run code or notebooks use `terminal` / `daemon`. |
@@ -175,8 +175,8 @@ To gate a URL → `computers.proxy` in `api`: a password group with access to it
 2. **No page of their own:** SSH, computers, projects and who may enter them, servers and subservers, access rules,
    domains, mail, billing: all on `api`. SSH is `ssh root@{P}-{C}-ssh.{N}.computers.hoody.com`, key only
    (`ssh_public_key` on the computer). `hoody db` and `hoody kv` are on `sqlite`.
-3. **Their own laptop** (a folder, port, browser or screen of theirs, big files): one `hoody` line they type there.
-   Section "The person's own laptop" of `SKILL-CLI.md` has every line and what is not possible.
+3. **Their own device** (a folder, port, browser or screen of theirs, big files): one `hoody` line they type there.
+   Section "Their own device" of `SKILL-CLI.md` has every line and what is not possible.
 4. **Two names fit?** `INDEX.md` has routing hints for the close cases (`tunnel` or `api`,
    `daemon`, `terminal` or `exec`, `watch` or `proxyLogs`). CLI, SDK and HTTP side by
    side: `https://hoody.com/SKILLS/SKILL.md` (long). Machine-readable: `hoody-sdk/openapi.json` in the package.

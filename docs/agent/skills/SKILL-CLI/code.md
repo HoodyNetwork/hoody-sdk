@@ -1,4 +1,4 @@
-> _**CLI skill · `code` namespace** · ~5,279 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `code` namespace** · ~5,347 tokens · hoody-sdk v1.0.12_
 
 # `code` — VS Code in the browser, per computer
 
@@ -52,6 +52,8 @@ hoody --computer "$C" code open 1 --folder /home/user/myrepo --url   # prints th
 3. To share it: first a password on the program `code`, then a short address of its own (an alias with the landing query in `target_path`), both only on the person's yes. In that order: the address is open as soon as it exists. Both calls are in Example 4, from "First the password" on.
 
 ### 3. Stage a VSIX, apply it, confirm it installed
+
+**Has `code` a password** (Example 4)? Then every call here needs it, the one for the page's frame too: add `--kit-auth password --kit-user <user>` to each `hoody` command, with the password in `HOODY_KIT_PASSWORD`, and `-u "<user>:$HOODY_KIT_PASSWORD"` to each `curl`.
 
 ```bash
 # 1. stage it: downloaded, not installed yet. The CLI gives up on the answer after 30 s, the download may take 60 s: then run the list of step 3 without its jq, and send it again only when it is not under .desired

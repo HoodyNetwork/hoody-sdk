@@ -1,4 +1,4 @@
-> _**HTTP skill · `tunnel` namespace** · ~2,641 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `tunnel` namespace** · ~2,648 tokens · hoody-sdk v1.0.12_
 
 # `tunnel` — reverse tunnels for HTTP/WS/TCP via computer relay
 
@@ -8,13 +8,13 @@ Connects a service on the person's own machine with a Hoody computer. **EXPOSE**
 
 ## When to use
 
-- Show a website that runs on a laptop to somebody (HTTP/1.1 and WebSocket).
-- Let programs in the computer reach a database or another TCP service on a laptop.
+- Show a website that runs on the person's own device to somebody (HTTP/1.1 and WebSocket).
+- Let programs in the computer reach a database or another TCP service on that device.
 - See which tunnels a computer has, and close one.
 
 ## When NOT to use
 
-Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`, edge logs → `proxyLogs`, a whole laptop folder in the computer → `files` (`hoody share`), the laptop's internet address for the computer → `egress`.
+Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`, edge logs → `proxyLogs`, a whole folder of their device in the computer → `files` (`hoody share`), their device's internet address for the computer → `egress`.
 
 ## Prerequisites
 

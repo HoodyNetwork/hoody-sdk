@@ -1,4 +1,4 @@
-> _**CLI skill · `display` namespace** · ~8,589 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `display` namespace** · ~8,589 tokens · hoody-sdk v1.0.12_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 

@@ -1,4 +1,4 @@
-> _**HTTP skill · `run` namespace** · ~11,797 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `run` namespace** · ~11,797 tokens · hoody-sdk v1.0.12_
 
 # `run` — open an app by its name, or get the command that starts it
 

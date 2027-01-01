@@ -1,4 +1,4 @@
-> _**CLI skill · `notifications` namespace** · ~10,235 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `notifications` namespace** · ~10,286 tokens · hoody-sdk v1.0.12_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -46,6 +46,8 @@ sleep 2; hoody notifications list 1 --limit 5 -o json | jq '.data.notifications[
 ```
 
 Optional: `--urgency low|normal|critical`, `--category`, `--expire-time <ms>`. A cron job of `user` or `root` can send it too, without a sign-in and without `--computer` (once that user has signed in there with `hoody login`, add `--computer <id>`).
+
+**A pop-up on the Hoody computer's own desktop** goes to display `1600 + N`: `1601` for desktop 1, never `1`. Start that desktop first (`display` skill). Devices enrolled for all displays can get it too.
 
 Any display from 1 to 40000 works, and the kit tries to start it if needed; display 0 is refused. Answer `202` with `queued: true`: the display is still starting, so look in the list for up to five minutes and send again only if the message is not there by then. Delivery is best effort: say that you sent it, not that the phone showed it. In the list but not on the phone: a display that somebody started by hand from a terminal with another number (display 1 from terminal 3) sends nothing to phones. Send it again on a display that is not running yet, which the kit then starts itself.
 

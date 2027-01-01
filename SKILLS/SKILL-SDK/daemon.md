@@ -1,4 +1,4 @@
-> _**SDK skill · `daemon` namespace** · ~13,062 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `daemon` namespace** · ~13,144 tokens · hoody-sdk v1.0.12_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -74,7 +74,7 @@ const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
+Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address, and the port's own link gives it away: to anyone but the owner give only a proxy alias or a `hoody.link` address of the port. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```typescript
 import { randomBytes } from 'node:crypto';
@@ -160,7 +160,7 @@ for (;;) {
 ```
 
 - It runs once, even when it fails (unless you set `autorestart`), until it ends or you stop it, also after your session ends; a restart of the computer or of the daemon ends it. To cap its time: `ttl: 600` (seconds, up to 10 s late).
-- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, with single quotes inside the double ones: `sh -c "if python3 /home/user/job.py; then hoody notifications send --display-id 1 --summary 'job ok'; else hoody notifications send --display-id 1 --summary 'job failed'; exit 1; fi"` (without the `exit 1` a failed job would end with exit code 0); page `notifications` says how it reaches a phone.
+- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, without any single quote inside: `command: 'sh -c "if python3 /home/user/job.py; then hoody --computer <computerId> notifications send --display-id 1 --summary job-ok; else hoody --computer <computerId> notifications send --display-id 1 --summary job-failed; exit 1; fi"'`. Put this computer's real id in: once somebody is signed in there, the command does not take its own computer by itself. Without the `exit 1` a failed job would end with exit code 0. Page `notifications` says how it reaches a phone.
 - `wait` answers as soon as the command runs or has ended: for a longer command you still poll.
 
 ### 5. Find a program, its state and its logs
@@ -492,8 +492,8 @@ client.daemon.programs.list(options?: { hoody_kit?: boolean | "true" | "false"; 
 | `lazy_load` | query | Filter by the lazy_load field. Use "true" for lazy-loaded programs only (started on-demand), "false" for programs whose lazy_load is false. This does not tell whether a program auto-starts: filter on `boot` for that. |
 | `enabled` | query | Filter by enabled status. Use "true" for enabled programs only, "false" for disabled programs only. |
 | `boot` | query | Filter by boot status. Use "true" for programs that auto-start on system boot, "false" for manual-start programs. |
-| `name` | query | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because it is a standard program with no port_range (the port filter cannot match it) and program ids are positional. Invalid names return 400. |
-| `port` | query | Filter programs by single port number. Returns only programs whose port_range includes this specific port. Example: ?port=8042 returns programs with ranges containing 8042. |
+| `name` | query | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because program ids are positional. Invalid names return 400. |
+| `port` | query | Filter programs by single port number. Returns the programs whose port_range includes this port; when no enabled one is among the programs that the other filters leave, also those without a port_range whose ready_port it is. Example: ?port=8042 returns programs with ranges containing 8042. |
 | `port_from` | query | Filter by port range start (must be used with port_to). Returns programs whose port ranges overlap with the specified range. Uses overlap logic: program.start <= port_to AND program.end >= port_from. |
 | `port_to` | query | Filter by port range end (must be used with port_from). Returns programs whose port ranges overlap with the specified range. Multiple programs may be returned if their ranges overlap. |
 | `include_status` | query | Include runtime status for each program. When true, adds a "status" field to each program showing current running state, instances, and process details. |

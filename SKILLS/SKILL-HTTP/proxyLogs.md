@@ -1,4 +1,4 @@
-> _**HTTP skill · `proxyLogs` namespace** · ~6,511 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `proxyLogs` namespace** · ~6,550 tokens · hoody-sdk v1.0.12_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -33,10 +33,10 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
-curl -sSf "$KIT/_logs?last=50" | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
+curl -sSf "$KIT/_logs?last=50&source=edge&kind=request" | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
 ```
 
-The newest 50 requests of this computer, the oldest of them first. Older ones: `limit` with `offset`. Who opened the person's own website on port 3000: add `&path=-http-3000.` and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `&path=<host name>`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
+The newest 50 requests of this computer, the oldest of them first. Keep `source=edge&kind=request` whenever you list or count visits, in the statistics too: without them one visit is several entries. Older ones: `limit` with `offset`. Who opened the person's own website on port 3000: add `&path=-http-3000.` and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `&path=<host name>`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
 
 ### 2. Failed requests, with what the server answered
 

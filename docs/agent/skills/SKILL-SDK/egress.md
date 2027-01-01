@@ -1,4 +1,4 @@
-> _**SDK skill · `egress` namespace** · ~3,457 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `egress` namespace** · ~3,487 tokens · hoody-sdk v1.0.12_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -44,11 +44,11 @@ const proxyUrl = `https://${P}-${C}-egress-1.${N}.computers.hoody.com:443`;     
 
 - `socks5h` lets the proxy look up names; `socks5` looks them up on the computer; `http` and `https` are HTTP proxies.
 - Without an upstream the same address goes out with the computer's own IP.
-- **A browser's proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`.
+- **In a browser on the person's own device the proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`. Hoody's own browser takes the address as its proxy setting (`browser`, workflow 5, step 1).
 
 ### 2. Go online with the address of the person's own machine
 
-Run it on that machine (the laptop at home). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
+Run it on that machine (their own device). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
 
 ```typescript
 import { HoodyClient, startLocalExit } from 'hoody-sdk';      // not from 'hoody-sdk/egress'

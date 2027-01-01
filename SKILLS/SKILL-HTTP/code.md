@@ -1,4 +1,4 @@
-> _**HTTP skill · `code` namespace** · ~5,600 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `code` namespace** · ~5,637 tokens · hoody-sdk v1.0.12_
 
 # `code` — VS Code in the browser, per computer
 
@@ -52,6 +52,8 @@ echo "https://${P}-${C}-code-1.${N}.computers.hoody.com/?folder=/home/user/myrep
 3. To share it: first a password on the program `code`, then a short address of its own (an alias with the landing query in `target_path`), both only on the person's yes. In that order: the address is open as soon as it exists. Both calls are in Example 4, from "First the password" on.
 
 ### 3. Stage a VSIX, apply it, confirm it installed
+
+**Has `code` a password** (Example 4)? Then every call here needs it, the one for the page's frame too: add `-u "<user>:<password>"` to each `curl`.
 
 ```bash
 KIT="https://${P}-${C}-code-1.${N}.computers.hoody.com"

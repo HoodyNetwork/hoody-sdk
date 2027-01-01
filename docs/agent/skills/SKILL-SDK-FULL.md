@@ -1,4 +1,4 @@
-> _**SDK skill (FULL: basic + all 21 namespaces)** · ~517,880 tokens · hoody-sdk v1.0.11_
+> _**SDK skill (FULL: basic + all 21 namespaces)** · ~521,019 tokens · hoody-sdk v1.0.12_
 
 # SDK mode — drive Hoody from TypeScript/JavaScript
 
@@ -78,7 +78,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 | A virtual machine, such as Windows | `vm` | `1. From an installer` |
 | Go online with another address: a rented proxy, the person's own machine | `egress` | `1. Send a program's`, `2. Go online` |
 | Copy a big file from one computer to another | `pipe` | `1. Send a file` |
-| Show a site on the person's laptop to others; let the computer reach their database | `tunnel` | `1. Show a local`, `2. Use a local` |
+| Show a site on the person's own device to others; let the computer reach their database | `tunnel` | `1. Show a local`, `2. Use a local` |
 
 **AI for the person's own app, free and without a key:** from inside the computer, `https://ai.hoody.com/api/v1` (OpenAI-compatible), model `hoody-ai/hoody-free`, API key `computer-x` (any word after `computer-`). More: `https://hoody.com/SKILLS/SKILL.md`, section `Hoody AI`.
 
@@ -88,7 +88,7 @@ const url = hoody.embeds.http.content(computer!, { port: 8080 });   // its link:
 
 **This file goes on after what a tool may show of it.** Read the rest the same way, `file` `SKILL-SDK.md`, by section: `Login`, `SSH access`, `How to gate` (access rules), `Keys of other services`, `Give a checked link`, `An app that people use` (read it before you build a page or an app), `Desktop alias` (the desktop in a browser tab), `Friendly aliases`, `Results: what each call`, `15. Run a hoody-exec`, `21. Reverse tunnel` (a port of the person's own machine), `22. Vault`, `27. Account inbox` (look there once per session), `28. When a call fails` (which error means what, what may be sent again), `29. Big files` (send and fetch without memory, go on after a break), `30. Start a computer` (and wait until it runs).
 
-**The person's own laptop** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-SDK.md`, section `The person's own laptop`.
+**Their own device** (a folder, database, `localhost` app, browser or screen of theirs, a page of the computer there, 5 GB between the two): you cannot reach it, but one `hoody` line they type there opens it. Every line, what is not possible today and how to end it: `file` `SKILL-SDK.md`, section `Their own device`.
 
 ## What is Hoody
 
@@ -190,7 +190,7 @@ Refused by the Source IP Guard: Hoody Kit programs are reached through their URL
 
 ## One URL form from everywhere
 
-Use the kit URL over HTTPS from your laptop, from another computer and from inside the computer itself; the `hoody` CLI and the SDK do. Requests from inside computers get the same permission checks, hooks and `proxyLogs` records as any other (`logs`, `egress` and `cdp` take no hooks: `404`).
+Use the kit URL over HTTPS from the person's own device, from another computer and from inside the computer itself; the `hoody` CLI and the SDK do. Requests from inside computers get the same permission checks, hooks and `proxyLogs` records as any other (`logs`, `egress` and `cdp` take no hooks: `404`).
 
 A process in computer X calls a kit of computer Y by Y's kit URL, for example Y's files at `https://{P-of-Y}-{C-of-Y}-files-1.{N-of-Y}.computers.hoody.com/api/v1/files/{path}`, and must pass Y's rules. A Token gate on Y is a fixed value that X sends on every call; it does not check Hoody auth tokens or realms.
 
@@ -227,7 +227,7 @@ await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', acces
 
 - **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`; other programs stay as they are. For `http` and `https` that covers every port: the ports you list open with the password, all others stay shut, a public site on another port too.
 - **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, and `sqlite` every database, so a password on one of them leaves the others open.
-- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Test without a login: `terminal`, `files`, `sqlite` and each private port do not open, a public one answers `200`. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
+- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Then also give `owner` the list of its private ports for that program, for example `http` `[4000]`: without it a browser gets `403` there and no login window. The list replaces the `*` for that program, so name every port the owner needs; with `https` do the same. Test without a login: `terminal`, `files`, `sqlite` and each private port answer `401`, a public one `200`; then that the owner's login opens the private ones. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
 - **Token, JWT, IP and Hoody identity groups restrict nothing without step 3:** under `allow`, a caller who matches no group gets in.
 - To open one site to some addresses only, leave the default alone: `api` namespace, workflow 2.
 - With nothing stored, a project is `allow` and a computer is `inherit` (its project's). A full `set` that leaves `default` out stores `deny`.
@@ -318,31 +318,31 @@ Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux de
 - It starts terminal session `1600 + N` and redirects to `display-<1600+N>`: `desktop-1` is terminal and display 1601. So do not use those ids for anything but the desktop. Printing the link starts nothing: to start the desktop yourself and open a program on it, see `SKILL-SDK/display.md`, "Open a program on "desktop 1"".
 - `desktop_env` counts only when the desktop starts. To switch, use a free index. Stopping the display (`client.terminal.system.stopDisplay(display)`) closes the desktop and every program on it, unsaved work lost: only when the person asked for it.
 
-## The person's own laptop
+## Their own device
 
 You cannot see their laptop, PC or phone, or start anything there. For most wishes they type one `hoody` line in a terminal on that machine, never in the computer and never inside `ssh hoody.com`. It works only while that line runs and the machine is awake. Give the finished line with the real computer id (on a computer: `printenv HOODY_COMPUTER_ID`), and say what it opens and that Ctrl+C ends it.
 
-| The person wants | The line on their laptop | Good to know |
+| The person wants | The line on their device | Good to know |
 |---|---|---|
-| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Everything in the folder can be read there, `.env` and key files too. Without `--read-only`, what you change or delete there changes on the laptop, with no bin. Needs `rclone` there |
-| The computer's files as a folder on the laptop | `hoody mount <computerId>:/home/user/project ./project` | Needs `rclone` there, on Windows also WinFsp. A change or a deletion on either side reaches the other |
-| A program in the computer uses a database or other TCP port of the laptop | `hoody -c <computerId> tunnel pull 5432 --port 5432` | In the computer it is `127.0.0.1:5432`, not public. That port is taken there: `--port 5433`, and the program uses 5433 |
+| You work in a folder of theirs (Mac, Linux) | `hoody -c <computerId> share "$HOME/Desktop/Invoices" --name invoices --read-only` | It is `/hoody/mounts/permanent/invoices` in the computer, look with `sudo ls`. Everything in the folder can be read there, `.env` and key files too. Without `--read-only`, what you change or delete there changes on their device, with no bin. Needs `rclone` there |
+| The computer's files as a folder on their device | `hoody mount <computerId>:/home/user/project ./project` | Needs `rclone` there, on Windows also WinFsp. A change or a deletion on either side reaches the other |
+| A program in the computer uses a database or other TCP port of their device | `hoody -c <computerId> tunnel pull 5432 --port 5432` | In the computer it is `127.0.0.1:5432`, not public. That port is taken there: `--port 5433`, and the program uses 5433 |
 | You open and test the app on their `localhost:3000` | `hoody -c <computerId> browser look 3000` | The app must run first. Does the page ask a second port, such as its API on 8000: `browser look 3000 8000`. It refuses a port where nothing answers. It prints the number of a browser that you use: page `browser`, `An app that runs on` |
 | Somebody else opens the app on their `localhost:3000` | `hoody -c <computerId> tunnel expose 3000` | Only on the person's yes: anyone with the printed link can open the app. The link also holds the computer's id, and whoever knows that address can open the computer's terminal and files unless access rules forbid it. So for anyone but the owner make a short address and give only that: page `tunnel`, `1. Show a local website` |
 | You use a site where they are signed in | `hoody -c <computerId> browser share` | A separate window opens there. They sign in, press Enter and leave it open; you get only those sites: page `browser`, `A browser window`. A file downloaded there does not come to the computer: they send it, or share its folder. Tried on Linux and Windows, not on a Mac |
 | Requests leave from their internet address | `hoody -c <computerId> egress local start` | Only for programs that use the computer's egress address. While it runs, anyone who has that address goes online through their connection: say so first. Page `egress`, `2. Go online` |
 
-**A page of the computer on their laptop** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. `client.embeds.http.content(computer, { port: 8080 })` returns it. Whoever has the link can open it (§ How to gate). `localhost` on their laptop never shows the computer.
+**A page of the computer on their device** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. `client.embeds.http.content(computer, { port: 8080 })` returns it. Whoever has the link can open it (§ How to gate). `localhost` on their device never shows the computer.
 
-**Open only what they named,** the folder, port, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on the laptop.
+**Open only what they named,** the folder, port, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on their device.
 
 **A project folder.** Send only the files that Git tracks or would add, changes that are not committed yet included; never `.env` files or `node_modules`. Work on a branch of its own. Commit and push only when the wish says so ("Open a pull request", "Deploy on every push"), and say if the repository is public. Never merge and never force a push on your own. Change project instructions only when asked, and show the diff.
 
 **One file, or 5 GB.** Look first that there is room (`df -h`) and that the name is free: every line here replaces a file of the same name, in both directions (a file that is there already: page `files`, `1. Read, write, list`).
 
-- Up to 128 MiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. It refuses a bigger file.
-- Bigger, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
-- Bigger, without SSH: in the computer `hoody pipe receive "$NAME" --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on the laptop `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
+- Up to 10 GiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. After a break it starts again from the beginning.
+- Bigger, or over a line that breaks, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
+- Bigger, without SSH: in the computer `hoody pipe receive "$NAME" --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on their device `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
 - Back, any size: `hoody -c <computerId> files get /home/user/big.mp4 --out-file ./big.mp4`. It cannot go on after a break.
 - No terminal, or a phone: **Files** in the Hub (`https://hub.hoody.com`), up to 10 GiB a file. Or a link that takes or gives one file: page `pipe`, `3. A page for a person`.
 
@@ -351,15 +351,15 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 **Not possible today. Say so in one sentence, then offer the nearest thing:**
 
 - `hoody share` from Windows. They upload the folder as a zip in the Hub, or work on the computer's files with `hoody mount`.
-- You run, install, click or type something on the laptop, outside the shared browser window. You give the line, they run it.
+- You run, install, click or type something on their device, outside the shared browser window. You give the line, they run it.
 - Use their everyday browser window with its open tabs. `browser share` opens a window of its own.
 - Reach their printer or USB devices, or switch on their camera yourself. They download the file and print it. Files on a USB stick are a folder: share it.
-- `ssh -L`, `ssh -R` and UDP. A web page of the computer has its link. A program on the laptop that needs a database of the computer gets one connection: use `hoody pipe forward`, page `pipe`, `7. Two-way`.
-- Go on while the laptop sleeps or is off. Copy the files to the computer first, then the job no longer needs the laptop.
+- `ssh -L`, `ssh -R` and UDP. A web page of the computer has its link. A program on their device that needs a database of the computer gets one connection: use `hoody pipe forward`, page `pipe`, `7. Two-way`.
+- Go on while their device sleeps or is off. Copy the files to the computer first, then the job no longer needs that device.
 
 **`hoody` is not found there:** Mac and Linux `curl -fsSL https://install.hoody.com | sh`, Windows PowerShell `irm https://install.hoody.com/install.ps1 | iex`. Then a new terminal, `hoody login --web`, and the same line again.
 
-**End everything:** Ctrl+C in each of those windows. Then on the laptop run `hoody share list` (still one there, because its window was just closed: run `hoody share stop <name>`), run `hoody browser share stop`, and run `hoody mount --list` (still one there: run `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
+**End everything:** Ctrl+C in each of those windows. Then on their device run `hoody share list` (still one there, because its window was just closed: run `hoody share stop <name>`), run `hoody browser share stop`, and run `hoody mount --list` (still one there: run `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
 
 ## SSH access — shell through the host-side SSH proxy
 
@@ -399,9 +399,9 @@ Give the link as a Markdown link the person can click, such as `[Open the site](
 
 **Which program.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link; use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec. Registered (`programs.create` with `enabled` and `boot`, then `programs.start`), it keeps running after your session ends and comes back after a restart. Tell the person they can stop it from the Programs page of the Hub. Give its checked link rather than the files, and suggest an outside host only when the person asks for one.
 
-**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after a comma its alias host when it gets one, in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
+**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after commas every other name visitors will use (an alias, a `hoody.link` address, the person's own domain, also with `www`), in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable: names only, no `https://`. Vite answers `403` for any other name; restart the program after a change. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
 
-- **Sharing files:** copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files, and only on a link with a password: files never go on a web link that opens without one, so serve nothing before it is set, then give the checked link. A password group you set by hand (§ How to gate) closes every other `http` port of the computer, a published site too: look what is served there and tell the person first (the Hoody Agent's `site_password` closes only its own port). Make a new folder for each share (plain `mkdir` refuses one that exists). Keep a backup of a web page outside the folder that is served. A Files kit link opens every file of the computer, so it is for the owner only. If the Bot's file-type setting refuses a file such as `.html` or `.zip`, say so plainly and give the file's full path, which the person opens in Files in the Hub; never tell the person to open the folder on the computer.
+- **Sharing files:** copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files, and only on a link with a password: files never go on a web link that opens without one, so serve nothing before it is set, then give the checked link: to anyone but the owner a proxy alias of the port, never the port's own link, which leads to the computer's tools. A password group you set by hand (§ How to gate) closes every other `http` port of the computer, a published site too: look what is served there and tell the person first (the Hoody Agent's `site_password` closes only its own port). Make a new folder for each share (plain `mkdir` refuses one that exists). Keep a backup of a web page outside the folder that is served. A Files kit link opens every file of the computer, so it is for the owner only. If the Bot's file-type setting refuses a file such as `.html` or `.zip`, say so plainly and give the file's full path, which the person opens in Files in the Hub; never tell the person to open the folder on the computer.
 - **A private site** is still served and still gets its checked link: private means an access rule on its Hoody link. Set a password yourself before you start the site (§ How to gate; in the Hoody Agent: `hoody_proxy_permissions_set` with `site_password: {"port": 3000, "on": true}` and `asked`, the person's own words that ask for it, which makes the password and shows it once), check that the link refuses without it and opens with it (`curl -u <user>:<password>`), then give the link and name the private file that holds the login.
 - **A backup** is a Hoody snapshot of the computer (`api.snapshots.create`, restored with `api.snapshots.restore`), not a zip on the same disk: say where it is and how to restore it. **A restore rolls the whole computer back:** everything changed since the snapshot is lost (`api`, workflow 4, says what to show first).
 - **Email** goes through Hoody Email, the mailboxes and sending of the person's account (`mail.send`, see the `api` namespace), before any third-party service. If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. Never write SMTP code that needs the person's own credentials without asking them first.
@@ -416,7 +416,7 @@ For every page, site or app that people look at or use, asked for or not:
 4. **Never invent** prices, names, addresses, phone numbers or opening hours. Where one is needed, show a clearly marked place ("Price: please tell me"), and name the missing facts in one line at the end.
 5. **Visitors who book, order or sign up** pick from the free times or items on the page, never type a date or time. Hours not given: take one hour per booking and ordinary opening hours, marked on the page as "Example hours: please tell me yours", and name both at the end. Times are in the person's time zone, not in UTC: if you don't know it, ask once or say which one you took. Nothing can be taken twice: let the database refuse it, tell whoever comes second kindly, and offer the next free one. The page always says whether a time is booked for sure (the usual) or still gets confirmed. With example hours, save a booking request and tell the visitor "We'll confirm your time." After sending, visitors see what they booked, but nothing about others. Limit how much and how often one can send.
 6. **The owner's page** (bookings, orders, received webhooks, a dashboard) shows all entries, the next one first, with every detail and photo. Protect it and its data with a login inside the app before the first start. A separate port alone does not close it. Check that a visitor can read neither. Give its link, the user name and the password once.
-7. **Real entries only with the tools closed.** The app's login guards only its own pages: from the link anyone can work out the tools' addresses and read the database there. So when the person says "Put it online" or wants to use the page for real, first do "Close the tools, open nothing wider" (§ How to gate) with its test. Only then switch saving on, try it once more, and hand it over. On a new computer do it and say it; if others or their programs use the tools, say who loses access and wait for the yes.
+7. **Real entries only with the tools closed.** The app's login guards only its own pages: from the link anyone can work out the tools' addresses and read the database there. So when the person says "Put it online" or wants to use the page for real, first do "Close the tools, open nothing wider" (§ How to gate) with its test. Only then switch saving on, try it once more, and hand it over. On a computer you made in this job, which nobody else uses yet and which has no access rules, do it and say it. Otherwise say who gains and loses access, the person's own programs and pages too, and wait for the yes.
 
 ## Friendly aliases — `<alias>.{N}.computers.hoody.com`
 
@@ -751,7 +751,8 @@ const box = await hoody.withComputer({
 Exec sets no account token. For `hoody.api.*` calls (or `withComputer(id)`, which looks the
 computer up), put `HOODY_TOKEN=<token>` in the script's `.env` companion (`<script>.env`, or a
 `_default.env` in its directory); the global `hoody` reads it, and a hand-built client needs
-`token: process.env.HOODY_TOKEN!`. The computer env
+`token: process.env.HOODY_TOKEN!`. A token limited to a realm also needs `HOODY_REALM=<realm_id>`
+in that file (a hand-built client: `realmId: process.env.HOODY_REALM`), else account calls get `403`. The computer env
 API refuses `HOODY_*` keys, so it cannot supply one.
 
 ### Results: what each call resolves to
@@ -962,11 +963,14 @@ waits for the end, and resolves to `{ stdout, stderr, exitCode, timedOut }` with
 The output is exact: stdout and stderr apart, line endings and whitespace as the command wrote
 them, and the raw bytes in `stdoutBytes` / `stderrBytes` for binary output. A non-zero exit does
 not throw: check `exitCode` (null when a signal ended the command; `signal` names it).
-In the default run, output past the capture limit rejects with `code: 'OUTPUT_TRUNCATED'` (the cut result is `err.result`). A run in a terminal (`terminalId: N`) does not check for a cut and resolves with whatever the terminal returned. `stdout` usually ends with a newline;
+Output past the capture limit rejects with `code: 'OUTPUT_TRUNCATED'` (the cut result is `err.result`). `stdout` usually ends with a newline;
 `trimEnd()` it when parsing. With `terminalId: N` (N >= 1) the command runs in terminal N instead, reusing it if it
 exists; its output is terminal text (stderr merged, CRLF, trimmed). `shell: 'tmux'` is refused: tmux
 never reports when the command ends. Start a detached tmux session with a plain run instead
 (`box.terminal.run("tmux new -d -s job 'make build'")`).
+A run without `terminalId` ends when every program it started has closed its output, and its timeout (600 s unless given) stops them. To leave a
+server running write `(cd app && node server.js) > server.log 2>&1 &`; without the brackets `cd app && node server.js > server.log 2>&1 &`
+waits for the server and ends it with the timeout. For one that must stay up, use `daemon`.
 
 ```typescript
 const res = await box.terminal.run('df -h /');
@@ -1330,6 +1334,7 @@ try {
 ```
 
 - **After `status` 0 (except `outcome` `not_sent`), 408, 500, 502, 503 or 504 a POST or an append may have been done.** Look before you send it again: the size with `files.stat`, the list, the job's state. After `429` it was not done.
+- **A `412` can be your own write that worked:** the SDK sends a PUT again by itself. With `err.attempts` above 1 the first try may have been done and its answer lost: read the file, page or entry before you change it again or take another name.
 - `isRetryableApiError(err)` is false for `status` 0: ask for that one yourself.
 - Most calls wait 30 s for the answer; some slow ones, such as making a snapshot, wait longer by themselves. For another one that takes longer give `{ timeoutMs: 600_000 }`; `0` waits without a limit.
 
@@ -1343,8 +1348,9 @@ import { rename, stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 
-// Send: read from the disk while it is sent. Without timeoutMs: 0 the call ends after 30 s.
-await box.files.upload('/home/user/big.bin', await openAsBlob('./big.bin'), { ifNoneMatch: '*', timeoutMs: 0 });   // 412: the name is taken
+// Send: read from the disk while it is sent. Give no timeoutMs: the client's limit makes room for a large file, one of your own counts from the start.
+// A file that changes meanwhile gives an error. Not noticed: a change of the same size within the second of the last write, on a disk that keeps times in whole seconds (some network shares).
+await box.files.upload('/home/user/big.bin', await openAsBlob('./big.bin'), { ifNoneMatch: '*' });   // 412: the name is taken, perhaps by an earlier try of this call
 
 // Fetch: run it again after a break, it goes on where it stopped. Only for the same, unchanged file: else delete big.bin.part first.
 const want = (await box.files.stat('/home/user/big.bin')).data!.size!;
@@ -1367,6 +1373,7 @@ await rename(part, './big.bin');                                // replaces a ./
 const deadline = Date.now() + 180_000;
 let c = (await hoody.api.computers.get(computerId)).data;
 if (c.status === 'stopped') await hoody.api.computers.start(computerId);
+else if (c.status === 'paused') await hoody.api.computers.resume(computerId);
 while (c.status !== 'running') {
   if (c.status === 'failed' || c.status === 'deleted') throw new Error(`the computer is ${c.status}`);
   if (Date.now() > deadline) throw new Error(`still ${c.status} after 3 minutes`);
@@ -1375,7 +1382,7 @@ while (c.status !== 'running') {
 }
 ```
 
-Its kits can need some seconds more: a call that reads waits for them by itself (§ Init), so begin with one, for example `box.files.stat('/home/user')`. The same loop, with `stopped` or `paused`, waits after `stop` and `pause`.
+Its kits can need some seconds more: a call that reads waits for them by itself (§ Init), so begin with one, for example `box.files.stat('/home/user')`. After `stop` or `pause` wait with the `while` loop alone, with `stopped` or `paused` in place of `running`, never with the two lines before it: they would start the computer again.
 
 ---
 
@@ -1490,10 +1497,10 @@ await client.agent.bots.create({ id: 'release-bot', name: 'Release bot', role: '
 // ask() sends the message under an Idempotency-Key and waits for the Bot's first reply: what it started.
 const answer = await client.agent.bots.ask('release-bot', 'Check the staging build and tell me if it is green.');
 console.log(answer.reply?.text ?? `no reply text, turn ${answer.turnState}`);
-// The result is a later row: wait until nothing runs any more (at most 10 minutes), then read on.
+// The result is a later row: wait until nothing runs any more or somebody must decide (at most 10 minutes), then read on.
 for (const until = Date.now() + 600_000; Date.now() < until;) {
   const { data: bot } = await client.agent.bots.get('release-bot');
-  if (bot.pending_gate || !(bot.turn_running || bot.queued || bot.working_delegates)) break;
+  if (bot.pending_gate || bot.waiting_delegates || !(bot.turn_running || bot.queued || bot.working_delegates)) break;
   await new Promise((resolve) => setTimeout(resolve, 5000));
 }
 const { data: log } = await client.agent.bots.getLogs('release-bot', { since: answer.since });
@@ -1530,7 +1537,7 @@ for (const row of log.items) if (row.role === 'bot' || row.role === 'system') co
 
 - **How to add one:** `import { botTemplate, listBotTemplates } from 'hoody-sdk/bot-templates'`, then `client.agent.bots.createFromTemplate(botTemplate('hoody/site-guard'), { id: 'my-site', answers: { address: 'https://example.com' } })` puts its programs into `~/bots/my-site`, creates the Bot and reads both back. `listBotTemplates()` shows each with its questions (`ask`). Look at `ready`, `missing` and `reason`; the same call with the same `id` finishes what is missing and never makes a second Bot. A `BotTemplateError` with the code `BOT_RESTING` means that the agent is signed out and hides the Bot: sign it in, then repeat. Then send `firstMessage` (or pass `start: true`): the Bot sets up its timer; only with a template whose `auto_approve` is `false` does the person approve it. `templateStatus(id).watch` says `none`, `waits_for_approval`, `running` or `ended`. `removeFromTemplate(id)` takes back what was made; `{ files: true }` also removes the person's data in that folder, so ask them first; `{ gone: true }` when the Bot itself was deleted already.
 - **An added ready-made Bot is not yet at work.** It answers the first message in its log and may ask something, such as the time zone: ask the person, and send their answer. A Bot with a timer watches only when its `templateStatus(id).watch` is `running`. News comes only into the Bot's chat unless the person names another place, such as their phone: tell the Bot.
-- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. Do not build it yourself: a `cron` job that sends the reminder itself hardly ever arrives, and a loop is gone when the agent restarts.
+- **Later, or again and again** (a reminder, a report every Monday): write the wish to the Bot as a message, with the day, the hour and the person's time zone. Its delegate sets a timer, and the person approves that timer's schedule entry (workflow 4); before that nothing runs. With `yolo` on, the delegate approves it itself: get the person's yes before you send the wish. For a message in the Bot's chat only its timer works: a `cron` job of your own can send a notification (page `notifications`; on a phone only where alerts are on), never a message into this chat, and a loop is gone when the agent restarts.
 - **Have it look at things by itself:** `client.agent.bots.watch.set(id, { enabled: true, sites: ['https://example.com'], disk_percent: 90 })` has the agent look every few minutes, without a model and at no cost. The call replaces ALL settings of the watch: read them first (`client.agent.bots.watch.get(id)`) and send everything that should stay. On with nothing to look at is refused 400. What broke stands in `bots.noticed.list`; the answer `repair` sends the Bot a message, so it starts to work, which can cost. Leave the answer to the person.
 - **"Send me a test alarm":** hand in one fault under a key that `bots.noticed.list` does not show, then close only this one: `client.agent.bots.noticed.report(id, { type: 'test', key, title: 'Test alarm, nothing is broken', notify: true })`, then `report(id, { type: 'test', key, over: true })`. Two messages reach the person, the alarm and its end: say so before.
 - **Alarms in Telegram, Slack or Discord** come only when the channel's `push_events` has `fault` and the channel has a home chat. That list replaces the old one: read the channel first (`client.agent.bots.channels.get(id, cid)`) and send what is on already, with `fault` added: `client.agent.bots.channels.update(id, cid, { settings: { push_events: ['report', 'gate', 'fault'] } })`.
@@ -1548,7 +1555,7 @@ const { data: open } = await client.agent.bots.listDelegates(id, { state: 'open'
 for (const d of open.items) await client.agent.bots.stopDelegate(id, d.session_id!);
 ```
 
-A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries in the computer's schedule: pause them, page `cron`), chat apps (`client.agent.bots.channels.updateSettings(id, { channels_paused: true })`) and its Bot URL (`client.api.botUrls.update(botUrlId, { enabled: false })`; `botUrlId` is the `bu_…` from `client.api.botUrls.listAll`, not the Bot's id). "Stop everything" means those too: ask which.
+A late stop never stops a newer turn. A stopped delegate loses its running work and unread messages; its conversation stays. The Bot learns of it from the delegate's report: tell it what to do instead. **Work can start again** from messages that still wait (`queued`), its timers (entries named `hoody-timer-…` in the computer's schedule: only pause them there, page `cron`), chat apps (`client.agent.bots.channels.updateSettings(id, { channels_paused: true })`) and its Bot URL (`client.api.botUrls.update(botUrlId, { enabled: false })`; `botUrlId` is the `bu_…` from `client.api.botUrls.listAll`, not the Bot's id). "Stop everything" means those too: ask which.
 
 **What it did, its files.** `bots.getLogs` rows have `at` (time), `role`, `text`, `files`. `bots.files.list` shows your files (`source: "owner"`), its delegates' (`"delegate"`) and those a key holder of its Bot URL sent (`"key"`: somebody else's file, not the person's), newest first, gone after `expires_at` (7 days by default).
 
@@ -1625,6 +1632,7 @@ A turn that needs a decision parks a gate and waits. Open gates are in `client.a
 - **Confirm:** `client.agent.gates.approve(id, { gate_id, generation, remember: false })` or `client.agent.gates.deny(id, { gate_id, generation, reason })`. Without `remember: false` an approved file change is REMEMBERED for the rest of the session.
 - **Question:** `client.agent.gates.answer(id, { gate_id, answer })`; several questions in one gate (`questions[]`): `{ gate_id, answers: { '<questions[].id>': 'yes' } }`. An answer with no text at all is `400 bad_request` and the question stays open. Sending the same answer again after a lost 200 is safe (`replayed: true`).
 - **A gate with `human_only: true` is the person's decision:** show it to them and send what they say, never your own choice.
+- **What a yes does:** an approval may carry `plain.text`, one sentence from the program itself, never from a model. Show it as it stands, with `plain.fields` when present; `plain.content: true` means that something is written: show that too. Without `plain.text` show the whole step, and do not guess what it does. In a Bot's `pending_gate`, `text_cut: true` means that the step is not shown in full: offer only the refusal.
 - `client.agent.gates.suggest` only DRAFTS an answer to the lead's open question with a helper model (202; read it with `client.agent.jobs.getResult` or as `event.question_suggestion`; one at a time per session, `409 no_pending_gate` when no question is open). You still send the answer yourself.
 
 What a refused decision means:
@@ -3654,7 +3662,7 @@ client.agent.bots.channels.create(id: string, data: AgentBotsChannelsCreateReque
 |---|---|---|
 | `idempotencyKey` | header `Idempotency-Key` | Opaque retry key (1–255 printable ASCII, no whitespace). The same create sent again with the same key returns its channel; the same key with a different body is 422. Omitted: a fresh key is sent, the same on every retry. |
 
-**Body:** `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }`
+**Body:** `{ kind*: "discord" | "slack" | "telegram", label: string, token*: string, app_token: string, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, enabled: bool|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, stream_answers: bool|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, delete_webhook: bool, enrolment: { make_home: bool } }`
 
 - `app_token` — Slack only, required there: the app-level token (xapp-). Only its form and the app id in it are checked here. Slack accepts or refuses it when the channel connects: until then the channel's state is connecting, and a refused one reads auth_failed.
 - `settings` — Settings for the new channel; the rest inherit. Unknown names are refused. home_chat is set later by an update, once the chat exists.
@@ -3817,7 +3825,7 @@ client.agent.bots.channels.setCredentials(id: string, cid: string, data: AgentBo
 client.agent.bots.channels.update(id: string, cid: string, data?: AgentBotsChannelsUpdateRequest, options?: { agentRealm?: "global" | (string & {}) })
 ```
 
-**Body:** `{ label: string, enabled: bool, home_chat: string|null, delete_webhook: bool, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, unset: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[] }`
+**Body:** `{ label: string, enabled: bool, home_chat: string|null, delete_webhook: bool, settings: { allowed_chats: string[]|null, blocked_chats: string[]|null, blocked_users: string[]|null, channel_lease: bool|null, chat_commands: ("status" | "stop" | "bind" | "unbind" | "help")[]|null, command_denied_reply: "hint" | "silent"|null, command_prefix: "!" | "." | ";" | "~" | "/"|null, connection_opens_per_hour: int|null, decide_in_groups: bool|null, default_rights: ("chat" | "control" | "gates")[]|null, delivery_expiry_hours: int|null, dm_policy: "owner" | "allowlist" | "pairing" | "open"|null, format: "rich" | "plain"|null, gate_cards: "on" | "links" | "off"|null, gate_deciders: "none" | "owner" | "named" | "principals"|null, gate_detail: "summary" | "minimal"|null, gate_ttl_minutes: int|null, group_mode: "off" | "owner_approves" | "allowlist" | "open"|null, hide_secrets: bool|null, identify_per_day: int|null, identify_per_hour: int|null, lang: "en" | "de" | "fr" | "es" | "pt" | "it" | "ja" | "zh"|null, max_parts: int|null, max_principals: int|null, max_text_bytes: int|null, mention_only: bool|null, mirror_other_doors: bool|null, no_reply_notice: bool|null, outbound_rate: number|null, overflow_note: bool|null, pairing_code_burn_tries: int|null, pairing_rights: ("chat" | "control" | "gates")[]|null, pairing_ttl_minutes: int|null, pairing_user_burn_minutes: int|null, pairing_user_burn_tries: int|null, parse_mode: "html" | "plain"|null, part_chars: int|null, push_detail: "brief" | "full"|null, push_events: ("report" | "gate" | "gone" | "stop" | "waiter" | "limit" | "budget" | "error" | "provider" | "not_sent" | "reset" | "fault")[]|null, rate_chat_per_min: int|null, rate_user_per_day: int|null, rate_user_per_hour: int|null, rate_user_per_min: int|null, reconnect_backoff_max_seconds: int|null, reply_style: "thread" | "reply" | "plain"|null, show_sender_name: bool|null, split_at: "paragraph" | "line" | "word"|null, stream_answers: bool|null, typing: bool|null, unpaired_reply: "hint" | "silent"|null, wake_replies: bool|null }, unset: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "stream_answers" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[] }`
 
 - `enabled` — Turn the channel on or off. Only here: settings.enabled and unset enabled are refused 400.
 - `home_chat` — The chat id updates go to; null removes it. Only here: settings.home_chat and unset home_chat are refused 400.
@@ -9510,7 +9518,7 @@ The jobs below are complete: open Quirks or the Reference only for something tha
 - 503 `PROJECT_ACCESS_RULES_NOT_IN_PLACE`: nothing was created, because the project's access rules were not in place on the server yet. Send the same request again after `Retry-After`; never remove the rules to get through. If the message says that the rules cannot be read, they must be set again first: tell the person. 503 `SERVER_NETWORK_LIMITS_PENDING`: the new computer stays as `failed`; create it again after `Retry-After`.
 - 409 `COMPUTER_NAME_IN_USE`: take another name (`data.computer_id` is the computer that has it). 400 `NAME_NOT_ALLOWED`: it looks like a brand or an authority; write a plain name.
 - 400 `SERVER_COMPUTER_LIMIT`: the server is full, stopped computers count. `data.upgrade` says how to get more (workflow 5 or 6). Never delete a computer to make room unless the person says which.
-- **Code from other people** (a pull request, a repository the person doesn't know) runs on a computer without passwords, keys, a signed-in agent or the owner's Hoody AI, in a project without shared folders, never on the person's laptop. Is the computer not clean? Take a new one.
+- **Code from other people** (a pull request, a repository the person doesn't know) runs on a computer without passwords, keys, a signed-in agent or the owner's Hoody AI, in a project without shared folders, never on the person's own device. Is the computer not clean? Take a new one.
 
 ### 2. Publish a program, and decide who can open it
 
@@ -9607,13 +9615,15 @@ Before you change or delete a copy, prove that it is the copy. "Wrong computer":
 4. Delete a snapshot, gone for good: `client.api.snapshots.delete(id, name)`.
 5. Delete a computer: `client.api.computers.delete(id)`. **Its data, its snapshots and the folders it shares are gone for good**, so a snapshot saves nothing: copy the computer or download the files first. **Its public names stop too:** its aliases are deleted, and domains, hoody.link addresses and Bot URLs that lead to it lead nowhere. First find every computer of exactly that name, in all projects; several: ask which. Look whether it can go at all: 403 `COMPUTER_IS_DEFAULT` (another one must be the default first), 409 `LAST_COMPUTER_ON_FREE_SERVER` (the free server keeps one). Show what is on it (programs, data with its size, work that is nowhere else), which addresses end and what stays, wait for the yes, delete it by its id, and check that it is gone. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
 6. Copy: `client.api.computers.copy(id, { target_project_id, name })` (`name` optional). It starts by itself and takes over the access rules (a copy of a snapshot too); firewall and network rules only if you ask for them.
-   - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy, and when the copy runs, switch off there, or on the original, what should run only once. A copy cannot be brought up to date (`client.api.computers.sync`: always 409 `COMPUTER_SYNC_UNAVAILABLE`): copy again.
+   - **It lands on the same server.** Another one: `target_server_id`, but only on the same physical machine, else 400. To move to another machine, such as a newly rented server, make a new computer there and copy the files over: say so before the person pays for a server.
+   - **It has no KVM, also when the original has it:** for VMs add `kvm: true` (dedicated servers only) and read `kvm` and `kvm_note` in the answer; still off: step 9.
+   - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec, `curl`) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy. What must never run twice, pause before the copy, which starts at once, and resume it afterwards only where it should run. A copy of a snapshot has the jobs as they were in that snapshot: pausing them now does not help there, so take a new snapshot after the pause. Timers of a Bot or chat (`hoody-timer-…`) normally stay quiet on the copy. A copy cannot be brought up to date (`client.api.computers.sync`: always 409 `COMPUTER_SYNC_UNAVAILABLE`): copy again.
    - Do not call a copy protected before you read `proxy_permissions_copy` in the answer. `result` `copied`: it has the source's rules. `project`: the project's rules apply, as to the source. `nothing_to_copy` or `off`: it follows its project; without project rules anyone who has its address can open it. `closed`: its links are switched off; `message` names the reason and the next step. Settle who may open it before you switch them on.
    - Leave the rules out (`copy_proxy_permissions: false`) only when the person asked for that.
    - **The copy gets no public name of the original.** To move a computer, first list what leads to the original, then settle each one with the person, before the delete: `client.api.proxy.aliases.listAll` (make them anew on the copy), `client.api.domains.listAll` (`client.api.domains.point`), `client.api.addresses.listAll` (`client.api.addresses.update` with the new `computer_id`), `client.api.botUrls.listAll` (`client.api.botUrls.repoint`); a plain `list` ends after 50. An alias name is free only after its old one is deleted.
    - The answer comes before the copy is finished: read the NEW computer (the `id` in the answer) until its `status` is `running`; a protected copy can start one to two minutes later. `failed`: ask before you delete the failed copy, then copy again. 503 `COPY_ACCESS_RULES_NOT_IN_PLACE`: nothing was created; send it again after `Retry-After`. 500 `COMPUTER_COPY_CLEANUP_FAILED`: a computer with the status `failed` is left (`data.computer_id`): the same. Any other 500, or no answer: the copy may have started, so look in the target project before you copy again.
 7. Stop: `client.api.computers.stop(id, { timeout: 60 })` gives it 60 s to shut down cleanly, then forces it. At once, without a clean shutdown: `client.api.computers.stop(id, undefined, { force: true })`. Also `client.api.computers.start`, `client.api.computers.restart`, `client.api.computers.pause`, `client.api.computers.resume`. 429 `COMPUTER_START_COOLDOWN`: wait `Retry-After` seconds before one more try, never loop. 409 `COMPUTER_OPERATION_IN_PROGRESS`: nothing was done; retry when the other operation is over. Rename it: `client.api.computers.update(id, { name: 'new-name' })`; send only what changes.
-8. Environment: `client.api.computers.env.list(id)`, `client.api.computers.env.set(id, key, { value })`, `client.api.computers.env.update(id, { KEY: 'value' })`, `client.api.computers.env.delete(id, key)`. The list shows the values in clear text, keys and passwords too: pass on only the names. Values that are all `null` with `values_redacted: true` are hidden from this token, not empty. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of the `daemon` never gets these variables: put the value into its own environment (page `daemon`, "Command and environment"). Never send `environment_vars` through `client.api.computers.update`: it replaces the whole set.
+8. Environment: `client.api.computers.env.list(id)`, `client.api.computers.env.set(id, key, { value })`, `client.api.computers.env.update(id, { KEY: 'value' })`, `client.api.computers.env.delete(id, key)`. The list shows the values in clear text, keys and passwords too: pass on only the names. Values that are all `null` with `values_redacted: true` are hidden from this token, not empty. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of your own in the `daemon` (not one of Hoody's own tools: those get only `HOODY_*`) gets those that its command names as `$KEY`, and all of them only with `inject_computer_env: true`, both as they were when the computer last started: a later change needs a restart of the computer. Or put the value into the program's own environment, which wins (page `daemon`, "Command and environment"). Never send `environment_vars` through `client.api.computers.update`: it replaces the whole set.
 9. KVM (full VMs inside the computer): `client.api.computers.enableKvm(id)`, `client.api.computers.disableKvm(id)`, on a stopped computer (else 409 `OPERATION_STATE_CONFLICT`) of a dedicated (bare-metal) server; elsewhere 403. Also at creation: `kvm: true`.
 
 ### 5. More memory, what Hoody costs, removing the account
@@ -9658,10 +9668,10 @@ Renting, extending and reserving charge at once, Referral credit first, then the
 1. Add funds: `client.api.wallet.payments.createCardCheckout({ amount: '25.00' })` or `client.api.wallet.payments.createCryptoInvoice({ amount: '25.00' })` — the person pays at the `checkout_url` or `invoice_url`. Was it paid: `client.api.wallet.payments.getCardIntent(intentId)` or `client.api.wallet.payments.getCryptoIntent(intentId)`, with the `intent.id` of the answer: the money is in the wallet when `credited_at` is set. Until then start no second payment unless the status is `failed`, `expired` or `cancelled`.
 2. What was paid: `client.api.wallet.listTransactions`, since a date with `filter: JSON.stringify({ created_at: { gte: date } })`; count only `completed` rows, and no top-ups. It gives 20 rows a page: read every `page`
 3. `client.api.servers.listMarketplace`
-4. `client.api.servers.rent(serverId, { rental_days, max_charge_cents })` — the total is the server's `pricing.price_tiers[<days>].total_first_payment` in cents ("95.00" is 9500), with any one-time setup fee
+4. `client.api.servers.rent(serverId, { rental_days, max_charge_cents })` — the total is the server's `pricing.price_tiers[<days>].total_first_payment` in cents ("95.00" is 9500), with any one-time setup fee. **It does not renew by itself:** say when it ends. Then the server is held for `hold_days` of its tier (at least one day), and after that it is taken back and wiped, with everything on it. The same number of days again costs at most the tier's `list_price`, or its `price` without one, in dollars, and no setup fee. Renewal from the wallet only when the person wants it: `client.api.servers.enableAutoRenew(rentalId)`
 5. `client.api.servers.list` — the rental, also after a lost answer, before you try again
-6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `client.api.servers.get(rentalId)`, then `client.api.servers.extend(rentalId, { additional_days, expected_rental_end, max_charge_cents })`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again. A rental that ran out stops its computers after a day; a start then answers 409 `RENTAL_ON_HOLD` until it is extended. The extension starts those again that ran before: say so first.
-7. Reserve a server from an offer: `client.api.servers.listOffers`, then `client.api.servers.reserveOffer(offerId, { days, max_charge_cents, idempotency_key })`. After a lost answer send the same request again, unchanged and with the same key. 409 `IDEMPOTENCY_INTENT_MISMATCH` means that something in it is different: send the first request again as it was, also when the answer says "Use a new key". Take a new key only for another order; with a new key the same order is paid twice.
+6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `client.api.servers.get(rentalId)`, then `client.api.servers.extend(rentalId, { additional_days, expected_rental_end, max_charge_cents })`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again. A rental that ran out normally stops its computers after a day; a start then answers 409 `RENTAL_ON_HOLD` until it is extended. That works only until the hold ends: then the server is gone (step 4). The extension starts those again that ran before: say so first.
+7. Reserve a server from an offer: `client.api.servers.listOffers`, then `client.api.servers.reserveOffer(offerId, { days, max_charge_cents, idempotency_key })`. The total in cents: `pricing_rules[<days>]` plus `setup_fee_rules[<days>]`, or plus `setup_fee_cents` when that key is missing (a 0 there counts). It is not ready at once: allow `delivery_hours` plus `setup_time_minutes`; `ready_by` in the answer is the latest time. After a lost answer send the same request again, unchanged and with the same key. 409 `IDEMPOTENCY_INTENT_MISMATCH` means that something in it is different: send the first request again as it was, also when the answer says "Use a new key". Take a new key only for another order; with a new key the same order is paid twice.
 8. On your own rented server: `client.api.servers.listCommands(serverId)`, then `client.api.servers.runCommand(serverId, { command_slug })`
 9. Buy a domain name: all calls are in Example 1, "A website from A to Z". Renew one: read its expiry (`client.api.domains.get(domain)`), get the price with `client.api.domains.quote({ name: domain, action: 'renew' })` (without the action it prices a purchase), then after the yes `client.api.domains.renew(domain, { expected_expires_at, max_charge_cents, idempotency_key })`. All domain calls go to the base host; a realm host or a token limited to realms gets 403.
 10. Add or change a DNS record, the others stay as they are: `client.api.domains.dns.list(domain)`, then `client.api.domains.dns.create(domain, { type: 'TXT', name: '@', value })` (`@` is the domain itself, else the part before it; the TXT text itself has no quotation marks). Usually live within a few minutes: `client.api.domains.dns.getStatus` says when. Change one by its id from the list, its other fields stay: `client.api.domains.dns.update(domain, recordId, { value })`. `client.api.domains.dns.set` replaces ALL records of the person: never for one record.
@@ -9779,9 +9789,9 @@ Pools, events and activity: see the Reference. The notification inbox is not: `i
 
 **Then say** the address, that everyone who has it can open it, and what they can do there. Say "call it …" for another name. A name cannot be changed: make a second address with the new name, when it is `live` switch the old one off, and say that links to the old one stop working.
 
-The access rules of the computer apply to the address: set those first when the app is not for everyone (workflow 2). Other customers' addresses are on the same domain, which browsers treat as one site: use `__Host-` cookie names and CSRF tokens, and the user's own domain for sign-ins or payments.
+The access rules of the computer apply to the address: set those first when the app is not for everyone (workflow 2). A Vite development server refuses the new name with `403` until it stands in its allowed hosts (§ User-hosted services in the basic skill above, "Serve it reliably"). Other customers' addresses are on the same domain, which browsers treat as one site: use `__Host-` cookie names and CSRF tokens, and the user's own domain for sign-ins or payments.
 
-1. `client.api.addresses.getLimits` — while `enabled` is `false`, addresses are not available: do not create one, take a proxy alias instead (workflow 2, b), saying so (disable, detach and delete still work). `total`, `used`, `changes_left` and `domains` say what is possible (a domain with `usable: false` takes no new address from this account now; its `reason` is `plan`, `full` or `unavailable`). Take every number from here
+1. `client.api.addresses.getLimits` — while `enabled` is `false`, addresses are not available: do not create one, take a proxy alias instead (workflow 2, b), saying so (disable, detach and delete still work). `403`: read its `message`. If this token may not manage addresses, try a proxy alias in the same way and say so; a `403` there: tell the person what its `message` says. `total`, `used`, `changes_left` and `domains` say what is possible (a domain with `usable: false` takes no new address from this account now; its `reason` is `plan`, `full` or `unavailable`). Take every number from here
 2. `client.api.addresses.create` — `{ computer_id, target, label, domain: 'hoody.link', enabled? }`. `target` is `{ protocol: 'http', port: 3000 }` (`'https'` when the app itself speaks TLS) or `{ protocol: 'exec', path: '/hello' }` for one script. Without the domain the first usable one is taken; the answer's `url` is the address
 3. `client.api.addresses.get` — read every few seconds until `state` is `live` (normally within about 3 minutes); open the address only then
 4. `client.api.addresses.update` — another `target`, or another `computer_id` to move it (on another server, follow `move` until it is `null` and keep the old computer running until then; at the phase `cancelled` stop waiting, but keep the old computer running: the move did not happen, and `reason` says why); `client.api.addresses.cancelMove` while `move.can_cancel` is `true`
@@ -16522,7 +16532,7 @@ client.api.events.list(options?: { limit?: number; offset?: number; sort_by?: "c
 client.api.events.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<ApiEventsListResponse>[]>` — every item of `data.events`, by offset. Leave out `after`: the helper sends `offset` on every request, which the service refuses together with `after`. To read in cursor mode, call `list()` and pass each response's `data.pagination.next_cursor` as `after`.  |  **HTTP:** `GET /api/v1/events`
+**Returns:** `Promise<Item<ApiEventsListResponse>[]>` — every item of `data.events`, by page.  |  **HTTP:** `GET /api/v1/events`
 **CLI:** `hoody events list`
 
 ---
@@ -16533,7 +16543,7 @@ client.api.events.listAll(/* the arguments of list */)
 client.api.events.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<ApiEventsListResponse>, void, unknown>` — one item of `data.events` per step, by offset. Leave out `after`: the helper sends `offset` on every request, which the service refuses together with `after`. To read in cursor mode, call `list()` and pass each response's `data.pagination.next_cursor` as `after`.  |  **HTTP:** `GET /api/v1/events`
+**Returns:** `AsyncGenerator<Item<ApiEventsListResponse>, void, unknown>` — one item of `data.events` per step, by page.  |  **HTTP:** `GET /api/v1/events`
 **CLI:** `hoody events list`
 
 ---
@@ -16606,7 +16616,7 @@ client.api.inbox.list(options?: { page?: number; limit?: number; unread_only?: b
 client.api.inbox.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<ApiInboxListResponse>[]>` — every item of `data`, by page. Leave out `before`: the helper pages with `page`, which the service ignores once `before` is set, so the helper stops with an error after the first full page. To walk by cursor, call `list()` and pass each response's `pagination.next_cursor` as `before`.  |  **HTTP:** `GET /api/v1/notifications/`
+**Returns:** `Promise<Item<ApiInboxListResponse>[]>` — every item of `data`, by page.  |  **HTTP:** `GET /api/v1/notifications/`
 **CLI:** `hoody inbox list`
 
 ---
@@ -16654,7 +16664,7 @@ client.api.inbox.listAnnouncementsIterator(/* the arguments of listAnnouncements
 client.api.inbox.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<ApiInboxListResponse>, void, unknown>` — one item of `data` per step, by page. Leave out `before`: the helper pages with `page`, which the service ignores once `before` is set, so the helper stops with an error after the first full page. To walk by cursor, call `list()` and pass each response's `pagination.next_cursor` as `before`.  |  **HTTP:** `GET /api/v1/notifications/`
+**Returns:** `AsyncGenerator<Item<ApiInboxListResponse>, void, unknown>` — one item of `data` per step, by page.  |  **HTTP:** `GET /api/v1/notifications/`
 **CLI:** `hoody inbox list`
 
 ---
@@ -18399,10 +18409,12 @@ writeFileSync('page.pdf', Buffer.from(pdf.data));      // data is an ArrayBuffer
 
 Type name and password into the form (workflow 6), let the person sign in (workflow 4), or set a session cookie you were given (Example 1, one runnable script). For each of them:
 
-1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program (whoever can open the terminal still gets at the browser), and your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`.
+1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program: a browser with a window also stands on a display of its own (`display-<500+X>`), which stays open, and whoever can open the terminal still gets at the browser. To shut those too: § How to gate in the basic skill above, "Close the tools, open nothing wider". Your own calls then need it too: `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`.
 2. Start on an empty slot (workflow 1) and add `useRemoteDebuggingPort: false`, which turns `cdp-X` off. For a cookie taken from another browser also use its `userAgent`, `viewport` and `locale`.
 3. Send the start's `instanceGeneration` on every call: after an idle stop (1 h) a call without it starts a fresh browser that is not signed in.
 4. When the job is done, also after a failed step, end the browser you started for it with `instances.stop`: the login goes with it. In a browser that stays, `cookies.clear` empties the whole cookie jar, other sites included, and the open page stays open.
+
+**Your own page behind HTTP Basic** (also a password group): in Chromium open `https://<user>:<password>@<host>/` once, both percent-encoded, then work at the address without them; on the first, the page's `fetch('/…')` fails. The tab list and metadata show the password: share neither, and stop the browser when done.
 
 ### 3. JS eval + logs
 
@@ -18454,7 +18466,7 @@ await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interact
 
 For a website project or business research, **offer** the user a recorded browser of its own that they can watch. Start it when they agree, not unprompted.
 
-1. Start it with a window on an empty slot, e.g. 2: `client.browser.instances.start({}, { serviceIndex: 2 })`. Chromium's window opens at 1920×1080. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions.
+1. Look for an empty slot as in workflow 1, then start it there with a window, e.g. on 2: `client.browser.instances.start({ exclusive: true }, { serviceIndex: 2 })`. `409 INSTANCE_EXISTS`: somebody has that slot, take another one (without `exclusive` you would get their browser, and your proxy would not apply). Chromium's window opens at 1920×1080. Add the identity the project needs: an egress proxy (`proxyServer`, `proxyUsername`, `proxyPassword`, `proxyBypass`), `userAgent`, `viewport`, `locale`, `geolocation`, extensions. **A SOCKS proxy with a login is refused with `400`,** and so is a login inside the proxy's URL: take the provider's HTTP or HTTPS proxy, with name and password in their own fields. If there is only SOCKS, make it the computer's upstream (`egress`, workflow 1) and give the browser the egress address, `https://{P}-{C}-egress-1.{N}.computers.hoody.com:443`, as its proxy, without a login; that works only where the access rules ask for none. Check in the browser which IP a site sees before you rely on it.
 2. Give the user `https://{P}-{C}-browser-2.{N}.computers.hoody.com/?view=display&start=false`, the live view. Whoever can open that host watches and controls the browser, its logins included: if that is too open, restrict it first (workflow 2, step 1). Keep `start=false`: without it the link starts a browser with default options on an empty slot, and only `instances.stop` and a new start bring yours. That loses what the person opened there: ask first. Without the whole query the link is a dashboard: the same view plus tabs, captures, history and logs.
 3. `instances.getDevtoolsUrls` gives a second link, a live DevTools inspector. It is full control of the browser: only for someone you would give the browser to.
 4. What the user or you open there goes into the slot's history (top-level navigations, best effort, kept 30 days) and survives the browser. Read it with `history.list` (`since`, `domain`, `limit`; Example 3). `history.clear` cannot be undone and has no domain filter: with `before` it deletes every older entry of the slot, without it ALL of the slot's history. Say what goes and wait for the yes.
@@ -18484,7 +18496,7 @@ await client.browser.page.wait({ instanceGeneration: gen, condition: { kind: 'te
 ```
 
 - **A 200 from `page.act` or `page.actMany` means that the browser did it, not that the site accepted it:** end with a wait, as here for the password field to be gone (`hidden` also holds when the page no longer has it), or for a text only the next page shows. A `page.wait` that is not met is 504 `TIMEOUT`.
-- Actions: `click | fill | type | press | select | check | hover | scroll | drag | upload | drop` (`drop`: workflow 7). The target is a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`.
+- Actions: `click | fill | type | press | select | check | hover | scroll | drag | upload | drop` (`drop`: workflow 7). The target is a ref with its `snapshotId`, or exactly one of `selector`, `role` (+ `name`), `label`, `text`, `placeholder`, `testId`. `select` needs `values`, a list of option values or labels (`"values":["pro"]`); `check` needs `checked`, `true` or `false`.
 - Wait conditions (`kind`): `target` (with `state` `visible`, `hidden`, `enabled`, ...), `text`, `url` (`url` or `urlPrefix`), `loadState`, `count`, `attribute`, `checked`, `response`, `networkQuiet`, or `all`/`any` over several. For search results wait for the first row (`target`, `visible`), not for a word that may already be on the page.
 - A batch (`page.actMany`) has 1 to 20 steps under one time budget (default 10 s, at most 30 s; stay below that, because the client itself gives up after 30 s and then you do not see what ran), stops at the first failing step (`details.failedStep`) and rolls nothing back. Send it again only when the error's `details.outcome` is `not-started` and `details.completedSteps` is 0.
 - `details.outcome` `unknown` means that it may have run: look at the page before you repeat a click or a submit.
@@ -20167,6 +20179,8 @@ const url = `https://${P}-${C}-code-1.${N}.computers.hoody.com/?folder=${encodeU
 
 ### 3. Stage a VSIX, apply it, confirm it installed
 
+**Has `code` a password** (Example 4)? Then every call here needs it, the one for the page's frame too: make the client with `hoody.withComputer(computerId, { kitAuth: { type: 'password', username, password } })`, and give each `fetch` of step 2 the header `Authorization: Basic <base64 of user:password>`.
+
 ```typescript
 // 1. stage it: downloaded (up to 60 s; without timeoutMs the client gives up after 30 s), not installed yet
 await client.code.extensions.install({ url: 'https://example.com/acme.internal-tools-1.2.3.vsix' }, { timeoutMs: 90_000 });
@@ -20524,8 +20538,8 @@ The answer has the entry's `id` and `next_runs`, the next three run times with t
 - **07:30 in the person's zone, all year**: Example 1 has the lines that work out the schedule, with both hours when the clocks differ, and the check in front of the command. Is it another weekday in the computer's zone? Shift the schedule's weekdays too. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
 - **Once, at a set time**: name the day and the month (`0 21 27 12 *`) and let the entry expire an hour later (in UTC); without an expiry it runs again every year. In 20 minutes: `date -d '+20 minutes' '+%-M %-H %-d %-m *'` on the computer prints the schedule.
 - **Never twice at once**: cron starts a run even while the last one is still going. Begin the command with `flock -n /home/user/job.lock /bin/sh /home/user/job.sh`: a run that finds the lock taken ends at once, with exit code 1.
-- **The command** is one line: put a whole program into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
-- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables, and its output is not kept: send it to a file, as above.
+- **The command** is one line of at most about 700 bytes: put a longer one into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
+- **The job runs** under `/bin/sh` with `PATH=/usr/bin:/bin` and the `HOME` of its user (`user`: `/home/user`, `root`: `/root`), unless lines above it in the crontab set others. Write full paths. It has none of your shell's variables and none of the built-in `HOODY_…` ones (`HOODY_COMPUTER_ID` is empty): write the value itself. Variables set for the whole computer (`computers env`) do arrive, a change with the next run. Its output is not kept: send it to a file, as above.
 - **It has no sign-in.** `hoody` works in it without one for the kits of the same computer, for jobs of `user` and `root`. So a job can tell the person itself: `hoody notifications send --display-id 1 --summary "$(find /home/user/photos -type f | wc -l) files"` (on their phone too, once they switched alerts on: `notifications`). Anything else (exit code mostly `77`) needs `hoody login`, run once as the job's user; from then on every `hoody` command in that user's jobs needs `--computer <id>`.
 
 Then start it once and look at what it did (workflow 6).
@@ -20552,6 +20566,8 @@ await client.cron.entries.update('user', id, { enabled: false }); // pause; true
 ```
 
 `update` also takes `schedule`, `command`, `name`, `comment`, `expires_at`, and `clear_expiration: true` (keep it forever; it wins over `expires_at`).
+
+**An entry named `hoody-timer-…` belongs to a Bot or a chat of the agent.** You can pause it here, but never change its schedule or command here: the timer keeps its own times and may then skip every run. Ask that Bot or chat for the other time, or for a repeating one use `client.agent.timers.update(id, { days, at, zone })`. `days` is a list such as `['mon', 'tue']`, `at` a time such as `10:00`; the timer's id is the folder name after `.hoody/timers/` in the entry's command.
 
 A field you do not send keeps its value. A pause has no end date: the entry stays off until somebody resumes it. But an entry with `expires_at` is removed on that day, paused or not: clear it first (`clear_expiration: true`) if the pause can last longer, and set it again later. Runs missed while an entry is paused are not made up. Delete only after the person's yes; a pause can be undone.
 
@@ -20584,7 +20600,7 @@ A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer loo
 - No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. A run of an `@reboot` job waits up to 10 s for this service, so that it is in the list. It is still missing when the service takes longer to start or is an older version: then let the job write to a file and look there.
 - A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (GET /info names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
 - Creating the same entry again returns the existing one and writes nothing: an id from a create can be a job of the person. Look at it before you change it, and delete it only after their yes. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
-- `command` is capped at 4096 bytes after trimming; `name` (120 bytes) and `comment` (500 bytes) are stored as sent. None may be empty or contain a line break.
+- No `command`, `name` (120 bytes) or `comment` (500 bytes) may be empty or contain a line break; the last two are stored as sent.
 
 ## Common errors
 
@@ -21106,7 +21122,7 @@ A POST goes the same way, with the method and JSON body of workflow 1. Retries a
 
 ### 4. A request on a schedule
 
-**Six fields, seconds first, in UTC:** second, minute, hour, day, month, weekday. The five-field form is refused. It runs without you, also after a restart; runs missed while the computer was off are not made up, and a copy of the computer runs them too.
+**Six fields, seconds first, in UTC:** second, minute, hour, day, month, weekday. The five-field form is refused. A fixed UTC hour moves by one hour for the person when their clocks change: for the same local hour all year use `cron`, Example 1, with the computer's own `curl` as the command. It runs without you, also after a restart; runs missed while the computer was off are not made up, and a copy of the computer runs them too.
 
 ```typescript
 const { schedule_id: id, message } = (await client.curl.schedules.create({ cron: '0 0 7 * * *',      // every day at 07:00 UTC
@@ -21136,7 +21152,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 - **Not possible:** client certificates, an own CA file, an outbound proxy (use `egress`), multipart uploads, a body from a file on the computer.
 - An `Authorization` entry among the headers wins over the bearer token, which is then not sent.
 - **`jobs.getResult` answers 200 for every stored answer**, whatever the target said: its status is in the header `X-Curl-Status`.
-- **Saved files** lie at `by-job/<job id>/<save_path>` (without a save path: the last part of the URL, or `download`). Links under `by-date/<day>/<job id>` and, for a host name, `by-domain/<host>/<job id>` show the same file, so a list can name it three times, and deleting one deletes the file. A request that saves without `async` returns no job id: find the file with `storage.list`. The save path is relative, without `..`.
+- **Saved files** lie at `by-job/<job id>/<save_path>` (without a save path: the last part of the URL, or `download`). Links under `by-date/<day>/<job id>` and, for a host name, `by-domain/<host>/<job id>` show the same file, so a list can name it three times, and deleting one deletes the file. For a body over 64 KiB the job's result goes with it: `jobs.getResult` then answers 404 `FILE_NOT_FOUND`. A request that saves without `async` returns no job id: find the file with `storage.list`. The save path is relative, without `..`.
 - **Old downloads:** list all pages first, by date (`by-date/<day>/…`), show the person the list, then delete the agreed ones; nothing brings them back. A few files have no date link.
 - **Lists return everything when `limit` is left out.** `jobs.list` is newest first; read the status there, because `jobs.get` of a finished job carries the whole body.
 - **Cancelling only asks for it:** the job becomes `cancelled` a little later, and one that finished first stays as it is.
@@ -21706,7 +21722,7 @@ const lg = await client.daemon.programs.getLogs(id, { type: 'stderr', lines: 200
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
+Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`client.terminal.system.listPorts`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address, and the port's own link gives it away: to anyone but the owner give only a proxy alias or a `hoody.link` address of the port. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```typescript
 import { randomBytes } from 'node:crypto';
@@ -21792,7 +21808,7 @@ for (;;) {
 ```
 
 - It runs once, even when it fails (unless you set `autorestart`), until it ends or you stop it, also after your session ends; a restart of the computer or of the daemon ends it. To cap its time: `ttl: 600` (seconds, up to 10 s late).
-- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, with single quotes inside the double ones: `sh -c "if python3 /home/user/job.py; then hoody notifications send --display-id 1 --summary 'job ok'; else hoody notifications send --display-id 1 --summary 'job failed'; exit 1; fi"` (without the `exit 1` a failed job would end with exit code 0); page `notifications` says how it reaches a phone.
+- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, without any single quote inside: `command: 'sh -c "if python3 /home/user/job.py; then hoody --computer <computerId> notifications send --display-id 1 --summary job-ok; else hoody --computer <computerId> notifications send --display-id 1 --summary job-failed; exit 1; fi"'`. Put this computer's real id in: once somebody is signed in there, the command does not take its own computer by itself. Without the `exit 1` a failed job would end with exit code 0. Page `notifications` says how it reaches a phone.
 - `wait` answers as soon as the command runs or has ended: for a longer command you still poll.
 
 ### 5. Find a program, its state and its logs
@@ -22124,8 +22140,8 @@ client.daemon.programs.list(options?: { hoody_kit?: boolean | "true" | "false"; 
 | `lazy_load` | query | Filter by the lazy_load field. Use "true" for lazy-loaded programs only (started on-demand), "false" for programs whose lazy_load is false. This does not tell whether a program auto-starts: filter on `boot` for that. |
 | `enabled` | query | Filter by enabled status. Use "true" for enabled programs only, "false" for disabled programs only. |
 | `boot` | query | Filter by boot status. Use "true" for programs that auto-start on system boot, "false" for manual-start programs. |
-| `name` | query | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because it is a standard program with no port_range (the port filter cannot match it) and program ids are positional. Invalid names return 400. |
-| `port` | query | Filter programs by single port number. Returns only programs whose port_range includes this specific port. Example: ?port=8042 returns programs with ranges containing 8042. |
+| `name` | query | Filter by exact program name (e.g. "hoody-agent"). Lazy mode: the proxy resolves the agent BY NAME because program ids are positional. Invalid names return 400. |
+| `port` | query | Filter programs by single port number. Returns the programs whose port_range includes this port; when no enabled one is among the programs that the other filters leave, also those without a port_range whose ready_port it is. Example: ?port=8042 returns programs with ranges containing 8042. |
 | `port_from` | query | Filter by port range start (must be used with port_to). Returns programs whose port ranges overlap with the specified range. Uses overlap logic: program.start <= port_to AND program.end >= port_from. |
 | `port_to` | query | Filter by port range end (must be used with port_from). Returns programs whose port ranges overlap with the specified range. Multiple programs may be returned if their ranges overlap. |
 | `include_status` | query | Include runtime status for each program. When true, adds a "status" field to each program showing current running state, instances, and process details. |
@@ -23442,11 +23458,11 @@ const proxyUrl = `https://${P}-${C}-egress-1.${N}.computers.hoody.com:443`;     
 
 - `socks5h` lets the proxy look up names; `socks5` looks them up on the computer; `http` and `https` are HTTP proxies.
 - Without an upstream the same address goes out with the computer's own IP.
-- **A browser's proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`.
+- **In a browser on the person's own device the proxy fields do not work with it:** use a PAC file that returns `HTTPS <host>:443`. Hoody's own browser takes the address as its proxy setting (`browser`, workflow 5, step 1).
 
 ### 2. Go online with the address of the person's own machine
 
-Run it on that machine (the laptop at home). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
+Run it on that machine (their own device). **While it runs, anyone who has the computer's egress address uses that internet connection:** only when the person asked for it, and with a password group on `egress` if others can reach the computer.
 
 ```typescript
 import { HoodyClient, startLocalExit } from 'hoody-sdk';      // not from 'hoody-sdk/egress'
@@ -23607,7 +23623,7 @@ A **public** address for a script is an alias: workflow 3, only on the person's 
 
 - Scripts dir `/hoody/storage/hoody-exec/scripts/{subdomain}/{instanceId}/` (subdomain defaults to `default`, e.g. `…/scripts/default/1/`) is service-managed; write only via `scripts.write`.
 - **Global `hoody` is the SDK of this computer** (`hoody.sqlite.sql.query` gives `{ rows }`, no `.data`): no `require`, login or `withComputer()`, no token under the default allow policy. `require('hoody-sdk')` works too, with no install step; a script that declares its own `hoody` or builds `new HoodyClient(...)` (explicit config) keeps its own.
-- **Account calls (`hoody.api.*`) and other computers (`hoody.withComputer(id)`, with `await`) need an account token**, which the global reads as `HOODY_TOKEN` from the script's `.env` companion (`<script>.env`, or `_default.env` of its folder); without one the call fails with `HOODY_CLIENT_NOT_CONFIGURED`. Put a token there only after the person agreed: whoever can call the script then acts with their account, so give that script a `// @token` too. A kit protected by proxy permissions takes the credential its group expects as `kitAuth` (`hoody.withComputer(id, { kitAuth })`); none is read from the environment.
+- **Account calls (`hoody.api.*`) and other computers (`hoody.withComputer(id)`, with `await`) need an account token**, which the global reads as `HOODY_TOKEN` from the script's `.env` companion (`<script>.env`, or `_default.env` of its folder); without one the call fails with `HOODY_CLIENT_NOT_CONFIGURED`. A token limited to a realm needs `HOODY_REALM=<realm_id>` in the same file, for the CLI too, else account calls get `403`. Put a token there only after the person agreed: whoever can call the script then acts with their account, so give that script a `// @token` too. A kit protected by proxy permissions takes the credential its group expects as `kitAuth` (`hoody.withComputer(id, { kitAuth })`); none is read from the environment.
 - `upgrade_required` at the first use of `hoody`: the installed SDK is too old (a 1.0.0-beta copy is never updated by itself). Request the newest release with `modules.install` (the package hoody-sdk with the tag `latest`; 1.0.1 is the oldest that works), then `kit.restart`. Otherwise Exec keeps the SDK current: a newer stable release that `^` of the installed version allows becomes active at the next kit start. A version you declare in the scripts-root `package.json` limits that (an exact one stops it), and a request outside it is rejected: change the declaration first.
 - The `hoody` CLI is also on `$PATH` if you'd rather shell out, but exec sets no account token. Kit commands for this computer need none; account commands and other computers do: after the person agreed (see above), put `HOODY_TOKEN=<token>` in the script's `.env` companion. A program the script starts without an `env` of its own gets the script's `process.env`, those values included.
 
@@ -23683,7 +23699,7 @@ console.log(r.data);   // { id: 1, summary: '...' }
 1. **Already there, without import or key.** `hoody`: every kit of this computer (`hoody.files.readText(path)`, `hoody.files.upload(path, text)`, `hoody.sqlite.sql.query({ db, sql, params })`, `hoody.curl.run({ url, method, json })`, `hoody.notifications.send({ display: '1', summary, body })`, …). `ai`: `(await ai.generate(prompt)).text`, `(await ai.object({ schema: z.object({ … }), prompt })).object`, `return (await ai.stream(prompt)).textStream`. `$` runs a program, `fetch` calls any URL, `Database` is `bun:sqlite`; `fs`, `path`, `crypto`, `z`, `axios`, `cheerio`, `dayjs`, `lodash`, `yaml` and `jwt` are loaded too, and any other npm package installs itself at its first `require`. `metadata.query` holds the query and route parameters (`req.query` does NOT exist), `shared` is memory between requests (lost on restart), `process.env` the environment variables set on the computer and the values of the script's own `.env` file (workflow 4), which win; a key that is already set on the computer needs no second copy. **Most kits start on their first request.** A read waits for that; a call that writes can fail once with `502 BACKEND_GATEWAY_ERROR`, so first await `hoody.sqlite.kit.getHealth()` (with the name of that kit), as the scripts here do.
 2. **What it answers.** A returned object is JSON, a string is text or HTML, nothing is 204; `res.status(400).json({ … })` sets a status. To stream, return an async generator, or `return res.sse(async (send) => { await send({ data: … }); })` for server-sent events. An error you do not catch is a 500 with the message `VM Error in script '<name>': …`. `// @timeout 60s` ends the waiting with a 504, not the work itself; without the line the limit is an hour. **Give a time limit its unit** (`60s`, `5m`): a bare number is milliseconds.
 3. **Scripts and every program they start run as root, and `HOME` is not set: write full paths (`/home/user/...`).** `~/papers` is the error `ERR_TILDE_PATH` in `fs`, `Bun.file`, `Bun.write` and `Database` (`fs.existsSync` and `.exists()` just say `false`), and in a command it is another folder, like `$HOME/papers`; a `.env` file cannot set `HOME` or `PATH`. A file written with `hoody.files.upload` belongs to `user`; one written with `fs` or by a program belongs to root, so hand it over with ``await $`chown user:user ${file}` ``.
-4. **A write replaces a file of that name without asking.** `ifNotExists: true` refuses instead (409: choose another name). To change a script, `scripts.read` it first, then write without that switch. A `.env` file has no history: what you overwrite there is gone. Single keys: `client.exec.env.updateKeys({ scriptPath, scope: 'script', set, ifRevision })` with that file's `files[].revision` from `env.listKeys` (`null`: no file yet).
+4. **A write replaces a file of that name without asking.** `ifNotExists: true` refuses instead (409: choose another name). To change a script, `scripts.read` it first, then write without that switch and set `ifRevision` to the `data.revision` you read: if the script changed since, you get `409 REVISION_MISMATCH` and nothing is written. A `.env` file has no history: what you overwrite there is gone. Single keys: `client.exec.env.updateKeys({ scriptPath, scope: 'script', set, ifRevision })` with that file's `files[].revision` from `env.listKeys` (`null`: no file yet).
 5. **The type check finds wrong SDK calls before the script runs.** `typecheck: true` answers 400 with line, message and the methods that do exist in `details.validation.typecheck.diagnostics` (`hint.candidates`). The first check installs the compiler and can outlast the 30 seconds your call waits: after a timeout read the script back before you write again. A check that cannot run does not stop the write (`typecheck.error` says why). Missing directories are created and the syntax is checked by default; a failed check is 400 with the report in `details.validation`.
 6. **Give the person the address only after the route check.** With the Hoody Agent's own `hoody_exec_*` tools: write and validate, then call `hoody_exec_routes` with `action: "resolve"` and the path you mean. Go on only when the answer has `matched: true` and the `scriptPath` you wrote; give its `script_url.private_url` exactly as returned and say it is not checked. Never invoke a script just to prove its link: running it does its real work. That address is for the computer's owner; anyone else gets an alias (workflow 3).
 7. The address is the file's path without its extension, straight after the host, never `/api/v1/exec/…`: `users/[id].js` answers at `/users/42`, and the route check names its pattern `/users/[id]`.
@@ -23733,7 +23749,7 @@ console.log((await client.files.list('/home/user/backups')).data!.paths);   // l
 console.log((await client.exec.schedules.listHistory({ scriptPath: 'backup-projects.js', limit: 5 })).data.entries);
 ```
 
-1. **The times are UTC**, in 5 fields (`minute hour day month weekday`) or as `@hourly`, `@daily`, `@weekly`; one `// @schedule` per file. Every `scripts.write` registers the file again (`schedules.reload` is only for files changed some other way). Without `// @schedule-timeout` (or `// @timeout`) a run gets 30 seconds; at the limit it is recorded as `timeout`, but the script and the programs it started are not stopped, and the next run can start beside them: set the limit above the longest run.
+1. **The times are UTC**, in 5 fields (`minute hour day month weekday`) or as `@hourly`, `@daily`, `@weekly`; one `// @schedule` per file. A fixed UTC hour moves by one hour for the person when their clocks change: for 08:00 in Berlin all year write `// @schedule 0 6,7 * * *`, and return first thing when it is not 8 in `Europe/Berlin`. Every `scripts.write` registers the file again (`schedules.reload` is only for files changed some other way). Without `// @schedule-timeout` (or `// @timeout`) a run gets 30 seconds; at the limit it is recorded as `timeout`, but the script and the programs it started are not stopped, and the next run can start beside them: set the limit above the longest run.
 2. **Run it once through the schedule and look at the result itself**, not only at `ok`: `ok` means nothing was thrown. `notes` in the answer and in the history names a program the script started that failed all the same. That run does the real job: if it sends, orders, pays or deletes and the person did not ask for a run, ask first. If your own call times out, the run goes on: read the history.
 3. **A program that fails must fail the script.** `$` throws by itself; after `.nothrow()`, `spawnSync` or `spawn`, test the exit code and `throw`. A `res.status(500)` does not count as a failure in a scheduled run.
 4. A run has no caller: `req.body` is `null`, `metadata.trigger` is `'cron'`, and `fetch('/x')` with a relative address throws. A run that is still going when the next one is due makes that one drop out; runs missed while the computer or the kit was off are not caught up. After a restart of the computer the schedule comes back by itself.
@@ -23759,7 +23775,7 @@ await proxy.setGroupPermission(computerId, 'exec-users', { program: 'exec', acce
 
 ### 4. A webhook that checks who is calling
 
-GitHub and many other services sign each call with a secret you share with them. This script refuses every call whose signature is wrong; the secret stands in its `.env` file (`webhook.env` for `webhook.js`), never in the code.
+GitHub and many other services sign each call with a secret you share with them. This script refuses every call whose signature is wrong; the secret stands in its `.env` file (`webhook.env` for `webhook.js`), never in the code. At GitHub choose the content type `application/json`: with the form type the event is a string in `req.body.payload`, so this script answers 200 but logs no `ref`. GitHub's first call is the test event `ping`, which has no `ref` either.
 
 ```typescript
 import { createHmac, randomBytes } from 'node:crypto';
@@ -23827,6 +23843,7 @@ console.log(reply.data);   // { ok: true }
 - **How the built-in AI is called.** `ai` is a name in the script's own scope, not a global: `globalThis.ai` is undefined, a module the script imports does not see it (pass `ai` in), and `pre.js` / `post.js` get no AI helpers. Every helper returns a result object, never a bare string (workflow 1, note 1). `ai.generate` also takes `{ prompt, system, messages, model, temperature, maxTokens }`. `<script>.system.md` beside the script, else `_system.md` in the same directory, is the default `system` of `ai.generate` / `ai.stream` / `ai.object` (never read it yourself); an explicit `system` option replaces it, and the raw `generateText` / `streamText` / `generateObject` get none, so pass `system` to them yourself. `@ai-model` also picks the injected `model` that `generateText({ model, prompt })` takes.
 - **State between requests.** The script body runs again on every request, so its top-level `let` / `const` / `Map` start empty each time. `shared` is one object per deployment (`<hostname>/<execId>`), the same object for every script of that deployment, kept between requests in both modes. `// @mode worker` additionally keeps `globalThis` values between requests (one VM per deployment, shared by its worker scripts); the default serverless mode builds a fresh VM per request. Both are memory only: lost on restart, and dropped together when the kit evicts an idle deployment from its bounded cache (`--vm-cache-cap`, default 1000 deployments). Keep anything that must last in `bun:sqlite` (`Database` is predefined), the `sqlite` kit or the `files` kit.
 - **Reading or setting `shared` from outside a script.** `client.exec.store.get` / `set` must name the deployment the script runs in. On a computer's normal `exec-1` address the hostname is `default` and the exec ID is `1`: `client.exec.store.set({ hostname: 'default', execId: '1', path: 'settings', value: { theme: 'dark' } })`, and scripts read it as `shared.settings`. A value stored under the computer's address, or under `default` without the exec ID, is accepted, but no script on that address reads it.
+- **Streamed text needs its type.** A stream goes out as `text/plain` with no charset, and a browser then shows `ü` as other characters. Set it first: `res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return (await ai.stream(prompt)).textStream`.
 - **Request body.** `req.body` is parsed JSON, a urlencoded form as an object (a repeated key keeps its last value), or for `multipart/form-data` the text fields only; any other content type is a Buffer. Uploaded files are in `req.files`, one entry per file (empty files and repeated field names included): `{ fieldName, filename, type, size, data }` with `data` a Buffer and `type` the MIME type the runtime reports: from the part's declared Content-Type or from the filename, depending on the Bun version (`a.pdf` sent as `text/plain` gave `application/pdf` on Bun 1.4.5 and `text/plain` on 1.5.0), and `""` when neither says anything. The sender chooses both, so check the bytes when the type matters.
 - **`pre.js` / `post.js` are per directory.** They run around each HTTP request to a script in their own directory (its `index` included) and never for subdirectories or parent directories, so `admin/pre.js` does not guard `admin/deep/x.js`. `.ts` works too. They also run around each `@schedule` fire of a script in their directory: the fire has no client-supplied headers and `req.body` is `null`, so a header guard like the `X-Admin-Key` check in example 8 stops the scheduled script (its run still says `ok`). To let scheduled fires through such a guard, test `metadata.trigger === 'cron'` before the header check, or keep scheduled scripts in a directory without the guard. A non-null return from `pre.js` (or a response it already ended) skips the script; to pass data on, set it on `req`. `post.js` receives the script's return value as `mainResult`, and a non-null return replaces the response. `post.js` still runs after a script that answered with `res.json()` / `res.send()`, but that answer stays as sent and `res.setHeader` then throws: check `res.headersSent` before touching the response. `post.js` also runs after a `pre.js` stop, with the `pre.js` value as `mainResult` (return nothing to keep it). A WebSocket connection runs `pre.js` once, before the handshake (never per message, never `post.js`): a non-null return or a started or ended `res` refuses the upgrade with that error status (else 403) and no socket opens (`req.body` is `null` on an upgrade, so body-reading checks must allow for it); what it sets on `req` reaches `ws.open(socket, req)`; `// @websocket-pre false` in the socket script skips it.
 - **WebSocket scripts register handlers; they do not handle upgrades.** Both `// @websocket` and `// @mode worker` are required, or the socket is closed with `4400`. Assign `ws.open = (socket, req) => …`, `ws.message = (socket, data) => …`, `ws.close = (socket, code, reason) => …` (or `ws.on('message', …)`); never start a `ws` server or call `handleUpgrade`. The script body runs when the first socket connects, with `metadata.method === 'WEBSOCKET_INIT'`: once per script, or for a dynamic route once per route value while it has sockets (after that room's last socket closes, the next connection runs the body again with fresh variables; a changed script file serves new sockets from a fresh run with its own handler and connection pool, so a broadcast from one run does not reach the other; an HTTP request uses the pool currently registered for the script, and handlers it assigns replace that pool's handlers, so register them only when `metadata.method === 'WEBSOCKET_INIT'`). Its top-level variables are shared by all sockets of that run, and its `req` / `metadata` are the first socket's request (`metadata.query` its query string alone, `metadata.parameters` its route params), so read each socket's own query from `socket.data.query` (or the `req` that `ws.open(socket, req)` receives) and keep per-connection state on `socket.data` (which also holds `headers`, `ip`). `data` is a string for text frames and a Buffer for binary ones; `socket.send` / `ws.broadcast(data, exceptSocket?)` send a plain object or array as JSON text and a string, Buffer or other binary value as given. An HTTP request to the same script re-runs the body and sees the same `ws.connections` / `ws.broadcast`.
@@ -23841,7 +23858,8 @@ console.log(reply.data);   // { ok: true }
 - `400 Script validation failed` — the report is `details.validation`; fix it, or skip the checks with `validate:false`.
 - `409 File already exists` on a create-only write: the name is taken, choose another.
 - `403 script has @token …` from `schedules.run`: send `force: true`.
-- On a new computer Exec installs the SDK when it first starts. Until then, for about a minute, the lookup of workflow 1 step 1 answers `404 SDK_NOT_INSTALLED`: ask again.
+- On a new computer Exec installs the SDK when it first starts. Until then, usually for one to eight minutes, the lookup of workflow 1 step 1 answers `404 SDK_NOT_INSTALLED`: ask again every 20 seconds, for at most 10 minutes. If it still says so, tell the person that the install did not finish.
+- `503 PACKAGE_INSTALLING` on a script's first call: a package it needs (`packages`) is still being installed and the script has not run, so ask again after the seconds in `Retry-After`. After a `504` "Script timeout" it may have done part of its work: never repeat a script that writes without looking first.
 - Inside a script, an error with `code` `HOODY_SDK_INSTALLING`: the SDK is being installed, try again in a moment; `HOODY_CLIENT_NOT_CONFIGURED`: an account call without `HOODY_TOKEN` (Prerequisites).
 - `relative fetch() is not available in cron context`: a scheduled run has no address of its own, write the full URL.
 - `400 confirm=true parameter required for safety`.
@@ -25628,7 +25646,7 @@ const zip = await client.files.zip('/home/user/project');      // a folder as on
 
 ### 6. Give someone else a file or a folder
 
-**Never send a link to the files kit** (`…-files-1.…`): whoever has it can read, change and delete every file of the computer, also with `?zip` or a short address on it. For the computer's owner such a link is fine. For anyone else: copy what they may have into a new folder that holds nothing else, set a password first, then serve only that folder on a port of its own (`daemon`). The password closes the computer's other `http` ports too, a public site as well: look what is served, tell the person and wait for their yes. The calls stand in § Proxy URLs in the basic skill above ("How to gate") and § User-hosted services in the basic skill above ("Give a checked link").
+**Never send a link to the files kit** (`…-files-1.…`): whoever has it can read, change and delete every file of the computer, also with `?zip` or a short address on it. For the computer's owner such a link is fine. For anyone else: copy what they may have into a new folder that holds nothing else, set a password first, then serve only that folder on a port of its own (`daemon`), and give them only a proxy alias of that port. The port's own link holds the computer's ids: by default whoever has them can open its terminal and files too, and the password on the port does not change that. The password closes the computer's other `http` ports too, a public site as well: look what is served, tell the person and wait for their yes. The calls stand in § Proxy URLs in the basic skill above ("How to gate") and § User-hosted services in the basic skill above ("Give a checked link").
 
 A folder as one zip, by a link for the computer's owner only (local folders; the owner needs no file on disk for it):
 
@@ -25644,7 +25662,7 @@ For a way that limits one request body: the first part creates, the others appen
 ```typescript
 import { readFile } from 'node:fs/promises';
 const data = await readFile('./big.bin'), step = 8 * 1024 * 1024;
-await client.files.upload('/home/user/big.bin', data.subarray(0, step), { ifNoneMatch: '*' });      // 412: the name is taken, stop
+await client.files.upload('/home/user/big.bin', data.subarray(0, step), { ifNoneMatch: '*' });      // 412: stop and look: the name is taken, perhaps by an earlier try of this call
 for (let i = step; i < data.length; i += step) await client.files.append('/home/user/big.bin', data.subarray(i, i + step));
 const size = (await client.files.stat('/home/user/big.bin')).data!.size;      // must equal data.length
 ```
@@ -25862,10 +25880,10 @@ client.files.get(path: string, options?: { backend?: string; hash?: boolean | ""
 | `backend` | query | Backend ID for remote file access. Remote reads support listings, downloads, stat, hash, and base64. grep, glob, lines, and journal queries return 400. Remote folder ZIP and file thumbnails return 501. Archive-preview flags do not produce a preview: a remote file is downloaded and a remote directory is listed. |
 | `hash` | query | Get SHA256 hash of file |
 | `base64` | query | Get file content as base64 |
-| `lines` | query | Extract specific lines from a file. Formats: '10-50' (range, 1-indexed inclusive), '100' (single line), '-20' (last 20 lines / tail), '50-' (line 50 to end). Returns text/plain with X-Line-Range header. X-Total-Lines header included when naturally known (scan reached EOF). Max 100,000 lines or 64MB per request. |
+| `lines` | query | Extract specific lines from a file. Formats: '10-50' (range, 1-indexed inclusive), '100' (single line), '-20' (last 20 lines / tail), '50-' (line 50 to end). Returns text/plain with X-Line-Range header, which names the lines that were sent; it is absent for the last lines of a file so large (over 256 MB before them) that they were not counted. X-Total-Lines header included when naturally known (scan reached EOF). Max 100,000 lines or 64MB per request. |
 | `history` | query | List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `at` | query | Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
-| `revision` | query | Read file content by stable per-path sequence number. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
+| `revision` | query | Read file content by stable per-path sequence number. The numbers belong to a path: the history of a renamed file also lists the entries of its earlier path, whose numbers start at 1 too. Read such an entry at the `path` it names, or with ?at and its `ts`. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `diff` | query | Compute unified diff between two versions. Requires from_seq or from_ts. With to_seq or to_ts it compares two recorded versions; with neither it compares with the file as it is on disk now (410 when the file no longer exists, 422 when it is over the journal's size limit). Mutually exclusive with history/at/revision. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `from_seq` | query | Source revision seq number for ?diff. Mutually exclusive with from_ts. |
 | `from_ts` | query | Source timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with from_seq. |
@@ -25917,7 +25935,7 @@ client.files.grep(path: string, options: { pattern: string; ignore_case?: boolea
 | `pattern` | query | Search pattern (regex by default, literal if fixed_string=true) |
 | `ignore_case` | query | Case-insensitive matching |
 | `fixed_string` | query | Treat pattern as literal string, not regex |
-| `glob` | query | Only search files matching this glob (ripgrep -g syntax, one pattern per request, at most 1024 bytes). A pattern without '/' matches file names at any depth ('*.rs', '*.{ts,tsx}'). A pattern with a '/' other than a trailing one matches the path relative to the searched folder, and a leading '/' anchors it there ('src/**/*.go'). '*' stays within one folder and '**' crosses folders. A leading '!' excludes instead ('!*_test.go'; '!vendor/' skips every folder named vendor); write '\!' for a literal '!' and '\#' for a leading '#'. Matching is case-sensitive whatever ignore_case says. A positive pattern ending in '/' names folders only and so selects no files; use 'src/**' for everything under a folder. A pattern that is only whitespace or a comment (an unescaped leading '#') is refused. The filter only narrows the search: it never brings back a file that ignore files or the default exclusion of names starting with '.' leave out; no_ignore and hidden do that. Not applied when the path is a single file. Repeating glob in a content search is refused. |
+| `glob` | query | Only search files matching this glob (ripgrep -g syntax, one pattern per request, at most 1024 bytes). A pattern without '/' matches file names at any depth ('*.rs', '*.{ts,tsx}'). A pattern with a '/' other than a trailing one matches the path relative to the searched folder, and a leading '/' anchors it there ('src/**/*.go'). '*' stays within one folder and '**' crosses folders; '?' and '[...]' stand for one character. A leading '!' excludes instead ('!*_test.go'; '!vendor/' skips every folder named vendor); write '\!' for a literal '!' and '\#' for a leading '#'. Matching is case-sensitive whatever ignore_case says. A positive pattern ending in '/' names folders only and so selects no files; use 'src/**' for everything under a folder. A pattern that is only whitespace or a comment (an unescaped leading '#') is refused. The filter only narrows the search: it never brings back a file that ignore files or the default exclusion of names starting with '.' leave out; no_ignore and hidden do that. Not applied when the path is a single file. Repeating glob in a content search is refused. |
 | `context` | query | Number of context lines before and after each match |
 | `max_count` | query | Maximum matches per file |
 | `max_matches` | query | Total maximum matches across all files |
@@ -26041,7 +26059,7 @@ client.files.touch(path: string, options?: { type?: string; touch?: (boolean | "
 |---|---|---|
 | `path` | path | File path to touch |
 | `touch` | query | Flag to indicate touch operation |
-| `type` | query | Names a remote backend type (an Hoody backend name such as sftp, webdav, ftp or s3). The request is then not a local touch: it is a remote request, which takes the connection parameters of an SSH upload, PUT /{path}?type=ssh (server, user, pass and the others) and needs remote access and uploads enabled. It writes the request body to the remote path, replacing a file already there, so an empty body leaves an empty file. |
+| `type` | query | Names a remote backend type (an Hoody backend name such as sftp, webdav, ftp or s3). The request is then not a local touch: it is a remote request, which takes the connection parameters of an SSH upload, PUT /{path}?type=ssh (server, user, pass and the others) and needs remote access and uploads enabled. A remote connection has no touch: the request is refused with 400 and changes nothing, except with `touch=false` or `touch=0`, which is an upload of the request body. |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `PUT /{path}?touch`
 **CLI:** `hoody files touch <path>`
@@ -27606,7 +27624,7 @@ client.files.ui.getPage(path: string, options?: { json?: boolean | ""; simple?: 
 | `contentType` | query `content-type` | Override Content-Type header for file downloads |
 | `history` | query | List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `at` | query | Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
-| `revision` | query | Read file content by stable per-path sequence number. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
+| `revision` | query | Read file content by stable per-path sequence number. The numbers belong to a path: the history of a renamed file also lists the entries of its earlier path, whose numbers start at 1 too. Read such an entry at the `path` it names, or with ?at and its `ts`. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `diff` | query | Compute unified diff between two versions. Requires from_seq or from_ts. With to_seq or to_ts it compares two recorded versions; with neither it compares with the file as it is on disk now (410 when the file no longer exists, 422 when it is over the journal's size limit). Mutually exclusive with history/at/revision. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `from_seq` | query | Source revision seq number for ?diff. Mutually exclusive with from_ts. |
 | `from_ts` | query | Source timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with from_seq. |
@@ -27858,7 +27876,7 @@ client.files.webdav.updateProperties(path: string, data?: string)
 
 - `MoveRequest` — `{ move_to*: string }`
 - `RenameRequest` — `{ name*: string }`
-  - `name` — New filename (cannot contain path separators)
+  - `name` — New filename (cannot contain `/`)
 - `ChmodRequest` — `{ mode*: string }`
 - `ChownRequest` — `{ group: string, owner: string }`
 - `VfsConfigPatch` — `{ allow_non_empty: false, allow_other: false, cache_max_age: string | int, cache_max_size: string | 0 | int, cache_mode: "off" | "minimal" | "writes" | "full", contimeout: string | int, dir_cache_time: string | int, low_level_retries: int, poll_interval: string | int, read_chunk_size: string | int, read_only: bool, timeout: string | int, write_back: string | int }`
@@ -27961,9 +27979,11 @@ const pageId = runbook.id;
 await notes.pages.append(pageId, 'Watch the logs.');
 ```
 
+A `pages.write` without a version creates a page, but refuses to replace other text. A job that keeps only its newest result gets a page of its own: made once with `pages.write`, then each time the `etag` from `pages.read(page, { edit: true })` goes into `pages.write(page, text, { etag })`.
+
 To link to another page, write `[Roadmap](/<notebookId>/<nodeId>)`. Add `#block=<blockId>` to the address for one place on it. `[[Roadmap]]` stays plain text in a Markdown write.
 
-**Change words.** Match the exact text, including capitals, within one line and one stretch of formatting. For a bold word, match just the bold word. Give a short label for Undo. Group up to 100 edits in one request to apply or undo them together. They run in order, all or none. Use one text edit per line.
+**Change words.** Match the exact text, including capitals, within one line and one stretch of formatting. For a bold word, match just the bold word, without its signs. **The new words are Markdown:** `[Roadmap](/<notebookId>/<nodeId>)` becomes a link and `**now**` bold. To keep a sign as text, put a backslash before it, such as `\*`; in code every sign stays as it is. `<br>` makes a line break within the block. A new heading, list item or paragraph needs a rewrite (below). Give a short label for Undo. Group up to 100 edits in one request to apply or undo them together. They run in order, all or none. Use one text edit per line. More than one match is refused: `all: true` changes every match, `block: '<id>'` looks only in that block's own text, not in blocks inside it (of a list item or task take the paragraph's id).
 
 ```typescript
 const change = await notes.pages.edit(pageId, { label: 'Release moved to Friday',
@@ -27976,7 +27996,7 @@ const change = await notes.pages.edit(pageId, { label: 'Release moved to Friday'
 if (change.editId) await notes.pages.undo(pageId, { editId: change.editId });
 ```
 
-Only the latest small edit can be undone, while the page is still as it left it. `editId: null` means nothing needed changing. For a rewrite or append, check the older versions instead.
+Only the latest small edit can be undone, while the page is still as it left it. `editId: null` means nothing needed changing. For a rewrite, check the older versions instead. Before several separate changes that the person may want to take back together, save a version: `client.notes.versions.create(nbId, pageId)` (workflow 6 brings it back). An append saves no version of the text before it: to take one back, read the page for a rewrite, remove only what you added and write it back with the version you read. An older version would also take away what others changed since.
 
 **Tick a box.** Take the id of the `taskItem` that holds the matching line. The paragraph with the words has its own id. Follow its `parentId` to the task. These examples stop unless exactly one task matches. Use `false` to untick it.
 
@@ -28007,10 +28027,11 @@ Check `blockCounts` after a rewrite for blocks kept, added and removed. A commen
 **If a change fails**
 
 - More than one page matches → show the paths and ask which one. More than one text match → include more words or choose `block`. Use `all: true` only to change every match.
+- `409 text_is_block` → the new words would begin a heading, a list item or another block, or hold a `<!-- notes:block … -->` line. Nothing was changed. Keep the sign as text with a backslash before it, or rewrite the page.
 - `409 block_busy` → someone is typing there. The page methods already wait up to 30 seconds. If still busy, tell the person. Leave the block alone.
 - Stale edit or undo → read the `409`. Check `now`. For `page_changed`, compare `before`, `after` and `now` in `blocks` when present. Read the page and make a fresh edit if still needed.
 - `outcome_unknown` → repeat the same call using the error's `idempotencyKey`, or its `editId` for undo. A move has no key, so look where the page is before you move it again.
-- Version conflict (`page_changed` or `412 version_conflict`) → read again and redo your change on the new text.
+- Version conflict (`page_changed` or `412 version_conflict`) → read again. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
 
 ### 3. Move a page, delete it or bring it back
 
@@ -29427,7 +29448,7 @@ client.notes.comments.list(notebookId: string, nodeId: string, options?: { count
 client.notes.comments.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesCommentsListResponse>[]>` — every item of `data.comments`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
+**Returns:** `Promise<Item<NotesCommentsListResponse>[]>` — every item of `data.comments`, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -29453,7 +29474,7 @@ client.notes.comments.listAnchors(notebookId: string, nodeId: string, options?: 
 client.notes.comments.listAnchorsAll(/* the arguments of listAnchors */)
 ```
 
-**Returns:** `Promise<Item<NotesCommentsListAnchorsResponse>[]>` — every item of `data.anchors`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
+**Returns:** `Promise<Item<NotesCommentsListAnchorsResponse>[]>` — every item of `data.anchors`, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -29464,7 +29485,7 @@ client.notes.comments.listAnchorsAll(/* the arguments of listAnchors */)
 client.notes.comments.listAnchorsIterator(/* the arguments of listAnchors */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesCommentsListAnchorsResponse>, void, unknown>` — one item of `data.anchors` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
+**Returns:** `AsyncGenerator<Item<NotesCommentsListAnchorsResponse>, void, unknown>` — one item of `data.anchors` per step, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -29475,7 +29496,7 @@ client.notes.comments.listAnchorsIterator(/* the arguments of listAnchors */)
 client.notes.comments.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesCommentsListResponse>, void, unknown>` — one item of `data.comments` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
+**Returns:** `AsyncGenerator<Item<NotesCommentsListResponse>, void, unknown>` — one item of `data.comments` per step, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -29700,6 +29721,8 @@ const latest = await client.notifications.list('1', { limit: 5 });
 ```
 
 `display` is a text (`'1'`), not a number. Optional: `urgency` (`low`, `normal`, `critical`), `icon`, `category`, `expire_time` (ms).
+
+**A pop-up on the Hoody computer's own desktop** goes to display `1600 + N`: `1601` for desktop 1, never `1`. Start that desktop first (`display` skill). Devices enrolled for all displays can get it too.
 
 Any display from 1 to 40000 works, and the kit tries to start it if needed; display 0 is refused. Answer `202` with `queued: true`: the display is still starting, so look in the list for up to five minutes and send again only if the message is not there by then. Delivery is best effort: say that you sent it, not that the phone showed it. In the list but not on the phone: a display that somebody started by hand from a terminal with another number (display 1 from terminal 3) sends nothing to phones. Send it again on a display that is not running yet, which the kit then starts itself.
 
@@ -30276,7 +30299,7 @@ Everybody, the sender too, gives the same number of receivers (`n: 3`, at most 2
 
 ### 3. A page for a person
 
-The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). A viewer link shows the screen, camera or microphone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
+The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). **The link holds the computer's ids:** by default whoever has it can open the terminal and the files too, and a password on `pipe` alone does not change that. Give it only to someone the person trusts with the whole computer, or close the tools first, after their yes (§ Proxy URLs in the basic skill above, "Close the tools"). A viewer link shows the screen, camera or microphone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
 
 In a browser, `PipeBrowser` and `PipeMedia` (from `hoody-sdk`, `fromClient(client, computer)` or `{ pipeBaseUrl }`) have `getPageUrl(page, name, options)` and `openPage(page, name, options)` for `send`, `receive`, `share`, `video`, `progress`, `noscript`. Options use the names of the tables below (`autostart: true`, `audio: true|false`, `live: true`, `wait: <s>`); a wrong option or value throws.
 
@@ -30515,11 +30538,11 @@ App stdout/stderr → `exec`/`daemon`, file events → `watch`, user SQLite → 
 ### 1. List recent
 
 ```typescript
-const r = await client.proxyLogs.list({ last: 50 });     // the newest 50, the oldest of them first
+const r = await client.proxyLogs.list({ last: 50, source: 'edge', kind: 'request' });     // the newest 50, the oldest of them first
 for (const e of r.data.entries ?? []) console.log(e.tsIso, e.status, e.method, e.url);
 ```
 
-Older ones: `limit` with `offset`. All: `proxyLogs.listAll` / `proxyLogs.listIterator`. Who opened the person's own website on port 3000: add `path: '-http-3000.'` and print `e.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `path: '<host name>'`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
+Keep `source: 'edge', kind: 'request'` whenever you list or count visits, in `getStats` too: without them one visit is several entries. Older ones: `limit` with `offset`. All: `proxyLogs.listAll` / `proxyLogs.listIterator`. Who opened the person's own website on port 3000: add `path: '-http-3000.'` and print `e.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `path: '<host name>'`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
 
 ### 2. Failed requests, with what the server answered
 
@@ -31986,6 +32009,7 @@ const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }
 
 - **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
 - **A restore loses everything written since the copy was made.** "Go back to my last backup": name what came since then and would disappear, wait for the yes, and keep the present database as a copy under another name. Several backups: let the person choose. "Check my backup": create a new, empty database beside the live one (`client.sqlite.databases.create`; a restore into a missing one is a 404), restore the copy into that and compare the two. Do not copy a file over a database in use instead: it is not read consistently.
+- **A big database takes longer than the usual 30 seconds.** Pass `{ db, timeout: 300, timeoutMs: 330_000 }` as the second argument of `runMaintenance` (seconds for the service, at most 300; milliseconds for the client). No answer does not mean not done: look for the copy and check it before you make another, and **never repeat a restore before you know that the first one did nothing**: a second one throws away what was written since.
 - Check with `quick_check` as above, not with a `PRAGMA` sent as SQL: on a database with a full-text index that one can report damage where there is none.
 
 ## Quirks & gotchas
@@ -32009,7 +32033,7 @@ const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }
 - `400 directory-mode: invalid path input: path must be absolute`: a relative path, or `:memory:`, on a key-value call.
 - `400 absolute database paths outside /hoody/databases are disallowed`: this computer allows only that folder.
 - `400 invalid database name; allowed: letters, numbers, dot, dash, underscore`; `400 in-memory databases are not supported`.
-- `400 GET /query only accepts read-only SELECT/WITH queries; use POST /db for mutating SQL`: also for text that is no SELECT at all.
+- `400 GET /query only accepts read-only SELECT/WITH queries …`: also for text that is no SELECT at all, and for one with a `;` in it, at the end too.
 - `400 items[0].value must be a string`: workflow 7.
 - `409 TIME_TRAVEL_CHAIN_GAP`: a change that was not recorded, or was pruned, lies in between.
 - A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (a key table this server cannot record), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
@@ -32052,7 +32076,7 @@ The response envelope and the per-call options are as the `agent` Reference abov
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name |
+| `key` | path | Key name. A / in it stands as %2F in the address |
 | `history` | query | Store this write's value in history; false records only that the write happened, not what it wrote |
 | `ifMatch` | header `If-Match` | Applies the write only if the key's current ETag matches. |
 | `queryHistory` | header `X-Hoody-History` | skip: leave this read out of the query history. Writes are always recorded. |
@@ -32062,10 +32086,6 @@ The response envelope and the per-call options are as the `agent` Reference abov
 ```typescript
 client.sqlite.kv.clearTtl(key: string, options: { db: string; table?: string; history?: boolean; create_db_if_missing?: boolean; timeout?: number; ifMatch?: string; idempotencyKey?: string })
 ```
-
-| Parameter | In | Description |
-|---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 
 **HTTP:** `POST /api/v1/sqlite/kv/{key}/persist`
 **CLI:** `hoody kv ttl clear <key> --db <db>`
@@ -32136,7 +32156,6 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 | `db` | query | Database file path or directory |
 | `path` | query | JSON path for nested value extraction. The extracted value is returned as JSON with an X-JSON-Path header; a path that does not exist in the value answers 404. Ignored with at_timestamp. |
 | `at_timestamp` | query | Unix timestamp. Returns the value the key held at that moment, in a JSON envelope instead of the current value. The value is reconstructed from the key's recorded history. When no recorded write establishes it, the current value is returned if it was already in place at that moment: with op_number 0 when the key has recorded history, and without op_number or op_timestamp when it has none (for example, a key written through SQL). A write made with history=false that leaves the value at that moment unknown answers 409 TIME_TRAVEL_CHAIN_GAP. 0 or omitted reads the current value; a time in the future is rejected with 400. A directory (directory mode) is rejected with 400 in this mode. |
@@ -32156,7 +32175,6 @@ client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; ti
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 | `ifNoneMatch` | header `If-None-Match` | Answers 304 while the key's current ETag matches. |
 
 **HTTP:** `GET /api/v1/sqlite/kv/{key}/entry`
@@ -32374,7 +32392,6 @@ client.sqlite.kv.setTtl(key: string, options: { db: string; ttl: number; table?:
 
 | Parameter | In | Description |
 |---|---|---|
-| `key` | path | Key name (supports / for hierarchical keys) |
 | `ttl` | query | Seconds from now until the key expires; at least 1 |
 
 **HTTP:** `POST /api/v1/sqlite/kv/{key}/expire`
@@ -32602,9 +32619,9 @@ client.sqlite.sql.run<Row = Record<string, unknown>>(request: SqliteSqlRequest, 
 
 | Parameter | In | Description |
 |---|---|---|
+| `key` | path | Key name. A / in it stands as %2F in the address |
 | `history` | query | Store this write's value in history; false records only that the write happened, not what it wrote |
 | `ifMatch` | header `If-Match` | Applies the write only if the key's current ETag matches. |
-| `key` | path | Key name |
 | `path` | query | JSON path to nested array |
 
 #### `pop` — Remove from array end
@@ -32832,21 +32849,21 @@ In a terminal of its own (a free number from 1 to 1600), where the shell keeps i
 ```typescript
 const slot = { serviceIndex: 100 };
 await client.terminal.sessions.create({ terminal_id: '100', exclusive: true, cwd: '/home/user/app' }, slot); // 409 SESSION_EXISTS: taken, use another number everywhere
-const r = await client.terminal.run('make test', { terminalId: 100, timeout: 1800 }); // starts it and asks until it has ended, for about 40 minutes at most
+const r = await client.terminal.run('make test', { terminalId: 100, timeout: 1800 }); // starts it and asks until it has ended, here for 30 minutes at most
 console.log(r.exitCode, r.stdout);
 ```
 
-`client.terminal.run` is a helper of the SDK and not in the Reference. It resolves to `{ stdout, stderr, exitCode, timedOut }` without `.data`. With a `terminalId` it uses that terminal, or makes it when there is none, and stderr is part of `stdout`. In a terminal that is already yours, leave the `create` out.
+`client.terminal.run` is a helper of the SDK and not in the Reference. It resolves to `{ stdout, stderr, exitCode, timedOut }` without `.data`. With a `terminalId` it uses that terminal, or makes it when there is none, and stderr is part of `stdout`. Without a `timeout` it waits until the command has ended, however long it prints nothing, and rejects with `code: 'COMMAND_STILL_RUNNING'` when it still runs after 40 minutes: give a longer one a `timeout`, and one that may never end a `timeout` or a `signal`. After the timeout (in the terminals 5001 to 7999 it is 600 s without one) it resolves with `timedOut: true` and exit code 124. It rejects with `code: 'COMMAND_NOT_RUN'` when the terminal gave the command up before it started. In a terminal that is already yours, leave the `create` out.
 
 To ask yourself: `client.terminal.commands.run({ command: 'make test', timeout: 1800, wait: false }, { terminal_id: '100' }, slot)` answers at once with a `command_id` for `client.terminal.commands.get(commandId, undefined, slot)`. With `wait: true` the client gives up on the answer after 30 s while the command runs on.
 
 - **Always give `commands.run` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124, and the command runs on. `exit_code` is the command's own only when `completion` is `marker`.
 - **No answer, or the connection dropped? Do not send the command again: it may be running.** Ask with its `command_id`. Without one, list the terminal's commands: `client.terminal.commands.list('100', slot)`. Old results drop off that list, so a missing command or a `404` does not prove that it never ran.
 - **Still `running` and `stdout` does not grow? It may wait for an answer** ("Proceed? [Y/n]", a password). Look at the end of `stdout` (while `client.terminal.run` waits, read the screen with `client.terminal.sessions.getSnapshot({ terminal_id: '100' }, slot)`), then type the answer into the terminal: `client.terminal.sessions.write({ input: 'y' }, { terminal_id: '100' }, slot)`. Say yes only to what the person asked for; a password they type themselves in that terminal's page. Do not send a second command for it: that one waits for the first. Once something was typed, a command that has already timed out can no longer be cancelled by its id (409). Better: start the command so that it does not ask (`apt-get -y`).
-- `stdout_truncated: true` in the result: the output was longer than the server keeps. `client.terminal.run` with a `terminalId` does not tell you: ask `client.terminal.commands.get(r.commandId, undefined, slot)`. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
+- `stdout_truncated: true` in the result: the output was longer than the server keeps. `client.terminal.run` rejects then with `code: 'OUTPUT_TRUNCATED'`; what there is stands in `err.result`. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
 - Without `exclusive: true`, `sessions.create` on a number in use hands you the terminal somebody else works in.
 - Stop the command: `client.terminal.commands.cancel(commandId, undefined, slot)` sends Ctrl+C, and the shell survives. Only the first cancel acts (a second answers 409). For a hard stop make that first one forced (`{ force: true }`): it kills the shell too. A program that survives: Example 5.
-- When you are done, end the terminal you made: `client.terminal.sessions.delete('100', undefined, slot)`. By itself it ends after 5 minutes with no running program and nobody attached, and its results go with it.
+- When you are done, end the terminal you made: `client.terminal.sessions.delete('100', undefined, slot)`. By itself a kept terminal does not end while its shell runs, also when nobody is attached; once the shell has ended it is cleared away, normally 5 minutes after the last activity, and its results go with it.
 
 ### 2. One short command, no terminal kept
 
@@ -32856,6 +32873,7 @@ console.log(one.stdout, one.stderr, one.exitCode);
 ```
 
 Without a `terminalId` the command stops when the connection is lost: a long one goes into a terminal of its own (workflow 1).
+It ends when every program it started has closed its output. To leave a server running, put brackets around the whole line: `(cd app && node server.js) > server.log 2>&1 &`. Without them the call waits for the server, and the timeout (600 s unless given) stops it.
 
 ### 3. Drive a program on the screen (vim, htop, a menu)
 
@@ -32938,7 +32956,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `processes.pause` / `processes.resume` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `processes.resume`.
 - `processes.signal` by name matches the same way: the kernel `comm`, case-insensitive, so a name longer than 15 characters matches nothing (`404 PROCESS_NOT_FOUND`), and a server whose `/proc` shows another PID namespace refuses a name with `409 PID_NAMESPACE_MISMATCH`: there the pids `processes.list` shows are not the kit's own, so do not signal a pid taken from that list. Unlike pause and resume, `processes.signal` guards only SIGSTOP and SIGCONT: it attempts any other signal (SIGTERM, SIGKILL) to PID 1 or to the terminal server's own PID, subject only to the kernel's own protections, and stopping the terminal server ends the kit you are working through.
 - `sessions.sendMouseEvents` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
-- Idle reaping: `terminal-idle-timeout` **300s**; `ephemeral-result-timeout` 300s (min 10s).
+- Idle reaping: `terminal-idle-timeout` **300s** (a kept terminal only once its shell has ended); `ephemeral-result-timeout` 300s (min 10s).
 
 ## Common errors
 
@@ -32947,7 +32965,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - `404 SERVICE_INDEX_OUT_OF_RANGE` through a kit URL: the proxy refuses a terminal index above 9999, and an agent session's id on a `terminal-N` host.
 - `400` config-error on `sessions.create` — SSH/SOCKS5 partial validation (e.g. `ssh_user` without `ssh_host`, `socks5_port` out of range). The kit does NOT enforce mutual exclusion of `ssh_password` + `ssh_key`; both can coexist on a single session.
 - `409 EPHEMERAL_SESSION` on `sessions.create` — the `terminal_id` names a running ephemeral session, usually left by an `ephemeral=true` command sent to that id's own `terminal-N` host (the proxy pins it to N). That session has no `DISPLAY` and is reaped when idle, so it is not handed back as the session you asked for: if it is your own, `sessions.delete` it and create it again, else take another id (the delete ends somebody's command), and send one-off ephemeral commands to the `terminal-0` host.
-- `409 PROGRAM_IN_FRONT` on `commands.run`: somebody has a program open in that terminal, and the message names it. Nothing was typed or run. Use another terminal, or `ephemeral=true` without a terminal number. Do not retry with `into_program: true` unless the program should read the line as its input; `write`, `press` and `paste` are never refused.
+- `409 PROGRAM_IN_FRONT` on `commands.run`: somebody has a program open in that terminal, and the message names it. Nothing was typed or run. Use another terminal, or `ephemeral=true` without a terminal number. Do not retry with `into_program: true` to give the program input: what it types is the terminal's own shell line around the command, which only a shell in that program understands. Input goes through `write`, `press` and `paste`, which are never refused.
 - `409 PERSISTENT_SESSION` on `commands.run` with `ephemeral=true` — the `terminal_id` names a running session that has a display; turning it ephemeral would strip its display and reap it, so nothing runs. Drop it, or send the command to the `terminal-0` host.
 - `404` on `commands.get` once the result is gone: its session was removed (an ephemeral session holding results goes after `ephemeral-result-timeout` of inactivity with no attached client), or the session's result buffer filled and evicted it.
 - `404 COMMAND_NOT_FOUND` on `commands.get` or `commands.cancel`: the command id does not exist, or the request went to another terminal than the command's own. Pass the command's terminal as `{ serviceIndex: N }` in the template-vars argument (`0` for an ephemeral command).
@@ -33870,13 +33888,13 @@ Connects a service on the person's own machine with a Hoody computer. **EXPOSE**
 
 ## When to use
 
-- Show a website that runs on a laptop to somebody (HTTP/1.1 and WebSocket).
-- Let programs in the computer reach a database or another TCP service on a laptop.
+- Show a website that runs on the person's own device to somebody (HTTP/1.1 and WebSocket).
+- Let programs in the computer reach a database or another TCP service on that device.
 - See which tunnels a computer has, and close one.
 
 ## When NOT to use
 
-Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`, edge logs → `proxyLogs`, a whole laptop folder in the computer → `files` (`hoody share`), the laptop's internet address for the computer → `egress`.
+Computer-hosted HTTP → `exec`, browser → `browser`, one-shot HTTP → `curl`, edge logs → `proxyLogs`, a whole folder of their device in the computer → `files` (`hoody share`), their device's internet address for the computer → `egress`.
 
 ## Prerequisites
 
@@ -35301,7 +35319,7 @@ client.watch.kit.getHealth()
 
 - `CreateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: WatchEventKind[]|null, paths*: string[], recursive: bool|null, skip_hidden: bool|null }`
   - Create a watcher. Only `paths` is required. A field the service does not know (a misspelt option such as `recursiv`) is refused with 400 `INVALID_REQUEST` naming it, as on update, rather than ignored.
-  - `include` — Optional include glob patterns. If non-empty, a path must match one include; omitted or `[]` means no include filter.
+  - `include` — Optional include glob patterns. If non-empty, a path must match one include; omitted or `[]` means no include filter. `*` also matches `/`: `/srv/app/*.ts` takes the files of its subfolders too.
 - `UpdateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: WatchEventKind[]|null, paths: string[]|null, recursive: bool|null, skip_hidden: bool|null }`
   - … Every field is optional; an omitted field keeps the watcher's current value, but at least one field must be given. … Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap.
 - `WatchEventKind` — `"created" | "modified" | "removed" | "renamed" | "metadata" | "overflow" | "other"`

@@ -1,4 +1,4 @@
-> _**CLI skill · `curl` namespace** · ~4,048 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `curl` namespace** · ~4,122 tokens · hoody-sdk v1.0.12_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -70,7 +70,7 @@ A POST goes the same way, with the method and JSON body of workflow 1. Retries a
 
 ### 4. A request on a schedule
 
-**Six fields, seconds first, in UTC:** second, minute, hour, day, month, weekday. The five-field form is refused. It runs without you, also after a restart; runs missed while the computer was off are not made up, and a copy of the computer runs them too.
+**Six fields, seconds first, in UTC:** second, minute, hour, day, month, weekday. The five-field form is refused. A fixed UTC hour moves by one hour for the person when their clocks change: for the same local hour all year use `cron`, Example 1, with the computer's own `curl` as the command. It runs without you, also after a restart; runs missed while the computer was off are not made up, and a copy of the computer runs them too.
 
 ```bash
 SID=$(hoody curl schedules create --cron '0 0 7 * * *' --request-url https://example.com/ping --request-job-name morning-ping -o json \
@@ -102,7 +102,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 - **Not possible:** client certificates, an own CA file, an outbound proxy (use `egress`), multipart uploads, a body from a file on the computer.
 - An `Authorization` entry among the headers wins over the bearer token, which is then not sent.
 - **`hoody curl jobs result get` answers 200 for every stored answer**, whatever the target said: its status is in the header `X-Curl-Status`.
-- **Saved files** lie at `by-job/<job id>/<save_path>` (without a save path: the last part of the URL, or `download`). Links under `by-date/<day>/<job id>` and, for a host name, `by-domain/<host>/<job id>` show the same file, so a list can name it three times, and deleting one deletes the file. A request that saves without `async` returns no job id: find the file with `hoody curl storage list`. The save path is relative, without `..`.
+- **Saved files** lie at `by-job/<job id>/<save_path>` (without a save path: the last part of the URL, or `download`). Links under `by-date/<day>/<job id>` and, for a host name, `by-domain/<host>/<job id>` show the same file, so a list can name it three times, and deleting one deletes the file. For a body over 64 KiB the job's result goes with it: `hoody curl jobs result get` then answers 404 `FILE_NOT_FOUND`. A request that saves without `async` returns no job id: find the file with `hoody curl storage list`. The save path is relative, without `..`.
 - **Old downloads:** list all pages first, by date (`by-date/<day>/…`), show the person the list, then delete the agreed ones; nothing brings them back. A few files have no date link.
 - **Lists return everything when `limit` is left out.** The CLI stops at 10,000. `hoody curl jobs list` is newest first; read the status there, because `hoody curl jobs get` of a finished job carries the whole body.
 - **Cancelling only asks for it:** the job becomes `cancelled` a little later, and one that finished first stays as it is.

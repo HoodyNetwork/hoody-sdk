@@ -1,4 +1,4 @@
-> _**CLI skill · `daemon` namespace** · ~8,156 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `daemon` namespace** · ~8,228 tokens · hoody-sdk v1.0.12_
 
 # `daemon` — supervised programs: start, restart, logs
 
@@ -71,7 +71,7 @@ hoody --computer "$C" daemon programs logs get "$ID" --type stderr --lines 200
 
 ### 2. Put a password on the port first
 
-Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`hoody terminal system ports list`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
+Access rules belong to the computer, not to the program: show first which other sites this closes, and wait for the yes. **From then on every `http` port of the computer asks for a password, and this one opens only the ports you list**: list all that these visitors need, e.g. `[3000,3001]`. Look first what else runs (`hoody terminal system ports list`): a site that must stay open to everybody needs a group of its own, `api` skill, workflow 2, step a. Terminal, files and the agent stay open to whoever has their address, and the port's own link gives it away: to anyone but the owner give only a proxy alias or a `hoody.link` address of the port. The same group name would replace a group that is there: the block stops then, so take another name in every line. Rules by address or token: `api`.
 
 ```bash
 PW=$(openssl rand -hex 16); L="$HOME/web-guests.login"      # the login goes into this file, which must be new
@@ -140,7 +140,7 @@ hoody --computer "$C" daemon ephemeralprograms logs get "$QID" --type stdout --l
 Stop it early: `hoody --computer "$C" daemon ephemeralprograms stop "$QID"`. All that are listed: `hoody --computer "$C" daemon ephemeralprograms list`.
 
 - It runs once, even when it fails (unless you set `autorestart`), until it ends or you stop it, also after your session ends; a restart of the computer or of the daemon ends it. To cap its time: `--ttl 600` (seconds, up to 10 s late).
-- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, with single quotes inside the double ones: `sh -c "if python3 /home/user/job.py; then hoody notifications send --display-id 1 --summary 'job ok'; else hoody notifications send --display-id 1 --summary 'job failed'; exit 1; fi"` (without the `exit 1` a failed job would end with exit code 0); page `notifications` says how it reaches a phone.
+- **Read the exit code within 10 minutes of its end**: after that the id answers 404. The output stays on the computer: `/hoody/storage/hoody-daemon/logs/<temporary_id>/stdout.log` and `stderr.log`. For a long job let the command `echo` its result as well. **"Tell me when it is finished":** let the command send it, without any single quote inside: `--command 'sh -c "if python3 /home/user/job.py; then hoody --computer <computerId> notifications send --display-id 1 --summary job-ok; else hoody --computer <computerId> notifications send --display-id 1 --summary job-failed; exit 1; fi"'`. Put this computer's real id in: once somebody is signed in there, the command does not take its own computer by itself. Without the `exit 1` a failed job would end with exit code 0. Page `notifications` says how it reaches a phone.
 - `wait` answers as soon as the command runs or has ended: for a longer command you still poll.
 
 ### 5. Find a program, its state and its logs

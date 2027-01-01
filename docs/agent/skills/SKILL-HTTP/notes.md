@@ -1,4 +1,4 @@
-> _**HTTP skill · `notes` namespace** · ~15,764 tokens · hoody-sdk v1.0.11_
+> _**HTTP skill · `notes` namespace** · ~16,066 tokens · hoody-sdk v1.0.12_
 
 # `notes` — Find, write and share pages in Hoody Notes
 
@@ -99,7 +99,7 @@ send POST "/nodes/$PAGE/document/append" '{"markdown":"Watch the logs."}' -H "X-
 
 To link to another page, write `[Roadmap](/<notebookId>/<nodeId>)`. Add `#block=<blockId>` to the address for one place on it. `[[Roadmap]]` stays plain text in a Markdown write.
 
-**Change words.** Match the exact text, including capitals, within one line and one stretch of formatting. For a bold word, match just the bold word. Give a short label for Undo. Group up to 100 edits in one request to apply or undo them together. They run in order, all or none. Use one text edit per line.
+**Change words.** Match the exact text, including capitals, within one line and one stretch of formatting. For a bold word, match just the bold word, without its signs. **The new words are Markdown:** `[Roadmap](/<notebookId>/<nodeId>)` becomes a link and `**now**` bold. To keep a sign as text, put a backslash before it, such as `\*`; in code every sign stays as it is. `<br>` makes a line break within the block. A new heading, list item or paragraph needs a rewrite (below). Give a short label for Undo. Group up to 100 edits in one request to apply or undo them together. They run in order, all or none. Use one text edit per line. More than one match is refused: `"all":true` changes every match, `"block":"<id>"` looks only in that block's own text, not in blocks inside it (of a list item or task take the paragraph's id).
 
 ```bash
 KEY=$(openssl rand -hex 16)
@@ -116,7 +116,7 @@ EDIT=$(jq -r '.editId // empty' <<<"$RESULT")
 curl -sS --fail-with-body -X POST "$NB/nodes/$PAGE/document/edits/${EDIT:?}/undo" -H "X-Idempotency-Key: undo-$EDIT"
 ```
 
-Only the latest small edit can be undone, while the page is still as it left it. `editId: null` means nothing needed changing. For a rewrite or append, check the older versions instead.
+Only the latest small edit can be undone, while the page is still as it left it. `editId: null` means nothing needed changing. For a rewrite, check the older versions instead. Before several separate changes that the person may want to take back together, save a version: `POST "$NB/nodes/$PAGE/versions"` (workflow 6 brings it back). An append saves no version of the text before it: to take one back, read the page for a rewrite, remove only what you added and write it back with the version you read. An older version would also take away what others changed since.
 
 **Tick a box.** Take the id of the `taskItem` that holds the matching line. The paragraph with the words has its own id. Follow its `parentId` to the task. These examples stop unless exactly one task matches. Use `false` to untick it.
 
@@ -150,10 +150,11 @@ Check `blockCounts` after a rewrite for blocks kept, added and removed. A commen
 **If a change fails**
 
 - More than one page matches → show the paths and ask which one. More than one text match → include more words or choose `block`. Use `"all":true` only to change every match.
+- `409 text_is_block` → the new words would begin a heading, a list item or another block, or hold a `<!-- notes:block … -->` line. Nothing was changed. Keep the sign as text with a backslash before it, or rewrite the page.
 - `409 block_busy` → someone is typing there. Retry once a second for up to 30 seconds with the same body and key. Use that same window for a lost reply or `502`, `503`, `504`. If still busy, tell the person. Leave the block alone.
 - Stale edit or undo → read the `409`. Check `now`. For `page_changed`, compare `before`, `after` and `now` in `blocks` when present. Read the page and make a fresh edit if still needed.
 - No reply → repeat a keyed request with the exact same key and body. If the key is lost, check the page before adding anything again. The original request may still arrive.
-- Version conflict (`412 version_conflict`) → read again and redo your change on the new text.
+- Version conflict (`412 version_conflict`) → read again. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
 
 ### 3. Move a page, delete it or bring it back
 

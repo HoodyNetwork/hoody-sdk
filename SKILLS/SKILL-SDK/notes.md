@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~22,870 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `notes` namespace** · ~23,245 tokens · hoody-sdk v1.0.12_
 
 # `notes` — Find, write and share pages in Hoody Notes
 
@@ -84,9 +84,11 @@ const pageId = runbook.id;
 await notes.pages.append(pageId, 'Watch the logs.');
 ```
 
+A `pages.write` without a version creates a page, but refuses to replace other text. A job that keeps only its newest result gets a page of its own: made once with `pages.write`, then each time the `etag` from `pages.read(page, { edit: true })` goes into `pages.write(page, text, { etag })`.
+
 To link to another page, write `[Roadmap](/<notebookId>/<nodeId>)`. Add `#block=<blockId>` to the address for one place on it. `[[Roadmap]]` stays plain text in a Markdown write.
 
-**Change words.** Match the exact text, including capitals, within one line and one stretch of formatting. For a bold word, match just the bold word. Give a short label for Undo. Group up to 100 edits in one request to apply or undo them together. They run in order, all or none. Use one text edit per line.
+**Change words.** Match the exact text, including capitals, within one line and one stretch of formatting. For a bold word, match just the bold word, without its signs. **The new words are Markdown:** `[Roadmap](/<notebookId>/<nodeId>)` becomes a link and `**now**` bold. To keep a sign as text, put a backslash before it, such as `\*`; in code every sign stays as it is. `<br>` makes a line break within the block. A new heading, list item or paragraph needs a rewrite (below). Give a short label for Undo. Group up to 100 edits in one request to apply or undo them together. They run in order, all or none. Use one text edit per line. More than one match is refused: `all: true` changes every match, `block: '<id>'` looks only in that block's own text, not in blocks inside it (of a list item or task take the paragraph's id).
 
 ```typescript
 const change = await notes.pages.edit(pageId, { label: 'Release moved to Friday',
@@ -99,7 +101,7 @@ const change = await notes.pages.edit(pageId, { label: 'Release moved to Friday'
 if (change.editId) await notes.pages.undo(pageId, { editId: change.editId });
 ```
 
-Only the latest small edit can be undone, while the page is still as it left it. `editId: null` means nothing needed changing. For a rewrite or append, check the older versions instead.
+Only the latest small edit can be undone, while the page is still as it left it. `editId: null` means nothing needed changing. For a rewrite, check the older versions instead. Before several separate changes that the person may want to take back together, save a version: `client.notes.versions.create(nbId, pageId)` (workflow 6 brings it back). An append saves no version of the text before it: to take one back, read the page for a rewrite, remove only what you added and write it back with the version you read. An older version would also take away what others changed since.
 
 **Tick a box.** Take the id of the `taskItem` that holds the matching line. The paragraph with the words has its own id. Follow its `parentId` to the task. These examples stop unless exactly one task matches. Use `false` to untick it.
 
@@ -130,10 +132,11 @@ Check `blockCounts` after a rewrite for blocks kept, added and removed. A commen
 **If a change fails**
 
 - More than one page matches → show the paths and ask which one. More than one text match → include more words or choose `block`. Use `all: true` only to change every match.
+- `409 text_is_block` → the new words would begin a heading, a list item or another block, or hold a `<!-- notes:block … -->` line. Nothing was changed. Keep the sign as text with a backslash before it, or rewrite the page.
 - `409 block_busy` → someone is typing there. The page methods already wait up to 30 seconds. If still busy, tell the person. Leave the block alone.
 - Stale edit or undo → read the `409`. Check `now`. For `page_changed`, compare `before`, `after` and `now` in `blocks` when present. Read the page and make a fresh edit if still needed.
 - `outcome_unknown` → repeat the same call using the error's `idempotencyKey`, or its `editId` for undo. A move has no key, so look where the page is before you move it again.
-- Version conflict (`page_changed` or `412 version_conflict`) → read again and redo your change on the new text.
+- Version conflict (`page_changed` or `412 version_conflict`) → read again. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
 
 ### 3. Move a page, delete it or bring it back
 
@@ -1550,7 +1553,7 @@ client.notes.comments.list(notebookId: string, nodeId: string, options?: { count
 client.notes.comments.listAll(/* the arguments of list */)
 ```
 
-**Returns:** `Promise<Item<NotesCommentsListResponse>[]>` — every item of `data.comments`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
+**Returns:** `Promise<Item<NotesCommentsListResponse>[]>` — every item of `data.comments`, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1576,7 +1579,7 @@ client.notes.comments.listAnchors(notebookId: string, nodeId: string, options?: 
 client.notes.comments.listAnchorsAll(/* the arguments of listAnchors */)
 ```
 
-**Returns:** `Promise<Item<NotesCommentsListAnchorsResponse>[]>` — every item of `data.anchors`, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
+**Returns:** `Promise<Item<NotesCommentsListAnchorsResponse>[]>` — every item of `data.anchors`, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1587,7 +1590,7 @@ client.notes.comments.listAnchorsAll(/* the arguments of listAnchors */)
 client.notes.comments.listAnchorsIterator(/* the arguments of listAnchors */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesCommentsListAnchorsResponse>, void, unknown>` — one item of `data.anchors` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
+**Returns:** `AsyncGenerator<Item<NotesCommentsListAnchorsResponse>, void, unknown>` — one item of `data.anchors` per step, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comment-anchors`
 **CLI:** `hoody notes comments anchors list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---
@@ -1598,7 +1601,7 @@ client.notes.comments.listAnchorsIterator(/* the arguments of listAnchors */)
 client.notes.comments.listIterator(/* the arguments of list */)
 ```
 
-**Returns:** `AsyncGenerator<Item<NotesCommentsListResponse>, void, unknown>` — one item of `data.comments` per step, by offset.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
+**Returns:** `AsyncGenerator<Item<NotesCommentsListResponse>, void, unknown>` — one item of `data.comments` per step, by page.  |  **HTTP:** `GET /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments`
 **CLI:** `hoody notes comments list --notebook-id <notebook-id> --node-id <node-id>`
 
 ---

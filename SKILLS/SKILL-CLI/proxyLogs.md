@@ -1,4 +1,4 @@
-> _**CLI skill · `proxyLogs` namespace** · ~5,444 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `proxyLogs` namespace** · ~5,485 tokens · hoody-sdk v1.0.12_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -32,10 +32,10 @@ A service you host on a computer port (from any namespace, on a port the compute
 ### 1. List recent
 
 ```bash
-hoody proxy logs list --tail 50 -o json | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
+hoody proxy logs list --source edge --kind request --tail 50 -o json | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
 ```
 
-The newest 50 requests of this computer, the oldest of them first. Older ones: `--limit` with `--offset`. Who opened the person's own website on port 3000: add `--path=-http-3000.` (with the `=`) and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `--path=<host name>`. All of yesterday, in place of `--tail 50`: `--since-ms "$(date -d 'yesterday 00:00' +%s000)" --until-ms "$(( $(date -d 'today 00:00' +%s000) - 1 ))"` (Linux; in the time zone of the machine you type it on). It stops at 10,000 entries and says so on stderr: then ask for shorter times.
+The newest 50 requests of this computer, the oldest of them first. Keep `--source edge --kind request` whenever you list or count visits, in the statistics too: without them one visit is several entries. Older ones: `--limit` with `--offset`. Who opened the person's own website on port 3000: add `--path=-http-3000.` (with the `=`) and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `--path=<host name>`. All of yesterday, in place of `--tail 50`: `--since-ms "$(date -d 'yesterday 00:00' +%s000)" --until-ms "$(( $(date -d 'today 00:00' +%s000) - 1 ))"` (Linux; in the time zone of the machine you type it on). It stops at 10,000 entries and says so on stderr: then ask for shorter times.
 
 ### 2. Failed requests, with what the server answered
 

@@ -1,4 +1,4 @@
-> _**SDK skill · `proxyLogs` namespace** · ~8,905 tokens · hoody-sdk v1.0.11_
+> _**SDK skill · `proxyLogs` namespace** · ~8,948 tokens · hoody-sdk v1.0.12_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -32,11 +32,11 @@ A service you host on a computer port (from any namespace, on a port the compute
 ### 1. List recent
 
 ```typescript
-const r = await client.proxyLogs.list({ last: 50 });     // the newest 50, the oldest of them first
+const r = await client.proxyLogs.list({ last: 50, source: 'edge', kind: 'request' });     // the newest 50, the oldest of them first
 for (const e of r.data.entries ?? []) console.log(e.tsIso, e.status, e.method, e.url);
 ```
 
-Older ones: `limit` with `offset`. All: `proxyLogs.listAll` / `proxyLogs.listIterator`. Who opened the person's own website on port 3000: add `path: '-http-3000.'` and print `e.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `path: '<host name>'`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
+Keep `source: 'edge', kind: 'request'` whenever you list or count visits, in `getStats` too: without them one visit is several entries. Older ones: `limit` with `offset`. All: `proxyLogs.listAll` / `proxyLogs.listIterator`. Who opened the person's own website on port 3000: add `path: '-http-3000.'` and print `e.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `path: '<host name>'`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
 
 ### 2. Failed requests, with what the server answered
 

@@ -1,4 +1,4 @@
-> _**CLI skill · `files` namespace** · ~12,109 tokens · hoody-sdk v1.0.11_
+> _**CLI skill · `files` namespace** · ~12,257 tokens · hoody-sdk v1.0.12_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
@@ -106,7 +106,7 @@ hoody files zip /home/user/project --out-file ./project.zip      # a folder as o
 
 ### 6. Give someone else a file or a folder
 
-**Never send a link to the files kit** (`…-files-1.…`): whoever has it can read, change and delete every file of the computer, also with `?zip` or a short address on it. For the computer's owner such a link is fine. For anyone else: copy what they may have into a new folder that holds nothing else, set a password first, then serve only that folder on a port of its own (`daemon`). The password closes the computer's other `http` ports too, a public site as well: look what is served, tell the person and wait for their yes.
+**Never send a link to the files kit** (`…-files-1.…`): whoever has it can read, change and delete every file of the computer, also with `?zip` or a short address on it. For the computer's owner such a link is fine. For anyone else: copy what they may have into a new folder that holds nothing else, set a password first, then serve only that folder on a port of its own (`daemon`), and give them only a proxy alias of that port. The port's own link holds the computer's ids: by default whoever has them can open its terminal and files too, and the password on the port does not change that. The password closes the computer's other `http` ports too, a public site as well: look what is served, tell the person and wait for their yes.
 
 A folder as one zip, by a link for the computer's owner only (local folders; the owner needs no file on disk for it):
 
@@ -129,24 +129,26 @@ mkdir "$DIR"; hoody files zip /home/user/photos --out-file "$DIR/photos.zip"    
 V=$(hoody computers proxy permissions get -o json | jq -er .file_version)
 V=$(hoody computers proxy groups password set "$NAME" --auth-username guest --auth-password "$PW" --salt "$(openssl rand -hex 8)" --if-match "file:v$V" -o json | jq -er .file_version)
 hoody computers proxy groups permissions set "$NAME" http --access "[$PORT]" --if-match "file:v$V"
-URL=$(hoody open http "$PORT" --path /photos.zip --url)
+# A short address: the port's own link holds the computer's ids, and with them anyone finds the terminal and the files
+A=$(hoody proxy aliases create --computer-id "$HOODY_COMPUTER_ID" --program http --port "$PORT" --target-path /photos.zip --no-allow-path-override -o json)
+AID=$(jq -er .id <<<"$A"); URL=$(jq -er .url <<<"$A")
 code() { curl -s -o /dev/null -w '%{http_code}' "$URL" || true; }
 for _ in $(seq 30); do [ "$(code)" != 401 ] || break; sleep 2; done      # the rule takes 10 to 20 seconds
-[ "$(code)" = 401 ] || { echo "the link asks for no password: nothing is served"; exit 1; }
+[ "$(code)" = 401 ] || { echo "the link is not ready or asks for no password: nothing is served. Alias id: $AID"; exit 1; }
 ID=$(hoody daemon programs create --name "$NAME" --user user --boot --cwd "$DIR" --ready-port "$PORT" \
   --command "python3 -m http.server $PORT --bind 0.0.0.0 --directory $DIR" -o json | jq -er .program.id)
 hoody daemon programs start "$ID" --if-not-running --wait --timeout 20
 curl -fsS --retry 5 -u "guest:$PW" "$URL" | cmp - "$DIR/photos.zip"      # the exact link gives the exact file
 (umask 077; echo "user guest, password $PW" > "$DIR-login.txt")
-echo "Link: $URL   Login: $DIR-login.txt   Program id, to end it: $ID"
+echo "Link: $URL   Login: $DIR-login.txt   To end it: program id $ID, alias id $AID"
 )
-# End it: hoody daemon programs delete <that id> -y
+# End it: hoody daemon programs delete <program id> -y; hoody proxy aliases delete <alias id> -y
 ```
 The other person needs no Hoody account. Name the login file in the chat, not the login. The access rule stays after the end; `SKILL-CLI.md § Proxy URLs` ("How to gate") has the rules in full.
 
 ### 7. A big file in parts
 
-`hoody files upload` and `hoody files append` refuse more than 128 MiB at once. For several GB take `rsync` or `hoody pipe` (`SKILL-CLI.md § The person's own laptop`), or parts: the first part creates, the others append.
+`hoody files upload` and `hoody files append` take up to 10 GiB at once, from disk or from a pipe. For a bigger file take `rsync` or `hoody pipe` (`SKILL-CLI.md § Their own device`), or parts: the first part creates, the others append.
 
 ```bash
 D=$(mktemp -d ./parts.XXXXXX) && split -b 8M -d -a 4 ./big.bin "$D/part." &&      # a new folder: only parts of this file are in it
@@ -166,8 +168,8 @@ hoody files get /reports --backend-id "$BID" &&      # read it directly
 MID=$(hoody files mounts create --backend-id "$BID" --label my-sftp --mount-path /hoody/mounts/permanent/my-sftp -o json | jq -er '.data.id')      # or as a folder
 # To end it: hoody files mounts delete "$MID" && hoody files backends delete "$BID"
 ```
-- **A folder of the person's laptop inside the computer:** on the laptop `hoody -c <computerId> share ./photos --read-only`. It appears as `/hoody/mounts/permanent/photos` and works while that command runs and the laptop is online; `hoody share list` and `hoody share stop <name>` manage it. Everything in the folder can be read in the computer, `.env` and key files too. Without `--read-only` the computer can change the laptop's files. It needs rclone on the laptop, a Mac or Linux. For Windows and everything else between the two machines: section "The person's own laptop" of `SKILL-CLI.md`.
-- **The computer's files as a folder on the laptop:** `hoody mount <computerId> <localDir>` (Quirks).
+- **A folder of the person's own device inside the computer:** on their device `hoody -c <computerId> share ./photos --read-only`. It appears as `/hoody/mounts/permanent/photos` and works while that command runs and their device is online; `hoody share list` and `hoody share stop <name>` manage it. Everything in the folder can be read in the computer, `.env` and key files too. Without `--read-only` the computer can change the files on their device. It needs rclone there, and a Mac or Linux. For Windows and everything else between the two machines: section "Their own device" of `SKILL-CLI.md`.
+- **The computer's files as a folder on their device:** `hoody mount <computerId> <localDir>` (Quirks).
 
 Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and puts the JSON it prints into a private file that you name, never into the chat. Send all of it from that file, as one string, as `--backend-token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
 
