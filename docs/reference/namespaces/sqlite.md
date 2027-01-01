@@ -1,6 +1,6 @@
 # `sqlite` — 42 methods
 
-**Version:** 1.0.11
+**Version:** 1.0.12
 **Accessor:** `client.sqlite`
 
 ```typescript
@@ -281,7 +281,7 @@ client.sqlite.kv.clearTtl(key: string, options: { db: string; table?: string; hi
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name (supports / for hierarchical keys) |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `history` | `boolean` | No | query | Store this write's value in history; false records only that the write happened, not what it wrote |
@@ -308,7 +308,7 @@ client.sqlite.kv.decrement(key: string, options: { db: string; table?: string; d
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `delta` | `number` | No | query | Amount to decrement: a positive integer; the operation sets the direction |
@@ -337,7 +337,7 @@ client.sqlite.kv.delete(key: string, options: { db: string; table?: string; hist
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path or directory |
 | `table` | `string` | No | query | Custom table name |
 | `history` | `boolean` | No | query | Store this write's value in history; false records only that the write happened, not what it wrote |
@@ -390,7 +390,7 @@ client.sqlite.kv.exists(key: string, options: KvExistsOptions, templateVars?: { 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path or directory |
 | `table` | `string` | No | query | Custom table name |
 | `ifNoneMatch` | `string` | No | header | Answers 304 while the key's current ETag matches. |
@@ -414,7 +414,7 @@ client.sqlite.kv.get(key: string, options: { db: string; table?: string; path?: 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name (supports / for hierarchical keys) |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path or directory |
 | `table` | `string` | No | query | Custom table name |
 | `path` | `string` | No | query | JSON path for nested value extraction. The extracted value is returned as JSON with an X-JSON-Path header; a path that does not exist in the value answers 404. Ignored with at_timestamp. |
@@ -443,7 +443,7 @@ client.sqlite.kv.getEntry(key: string, options: { db: string; table?: string; ti
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name (supports / for hierarchical keys) |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `timeout` | `number` | No | query | Deadline for this request, in whole seconds, clamped to [1, 300]. Once it passes, a long operation stops at its next checkpoint rather than being cut off mid-step; a step already running, such as a filesystem scan or a wait for another writer, finishes first. A request that has not finished by then answers 503 REQUEST_TIMEOUT, except that a write which has already committed still returns its success. A value that is not a whole number is ignored and the default applies. This is a server-side deadline, not a client transport timeout. Omitted, the server default applies (30 seconds unless the deployment overrides it). |
@@ -492,7 +492,7 @@ client.sqlite.kv.getSnapshot(key: string, options: { db: string; op_number: numb
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `op_number` | `number` | Yes | query | Operation number to reconstruct from |
 | `table` | `string` | No | query | Custom table name |
@@ -516,7 +516,7 @@ client.sqlite.kv.increment(key: string, options: { db: string; table?: string; d
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `delta` | `number` | No | query | Amount to increment: a positive integer; the operation sets the direction |
@@ -678,7 +678,7 @@ client.sqlite.kv.listHistory(key: string, options: { db: string; table?: string;
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `limit` | `number` | No | query | Maximum number of operations to return (0 → default 50, clamped to maximum 1000) |
@@ -729,7 +729,7 @@ client.sqlite.kv.rollback(key: string, options: { db: string; table?: string; st
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `steps` | `number` | No | query | Number of operations to undo, 1 to 50000 |
@@ -758,7 +758,7 @@ client.sqlite.kv.set(key: string, data: SqliteKvSetRequest, options: { db: strin
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `data` | `SqliteKvSetRequest` | Yes | body |  |
 | `db` | `string` | Yes | query | Database file path or directory |
 | `table` | `string` | No | query | Custom table name |
@@ -817,7 +817,7 @@ client.sqlite.kv.setTtl(key: string, options: { db: string; ttl: number; table?:
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name (supports / for hierarchical keys) |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `ttl` | `number` | Yes | query | Seconds from now until the key expires; at least 1 |
 | `table` | `string` | No | query | Custom table name |
@@ -872,7 +872,7 @@ client.sqlite.kv.arrays.pop(key: string, options: { db: string; table?: string; 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
 | `path` | `string` | No | query | JSON path to nested array |
@@ -900,7 +900,7 @@ client.sqlite.kv.arrays.push(key: string, data: SqliteKvArraysPushRequest, optio
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `data` | `SqliteKvArraysPushRequest` | Yes | body |  |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |
@@ -929,7 +929,7 @@ client.sqlite.kv.arrays.remove(key: string, data: SqliteKvArraysRemoveRequest | 
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `key` | `string` | Yes | path | Key name |
+| `key` | `string` | Yes | path | Key name. A / in it stands as %2F in the address |
 | `data` | `SqliteKvArraysRemoveRequest \| undefined` | Yes | body |  |
 | `db` | `string` | Yes | query | Database file path |
 | `table` | `string` | No | query | Custom table name |

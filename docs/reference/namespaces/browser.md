@@ -1,6 +1,6 @@
 # `browser` — 72 methods
 
-**Version:** 1.0.11
+**Version:** 1.0.12
 **Accessor:** `client.browser`
 
 ```typescript

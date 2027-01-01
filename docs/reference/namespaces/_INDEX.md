@@ -1,6 +1,6 @@
 # Namespace Index
 
-**Version:** 1.0.11
+**Version:** 1.0.12
 
 | Namespace | Description | Methods | Services | Accessor |
 |-----------|-------------|---------|----------|----------|

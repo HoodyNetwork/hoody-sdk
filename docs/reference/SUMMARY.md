@@ -1,6 +1,6 @@
 # Hoody SDK reference documentation
 
-**Version:** 1.0.11
+**Version:** 1.0.12
 **SDK Methods:** 1797
 **CLI Commands:** 1503
 **Namespaces:** 21
