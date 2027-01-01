@@ -397,6 +397,14 @@ export abstract class MailCodesServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // The call's own limit in seconds (wait_seconds): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.query as { wait_seconds?: unknown } | undefined)?.wait_seconds].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
     // This operation's own deadline (x-request-timeout): the least the call waits, unless the
     // caller passes timeoutMs. A longer client timeout, or none (0), stands.
     if (requestData.timeoutMs === undefined) {

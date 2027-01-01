@@ -418,6 +418,16 @@ Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    // The call's own limit in seconds (timeout, retry_count, retry_delay): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.body as { mode?: unknown } | undefined)?.mode === 'async' ? 0 : (Number((requestData.body as { timeout?: unknown } | undefined)?.timeout ?? 0) || ((Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0) && 30)) * (1 + (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0)) + (Number((requestData.body as { retry_delay?: unknown } | undefined)?.retry_delay ?? 0) || 1) * (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0) * (1 + (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0)) / 2].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
+    // A redirect here is the answer of the page that was asked: it is given back, never followed from this machine.
+    requestData.redirect = 'manual';
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
@@ -508,6 +518,16 @@ Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    // The call's own limit in seconds (timeout, retry_count, retry_delay): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.body as { mode?: unknown } | undefined)?.mode === 'async' ? 0 : (Number((requestData.body as { timeout?: unknown } | undefined)?.timeout ?? 0) || ((Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0) && 30)) * (1 + (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0)) + (Number((requestData.body as { retry_delay?: unknown } | undefined)?.retry_delay ?? 0) || 1) * (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0) * (1 + (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0)) / 2].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
+    // A redirect here is the answer of the page that was asked: it is given back, never followed from this machine.
+    requestData.redirect = 'manual';
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
@@ -598,6 +618,16 @@ Recurring requests are created with `POST /api/v1/curl/schedule`; this endpoint 
     if (requestOptions?.maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = requestOptions.maxResponseBytes;
     }
+    // The call's own limit in seconds (timeout, retry_count, retry_delay): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.body as { mode?: unknown } | undefined)?.mode === 'async' ? 0 : (Number((requestData.body as { timeout?: unknown } | undefined)?.timeout ?? 0) || ((Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0) && 30)) * (1 + (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0)) + (Number((requestData.body as { retry_delay?: unknown } | undefined)?.retry_delay ?? 0) || 1) * (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0) * (1 + (Number((requestData.body as { retry_count?: unknown } | undefined)?.retry_count ?? 0) || 0)) / 2].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
+    // A redirect here is the answer of the page that was asked: it is given back, never followed from this machine.
+    requestData.redirect = 'manual';
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
     return this.http.post<ApiResponse<unknown>>(requestUrl, requestData);

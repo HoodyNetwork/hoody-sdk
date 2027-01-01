@@ -575,7 +575,7 @@ Credentials in each `request` read `[REDACTED]`, as in `GET /api/v1/curl/jobs/{i
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.

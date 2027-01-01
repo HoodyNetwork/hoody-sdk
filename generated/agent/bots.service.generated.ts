@@ -617,7 +617,7 @@ export abstract class BotsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -1387,7 +1387,8 @@ export abstract class BotsServiceBase {
 
   /**
    * Async iterator helper for paginated operation getArchive.
-   * Advances option `since` (cursor); starts where the caller's arguments say.
+   * By default it advances option `since` (cursor); starts where the caller's arguments say.
+   * With `before` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
    */
   async *getArchiveIterator(
     ...args: Parameters<BotsServiceBase['getArchive']>
@@ -1474,6 +1475,9 @@ export abstract class BotsServiceBase {
     let largestTotal: number | undefined;
     // Only a walk from the very first row can hold `total` to an exact count.
     const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
+    // Read back from a point: the forward cursor is refused beside these, and each page is older than the one before.
+    const backSlots = [{ kind: 'options', index: 1, key: 'before' }] as { kind: 'options' | 'body'; index: number; key: string }[];
+    const readsBack = backSlots.some((slot) => readSlot(slot) !== undefined && readSlot(slot) !== null);
 
     for (let pageCount = 1; ; pageCount += 1) {
       if (pageCount > maxPages) {
@@ -1490,7 +1494,7 @@ export abstract class BotsServiceBase {
         }
       }
 
-      if (advanceSlot !== null) {
+      if (advanceSlot !== null && (!readsBack || pageCount === 1)) {
         writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
       }
 
@@ -1504,6 +1508,20 @@ export abstract class BotsServiceBase {
         throw new Error(`getArchiveIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
       }
       const pageItems = (Array.isArray(items) ? items : []) as (NonNullable<AgentBotsGetArchiveResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[];
+      if (readsBack) {
+        if (pageItems.length === 0 && pageCount > 1) {
+          throw new Error(`getArchiveIterator: the page before said older rows follow, but none came: they were moved or deleted while this list was read. Read it again.`);
+        }
+        yield* pageItems;
+        if (this.getPathValue(response, 'data.has_more') !== true) return;
+        const older = this.getPathValue(response, 'data.before');
+        if (!isCursor(older) || older === readSlot(backSlots[0]!)) {
+          throw new Error(`getArchiveIterator: the response says more rows stand before these but names no earlier "data.before" to go on from.`);
+        }
+        for (const slot of backSlots) writeSlot(slot, undefined);
+        writeSlot(backSlots[0]!, older);
+        continue;
+      }
 
       const total = totalPath === null ? undefined : this.getPathValue(response, totalPath);
       if (advanceMode === 'single' && typeof total === 'number' && Number.isFinite(total) && pageItems.length < total) {
@@ -1540,7 +1558,7 @@ export abstract class BotsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -1626,6 +1644,7 @@ export abstract class BotsServiceBase {
   /**
    * Fetch every item across all pages for operation getArchive, as one array.
    * Use getArchiveIterator to read page by page.
+   * With `before` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
    */
   async getArchiveAll(
     ...args: Parameters<BotsServiceBase['getArchive']>
@@ -1636,6 +1655,9 @@ export abstract class BotsServiceBase {
     for await (const item of this.getArchiveIterator(...args)) {
       items.push(item);
     }
+    // Read back from a point, the pages came newest first.
+    const rowOf = (item: unknown): number => (item as { seq: number }).seq;
+    items.sort((a, b) => rowOf(a) - rowOf(b));
     return items;
   }
 
@@ -2051,7 +2073,7 @@ export abstract class BotsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -2811,7 +2833,8 @@ export abstract class BotsServiceBase {
 
   /**
    * Async iterator helper for paginated operation getLogs.
-   * Advances option `since` (cursor); starts where the caller's arguments say.
+   * By default it advances option `since` (cursor); starts where the caller's arguments say.
+   * With `before` or `tail: true` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
    */
   async *getLogsIterator(
     ...args: Parameters<BotsServiceBase['getLogs']>
@@ -2898,6 +2921,9 @@ export abstract class BotsServiceBase {
     let largestTotal: number | undefined;
     // Only a walk from the very first row can hold `total` to an exact count.
     const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
+    // Read back from a point: the forward cursor is refused beside these, and each page is older than the one before.
+    const backSlots = [{ kind: 'options', index: 1, key: 'before' }, { kind: 'options', index: 1, key: 'tail' }] as { kind: 'options' | 'body'; index: number; key: string }[];
+    const readsBack = backSlots.some((slot) => readSlot(slot) !== undefined && readSlot(slot) !== null);
 
     for (let pageCount = 1; ; pageCount += 1) {
       if (pageCount > maxPages) {
@@ -2914,7 +2940,7 @@ export abstract class BotsServiceBase {
         }
       }
 
-      if (advanceSlot !== null) {
+      if (advanceSlot !== null && (!readsBack || pageCount === 1)) {
         writeSlot(advanceSlot, advanceMode === 'cursor' ? cursor : position);
       }
 
@@ -2928,6 +2954,20 @@ export abstract class BotsServiceBase {
         throw new Error(`getLogsIterator: the response field "${itemsPath}" is not a list, so this response is not a page of items.`);
       }
       const pageItems = (Array.isArray(items) ? items : []) as (NonNullable<AgentBotsGetLogsResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { items?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown)[];
+      if (readsBack) {
+        if (pageItems.length === 0 && pageCount > 1) {
+          throw new Error(`getLogsIterator: the page before said older rows follow, but none came: they were moved or deleted while this list was read. Read it again.`);
+        }
+        yield* pageItems;
+        if (this.getPathValue(response, 'data.has_more') !== true) return;
+        const older = this.getPathValue(response, 'data.before');
+        if (!isCursor(older) || older === readSlot(backSlots[0]!)) {
+          throw new Error(`getLogsIterator: the response says more rows stand before these but names no earlier "data.before" to go on from.`);
+        }
+        for (const slot of backSlots) writeSlot(slot, undefined);
+        writeSlot(backSlots[0]!, older);
+        continue;
+      }
 
       const total = totalPath === null ? undefined : this.getPathValue(response, totalPath);
       if (advanceMode === 'single' && typeof total === 'number' && Number.isFinite(total) && pageItems.length < total) {
@@ -2964,7 +3004,7 @@ export abstract class BotsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -3050,6 +3090,7 @@ export abstract class BotsServiceBase {
   /**
    * Fetch every item across all pages for operation getLogs, as one array.
    * Use getLogsIterator to read page by page.
+   * With `before` or `tail: true` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
    */
   async getLogsAll(
     ...args: Parameters<BotsServiceBase['getLogs']>
@@ -3060,6 +3101,9 @@ export abstract class BotsServiceBase {
     for await (const item of this.getLogsIterator(...args)) {
       items.push(item);
     }
+    // Read back from a point, the pages came newest first.
+    const rowOf = (item: unknown): number => (item as { seq: number }).seq;
+    items.sort((a, b) => rowOf(a) - rowOf(b));
     return items;
   }
 

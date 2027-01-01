@@ -1460,6 +1460,14 @@ export abstract class HooksServiceBase {
     if (maxResponseBytes !== undefined) {
       requestData.maxResponseBytes = maxResponseBytes;
     }
+    // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.body as { shipped_id?: unknown } | undefined)?.shipped_id ? 0 : (requestData.body as { command?: unknown } | undefined)?.command ? (Number.isInteger((requestData.body as { timeout?: unknown } | undefined)?.timeout) && Number((requestData.body as { timeout?: unknown } | undefined)?.timeout) > 0 ? Math.min(Number((requestData.body as { timeout?: unknown } | undefined)?.timeout), 60) : 60) : 120].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;

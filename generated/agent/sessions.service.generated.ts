@@ -727,7 +727,7 @@ export abstract class SessionsServiceBase {
   /**
    * Async iterator helper for paginated operation list.
    * Advances option `page` (page); starts where the caller's arguments say.
-   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
    */
   async *listIterator(
     ...args: Parameters<SessionsServiceBase['list']>
@@ -812,6 +812,13 @@ export abstract class SessionsServiceBase {
     let previousIdentities: string | undefined;
     // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
     let largestTotal: number | undefined;
+    // A new row on top moves the others down, so the next page starts with rows already given.
+    const keyOf = (item: unknown): string | undefined => {
+      const values = ['realm', 'id'].map((name) => (item as Record<string, unknown> | null | undefined)?.[name]);
+      return values.every((value) => typeof value === 'string') ? JSON.stringify(values) : undefined;
+    };
+    const givenKeys = new Set<string | undefined>();
+    let previousTotal: number | undefined;
     // Only a walk from the very first row can hold `total` to an exact count.
     const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
 
@@ -880,7 +887,7 @@ export abstract class SessionsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -899,7 +906,10 @@ export abstract class SessionsServiceBase {
         && new Set(ids).size === ids.length
         ? JSON.stringify(pageItems)
         : undefined;
-      if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+      // As many new rows as a page holds give the same page again; the total then grew.
+      const grew = totalCount !== undefined && previousTotal !== undefined && totalCount > previousTotal;
+      previousTotal = totalCount;
+      if (echo === undefined && identities !== undefined && identities === previousIdentities && !grew) {
         throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
       }
       previousIdentities = identities;
@@ -918,9 +928,11 @@ export abstract class SessionsServiceBase {
           }
         }
       }
-      for (const item of pageItems) {
-        yield item;
+      const pageKeys = pageItems.map(keyOf);
+      for (const [index, item] of pageItems.entries()) {
+        if (!givenKeys.has(pageKeys[index])) yield item;
       }
+      for (const key of pageKeys) if (key !== undefined) givenKeys.add(key);
 
       if (advanceMode === 'single') return;
 
@@ -966,7 +978,7 @@ export abstract class SessionsServiceBase {
   /**
    * Fetch every item across all pages for operation list, as one array.
    * Use listIterator to read page by page.
-   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
    */
   async listAll(
     ...args: Parameters<SessionsServiceBase['list']>
@@ -1552,7 +1564,7 @@ export abstract class SessionsServiceBase {
   /**
    * Switch the chat agent.
    *
-   * Live chat-agent switch (echoed as an event). On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn (a switch sent during a turn applies when it ends); its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
+   * Live chat-agent switch (echoed as an event). A switch sent during a turn applies when it ends, also when the turn waits for an approval or an answer; a restart of the agent, or the session's last client leaving, before that loses it. On a native session, an agent that pins a model moves the session onto that model, replacing a model chosen at create or with PATCH /api/v1/agent/sessions/{id}/model (scope session); switching back does not restore it, so set the model again after the switch if it must stay. An agent that pins none keeps the current model. The model in force is in the event.init_state the switch sends and in GET /api/v1/agent/sessions/{id}. On a Claude Code (delegated) session the agent's instructions, tools and skills apply from the next turn; its pinned model does not (the session keeps its Claude model); an installed Claude Code bridge too old to switch it mid-session is refused 409 delegated_session and the agent does not change; while the session is still connecting the change is accepted and then refused with an error event (code delegated_session), the agent stays unchanged, so read the session state back. An agent that does not exist in the session's realm (or whose definition cannot be parsed) is refused 422 unknown_chat_agent (details.field agent) and the agent does not change. An agent whose pinned model is a speech model (or a fusion composite naming one) is refused 422 model_unavailable (details.reason speech_model) and the agent does not change. A switch to a tool-ceiling agent (script-writer, github-installer, hub-designer), or away from a session running one, is refused 400 bad_request (details.field agent): its tools are fixed at start. The orchestrator persona is refused 400 bad_request (details.field agent): orchestrator mode selects it. The reply waits for the daemon to admit or refuse the switch (an empty agent included); with no answer within the wait it is 503 admission_unconfirmed, and the switch may still apply, so read the session back before sending it again.
    */
   async setAgent(id: string, data?: AgentSessionsSetAgentRequest, options?: { cwd?: string; configDir?: string; toolComputer?: string; agentRealm?: "global" | (string & {}); signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<AgentSessionsSetAgentResponse> {
    const { cwd, configDir, toolComputer, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2811,7 +2823,7 @@ export abstract class SessionsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -3888,7 +3900,7 @@ The script can be made while its address is not: read public_address.state. A re
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -5075,7 +5087,7 @@ The script can be made while its address is not: read public_address.state. A re
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.

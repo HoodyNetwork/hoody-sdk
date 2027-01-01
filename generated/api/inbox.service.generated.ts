@@ -490,7 +490,7 @@ export abstract class InboxServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -791,19 +791,24 @@ export abstract class InboxServiceBase {
   /**
    * Async iterator helper for paginated operation list.
    * Advances option `page` (page); starts where the caller's arguments say.
-   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+   * With `before` it goes on from that cursor instead, page by page, and adds no `page`.
    */
   async *listIterator(
     ...args: Parameters<InboxServiceBase['list']>
   ): AsyncGenerator<(NonNullable<ApiInboxListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends readonly (infer TItem)[] ? TItem : unknown) : unknown), void, unknown> {
     const paginationType = 'page-number';
-    const advanceMode = 'page' as 'page' | 'offset' | 'cursor' | 'single';
+    // With this parameter the list reads on from a cursor, and a page or offset beside it is refused or ignored.
+    // An empty one selects paging by number and is passed on as it is, to the usual checks.
+    const given = (args[0] as Record<string, unknown> | undefined)?.['before'];
+    const byCursor = given !== undefined && given !== null && given !== '';
+    const advanceMode = (byCursor ? 'cursor' : 'page') as 'page' | 'offset' | 'cursor' | 'single';
     const itemsPath = 'data';
     const itemsFallbackPath: string | null = null;
-    const totalPath: string | null = 'pagination.total';
-    const nextCursorPath: string | null = null;
-    const hasMorePath: string | null = null;
-    const advanceSlot = { kind: 'options', index: 0, key: 'page' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const totalPath: string | null = byCursor ? null : 'pagination.total';
+    const nextCursorPath: string | null = byCursor ? 'pagination.next_cursor' : null;
+    const hasMorePath: string | null = byCursor ? null : null;
+    const advanceSlot = (byCursor ? { kind: 'options', index: 0, key: 'before' } : { kind: 'options', index: 0, key: 'page' }) as { kind: 'options' | 'body'; index: number; key: string } | null;
     const limitSlot = { kind: 'options', index: 0, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
     const defaultLimit = 20 as number | null;
     const maxPages = 1000;
@@ -874,6 +879,13 @@ export abstract class InboxServiceBase {
     let previousIdentities: string | undefined;
     // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
     let largestTotal: number | undefined;
+    // A new row on top moves the others down, so the next page starts with rows already given.
+    const keyOf = (item: unknown): string | undefined => {
+      const values = ['id'].map((name) => (item as Record<string, unknown> | null | undefined)?.[name]);
+      return values.every((value) => typeof value === 'string') ? JSON.stringify(values) : undefined;
+    };
+    const givenKeys = new Set<string | undefined>();
+    let previousTotal: number | undefined;
     // Only a walk from the very first row can hold `total` to an exact count.
     const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
 
@@ -942,7 +954,7 @@ export abstract class InboxServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -961,7 +973,10 @@ export abstract class InboxServiceBase {
         && new Set(ids).size === ids.length
         ? JSON.stringify(pageItems)
         : undefined;
-      if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+      // As many new rows as a page holds give the same page again; the total then grew.
+      const grew = totalCount !== undefined && previousTotal !== undefined && totalCount > previousTotal;
+      previousTotal = totalCount;
+      if (echo === undefined && identities !== undefined && identities === previousIdentities && !grew) {
         throw new Error(`listIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
       }
       previousIdentities = identities;
@@ -980,9 +995,11 @@ export abstract class InboxServiceBase {
           }
         }
       }
-      for (const item of pageItems) {
-        yield item;
+      const pageKeys = pageItems.map(keyOf);
+      for (const [index, item] of pageItems.entries()) {
+        if (!givenKeys.has(pageKeys[index])) yield item;
       }
+      for (const key of pageKeys) if (key !== undefined) givenKeys.add(key);
 
       if (advanceMode === 'single') return;
 
@@ -1028,7 +1045,8 @@ export abstract class InboxServiceBase {
   /**
    * Fetch every item across all pages for operation list, as one array.
    * Use listIterator to read page by page.
-   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+   * With `before` it goes on from that cursor instead, page by page, and adds no `page`.
    */
   async listAll(
     ...args: Parameters<InboxServiceBase['list']>

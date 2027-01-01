@@ -403,6 +403,14 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.query as { timeout?: unknown } | undefined)?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
@@ -513,6 +521,14 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.query as { timeout?: unknown } | undefined)?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
@@ -607,6 +623,14 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.query as { timeout?: unknown } | undefined)?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;
@@ -618,7 +642,7 @@ export abstract class DatabasesServiceBase {
   /**
    * Run a database maintenance operation
    *
-   * Run a maintenance operation that cannot execute inside the transactional POST /api/v1/sqlite/db endpoint: `wal_checkpoint_truncate` (PRAGMA wal_checkpoint(TRUNCATE)), `vacuum_into` (VACUUM INTO dest_path; dest_path is jailed like the db parameter and must not already exist; missing parent folders of dest_path are created), `quick_check` (PRAGMA quick_check; `result` carries the first result row, "ok" on a healthy database), `restore` (replace the whole content of the database with the SQLite database at src_path, such as a vacuum_into copy, then start a new KV change-capture epoch as reset_changes does; it runs as one write transaction, so open readers and later requests see either the old or the restored content, never a mix; a restore refused or failed before its copy commits, or out of time, changes nothing; src_path is jailed like the db parameter and is only read; a source whose page size differs from the database's is refused with 400), or `reset_changes` (start a new KV change-capture epoch: every change cursor and every KV ETag of the database stops matching, so clients re-read). To restore a backup, use `restore`: a file copied over a database that is open here is not seen consistently, because its old -wal file and the cached pages stay in use. The operation runs directly on the database connection, fenced from concurrent query handlers. The database is never created: a missing file is a 404. Long VACUUMs can extend the request deadline via the `?timeout=` query parameter (clamped to 5m).
+   * Run a maintenance operation that cannot execute inside the transactional POST /api/v1/sqlite/db endpoint: `wal_checkpoint_truncate` (PRAGMA wal_checkpoint(TRUNCATE)), `vacuum_into` (VACUUM INTO dest_path; dest_path is jailed like the db parameter and must not already exist; missing parent folders of dest_path are created), `quick_check` (PRAGMA quick_check; `result` carries the first result row, "ok" on a healthy database), `restore` (replace the whole content of the database with the SQLite database at src_path, such as a vacuum_into copy, then start a new KV change-capture epoch as reset_changes does; it runs as one write transaction, so open readers and later requests see either the old or the restored content, never a mix; a restore refused or failed before its copy commits, or out of time, changes nothing; src_path is jailed like the db parameter and is only read; a source whose page size differs from the database's is refused with 400), or `reset_changes` (start a new KV change-capture epoch: every change cursor and every KV ETag of the database stops matching, so clients re-read). To restore a backup, use `restore`: a file copied over a database that is open here is not seen consistently, because its old -wal file and the cached pages stay in use. `vacuum_into` and `quick_check` only read the database and run beside other requests; the copy holds one state of the database, from the moment the copying itself begins. While a copy runs, the -wal file keeps every write that is stored meanwhile, so leave free space for it. The other operations wait until the requests that use the database have ended, and later requests wait for them. The database is never created: a missing file is a 404. Long VACUUMs can extend the request deadline via the `?timeout=` query parameter (clamped to 5m).
    */
   async runMaintenance(data: SqliteDatabasesRunMaintenanceRequest, options: { db: string; timeout?: number; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<SqliteDatabasesRunMaintenanceResponse> {
    const { db, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -713,6 +737,14 @@ export abstract class DatabasesServiceBase {
     }
     // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
     requestData.losslessIntegers = true;
+    // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+    // waits at least 5 s past it, for the server's answer.
+    if (requestData.timeoutMs === undefined) {
+      const seconds = [(requestData.query as { timeout?: unknown } | undefined)?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      if (seconds > 0) {
+        requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+      }
+    }
     requestData.answersJson = true;
     // Another party's body: `data` is that body, never unwrapped as an envelope.
     requestData.bodyAsData = true;

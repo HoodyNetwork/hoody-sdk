@@ -504,19 +504,24 @@ export abstract class CommentsServiceBase {
    * Async iterator helper for paginated operation list.
    * Advances option `offset` (offset); starts where the caller's arguments say.
    * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
    */
   async *listIterator(
     ...args: Parameters<CommentsServiceBase['list']>
   ): AsyncGenerator<(NonNullable<NotesCommentsListResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { comments?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown> {
     this._refuseTemplateVarsIn(args[2], 'options', 'notes.comments.listIterator');
     const paginationType = 'offset';
-    const advanceMode = 'offset' as 'page' | 'offset' | 'cursor' | 'single';
+    // With this parameter the list reads on from a cursor, and a page or offset beside it is refused or ignored.
+    // An empty one selects paging by number and is passed on as it is, to the usual checks.
+    const given = (args[2] as Record<string, unknown> | undefined)?.['cursor'];
+    const byCursor = given !== undefined && given !== null && given !== '';
+    const advanceMode = (byCursor ? 'cursor' : 'offset') as 'page' | 'offset' | 'cursor' | 'single';
     const itemsPath = 'data.comments';
     const itemsFallbackPath: string | null = null;
-    const totalPath: string | null = null;
-    const nextCursorPath: string | null = null;
-    const hasMorePath: string | null = 'data.hasMore';
-    const advanceSlot = { kind: 'options', index: 2, key: 'offset' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const totalPath: string | null = byCursor ? null : null;
+    const nextCursorPath: string | null = byCursor ? 'data.nextCursor' : null;
+    const hasMorePath: string | null = byCursor ? 'data.hasMore' : 'data.hasMore';
+    const advanceSlot = (byCursor ? { kind: 'options', index: 2, key: 'cursor' } : { kind: 'options', index: 2, key: 'offset' }) as { kind: 'options' | 'body'; index: number; key: string } | null;
     const limitSlot = { kind: 'options', index: 2, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
     const defaultLimit = 100 as number | null;
     const maxPages = 1000;
@@ -655,7 +660,7 @@ export abstract class CommentsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -742,6 +747,7 @@ export abstract class CommentsServiceBase {
    * Fetch every item across all pages for operation list, as one array.
    * Use listIterator to read page by page.
    * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
    */
   async listAll(
     ...args: Parameters<CommentsServiceBase['list']>
@@ -1067,19 +1073,24 @@ export abstract class CommentsServiceBase {
    * Async iterator helper for paginated operation listAnchors.
    * Advances option `offset` (offset); starts where the caller's arguments say.
    * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
    */
   async *listAnchorsIterator(
     ...args: Parameters<CommentsServiceBase['listAnchors']>
   ): AsyncGenerator<(NonNullable<NotesCommentsListAnchorsResponse> extends { data?: infer T0 } ? (NonNullable<T0> extends { anchors?: infer T1 } ? (NonNullable<T1> extends readonly (infer TItem)[] ? TItem : unknown) : unknown) : unknown), void, unknown> {
     this._refuseTemplateVarsIn(args[2], 'options', 'notes.comments.listAnchorsIterator');
     const paginationType = 'offset';
-    const advanceMode = 'offset' as 'page' | 'offset' | 'cursor' | 'single';
+    // With this parameter the list reads on from a cursor, and a page or offset beside it is refused or ignored.
+    // An empty one selects paging by number and is passed on as it is, to the usual checks.
+    const given = (args[2] as Record<string, unknown> | undefined)?.['cursor'];
+    const byCursor = given !== undefined && given !== null && given !== '';
+    const advanceMode = (byCursor ? 'cursor' : 'offset') as 'page' | 'offset' | 'cursor' | 'single';
     const itemsPath = 'data.anchors';
     const itemsFallbackPath: string | null = null;
-    const totalPath: string | null = null;
-    const nextCursorPath: string | null = null;
-    const hasMorePath: string | null = 'data.hasMore';
-    const advanceSlot = { kind: 'options', index: 2, key: 'offset' } as { kind: 'options' | 'body'; index: number; key: string } | null;
+    const totalPath: string | null = byCursor ? null : null;
+    const nextCursorPath: string | null = byCursor ? 'data.nextCursor' : null;
+    const hasMorePath: string | null = byCursor ? 'data.hasMore' : 'data.hasMore';
+    const advanceSlot = (byCursor ? { kind: 'options', index: 2, key: 'cursor' } : { kind: 'options', index: 2, key: 'offset' }) as { kind: 'options' | 'body'; index: number; key: string } | null;
     const limitSlot = { kind: 'options', index: 2, key: 'limit' } as { kind: 'options' | 'body'; index: number; key: string } | null;
     const defaultLimit = 500 as number | null;
     const maxPages = 1000;
@@ -1218,7 +1229,7 @@ export abstract class CommentsServiceBase {
 
       // Non-progress. A server that reports the position it served and reports the same one twice
       // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-      // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+      // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
       // collection may repeat ids across a second key (notification ids can repeat across displays),
       // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
       // legitimately be equal, and fall back to `total` and the page cap.
@@ -1305,6 +1316,7 @@ export abstract class CommentsServiceBase {
    * Fetch every item across all pages for operation listAnchors, as one array.
    * Use listAnchorsIterator to read page by page.
    * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+   * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
    */
   async listAnchorsAll(
     ...args: Parameters<CommentsServiceBase['listAnchors']>
