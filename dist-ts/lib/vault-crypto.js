@@ -305,12 +305,16 @@ function encryptNoble(plaintext, password, salt, iv, iterations) {
 async function decryptWebCrypto(subtle, ciphertext, password, salt, iv, iterations) {
     const key = await deriveKeyWebCrypto(subtle, password, salt, iterations);
     const plaintextBuffer = await subtle.decrypt({ name: ALGORITHM, iv: iv }, key, ciphertext);
-    return new TextDecoder().decode(plaintextBuffer);
+    return decodeText(plaintextBuffer);
+}
+/** The text as it was encrypted: a decoder drops a leading byte order mark unless told not to. */
+function decodeText(bytes) {
+    return new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
 }
 function decryptNoble(ciphertext, password, salt, iv, iterations) {
     const key = deriveKeyNoble(password, salt, iterations);
     const plaintext = gcm(key, iv).decrypt(ciphertext);
-    return new TextDecoder().decode(plaintext);
+    return decodeText(plaintext);
 }
 function inferRngSource(...sources) {
     if (sources.includes('pseudo-random'))

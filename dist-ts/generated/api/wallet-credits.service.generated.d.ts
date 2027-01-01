@@ -131,7 +131,7 @@ export declare abstract class WalletCreditsServiceBase {
     /**
      * Async iterator helper for paginated operation listFees.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listFeesIterator(...args: Parameters<WalletCreditsServiceBase['listFees']>): AsyncGenerator<(NonNullable<ApiWalletCreditsListFeesResponse> extends {
         data?: infer T0;
@@ -141,7 +141,7 @@ export declare abstract class WalletCreditsServiceBase {
     /**
      * Fetch every item across all pages for operation listFees, as one array.
      * Use listFeesIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listFeesAll(...args: Parameters<WalletCreditsServiceBase['listFees']>): Promise<(NonNullable<ApiWalletCreditsListFeesResponse> extends {
         data?: infer T0;

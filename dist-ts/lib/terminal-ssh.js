@@ -21,6 +21,7 @@ import { SessionsService } from '../generated/terminal/sessions.service.js';
 import { CommandsService } from '../generated/terminal/commands.service.js';
 import { ownerOf } from './service-owner.js';
 import { terminalHostLabel, withWireTerminalId } from './terminal-host.js';
+import { abortedRun, checkTimeout, defaultTimeout, isUnderWay, orAborted, QUESTION_LIMIT_MS, refuseNeverRun, untilEnded } from './terminal-run.js';
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -187,10 +188,24 @@ async function executeSshCommandImpl(given) {
     if (!api.commands) {
         throw new Error('Terminal commands service not available');
     }
-    const response = await api.commands.run({
+    const { signal } = options;
+    if (signal?.aborted)
+        throw abortedRun(signal, { outcome: 'not_sent', attempts: 0 });
+    const wait = options.wait ?? true;
+    const ephemeral = options.ephemeral ?? !options.terminal_id;
+    checkTimeout(options.timeout, 'terminal.commands.runSsh()');
+    // At the host that took it, because access can be given for that one alone: terminal-0 shows the
+    // commands of ephemeral terminals.
+    const hostOf = (answer) => si || (ephemeral ? 0 : Number(answer?.terminal_id) || 0);
+    const stop = (answer) => {
+        if (answer?.command_id)
+            void api.commands.cancel(String(answer.command_id), undefined, { serviceIndex: hostOf(answer) }).catch(() => { });
+    };
+    const start = api.commands.run({
         command: options.command,
-        timeout: options.timeout,
-        wait: options.wait ?? true,
+        // Without one the kit calls a command that prints nothing for 10 s completed, while it runs on.
+        timeout: options.timeout || (ephemeral ? 600 : defaultTimeout(si)),
+        wait,
         cwd: options.cwd,
         env: options.env,
     }, {
@@ -200,21 +215,48 @@ async function executeSshCommandImpl(given) {
         ssh_password: options.password,
         ssh_key: encodeKey(options.key),
         terminal_id: options.terminal_id,
-        ephemeral: options.terminal_id ? (options.ephemeral ?? false) : (options.ephemeral ?? true),
+        ephemeral,
         socks5_host: options.socks5?.host,
         socks5_port: options.socks5?.port,
         socks5_user: options.socks5?.user,
         socks5_pass: options.socks5?.pass,
     }, { serviceIndex: si });
-    const data = response?.data ?? response;
+    // The start is not taken back by an abort: the command may run already, so it is stopped by its id.
+    const response = await orAborted(start, signal).catch((err) => {
+        if (signal?.aborted)
+            start.then((late) => stop(late?.data ?? late), () => { });
+        throw err;
+    });
+    let data = response?.data ?? response;
     const tid = String(data?.terminal_id ?? '');
-    return {
+    const commandId = String(data?.command_id ?? '');
+    // The kit answers a command over SSH at once, whatever `wait` says: its end is asked for here.
+    if (wait && !commandId && (!data?.status || isUnderWay(data.status))) {
+        throw new Error(`terminal.commands.runSsh(): the command was started, but the answer names no command_id to ask for its end: ${JSON.stringify(data)}`);
+    }
+    if (wait && commandId && isUnderWay(data?.status)) {
+        const at = hostOf(data);
+        const { message: _queued, ...first } = data;
+        const ask = () => api.commands.get(commandId, { timeoutMs: QUESTION_LIMIT_MS, signal }, { serviceIndex: at });
+        try {
+            data = { ...first, ...await untilEnded(ask, commandId, at, 'terminal.commands.runSsh()', options.timeout, signal) };
+        }
+        catch (err) {
+            if (!signal?.aborted)
+                throw err;
+            stop(data);
+            throw abortedRun(signal);
+        }
+    }
+    const result = {
         ...data,
         terminal_id: tid,
         terminal_url: tid ? buildTerminalUrl(this, tid, si) : '',
-        command_id: String(data?.command_id ?? ''),
+        command_id: commandId,
         status: String(data?.status ?? 'ok'),
     };
+    refuseNeverRun(data, Number(tid) || si, 'terminal.commands.runSsh()', result);
+    return result;
 }
 // ---------------------------------------------------------------------------
 // Prototype patching

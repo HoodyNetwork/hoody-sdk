@@ -35,6 +35,8 @@ export class ApiError extends Error {
             this.outcome = params.outcome;
         if (params.attempts !== undefined)
             this.attempts = params.attempts;
+        if (params.headers !== undefined)
+            Object.defineProperty(this, 'headers', { value: params.headers, enumerable: false, configurable: true });
         if (params.cause !== undefined) {
             this.cause = params.cause;
         }
@@ -69,12 +71,13 @@ const RETRYABLE_STATUSES = [408, 425, 429, 500, 502, 503, 504];
  */
 export const RETRY_SAFE_CODES = ['FILE_PATH_BUSY', 'PATH_BUSY'];
 /**
- * Error codes whose refusal says the change may have been made, so the request is never sent
- * again by the client, whatever its method and status: the caller reads the resource first.
+ * Error codes after which the client never sends the request again, whatever its method and status.
  * DOMAIN_CHANGE_UNCONFIRMED is hoody-api's 503 for a domain change sent to the registry whose
- * result is not known. The same list as RETRY_FINAL_CODES in lib/http-wire.ts.
+ * result is not known: it may have been made, so the caller reads the resource first. BROWSER_DISCONNECTED is hoody-browser's 502 for a tab or browser that
+ * closed during the call: the same request would be answered from another tab, or from a new, empty
+ * browser started for it, and look like a success. The same list as RETRY_FINAL_CODES in lib/http-wire.ts.
  */
-export const RETRY_FINAL_CODES = ['DOMAIN_CHANGE_UNCONFIRMED'];
+export const RETRY_FINAL_CODES = ['DOMAIN_CHANGE_UNCONFIRMED', 'BROWSER_DISCONNECTED'];
 // The predicate narrows to RetryableApiError, NOT to ApiError — that distinction is the
 // whole point, because this tests a VALUE condition (is the status retryable?) rather
 // than a type. Declaring `error is ApiError` made the NEGATIVE branch subtract ApiError,

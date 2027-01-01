@@ -314,7 +314,8 @@ export declare abstract class BotsServiceBase {
     }): Promise<AgentBotsGetArchiveResponse>;
     /**
      * Async iterator helper for paginated operation getArchive.
-     * Advances option `since` (cursor); starts where the caller's arguments say.
+     * By default it advances option `since` (cursor); starts where the caller's arguments say.
+     * With `before` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     getArchiveIterator(...args: Parameters<BotsServiceBase['getArchive']>): AsyncGenerator<(NonNullable<AgentBotsGetArchiveResponse> extends {
         data?: infer T0;
@@ -324,6 +325,7 @@ export declare abstract class BotsServiceBase {
     /**
      * Fetch every item across all pages for operation getArchive, as one array.
      * Use getArchiveIterator to read page by page.
+     * With `before` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     getArchiveAll(...args: Parameters<BotsServiceBase['getArchive']>): Promise<(NonNullable<AgentBotsGetArchiveResponse> extends {
         data?: infer T0;
@@ -566,7 +568,8 @@ export declare abstract class BotsServiceBase {
     }): Promise<AgentBotsGetLogsResponse>;
     /**
      * Async iterator helper for paginated operation getLogs.
-     * Advances option `since` (cursor); starts where the caller's arguments say.
+     * By default it advances option `since` (cursor); starts where the caller's arguments say.
+     * With `before` or `tail: true` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     getLogsIterator(...args: Parameters<BotsServiceBase['getLogs']>): AsyncGenerator<(NonNullable<AgentBotsGetLogsResponse> extends {
         data?: infer T0;
@@ -576,6 +579,7 @@ export declare abstract class BotsServiceBase {
     /**
      * Fetch every item across all pages for operation getLogs, as one array.
      * Use getLogsIterator to read page by page.
+     * With `before` or `tail: true` it follows `before` to older rows, page by page, up to the first row: the iterator gives the newest page first (within a page the oldest row first), the `...All` helper all rows oldest first. If older rows were announced and the next page is empty, because they were moved or deleted meanwhile, it throws.
      */
     getLogsAll(...args: Parameters<BotsServiceBase['getLogs']>): Promise<(NonNullable<AgentBotsGetLogsResponse> extends {
         data?: infer T0;

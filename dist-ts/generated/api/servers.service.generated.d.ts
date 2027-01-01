@@ -533,7 +533,7 @@ export declare abstract class ServersServiceBase {
     /**
      * Async iterator helper for paginated operation listReservations.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listReservationsIterator(...args: Parameters<ServersServiceBase['listReservations']>): AsyncGenerator<(NonNullable<ApiServersListReservationsResponse> extends {
         data?: infer T0;
@@ -541,7 +541,7 @@ export declare abstract class ServersServiceBase {
     /**
      * Fetch every item across all pages for operation listReservations, as one array.
      * Use listReservationsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listReservationsAll(...args: Parameters<ServersServiceBase['listReservations']>): Promise<(NonNullable<ApiServersListReservationsResponse> extends {
         data?: infer T0;

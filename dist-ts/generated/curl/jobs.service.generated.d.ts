@@ -165,6 +165,8 @@ export declare abstract class JobsServiceBase {
   - **Failed**: Execution failed; read the top-level `error` field for details
   - **Cancelled**: User-cancelled before completion
   
+  **Saved downloads:** a job with `save=true` names its file in `saved_file`. A body over 64 KiB is read from that file: if the file was deleted or changed since, `response.body` is empty and `saved_file_error` says why.
+  
   **Credentials are redacted:** in `request`, `auth_password`, `proxy_password`, `bearer_token` and `cookie`, credential headers and form fields (`Authorization`, `Proxy-Authorization`, `Cookie`, `X-Api-Key`, names with `token`, `secret`, `password` and similar, any case), credential keys in a `json` body and in a raw `data` body that is JSON or a URL-encoded form, `auth_user` / `proxy_user` when they have no password (the user is then the token), and in the URL, proxy URL and referer: the password, the user name when there is no password (`https://TOKEN@host`), and credential parameters of the query and of the fragment (`#access_token=`) read `[REDACTED]`. The job ran with the real values.
      */
     get(id: string, _templateVars?: {
@@ -193,7 +195,7 @@ export declare abstract class JobsServiceBase {
     /**
      * Get job response body
      *
-     * Returns the stored response body. Hop-by-hop headers are omitted. If the service decompressed the upstream body, the stored body is decoded, `Content-Encoding` is removed and `Content-Length` adjusted. The status is always 200, because reading a stored result succeeded whatever the target answered; the target's own status code is in the `X-Curl-Status` header (and in `response.status_code` from `GET /api/v1/curl/jobs/{id}`).
+     * Returns the stored response body. A body over 64 KiB that the job saved (`save=true`) is read from its file: 404 `FILE_NOT_FOUND` once the file is deleted, 409 `SAVED_FILE_CHANGED` when it was changed since. Hop-by-hop headers are omitted. If the service decompressed the upstream body, the stored body is decoded, `Content-Encoding` is removed and `Content-Length` adjusted. The status is always 200, because reading a stored result succeeded whatever the target answered; the target's own status code is in the `X-Curl-Status` header (and in `response.status_code` from `GET /api/v1/curl/jobs/{id}`).
      */
     getResult(id: string, _templateVars?: {
         projectId?: string;

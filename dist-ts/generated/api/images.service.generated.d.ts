@@ -90,7 +90,7 @@ export declare abstract class ImagesServiceBase {
     /**
      * Async iterator helper for paginated operation listPublic.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listPublicIterator(...args: Parameters<ImagesServiceBase['listPublic']>): AsyncGenerator<(NonNullable<ApiImagesListPublicResponse> extends {
         data?: infer T0;
@@ -100,7 +100,7 @@ export declare abstract class ImagesServiceBase {
     /**
      * Fetch every item across all pages for operation listPublic, as one array.
      * Use listPublicIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listPublicAll(...args: Parameters<ImagesServiceBase['listPublic']>): Promise<(NonNullable<ApiImagesListPublicResponse> extends {
         data?: infer T0;
@@ -186,7 +186,7 @@ export declare abstract class ImagesServiceBase {
     /**
      * Async iterator helper for paginated operation listMine.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listMineIterator(...args: Parameters<ImagesServiceBase['listMine']>): AsyncGenerator<(NonNullable<ApiImagesListMineResponse> extends {
         data?: infer T0;
@@ -196,7 +196,7 @@ export declare abstract class ImagesServiceBase {
     /**
      * Fetch every item across all pages for operation listMine, as one array.
      * Use listMineIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listMineAll(...args: Parameters<ImagesServiceBase['listMine']>): Promise<(NonNullable<ApiImagesListMineResponse> extends {
         data?: infer T0;

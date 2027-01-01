@@ -102,7 +102,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Async iterator helper for paginated operation listByProject.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listByProjectIterator(...args: Parameters<ComputersServiceBase['listByProject']>): AsyncGenerator<(NonNullable<ApiComputersListByProjectResponse> extends {
         data?: infer T0;
@@ -112,7 +112,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Fetch every item across all pages for operation listByProject, as one array.
      * Use listByProjectIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listByProjectAll(...args: Parameters<ComputersServiceBase['listByProject']>): Promise<(NonNullable<ApiComputersListByProjectResponse> extends {
         data?: infer T0;
@@ -185,7 +185,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listIterator(...args: Parameters<ComputersServiceBase['list']>): AsyncGenerator<(NonNullable<ApiComputersListResponse> extends {
         data?: infer T0;
@@ -195,7 +195,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listAll(...args: Parameters<ComputersServiceBase['list']>): Promise<(NonNullable<ApiComputersListResponse> extends {
         data?: infer T0;
@@ -311,7 +311,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Async iterator helper for paginated operation listStatusHistory.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listStatusHistoryIterator(...args: Parameters<ComputersServiceBase['listStatusHistory']>): AsyncGenerator<(NonNullable<ApiComputersListStatusHistoryResponse> extends {
         data?: infer T0;
@@ -321,7 +321,7 @@ export declare abstract class ComputersServiceBase {
     /**
      * Fetch every item across all pages for operation listStatusHistory, as one array.
      * Use listStatusHistoryIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listStatusHistoryAll(...args: Parameters<ComputersServiceBase['listStatusHistory']>): Promise<(NonNullable<ApiComputersListStatusHistoryResponse> extends {
         data?: infer T0;

@@ -446,10 +446,12 @@ export interface IRequestData {
      * fetch redirect mode. 'error' refuses every redirect, same-origin ones
      * included (the request fails instead): HoodyClient sends credential-bearing
      * auth calls this way, so a redirect cannot replay their body to another
-     * origin. The API does not redirect those routes. Absent: follow.
+     * origin. The API does not redirect those routes. 'manual' gives a redirect
+     * back as the answer (a web request sent by a computer: the redirect is the
+     * page's). Absent: follow.
      * request(), stream() and streamEvents() all honour it.
      */
-    redirect?: 'follow' | 'error';
+    redirect?: 'follow' | 'error' | 'manual';
     /**
      * Any HTTP answer to this request is final, whatever its status. For a call whose handler is
      * arbitrary code (an exec script): a 500, 502 or 429 it returned cannot be told from a
@@ -838,6 +840,8 @@ export declare class HttpClient {
     #private;
     private readonly config;
     private cache;
+    /** How often the cache was emptied: a read from before that is not stored. */
+    private cacheCleared;
     private requestCounter;
     /**
      * The INJECTED transport, or null. Kept separate from the config on purpose: with no injection the
@@ -1309,6 +1313,7 @@ export declare class HttpClient {
      * 301 and 302 turn a POST into one, and 307 and 308 resend the method and
      * body (a streamed body, which cannot be sent twice, is refused).
      * One sent with redirect: 'error' goes out with 'manual', and any redirect it gets is refused.
+     * One sent with 'manual' gets a redirect back as its answer (in a web browser, which hides it, a refusal).
      *
      * `trackHops` (request() sets it for a method that is not idempotent and
      * for a responseIsFinal request): a request without credentials follows its

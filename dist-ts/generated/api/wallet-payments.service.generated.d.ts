@@ -129,7 +129,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Async iterator helper for paginated operation listCardIntents.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listCardIntentsIterator(...args: Parameters<WalletPaymentsServiceBase['listCardIntents']>): AsyncGenerator<(NonNullable<ApiWalletPaymentsListCardIntentsResponse> extends {
         data?: infer T0;
@@ -139,7 +139,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Fetch every item across all pages for operation listCardIntents, as one array.
      * Use listCardIntentsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listCardIntentsAll(...args: Parameters<WalletPaymentsServiceBase['listCardIntents']>): Promise<(NonNullable<ApiWalletPaymentsListCardIntentsResponse> extends {
         data?: infer T0;
@@ -223,7 +223,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Async iterator helper for paginated operation listCryptoIntents.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listCryptoIntentsIterator(...args: Parameters<WalletPaymentsServiceBase['listCryptoIntents']>): AsyncGenerator<(NonNullable<ApiWalletPaymentsListCryptoIntentsResponse> extends {
         data?: infer T0;
@@ -233,7 +233,7 @@ export declare abstract class WalletPaymentsServiceBase {
     /**
      * Fetch every item across all pages for operation listCryptoIntents, as one array.
      * Use listCryptoIntentsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listCryptoIntentsAll(...args: Parameters<WalletPaymentsServiceBase['listCryptoIntents']>): Promise<(NonNullable<ApiWalletPaymentsListCryptoIntentsResponse> extends {
         data?: infer T0;

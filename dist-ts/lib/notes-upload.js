@@ -322,7 +322,9 @@ async function readUploadAnswer(res, what) {
     try {
         parsed = await res.json();
     }
-    catch {
+    catch (e) {
+        if (e?.name !== 'SyntaxError')
+            throw e; // cancelled, or the connection broke
         throw new Error(`notes upload: ${what} is not valid JSON (status ${res.status}, content-type ${type})`);
     }
     return parsed !== null && typeof parsed === 'object' ? parsed : {};

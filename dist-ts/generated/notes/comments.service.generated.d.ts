@@ -112,6 +112,7 @@ export declare abstract class CommentsServiceBase {
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     listIterator(...args: Parameters<CommentsServiceBase['list']>): AsyncGenerator<(NonNullable<NotesCommentsListResponse> extends {
         data?: infer T0;
@@ -122,6 +123,7 @@ export declare abstract class CommentsServiceBase {
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     listAll(...args: Parameters<CommentsServiceBase['list']>): Promise<(NonNullable<NotesCommentsListResponse> extends {
         data?: infer T0;
@@ -192,6 +194,7 @@ export declare abstract class CommentsServiceBase {
      * Async iterator helper for paginated operation listAnchors.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     listAnchorsIterator(...args: Parameters<CommentsServiceBase['listAnchors']>): AsyncGenerator<(NonNullable<NotesCommentsListAnchorsResponse> extends {
         data?: infer T0;
@@ -202,6 +205,7 @@ export declare abstract class CommentsServiceBase {
      * Fetch every item across all pages for operation listAnchors, as one array.
      * Use listAnchorsIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     listAnchorsAll(...args: Parameters<CommentsServiceBase['listAnchors']>): Promise<(NonNullable<NotesCommentsListAnchorsResponse> extends {
         data?: infer T0;

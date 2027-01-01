@@ -408,6 +408,14 @@ export class HistoryServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -565,7 +573,7 @@ export class HistoryServiceBase {
             }
             // Non-progress. A server that reports the position it served and reports the same one twice
             // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-            // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+            // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
             // collection may repeat ids across a second key (notification ids can repeat across displays),
             // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
             // legitimately be equal, and fall back to `total` and the page cap.
@@ -752,6 +760,14 @@ export class HistoryServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -884,6 +900,14 @@ export class HistoryServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -978,6 +1002,14 @@ export class HistoryServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;

@@ -134,7 +134,7 @@ export declare abstract class WalletServiceBase {
     /**
      * Async iterator helper for paginated operation listTransactions.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listTransactionsIterator(...args: Parameters<WalletServiceBase['listTransactions']>): AsyncGenerator<(NonNullable<ApiWalletListTransactionsResponse> extends {
         data?: infer T0;
@@ -144,7 +144,7 @@ export declare abstract class WalletServiceBase {
     /**
      * Fetch every item across all pages for operation listTransactions, as one array.
      * Use listTransactionsIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listTransactionsAll(...args: Parameters<WalletServiceBase['listTransactions']>): Promise<(NonNullable<ApiWalletListTransactionsResponse> extends {
         data?: infer T0;

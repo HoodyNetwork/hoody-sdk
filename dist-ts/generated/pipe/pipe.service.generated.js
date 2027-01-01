@@ -538,6 +538,14 @@ export class PipeServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // The call's own limit in seconds (wait): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [/^(undefined|null|false|no|0)$/.test(String(requestData.query?.live)) ? requestData.query?.wait ?? 300 : 0].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         // The declared return type holds only if the body is read this way, whatever Content-Type arrives.
         if (requestData.responseType === undefined) {
             requestData.responseType = 'text';
@@ -896,6 +904,14 @@ export class PipeServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // The call's own limit in seconds (wait): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [/^(undefined|null|false|no|0)$/.test(String(requestData.query?.status)) && /^(undefined|null|false|no|0)$/.test(String(requestData.query?.progress)) && /^(undefined|null|false|no|0)$/.test(String(requestData.query?.ws)) ? requestData.query?.wait ?? 300 : 0].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
         }
         // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
         // server, any answer or a lost connection is final; retries cover only a request that never did.
@@ -1383,6 +1399,14 @@ export class PipeServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // The call's own limit in seconds (wait): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [/^(undefined|null|false|no|0)$/.test(String(requestData.query?.status)) && /^(undefined|null|false|no|0)$/.test(String(requestData.query?.progress)) && /^(undefined|null|false|no|0)$/.test(String(requestData.query?.ws)) ? requestData.query?.wait ?? 300 : 0].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
         }
         // A repeat of this call applies it again (x-non-idempotent): once it may have reached the
         // server, any answer or a lost connection is final; retries cover only a request that never did.

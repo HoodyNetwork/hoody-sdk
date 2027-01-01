@@ -432,7 +432,7 @@ export class ImagesServiceBase {
     /**
      * Async iterator helper for paginated operation listPublic.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listPublicIterator(...args) {
         const paginationType = 'page-number';
@@ -517,6 +517,13 @@ export class ImagesServiceBase {
         let previousIdentities;
         // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
         let largestTotal;
+        // A new row on top moves the others down, so the next page starts with rows already given.
+        const keyOf = (item) => {
+            const values = ['id'].map((name) => item?.[name]);
+            return values.every((value) => typeof value === 'string') ? JSON.stringify(values) : undefined;
+        };
+        const givenKeys = new Set();
+        let previousTotal;
         // Only a walk from the very first row can hold `total` to an exact count.
         const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
         for (let pageCount = 1;; pageCount += 1) {
@@ -580,7 +587,7 @@ export class ImagesServiceBase {
             }
             // Non-progress. A server that reports the position it served and reports the same one twice
             // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-            // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+            // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
             // collection may repeat ids across a second key (notification ids can repeat across displays),
             // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
             // legitimately be equal, and fall back to `total` and the page cap.
@@ -600,7 +607,10 @@ export class ImagesServiceBase {
                 && new Set(ids).size === ids.length
                 ? JSON.stringify(pageItems)
                 : undefined;
-            if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+            // As many new rows as a page holds give the same page again; the total then grew.
+            const grew = totalCount !== undefined && previousTotal !== undefined && totalCount > previousTotal;
+            previousTotal = totalCount;
+            if (echo === undefined && identities !== undefined && identities === previousIdentities && !grew) {
                 throw new Error(`listPublicIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
             }
             previousIdentities = identities;
@@ -618,9 +628,14 @@ export class ImagesServiceBase {
                     }
                 }
             }
-            for (const item of pageItems) {
-                yield item;
+            const pageKeys = pageItems.map(keyOf);
+            for (const [index, item] of pageItems.entries()) {
+                if (!givenKeys.has(pageKeys[index]))
+                    yield item;
             }
+            for (const key of pageKeys)
+                if (key !== undefined)
+                    givenKeys.add(key);
             if (advanceMode === 'single')
                 return;
             const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
@@ -668,7 +683,7 @@ export class ImagesServiceBase {
     /**
      * Fetch every item across all pages for operation listPublic, as one array.
      * Use listPublicIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listPublicAll(...args) {
         const items = [];
@@ -1001,7 +1016,7 @@ export class ImagesServiceBase {
     /**
      * Async iterator helper for paginated operation listMine.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async *listMineIterator(...args) {
         const paginationType = 'page-number';
@@ -1086,6 +1101,13 @@ export class ImagesServiceBase {
         let previousIdentities;
         // A total can shrink mid-walk (rows already read deleted); rows beyond the LARGEST one seen are the evidence.
         let largestTotal;
+        // A new row on top moves the others down, so the next page starts with rows already given.
+        const keyOf = (item) => {
+            const values = ['id'].map((name) => item?.[name]);
+            return values.every((value) => typeof value === 'string') ? JSON.stringify(values) : undefined;
+        };
+        const givenKeys = new Set();
+        let previousTotal;
         // Only a walk from the very first row can hold `total` to an exact count.
         const fromFirstRow = advanceMode === 'cursor' ? startCursor === undefined : advanceMode === 'page' ? startPosition <= 1 : startPosition === 0;
         for (let pageCount = 1;; pageCount += 1) {
@@ -1149,7 +1171,7 @@ export class ImagesServiceBase {
             }
             // Non-progress. A server that reports the position it served and reports the same one twice
             // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-            // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+            // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
             // collection may repeat ids across a second key (notification ids can repeat across displays),
             // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
             // legitimately be equal, and fall back to `total` and the page cap.
@@ -1169,7 +1191,10 @@ export class ImagesServiceBase {
                 && new Set(ids).size === ids.length
                 ? JSON.stringify(pageItems)
                 : undefined;
-            if (echo === undefined && identities !== undefined && identities === previousIdentities) {
+            // As many new rows as a page holds give the same page again; the total then grew.
+            const grew = totalCount !== undefined && previousTotal !== undefined && totalCount > previousTotal;
+            previousTotal = totalCount;
+            if (echo === undefined && identities !== undefined && identities === previousIdentities && !grew) {
                 throw new Error(`listMineIterator: the same rows (by id) came back for two consecutive pages, so the list may have changed while it was being walked, or the server ignored ${advanceSlot === null ? 'the page parameter' : '"' + advanceSlot.key + '"'}; stopping instead of returning duplicates.`);
             }
             previousIdentities = identities;
@@ -1187,9 +1212,14 @@ export class ImagesServiceBase {
                     }
                 }
             }
-            for (const item of pageItems) {
-                yield item;
+            const pageKeys = pageItems.map(keyOf);
+            for (const [index, item] of pageItems.entries()) {
+                if (!givenKeys.has(pageKeys[index]))
+                    yield item;
             }
+            for (const key of pageKeys)
+                if (key !== undefined)
+                    givenKeys.add(key);
             if (advanceMode === 'single')
                 return;
             const hasMore = hasMorePath === null ? undefined : this.getPathValue(response, hasMorePath);
@@ -1237,7 +1267,7 @@ export class ImagesServiceBase {
     /**
      * Fetch every item across all pages for operation listMine, as one array.
      * Use listMineIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     async listMineAll(...args) {
         const items = [];

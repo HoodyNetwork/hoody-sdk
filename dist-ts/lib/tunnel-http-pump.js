@@ -6,6 +6,10 @@ import { FrameType } from "./tunnel-protocol-types.js";
 import * as http from "node:http";
 import * as net from "node:net";
 import { getFastPool } from "./tunnel-local-http-fast.js";
+/** The Host header for a target. An IPv6 address stands in brackets there (`[::1]:3000`), and without them where it is dialled. */
+export function hostHeaderOf(target) {
+    return `${target.host.includes(":") ? `[${target.host}]` : target.host}:${target.port}`;
+}
 const MAX_CHUNK = 65536;
 const agentCache = new Map();
 function getAgent(host, port) {
@@ -220,7 +224,7 @@ async function forwardFetch(session, streamId, openPayload, target) {
         end.off();
         visitorGone.abort();
     });
-    let headerLines = `Host: ${target.host}:${target.port}\r\n`;
+    let headerLines = `Host: ${hostHeaderOf(target)}\r\n`;
     // Shape-validate each header entry before destructuring.
     for (const [name, value] of safeHeaderEntries(reqHeaders)) {
         const lower = String(name).toLowerCase();
@@ -293,7 +297,7 @@ async function forwardHttpStream(session, streamId, openPayload, target) {
         session.offStream(streamId);
         return;
     }
-    let headerLines = `Host: ${target.host}:${target.port}\r\n`;
+    let headerLines = `Host: ${hostHeaderOf(target)}\r\n`;
     // Shape-validate each header entry before destructuring.
     for (const [name, value] of safeHeaderEntries(reqHeaders)) {
         const lower = String(name).toLowerCase();
@@ -504,7 +508,7 @@ function forwardUpgradeToLocal(session, streamId, openPayload, target) {
             continue;
         headerObj[name] = value;
     }
-    headerObj["host"] = `${target.host}:${target.port}`;
+    headerObj["host"] = hostHeaderOf(target);
     const socket = net.createConnection({ host: target.host, port: target.port });
     socket.setNoDelay(true);
     // Destroy the upstream socket when the session closes. Per-stream EOF/Reset

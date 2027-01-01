@@ -559,6 +559,8 @@ function buildProjectHumanSummary(stats) {
     let memoryTotalBytes = 0;
     let diskUsageTotalBytes = 0;
     let diskTotalBytes = 0;
+    /** Use of the disks whose total is known (0 = the server knows no limit): only those can have a share. */
+    let diskUsageOfKnownTotals = 0;
     let networkRxBytesTotal = 0;
     let networkTxBytesTotal = 0;
     for (const stat of stats) {
@@ -584,15 +586,17 @@ function buildProjectHumanSummary(stats) {
         const rootTotal = asFiniteNumber(rootDisk?.total);
         if (rootUsage !== undefined)
             diskUsageTotalBytes += rootUsage;
-        if (rootTotal !== undefined)
+        if (rootTotal !== undefined && rootTotal > 0) {
             diskTotalBytes += rootTotal;
+            diskUsageOfKnownTotals += rootUsage ?? 0;
+        }
         const network = extractNetworkCounters(stat.network);
         networkRxBytesTotal += network.totalRxBytes;
         networkTxBytesTotal += network.totalTxBytes;
     }
     const cpuAveragePercent = cpuCount > 0 ? cpuTotalPercent / cpuCount : undefined;
     const memoryPercent = memoryTotalBytes > 0 ? (memoryUsageTotalBytes / memoryTotalBytes) * 100 : undefined;
-    const diskPercent = diskTotalBytes > 0 ? (diskUsageTotalBytes / diskTotalBytes) * 100 : undefined;
+    const diskPercent = diskTotalBytes > 0 ? (diskUsageOfKnownTotals / diskTotalBytes) * 100 : undefined;
     return {
         computer_count: stats.length,
         running_computer_count: runningCount,

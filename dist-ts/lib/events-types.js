@@ -204,6 +204,9 @@ export class EventsSocketTransport {
             reconnection: false,
             ...options,
             transports: normalizeEventsTransports(options.transports),
+            // For SdkNodeWebSocket.doClose: this line listens and sends only what it wants to hear, so a short wait
+            // after its close loses nothing.
+            closeAnswerMs: 3_000,
             autoConnect: false,
         };
         // Not `io()`: it reuses a cached Manager per origin + path and then ignores the new

@@ -611,7 +611,7 @@ export class SystemServiceBase {
     /**
      * List all listening network ports
      *
-     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. `pid`, `user`, `program`, `cmdline` and `cwd` describe the process that has the socket open; when several do (a server and its workers), the one that started first, so the server and not a worker. `cwd` is present only when it can be read
+     * Returns JSON array of all TCP/UDP ports with process information and extensive filtering options. A server that listens only on 127.0.0.1 or ::1 is left out, although a port's public address reaches a server on 127.0.0.1 too. `pid`, `user`, `program`, `cmdline` and `cwd` describe the process that has the socket open; when several do (a server and its workers), the one that started first, so the server and not a worker. `cwd` is present only when it can be read
      */
     async listPorts(options, _templateVars) {
         const { protocol, user, port, ip, skip_program, http_only, hoody_only, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

@@ -287,7 +287,7 @@ export class KvTableServiceBase {
     /**
      * Compare table snapshots
      *
-     * Compare the KV table state between two timestamps showing created, modified, and deleted keys
+     * Compare the KV table state between two timestamps showing created, modified, and deleted keys. A request with neither from nor to reads the key named diff instead, as GET /api/v1/sqlite/kv/{key} does; where no such key is stored it is refused with 400.
      */
     async compareSnapshots(options, _templateVars) {
         const { db, from, to, table, keys, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -431,6 +431,14 @@ export class KvTableServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -628,6 +636,14 @@ export class KvTableServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -636,7 +652,7 @@ export class KvTableServiceBase {
     /**
      * Get table snapshot at timestamp
      *
-     * Reconstruct the entire KV table state as it was at a specific timestamp
+     * Reconstruct the entire KV table state as it was at a specific timestamp. A request without timestamp reads the key named snapshot instead, as GET /api/v1/sqlite/kv/{key} does; where no such key is stored it is refused with 400.
      */
     async getSnapshot(options, _templateVars) {
         const { db, timestamp, table, limit, prefix, timeout, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -773,6 +789,14 @@ export class KvTableServiceBase {
         }
         // An integer past 2^53 - 1 comes back as a bigint, not as the nearest double.
         requestData.losslessIntegers = true;
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;

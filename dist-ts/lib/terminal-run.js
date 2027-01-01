@@ -29,7 +29,7 @@ export function assertComputerScoped(client) {
  * ABORTED, the signal's reason in the message and as `cause`). Its name stays 'AbortError', which
  * is what this helper threw before, for programs that check the name.
  */
-function abortedRun(signal, known = {}) {
+export function abortedRun(signal, known = {}) {
     const error = new ApiError({
         message: callerAbortMessage(signal.reason),
         status: 0,
@@ -105,18 +105,32 @@ function explainTerminalRefusal(err, index) {
         cause: err,
     });
 }
-/** Maximum number of poll iterations before giving up (safety valve).
- * Adaptive backoff caps each wait at 500 ms after 2 s and at 1 s after 10 s,
- * so 2400 iterations wait roughly 40 minutes in total; the time each poll
- * request takes comes on top. */
-const MAX_POLL_ITERATIONS = 2400;
+/**
+ * The longest timeout the kit takes, 23 days: what "no timeout" is sent as in a named terminal.
+ * Without one the kit stops waiting after 10 s without output and calls the command completed,
+ * with no exit code, while it runs on (completion output_quiet).
+ */
+const NO_LIMIT_SECONDS = 2_000_000;
+/**
+ * In the range the kit gives to ephemeral terminals its own default is sent, not left out: a
+ * session there can also be a persistent one, where leaving it out means those 10 s of silence.
+ */
+export const defaultTimeout = (index) => (index >= 5001 && index <= 7999 ? 600 : NO_LIMIT_SECONDS);
+/** NaN would read as "no timeout", and a negative one would end the default run's own request at once or never. */
+export function checkTimeout(timeout, name) {
+    if (typeof timeout === 'number' && !(Number.isFinite(timeout) && timeout >= 0)) {
+        throw new TypeError(`${name}: timeout must be a number of seconds, 0 or more, got ${timeout}`);
+    }
+}
+/** The kit runs only so many raw commands at once (32 by default); about this long the default run waits for a free place. */
+const MAX_BUSY_MS = 60_000;
 /**
  * How long a run in a named terminal goes on asking while no question about its command gets an
  * answer (the line is down, the network changed). The command runs on meanwhile.
  */
 const MAX_SILENCE_MS = 10 * 60_000;
 /** How long one question waits for its answer. */
-const QUESTION_LIMIT_MS = 30_000;
+export const QUESTION_LIMIT_MS = 30_000;
 /** The most one question counts as silence: one that was open while the machine slept took longer by the clock. */
 const MAX_QUESTION_MS = 60_000;
 /** Failures without a status that are not the network's: asking again would end the same way. */
@@ -131,13 +145,100 @@ function isLostConnection(err) {
 function isNoAnswer(err) {
     return isLostConnection(err) || (isApiError(err) && (err.status === 502 || err.status === 503 || err.status === 504));
 }
+/** All places for raw commands were taken: the kit started nothing, so the same command can be sent again. */
+const isBusy = (err) => isApiError(err) && err.status === 503 && err.code === 'RAW_EXEC_BUSY';
+/**
+ * Cut output must not pass for a complete run (exit 0 with half a file): like Node's exec() past
+ * maxBuffer, reject, with what was read and the command's own status on the error.
+ */
+function refuseCut(result, reason = '') {
+    if (!result.stdoutTruncated && !result.stderrTruncated)
+        return result;
+    const cut = [result.stdoutTruncated ? 'stdout' : '', result.stderrTruncated ? 'stderr' : ''].filter(Boolean).join(' and ');
+    throw Object.assign(new Error(`terminal.run(): ${cut} passed the terminal kit's capture limit; the output is incomplete (error.result holds it)${reason ? `: ${reason}` : ''}`), { code: 'OUTPUT_TRUNCATED', commandId: result.commandId, result });
+}
 /** The command's id on the error of a run that ended before its command: with it the caller can ask again. */
 function withCommandId(err, commandId) {
     return err instanceof Error ? Object.assign(err, { commandId }) : err;
 }
-function givenUp(err, commandId, index) {
-    return reworded(err, `terminal.run(): no answer for ${MAX_SILENCE_MS / 60_000} minutes (${err.message}). The command may still be running in terminal ${index}: `
+function givenUp(err, commandId, index, name = 'terminal.run()') {
+    return reworded(err, `${name}: no answer for ${MAX_SILENCE_MS / 60_000} minutes (${err.message}). The command may still be running${index ? ` in terminal ${index}` : ''}: `
         + `ask with terminal.commands.get('${commandId}', {}, { serviceIndex: ${index} })`);
+}
+/**
+ * How long a command may be called running, on top of the caller's timeout, before the wait ends.
+ * The kit can miss an end: after `exec` in a tmux pane nothing is left that would report it.
+ */
+const MAX_WAIT_MS = 40 * 60_000;
+/** Ends the wait of a run whose command was under way for `waitedMs`, when that is past every limit. */
+export function refuseEndless(waitedMs, timeout, commandId, index, name) {
+    if (waitedMs < MAX_WAIT_MS + (timeout || 0) * 1000)
+        return;
+    throw Object.assign(new Error(`${name}: the command has not ended after ${Math.round(waitedMs / 60_000)} minutes${index ? ` in terminal ${index}` : ''}. It may still be running, or its end was missed: `
+        + `ask with terminal.commands.get('${commandId}', {}, { serviceIndex: ${index} }). For a command that takes this long pass a timeout longer than it.`), { code: 'COMMAND_STILL_RUNNING', commandId });
+}
+/**
+ * The kit ended a command before the shell got to it: an empty result would read as a command that
+ * ran. Only completion 'ended' says so for certain: after 'marker' it ran, after 'output_quiet' it
+ * may still run. With an exit code it may have run: `started` is false too when the shell's output
+ * was sent elsewhere (`exec > file`) and the command then ended the shell.
+ */
+export function refuseNeverRun(data, index, name, result) {
+    if (data?.started !== false || data.completion !== 'ended' || typeof data.exit_code === 'number')
+        return;
+    if (data.timed_out === true || data.status === 'timed_out')
+        return;
+    // A named terminal puts the command's own stderr into stdout: what stands in `stderr` is the kit's word.
+    const why = typeof data.stderr === 'string' ? data.stderr.trim() : '';
+    throw Object.assign(new Error(`${name}: the command was never run in terminal ${index}${why ? ` (${why})` : ''}`), { code: 'COMMAND_NOT_RUN', commandId: result.commandId ?? result.command_id, result });
+}
+/** The answer, or abortedRun() as soon as the signal fires; the request itself is not taken back. */
+export function orAborted(answer, signal) {
+    if (!signal)
+        return answer;
+    return new Promise((resolve, reject) => {
+        const onAbort = () => reject(abortedRun(signal));
+        signal.addEventListener('abort', onAbort, { once: true });
+        answer.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
+    });
+}
+/** The statuses of a command that has not ended. A missing or unknown one is none of them: nobody waits on it for ever. */
+export const isUnderWay = (status) => status === 'running' || status === 'queued' || status === 'pending';
+/**
+ * Asks for a command until it has ended and returns that answer (runSsh). A lost answer says
+ * nothing about the command: it is asked again, for MAX_SILENCE_MS.
+ */
+export async function untilEnded(ask, commandId, index, name, timeout, signal) {
+    const begun = Date.now();
+    let silentMs = 0;
+    let waitedMs = 0;
+    for (;;) {
+        const passed = Date.now() - begun;
+        const pause = passed > 10_000 ? 1000 : passed > 2000 ? 500 : 250;
+        await sleep(pause, signal);
+        const askedAt = Date.now();
+        try {
+            const answer = await ask();
+            const data = answer?.data ?? answer;
+            if (!isUnderWay(data?.status))
+                return data;
+            silentMs = 0;
+            waitedMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + pause;
+        }
+        catch (err) {
+            if (isApiError(err) && err.status === 404 && passed < 2000)
+                continue; // not written down yet
+            if (!isNoAnswer(err))
+                throw withCommandId(err, commandId);
+            const lost = Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + pause;
+            silentMs += lost;
+            waitedMs += lost;
+            if (silentMs >= MAX_SILENCE_MS)
+                throw withCommandId(givenUp(err, commandId, index, name), commandId);
+            continue;
+        }
+        refuseEndless(waitedMs, timeout, commandId, index, name);
+    }
 }
 /**
  * The default run is one open request: the terminal service stops its command when it sees the connection close.
@@ -192,16 +293,34 @@ async function runRaw(terminalApi, command, o, templateVars) {
     // default of 600 s) plus the kit's SIGTERM-to-SIGKILL grace: the request must outlast it
     // rather than end at the client's default request timeout while the command runs on.
     const timeoutMs = ((o.timeout || 600) + 30) * 1000;
+    const send = () => terminalApi.commands.run({
+        command: cmd,
+        mode: 'raw',
+        wait: true,
+        timeout: o.timeout || undefined,
+        cwd: o.cwd || undefined,
+        env: o.env || undefined,
+    }, { terminal_id: '0', user: o.user || undefined, signal: o.signal, timeoutMs }, templateVars);
+    const maxBusyMs = Math.min(MAX_BUSY_MS, (o.timeout || Infinity) * 1000);
     let response;
     try {
-        response = await terminalApi.commands.run({
-            command: cmd,
-            mode: 'raw',
-            wait: true,
-            timeout: o.timeout || undefined,
-            cwd: o.cwd || undefined,
-            env: o.env || undefined,
-        }, { terminal_id: '0', user: o.user || undefined, signal: o.signal, timeoutMs }, templateVars);
+        for (let pause = 250;; pause = Math.min(pause * 2, 2000)) {
+            try {
+                response = await send();
+                break;
+            }
+            catch (err) {
+                // Not all at the same moment again: many runs may wait side by side.
+                const nap = pause * (0.5 + Math.random());
+                // Never start the command after the caller's own time is over.
+                if (!isBusy(err) || Date.now() - startTime + nap >= maxBusyMs)
+                    throw err;
+                await sleep(nap, o.signal);
+                // The nap was longer than asked for (a laptop that slept).
+                if (Date.now() - startTime >= maxBusyMs)
+                    throw err;
+            }
+        }
     }
     catch (err) {
         if (o.signal?.aborted)
@@ -231,13 +350,7 @@ async function runRaw(terminalApi, command, o, templateVars) {
         duration: Date.now() - startTime,
         commandId: typeof data.command_id === 'string' ? data.command_id : '',
     };
-    // Cut output must not pass for a complete run (exit 0 with half a file): like Node's exec()
-    // past maxBuffer, reject, with what was read and the command's own status on the error.
-    if (result.stdoutTruncated || result.stderrTruncated) {
-        const cut = [result.stdoutTruncated ? 'stdout' : '', result.stderrTruncated ? 'stderr' : ''].filter(Boolean).join(' and ');
-        throw Object.assign(new Error(`terminal.run(): ${cut} passed the terminal kit's capture limit; the output is incomplete (error.result holds it)`), { code: 'OUTPUT_TRUNCATED', result });
-    }
-    return result;
+    return refuseCut(result);
 }
 // ---------------------------------------------------------------------------
 // exec() implementation
@@ -250,7 +363,7 @@ async function execImpl(command, options) {
     // `terminal_id` comes in the API's string form: only digits are a number.
     const serviceIndex = givenTerminal === undefined ? 0
         : typeof givenTerminal === 'string' ? (/^\d+$/.test(givenTerminal) ? Number(givenTerminal) : Number.NaN) : givenTerminal;
-    const pollInterval = Math.max(100, userPollInterval);
+    const pollInterval = Number.isFinite(userPollInterval) ? Math.max(100, userPollInterval) : 250;
     // Check if already aborted
     if (signal?.aborted) {
         throw abortedRun(signal, { outcome: 'not_sent', attempts: 0 });
@@ -269,6 +382,7 @@ async function execImpl(command, options) {
     if (!Number.isInteger(serviceIndex) || serviceIndex < 0 || serviceIndex > 65535) {
         throw new TypeError(`terminal.run(): terminalId must be an integer from 0 to 65535, got ${JSON.stringify(givenTerminal)}`);
     }
+    checkTimeout(timeout, 'terminal.run()');
     // The host picks the terminal: the computers proxy sets terminal_id from its index.
     // terminal-0 (the default) runs the command in raw mode, with no terminal session; on
     // terminal-N the command runs in terminal N as a plain execute. ephemeral=true there
@@ -338,7 +452,7 @@ async function execImpl(command, options) {
         const startTime = Date.now();
         const start = terminalApi.commands.run({
             command,
-            timeout: timeout || undefined,
+            timeout: timeout || defaultTimeout(serviceIndex),
             wait: false,
             cwd: cwd || undefined,
             env: env || undefined,
@@ -374,17 +488,11 @@ async function execImpl(command, options) {
         const pollStartTime = Date.now();
         const GRACE_PERIOD_MS = 2000; // tolerate 404 for first 2 seconds of polling
         let currentInterval = pollInterval;
-        let iterations = 0;
         /** How long no question got an answer, in a row. */
         let silentMs = 0;
+        /** The whole wait, without the time the machine slept. */
+        let waitedMs = 0;
         while (true) {
-            iterations++;
-            // Safety valve: prevent infinite polling on unknown statuses
-            // (roughly 40 minutes of waits plus request time, see MAX_POLL_ITERATIONS).
-            if (iterations > MAX_POLL_ITERATIONS) {
-                throw withCommandId(new Error(`terminal.run() exceeded maximum poll iterations (${MAX_POLL_ITERATIONS}). ` +
-                    `Command "${commandId}" may still be running on the server.`), commandId);
-            }
             await sleep(currentInterval, signal);
             const elapsed = Date.now() - startTime;
             const pollElapsed = Date.now() - pollStartTime;
@@ -416,7 +524,9 @@ async function execImpl(command, options) {
                 }
                 if (isNoAnswer(err)) {
                     // The question says nothing about the command, which runs on: ask again.
-                    silentMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+                    const lost = Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+                    silentMs += lost;
+                    waitedMs += lost;
                     if (silentMs < MAX_SILENCE_MS)
                         continue;
                     throw withCommandId(givenUp(err, commandId, serviceIndex), commandId);
@@ -431,33 +541,27 @@ async function execImpl(command, options) {
             const stderr = typeof data?.stderr === 'string' ? data.stderr : '';
             const exitCode = typeof data?.exit_code === 'number' ? data.exit_code : null;
             const timedOut = data?.timed_out === true || status === 'timed_out';
-            // Terminal status handling
-            if (status === 'completed' || status === 'failed' || status === 'timed_out') {
-                return {
-                    stdout,
-                    stderr,
-                    exitCode,
-                    timedOut,
-                    duration: Date.now() - startTime,
-                    commandId,
-                };
-            }
-            // Known in-progress statuses: keep polling
+            // Known in-progress statuses: keep polling, up to refuseEndless()'s limit.
             // Do NOT accept an empty string: a missing `status` field (coerced
-            // to '') likely means a malformed response, which is treated as
-            // terminal rather than polled until the safety valve.
-            if (status === 'running' || status === 'pending') {
+            // to '') likely means a malformed response. Like any other unknown
+            // status it ends the loop.
+            if (isUnderWay(status)) {
+                waitedMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
+                refuseEndless(waitedMs, timeout, commandId, serviceIndex, 'terminal.run()');
                 continue;
             }
-            // Unknown terminal status — treat as terminal to avoid infinite loop
-            return {
+            const result = {
                 stdout,
                 stderr,
+                ...(data?.stdout_truncated === true ? { stdoutTruncated: true } : {}),
+                ...(data?.stderr_truncated === true ? { stderrTruncated: true } : {}),
                 exitCode,
                 timedOut,
                 duration: Date.now() - startTime,
                 commandId,
             };
+            refuseNeverRun(data, serviceIndex, 'terminal.run()', result);
+            return refuseCut(result, stderr.trim());
         }
     }
     finally {

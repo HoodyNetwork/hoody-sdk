@@ -67,13 +67,13 @@ function getFromMemoryCache(owner, key) {
     }
     return entry.scripts;
 }
-function setMemoryCache(owner, key, computerKey, scripts, ttlMs = DEFAULT_TTL_MS) {
+function setMemoryCache(owner, key, computerKey, scripts, seq, ttlMs = DEFAULT_TTL_MS) {
     let partition = memoryCache.get(owner);
     if (!partition) {
         partition = new Map();
         memoryCache.set(owner, partition);
     }
-    partition.set(key, { scripts, fetchedAt: Date.now(), ttlMs, seq: ++cacheSeq, computerKey });
+    partition.set(key, { scripts, fetchedAt: Date.now(), ttlMs, seq, computerKey });
 }
 /**
  * Clear the in-memory discovery cache (useful after script writes/deletes).
@@ -115,8 +115,9 @@ export function patchExecDynamicClientPrototype() {
             if (cached)
                 return cached;
         }
+        const began = ++cacheSeq; // a script written meanwhile is not in this list
         const scripts = await listCallableScriptsCore(services.openapi, services.scripts, options);
-        setMemoryCache(owner, key, computerKey, scripts);
+        setMemoryCache(owner, key, computerKey, scripts, began);
         return scripts;
     };
     prototype['call'] = async function call(scriptNameOrPath, params = {}, options) {

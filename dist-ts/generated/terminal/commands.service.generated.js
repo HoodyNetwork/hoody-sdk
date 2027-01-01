@@ -553,6 +553,14 @@ export class CommandsServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.body?.wait === false || requestData.body?.mode === 'async' || requestData.query?.defer_pid != null || requestData.query?.ssh_host != null ? 0 : (Number(requestData.body?.timeout ?? 0) || (requestData.body?.mode === 'raw' || !/^(undefined|null|false|no|0)$/.test(String(requestData.query?.ephemeral)) ? 600 : -10)) + 10].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;

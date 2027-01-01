@@ -57,9 +57,10 @@ export interface OpeningFence {
  * line). The "lang" is the token after the fence on the same line.
  *
  * A valid opening fence is ``` at start-of-string OR after a `\n`, followed
- * by an optional language token, followed by `\n`.
+ * by an optional language token, followed by `\n`. `lineStart` false: `s` goes
+ * on in the middle of a line, so its own start is none.
  */
-export declare function findOpeningFence(s: string): OpeningFence | -1;
+export declare function findOpeningFence(s: string, lineStart?: boolean): OpeningFence | -1;
 export interface ClosingFence {
     index: number;
     length: number;
@@ -69,9 +70,11 @@ export interface ClosingFence {
  * backticks and the consumed length through the following newline (if any).
  *
  * A valid closing fence is ``` at start-of-string OR after a `\n`, followed
- * by optional whitespace and a newline (or end-of-string).
+ * by optional whitespace and a newline (or end-of-string). `whole` false: more
+ * may follow `s`, so a marker without its line end may still become "```js".
+ * `lineStart` false: `s` goes on in the middle of a line.
  */
-export declare function findClosingFence(s: string): ClosingFence | -1;
+export declare function findClosingFence(s: string, whole?: boolean, lineStart?: boolean): ClosingFence | -1;
 /**
  * Apply chalk-based inline formatting to a single prose chunk.
  *
@@ -83,9 +86,16 @@ export declare function findClosingFence(s: string): ClosingFence | -1;
  *   [label](url)      → underline cyan label, then dim `url` in parens
  *
  * This is intentionally minimal. We do NOT attempt to render tables, lists,
- * or block quotes — they pass through as literal text.
+ * or block quotes — they pass through as literal text. `lineStart` false: `s`
+ * goes on in the middle of a line, where a `#` begins no heading.
  */
-export declare function formatInline(s: string): string;
+export declare function formatInline(s: string, lineStart?: boolean): string;
+/**
+ * How much of a half-written line can be drawn now: up to the first mark whose
+ * other half may still come (`**`, `*`, `_`, a backtick, a link, a heading), and
+ * never the first half of a word, where a mark behind it would seem to open one.
+ */
+export declare function openMarkAt(s: string, lineStart: boolean): number;
 export interface RenderFenceExtras {
     partial?: boolean;
     partialReason?: string;

@@ -11,8 +11,11 @@
  */
 export declare const RETRY_SAFE_CODES: readonly string[];
 /**
- * Error codes whose refusal says the change may have been made (a domain change sent to the registry whose result is
- * not known): never sent again by the client, whatever the method and status. The caller reads the resource first.
+ * Error codes after which the client never sends the request again, whatever its method and status.
+ * DOMAIN_CHANGE_UNCONFIRMED: a domain change was sent to the registry and its result is not known. It may have been
+ * made, so the caller reads the resource first.
+ * BROWSER_DISCONNECTED: the tab or browser closed during the call. The same request would be answered from another
+ * tab, or from a new, empty browser started for it, and look like a success.
  * The same list as RETRY_FINAL_CODES in the emitted errors.ts.
  */
 export declare const RETRY_FINAL_CODES: readonly string[];
@@ -220,7 +223,7 @@ export declare function neverDispatched(error: unknown): boolean;
  * recognises later. fetch rejects with the signal's reason, so toApiError can tell its own timeout from a
  * caller abort that landed after the timer fired.
  */
-export declare function deadlineReason(): Error;
+export declare function deadlineReason(message?: string): Error;
 /** True when `error` is a reason {@link deadlineReason} made, that is, the client's own timeout and not a caller's abort. */
 export declare function isDeadlineReason(error: unknown): boolean;
 /** The message of a request the caller's signal aborted, with the reason it gave (if any). */

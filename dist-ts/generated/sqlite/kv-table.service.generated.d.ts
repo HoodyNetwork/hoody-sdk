@@ -79,7 +79,7 @@ export declare abstract class KvTableServiceBase {
     /**
      * Compare table snapshots
      *
-     * Compare the KV table state between two timestamps showing created, modified, and deleted keys
+     * Compare the KV table state between two timestamps showing created, modified, and deleted keys. A request with neither from nor to reads the key named diff instead, as GET /api/v1/sqlite/kv/{key} does; where no such key is stored it is refused with 400.
      */
     compareSnapshots(options: {
         db: string;
@@ -150,7 +150,7 @@ export declare abstract class KvTableServiceBase {
     /**
      * Get table snapshot at timestamp
      *
-     * Reconstruct the entire KV table state as it was at a specific timestamp
+     * Reconstruct the entire KV table state as it was at a specific timestamp. A request without timestamp reads the key named snapshot instead, as GET /api/v1/sqlite/kv/{key} does; where no such key is stored it is refused with 400.
      */
     getSnapshot(options: {
         db: string;

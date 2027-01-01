@@ -96,7 +96,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listIterator(...args: Parameters<ServersSubscriptionsServiceBase['list']>): AsyncGenerator<(NonNullable<ApiServersSubscriptionsListResponse> extends {
         data?: infer T0;
@@ -104,7 +104,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listAll(...args: Parameters<ServersSubscriptionsServiceBase['list']>): Promise<(NonNullable<ApiServersSubscriptionsListResponse> extends {
         data?: infer T0;
@@ -187,7 +187,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
     /**
      * Async iterator helper for paginated operation listPeriods.
      * Advances option `offset` (offset); starts where the caller's arguments say.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listPeriodsIterator(...args: Parameters<ServersSubscriptionsServiceBase['listPeriods']>): AsyncGenerator<(NonNullable<ApiServersSubscriptionsListPeriodsResponse> extends {
         data?: infer T0;
@@ -195,7 +195,7 @@ export declare abstract class ServersSubscriptionsServiceBase {
     /**
      * Fetch every item across all pages for operation listPeriods, as one array.
      * Use listPeriodsIterator to read page by page.
-     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
      */
     listPeriodsAll(...args: Parameters<ServersSubscriptionsServiceBase['listPeriods']>): Promise<(NonNullable<ApiServersSubscriptionsListPeriodsResponse> extends {
         data?: infer T0;

@@ -132,7 +132,7 @@ export declare abstract class EventsServiceBase {
     /**
      * Stream a watcher&#x27;s events over SSE
      *
-     * Streams the watcher's file events over Server-Sent Events.
+     * Streams the watcher's file events over Server-Sent Events. A `Last-Event-ID` header, which a browser's `EventSource` sends when it connects again, continues after that event and comes before `since_id`; it is passed over when an event after it is no longer kept.
      *
      * The service sends a heartbeat, so silence means that the connection died without a word (a changed
      * network, a laptop that slept). After 90 s without any data the stream ends with an `ApiError` of code

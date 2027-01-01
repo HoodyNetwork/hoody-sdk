@@ -243,7 +243,7 @@ export declare abstract class NodesServiceBase {
     /**
      * Create a node
      *
-     * Creates a new node (section, page, channel, message, database, or record) in the notebook. Every type except `section` needs a `parentId`: pass the id of the node it goes under, such as the notebook's Home section for a page, folder, database or channel. A `section` can only sit at the root, so it takes no `parentId`; without `attributes.collaborators` the caller becomes its admin. A request that breaks this answers `400` with code `parent_required` or `section_must_be_root`; `403` means the caller's role does not allow the creation.
+     * Creates a new node (section, page, channel, message, database, or record) in the notebook. Every type except `section` needs a `parentId`: pass the id of the node it goes under, such as the notebook's Home section for a page, folder, database or channel. A `section` can only sit at the root, so it takes no `parentId`; without `attributes.collaborators` the caller becomes its admin. A request that breaks this answers `400` with code `parent_required` or `section_must_be_root`; `403` means the caller's role does not allow the creation. After a new `database` its first view (a `database_view` named `Default`, layout `table`) is created too, so that its rows are shown in the app. If only that view could not be created, the answer is still `201`; then create a `database_view` with the database as its `parentId` and the attributes `name`, `layout` (`table`) and `index` (`a0`).
      */
     create(notebookId: string, data: NotesNodesCreateRequest, options?: {
         idempotencyKey?: string;

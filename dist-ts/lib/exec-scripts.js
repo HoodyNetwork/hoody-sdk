@@ -106,8 +106,9 @@ function normalizeListScriptsOptions(options) {
 function normalizeConfirmQuery(confirm) {
     if (typeof confirm === 'boolean')
         return confirm ? 'true' : 'false';
-    if (typeof confirm === 'string' && confirm.trim().length > 0)
-        return confirm;
+    // An empty field of a form is no confirmation.
+    if (typeof confirm === 'string')
+        return confirm.trim() === '' ? 'false' : confirm;
     return 'true';
 }
 function assertPath(path, helperName) {

@@ -140,12 +140,20 @@ class AnsiRenderer {
             this.proseThrottleTimer = undefined;
         }
         if (this.proseLine.length > 0) {
-            this.emit(formatInline(this.proseLine));
+            this.emit(formatInline(this.proseLine, this.lastWrittenIsNewline));
             this.proseLine = '';
         }
         // An unclosed fence at EOS → render partial content with an explicit notice.
         if (this.fence) {
-            this.flushFenceAsPartial('stream ended before closing fence');
+            const close = findClosingFence(this.tail, true, !this.fence.midLine);
+            this.fence.buf += close === -1 ? this.tail : this.tail.slice(0, close.index);
+            this.tail = '';
+            this.clearFenceIdleTimer();
+            if (close === -1)
+                this.flushFenceAsPartial('stream ended before closing fence');
+            else
+                this.renderClosedFence();
+            this.fence = undefined;
         }
         if (!this.lastWrittenIsNewline)
             this.emit('\n');
@@ -163,14 +171,22 @@ class AnsiRenderer {
     consume() {
         while (this.tail.length > 0) {
             if (this.fence) {
-                // Look for closing fence: ```\n or ```$ (at end of stream).
-                const close = findClosingFence(this.tail);
+                // Look for the closing fence with its line end; end() looks for one without.
+                const close = findClosingFence(this.tail, false, !this.fence.midLine);
                 if (close === -1) {
-                    // No close yet. Append the entire tail to fence buffer and wait.
-                    this.fence.buf += this.tail;
-                    this.tail = '';
-                    this.fence.lastAppendAt = Date.now();
+                    // No close yet. Append the whole lines to the fence buffer; the last
+                    // one stays, as it may be the first half of the closing fence.
+                    let cut = this.tail.lastIndexOf('\n') + 1;
+                    const long = this.tail.length - cut >= FENCE_MAX_BUF_BYTES;
+                    if (long)
+                        cut = this.tail.length;
                     this.scheduleFenceIdleTimer();
+                    if (cut === 0)
+                        return;
+                    this.fence.midLine = long;
+                    this.fence.buf += this.tail.slice(0, cut);
+                    this.tail = this.tail.slice(cut);
+                    this.fence.lastAppendAt = Date.now();
                     this.maybeDefensiveFlush();
                     return;
                 }
@@ -184,9 +200,13 @@ class AnsiRenderer {
                 continue;
             }
             // Prose mode — look for the NEXT fence open or `\n`.
-            const open = findOpeningFence(this.tail);
+            const lineStart = this.proseLine === '' && this.lastWrittenIsNewline;
+            const open = findOpeningFence(this.tail, lineStart);
             const nl = this.tail.indexOf('\n');
             if (open === -1 && nl === -1) {
+                // The first half of an opening fence waits for the rest of its line.
+                if (lineStart && /^(`{1,2}|```[^`]{0,200})$/.test(this.tail))
+                    return;
                 // No boundaries. Accumulate and wait for more, but throttle render.
                 this.proseLine += this.tail;
                 this.tail = '';
@@ -226,7 +246,7 @@ class AnsiRenderer {
             this.proseThrottleTimer = undefined;
         }
         if (this.proseLine.length > 0) {
-            this.emit(formatInline(this.proseLine));
+            this.emit(formatInline(this.proseLine, this.lastWrittenIsNewline));
             this.proseLine = '';
         }
         if (trailingNewline)
@@ -242,9 +262,11 @@ class AnsiRenderer {
             this.proseThrottleTimer = undefined;
             if (this.proseLine.length > 0 && !this.fence) {
                 // Stream the current prose line so far WITHOUT a trailing newline;
-                // it will be completed on next `\n` or end().
-                this.emit(formatInline(this.proseLine));
-                this.proseLine = '';
+                // it will be completed on next `\n` or end(). What stands behind an
+                // open mark waits for its end, or the mark itself would be shown.
+                const cut = openMarkAt(this.proseLine, this.lastWrittenIsNewline);
+                this.emit(formatInline(this.proseLine.slice(0, cut), this.lastWrittenIsNewline));
+                this.proseLine = this.proseLine.slice(cut);
                 this.lastProseRenderAt = Date.now();
             }
         }, delay);
@@ -262,8 +284,12 @@ class AnsiRenderer {
             extraDanger: this.extraDanger,
         });
         if (partialFlushed) {
-            // Already emitted partial content + "(flushing partial)" notice. Just
-            // emit a short "(complete)" tail so the user knows the fence closed.
+            // Already emitted partial content + "(flushing partial)" notice. Emit
+            // the lines since then and a short "(complete)" tail so the user knows
+            // the fence closed.
+            if (buf)
+                renderFenceBlock(this.out, lang, buf, classification, { partial: true, partialReason: 'the rest' });
+            this.lastWrittenIsNewline = true;
             this.emit(chalk.dim('— fence complete —\n'));
             return;
         }
@@ -285,7 +311,15 @@ class AnsiRenderer {
         this.fence.idleTimer = setTimeout(() => {
             if (!this.fence)
                 return;
-            this.flushFenceAsPartial('idle inside fence');
+            this.fence.idleTimer = undefined;
+            // The begun line too, unless it may be the closing fence.
+            if (this.tail !== '' && (this.fence.midLine || !/^`{1,3}\s*$/.test(this.tail))) {
+                this.fence.midLine = true;
+                this.fence.buf += this.tail;
+                this.tail = '';
+            }
+            if (this.fence.buf)
+                this.flushFenceAsPartial('idle inside fence');
         }, FENCE_IDLE_FLUSH_MS);
     }
     clearFenceIdleTimer() {
@@ -325,16 +359,17 @@ class AnsiRenderer {
  * line). The "lang" is the token after the fence on the same line.
  *
  * A valid opening fence is ``` at start-of-string OR after a `\n`, followed
- * by an optional language token, followed by `\n`.
+ * by an optional language token, followed by `\n`. `lineStart` false: `s` goes
+ * on in the middle of a line, so its own start is none.
  */
-export function findOpeningFence(s) {
+export function findOpeningFence(s, lineStart = true) {
     let from = 0;
     while (from < s.length) {
         const i = s.indexOf('```', from);
         if (i === -1)
             return -1;
-        // Must be at string start or preceded by newline.
-        if (i > 0 && s[i - 1] !== '\n') {
+        // Must be at a line's start.
+        if (i > 0 ? s[i - 1] !== '\n' : !lineStart) {
             from = i + 3;
             continue;
         }
@@ -361,21 +396,25 @@ export function findOpeningFence(s) {
  * backticks and the consumed length through the following newline (if any).
  *
  * A valid closing fence is ``` at start-of-string OR after a `\n`, followed
- * by optional whitespace and a newline (or end-of-string).
+ * by optional whitespace and a newline (or end-of-string). `whole` false: more
+ * may follow `s`, so a marker without its line end may still become "```js".
+ * `lineStart` false: `s` goes on in the middle of a line.
  */
-export function findClosingFence(s) {
+export function findClosingFence(s, whole = true, lineStart = true) {
     let from = 0;
     while (from < s.length) {
         const i = s.indexOf('```', from);
         if (i === -1)
             return -1;
-        if (i > 0 && s[i - 1] !== '\n') {
+        if (i === 0 ? !lineStart : s[i - 1] !== '\n') {
             from = i + 3;
             continue;
         }
         // Rest of line must be whitespace-only to count as a close.
         const after = i + 3;
         const nl = s.indexOf('\n', after);
+        if (nl === -1 && !whole)
+            return -1;
         const rest = nl === -1 ? s.slice(after) : s.slice(after, nl);
         if (/^\s*$/.test(rest)) {
             const length = nl === -1 ? s.length - i : nl - i + 1;
@@ -399,9 +438,10 @@ export function findClosingFence(s) {
  *   [label](url)      → underline cyan label, then dim `url` in parens
  *
  * This is intentionally minimal. We do NOT attempt to render tables, lists,
- * or block quotes — they pass through as literal text.
+ * or block quotes — they pass through as literal text. `lineStart` false: `s`
+ * goes on in the middle of a line, where a `#` begins no heading.
  */
-export function formatInline(s) {
+export function formatInline(s, lineStart = true) {
     if (!s)
         return s;
     // Two-pass approach: first extract inline `code` spans into placeholders
@@ -423,19 +463,63 @@ export function formatInline(s) {
         return `${PLACEHOLDER_START}${idx}${PLACEHOLDER_END}`;
     });
     // Headings: line-leading # … — detect at start of string OR after newline.
-    out = out.replace(/(^|\n)(#{1,6})\s+(.+?)(\n|$)/g, (_m, pre, _hash, text, post) => {
+    out = out.replace(/(^|\n)(#{1,6})\s+(.+?)(\n|$)/g, (m, pre, _hash, text, post) => {
+        if (pre === '' && !lineStart)
+            return m;
         return `${pre}${chalk.bold.cyan(text)}${post}`;
     });
     // Bold **...**
     out = out.replace(/\*\*([^*\n]+)\*\*/g, (_m, b) => chalk.bold(b));
     // Italic *...* or _..._ (single marker, no nesting).
-    out = out.replace(/(^|[^\w*])\*([^*\n]+)\*/g, (_m, pre, i) => `${pre}${chalk.italic(i)}`);
-    out = out.replace(/(^|[^\w_])_([^_\n]+)_/g, (_m, pre, i) => `${pre}${chalk.italic(i)}`);
+    // A sign with a space behind it opens nothing: "* item", "2 * 3".
+    out = out.replace(/(^|[^\w*])\*(?!\s)([^*\n]+)\*/g, (_m, pre, i) => `${pre}${chalk.italic(i)}`);
+    out = out.replace(/(^|[^\w_])_(?!\s)([^_\n]+)_/g, (_m, pre, i) => `${pre}${chalk.italic(i)}`);
     // Links [label](url)
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, url) => `${chalk.underline.cyan(label)} ${chalk.dim(`(${url})`)}`);
     // Substitute inline-code placeholders back.
     out = out.replace(/\uFFFE\uFFFE(\d+)\uFFFE/g, (_m, i) => codeSpans[Number(i)] ?? '');
     return out;
+}
+/** How far a mark that never closes may hold back the text behind it, in characters. */
+const OPEN_MARK_MAX = 160;
+/**
+ * How much of a half-written line can be drawn now: up to the first mark whose
+ * other half may still come (`**`, `*`, `_`, a backtick, a link, a heading), and
+ * never the first half of a word, where a mark behind it would seem to open one.
+ */
+export function openMarkAt(s, lineStart) {
+    if (lineStart && /^#{1,6}(\s|$)/.test(s) && s.length <= OPEN_MARK_MAX)
+        return 0;
+    /** Behind the next `mark` from `from` on; 0 when there is none. `from` only grows, so no part is searched twice. */
+    const found = new Map();
+    const behind = (mark, from) => {
+        let at = found.get(mark);
+        if (at === undefined || (at !== -1 && at < from))
+            found.set(mark, at = s.indexOf(mark, from));
+        return at === -1 ? 0 : at + mark.length;
+    };
+    let i = 0;
+    while (i < s.length) {
+        const c = s[i];
+        const next = s[i + 1];
+        let end;
+        if (c === '`')
+            end = behind('`', i + 1);
+        else if (c === '*' && next === '*')
+            end = behind('**', i + 2);
+        else if ((c === '*' || (c === '_' && !/\w/.test(s[i - 1] ?? ' '))) && !/\s/.test(next ?? '.'))
+            end = behind(c, i + 1);
+        else if (c === '[') {
+            const label = behind(']', i + 1);
+            // Only "[label](address)" is a link.
+            end = label === 0 || label === s.length ? 0 : s[label] === '(' ? behind(')', label + 1) : label;
+        }
+        if (end === 0 && s.length - i <= OPEN_MARK_MAX)
+            break;
+        i = end || i + 1;
+    }
+    const word = /\w{1,40}$/.exec(s.slice(Math.max(0, i - 41), i));
+    return word && word[0].length <= 40 && !/\w/.test(s[i - word[0].length - 1] ?? ' ') ? i - word[0].length : i;
 }
 const GUTTER = '│';
 const FOOTER_TEXT = 'Review before pasting. hoody chat cannot execute commands.';

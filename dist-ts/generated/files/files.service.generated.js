@@ -689,7 +689,9 @@ export class FilesServiceBase {
     /**
      * Copy file or directory
      *
-     * Copy a file or directory to a new location. Supports recursive directory copy. Auto-creates parent directories at destination. Use ?overwrite=true to replace existing destination. A new file is written under a hidden temporary name beside its destination and takes its name only once it is complete, so a copy cut short (the client went away, an error) leaves no partial file under the destination name; it gets the source file's permission bits, less the server's umask, as `cp` gives them. A file that is replaced keeps its own permission bits and owner. Inside a copied directory, a symbolic link is copied as a symbolic link with the same target text (nothing is read through it); with ?overwrite=true it replaces a file or link of the same name and is refused over a directory. An entry that is not a file, a folder or a link (a pipe, a socket, a device) is left out and listed in skipped. When the path named for the copy is itself a symbolic link, what it points at is copied.
+     * Copy a file or directory to a new location. Supports recursive directory copy. A directory copied to a new path takes its name only once all of it is copied: a copy that fails, or whose client stops waiting for the answer, leaves nothing there. One copied into an existing directory (?overwrite=true), or for a caller with access rules for single paths, is written entry by entry, and what it copied before it stopped stays. Auto-creates parent directories at destination. Use ?overwrite=true to replace existing destination. A new file is written under a hidden temporary name beside its destination and takes its name only once it is complete, so a copy cut short by an error leaves no partial file under the destination name; it gets the source file's permission bits, less the server's umask, as `cp` gives them. A file that is replaced keeps its own permission bits and owner. Inside a copied directory, a symbolic link is copied as a symbolic link with the same target text (nothing is read through it); with ?overwrite=true it replaces a file or link of the same name and is refused over a directory. An entry that is not a file, a folder or a link (a pipe, a socket, a device) is left out and listed in skipped. When the path named for the copy is itself a symbolic link, what it points at is copied, or the link itself when nothing is there.
+     *
+     * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
      */
     async copy(path, options, _templateVars) {
         const { copy_to, overwrite, owner, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -802,6 +804,11 @@ export class FilesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -810,7 +817,7 @@ export class FilesServiceBase {
     /**
      * Find files by glob pattern
      *
-     * Find files and directories matching a glob pattern. Supports recursive patterns (** /*.rs), brace expansion ({ts,tsx}), character classes [a-z], and standard wildcards (*). The pattern is matched against each path relative to the searched folder: '*' stays within one folder and '**' crosses folders, so '*.md' finds only the folder's own files and '** /*.md' finds them at any depth. A pattern starting with '/' or holding a '..' segment is refused with 400. Symbolic links are listed but the search does not go into a linked folder. Returns file metadata sorted by modification time (newest first) by default. Respects .gitignore by default. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+     * Find files and directories matching a glob pattern. Supports recursive patterns (** /*.rs), brace expansion ({ts,tsx}), character classes [a-z], and standard wildcards (*). The pattern is matched against each path relative to the searched folder: '*' stays within one folder and '**' crosses folders, so '*.md' finds only the folder's own files and '** /*.md' finds them at any depth. '?' and '[...]' stand for one character. A pattern starting with '/' or holding a '..' segment is refused with 400. Symbolic links are listed but the search does not go into a linked folder. Returns file metadata sorted by modification time (newest first) by default. Respects .gitignore by default. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async glob(path, options, _templateVars) {
         const { pattern, max_results, max_depth, max_files_scanned, timeout, no_ignore, hidden, sort, order, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -1016,6 +1023,14 @@ export class FilesServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
         }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
@@ -1272,6 +1287,14 @@ export class FilesServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
         }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
@@ -1983,7 +2006,11 @@ export class FilesServiceBase {
     /**
      * Delete file or directory
      *
-     * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
+     * Delete a file or directory from the server or remote backend. A directory is deleted with everything in it. A delete that has begun goes on to its end when the client stops waiting for the answer. To delete only what you expect to be there, name its type in `expect_type`: when something else has taken its place, nothing is deleted.
+     *
+     * By default this call waits up to 12 h 1 min for the answer (longer when the client's request timeout is longer); pass `timeoutMs` to change that.
+     *
+     * If the client stops waiting (a timeout, or an aborted `signal`), the work still runs to its end on the server: check its outcome there rather than calling again.
      */
     async delete(path, options, _templateVars) {
         const { backend, expect_type, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
@@ -2126,6 +2153,11 @@ export class FilesServiceBase {
         }
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
+        }
+        // This operation's own deadline (x-request-timeout): the least the call waits, unless the
+        // caller passes timeoutMs. A longer client timeout, or none (0), stands.
+        if (requestData.timeoutMs === undefined) {
+            requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, 43260000);
         }
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -3137,6 +3169,14 @@ export class FilesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         // This operation's own deadline (x-request-timeout): the least the call waits, unless the
         // caller passes timeoutMs. A longer client timeout, or none (0), stands.
         if (requestData.timeoutMs === undefined) {
@@ -3849,6 +3889,14 @@ export class FilesServiceBase {
         if (maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = maxResponseBytes;
         }
+        // The call's own limit in seconds (timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.query?.timeout].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersEtag = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -4192,7 +4240,7 @@ export class FilesServiceBase {
     /**
      * Download directory as ZIP
      *
-     * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. A file that cannot be read, or that changes while it is added, is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
+     * Create and download directory as ZIP archive. The archive holds the folder whole: a folder of more than 1000000 files, of more than 10000000 files and folders in all, or with folders nested deeper than 50 levels is refused with 422 `ARCHIVE_TOO_LARGE` before anything is sent. Empty folders are included. A file that cannot be read, or that changes while it is added, and an entry that a ZIP cannot hold (a pipe, a socket, a device) is named in a `__hoody-files_zip_errors__.txt` entry at the end of the archive. With per-account path rules, the results hold only what the account may read: paths outside its rules, and symlinks that lead there, are left out.
      */
     async __downloadDirectoryAsZip(directory, options, _templateVars) {
         const { zip, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

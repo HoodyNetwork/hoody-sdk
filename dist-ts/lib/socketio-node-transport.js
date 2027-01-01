@@ -6,7 +6,8 @@
  * lockfile, that copy can predate the fragment caps (`ws` < 8.21.1). The class
  * here constructs the SDK's own `ws` instead, with the caps stated, and
  * inherits everything else: Node `doWrite` (per-packet compression,
- * `perMessageDeflate.threshold`), lifecycle, binary type and `autoUnref`.
+ * `perMessageDeflate.threshold`), binary type, `autoUnref` and the lifecycle,
+ * but for the shorter wait after a close that the events line asks for (`doClose`).
  *
  * Node, Bun and Deno only. The browser bundles replace this module with
  * `socketio-node-transport.browser.ts` (build.config.ts), which keeps transport
@@ -32,6 +33,23 @@ export class SdkNodeWebSocket extends NodeWebSocket {
             }
         }
         return new SdkWebSocket(uri, protocols, { ...opts, ...SDK_WS_CAPS });
+    }
+    /**
+     * Close the WebSocket. With the option `closeAnswerMs` (the events line sets it) its socket ends when the other
+     * side does not answer within that time: after a change of network (a laptop that slept) nobody answers any more,
+     * and `ws` waits 30 s with a timer and a socket that keep the program from ending. Without the option, as for the
+     * exported `io()`, nothing changes: a program may have sent something that is still leaving over a slow line.
+     */
+    doClose() {
+        const { ws, opts } = this;
+        super.doClose();
+        const wait = opts?.closeAnswerMs;
+        if (!wait || !ws || ws.readyState === 3 || typeof ws.terminate !== 'function')
+            return;
+        const timer = setTimeout(() => { if (ws.readyState !== 3)
+            ws.terminate(); }, wait);
+        // The open socket itself keeps the program running until then; once it is closed, the timer must not.
+        timer.unref?.();
     }
 }
 const BY_NAME = {

@@ -76,6 +76,10 @@ export interface IHttpClientConfig {
      * connections kept open from earlier requests are not used again: after a change of network they
      * may all be dead. With the default limit, a read (GET, HEAD) that waited on such a connection is
      * then sent once more, on a new one, unless `retries` is 0. A limit you set is never exceeded this way.
+     * A large body (1 MiB or more, or a stream) gets more time: on Node this limit starts again with
+     * every piece sent. In a browser, on Bun and with your own `fetch`, where that cannot be seen, it
+     * is longer by the body's size at 32 KiB a second, and 6 hours for a stream. A call's own
+     * `timeoutMs` always counts from the start and gets no such time.
      */
     timeout?: number;
     /**
@@ -489,10 +493,12 @@ export interface IRequestData {
      * fetch redirect mode. 'error' refuses every redirect, same-origin ones
      * included (the request fails instead): HoodyClient sends credential-bearing
      * auth calls this way, so a redirect cannot replay their body to another
-     * origin. The API does not redirect those routes. Absent: follow.
+     * origin. The API does not redirect those routes. 'manual' gives a redirect
+     * back as the answer (a web request sent by a computer: the redirect is the
+     * page's). Absent: follow.
      * request(), stream() and streamEvents() all honour it.
      */
-    redirect?: 'follow' | 'error';
+    redirect?: 'follow' | 'error' | 'manual';
 }
 /**
  * The SDK's own HTTP transport on Node.
@@ -522,9 +528,10 @@ export interface NodeTransport {
      * headers timeout follows it and the body idle timeout is never below it.
      * Left out, undici's defaults apply. `init.dispatcher` (an undici dispatcher
      * built from `undici` below, e.g. a ProxyAgent) replaces the SDK's Agent for
-     * this request and gets the same timeouts.
+     * this request and gets the same timeouts. `onSent` is called after each piece of
+     * the body the connection has taken.
      */
-    fetch: (input: string | URL, init?: RequestInit, timeoutMs?: number) => Promise<Response>;
+    fetch: (input: string | URL, init?: RequestInit, timeoutMs?: number, onSent?: () => void) => Promise<Response>;
     /** Stop using the pooled connections: the next request opens new ones. In-flight requests finish. */
     reset: () => void;
     /** The undici module this transport loaded, for building a dispatcher of the same version. */
@@ -927,6 +934,8 @@ export declare class HttpClient {
     #private;
     private readonly config;
     private cache;
+    /** How often the cache was emptied: a read from before that is not stored. */
+    private cacheCleared;
     private readonly ipv4DnsCache;
     private requestCounter;
     /**
@@ -1393,6 +1402,7 @@ export declare class HttpClient {
      * 301 and 302 turn a POST into one, and 307 and 308 resend the method and
      * body (a streamed body, which cannot be sent twice, is refused).
      * One sent with redirect: 'error' goes out with 'manual', and any redirect it gets is refused.
+     * One sent with 'manual' gets a redirect back as its answer (in a web browser, which hides it, a refusal).
      *
      * `trackHops` (request() sets it for a method that is not idempotent and
      * for a responseIsFinal request): a request without credentials follows its

@@ -350,6 +350,14 @@ export class SessionsServiceBase {
         if (requestOptions?.maxResponseBytes !== undefined) {
             requestData.maxResponseBytes = requestOptions.maxResponseBytes;
         }
+        // The call's own limit in seconds (wait_timeout): with no timeoutMs from the caller, the client
+        // waits at least 5 s past it, for the server's answer.
+        if (requestData.timeoutMs === undefined) {
+            const seconds = [requestData.body?.display && requestData.body?.wait_until_display !== false ? Math.min((Number(requestData.body?.wait_timeout ?? 0) || 300), 300) : 0].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+            if (seconds > 0) {
+                requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
+            }
+        }
         requestData.answersJson = true;
         // Another party's body: `data` is that body, never unwrapped as an envelope.
         requestData.bodyAsData = true;
@@ -560,7 +568,7 @@ export class SessionsServiceBase {
     /**
      * Capture terminal screenshot
      *
-     * Convert the terminal's ANSI output buffer to an image with customizable styling. Screenshots are automatically saved to /hoody/storage/hoody-terminal/screenshots/{terminal_id}/ with timestamp as filename.
+     * Convert the terminal's ANSI output buffer to an image with customizable styling. Chinese, Japanese and Korean characters and emoji show as empty boxes in the image; `/snapshot` has them as text. Screenshots are automatically saved to /hoody/storage/hoody-terminal/screenshots/{terminal_id}/ with timestamp as filename.
      */
     async captureScreenshot(options, _templateVars) {
         const { terminal_id, format, foreground, background, fontsize, save, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

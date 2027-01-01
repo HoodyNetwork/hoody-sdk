@@ -1278,13 +1278,34 @@ export class EventsManager {
             return;
         }
         this.dropAttempt(attempt, 'lost');
-        this.emitConnection('disconnected', 1006, error instanceof Error ? error.message : String(error));
-        if (!wasWelcomed)
-            this.emitConnection('error', error instanceof Error ? error : new Error(String(error)));
+        const tell = () => {
+            this.emitConnection('disconnected', 1006, error instanceof Error ? error.message : String(error));
+            if (!wasWelcomed)
+                this.emitConnection('error', error instanceof Error ? error : new Error(String(error)));
+        };
+        if (!this.autoReconnect && this.state !== 'closed') {
+            // Nobody retries: whoever waits gets the error, open waits and streams too, which would hear nothing
+            // more. They are taken out first: a listener that connects again starts a wait of its own.
+            const lost = error instanceof EventsError ? error : new EventsError('EVENTS_DISCONNECTED', String(error?.message ?? error), { cause: error });
+            const waiters = this.welcomeWaiters;
+            this.welcomeWaiters = new Set();
+            const ready = this.readyGate;
+            this.readyGate = deferred();
+            const holds = [...this.holds];
+            this.teardownConnection('lost');
+            this.setState('idle');
+            tell();
+            for (const w of waiters)
+                w.reject(error);
+            ready.reject(lost);
+            for (const hold of holds)
+                hold.fail(lost);
+            return;
+        }
+        tell();
         if (this.state === 'closed')
             return;
-        if (!this.autoReconnect || this.demand() === 0) {
-            // Nobody retries: callers still waiting for an admission get the error.
+        if (this.demand() === 0) {
             const waiters = this.welcomeWaiters;
             this.welcomeWaiters = new Set();
             for (const w of waiters)
@@ -1385,7 +1406,9 @@ export class EventsManager {
     onCaughtUp() {
         if (this.attempt?.welcomed && this.state === 'recovering')
             this.setState('live');
-        this.markReady();
+        // Idle: a page that was still under way when the connection was given up.
+        if (this.state !== 'idle')
+            this.markReady();
     }
     markReady() {
         this.readyGate.resolve();

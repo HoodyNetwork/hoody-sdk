@@ -264,6 +264,17 @@ function effectiveMethod(req) {
         req.data_binary !== undefined;
     return hasBody ? "POST" : "GET";
 }
+/** The bytes `text` takes as UTF-8, without encoding it. */
+function utf8Length(text) {
+    let bytes = text.length;
+    for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        // A surrogate pair is two units and four bytes: one more for each half.
+        if (c > 0x7f)
+            bytes += c > 0x7ff && (c < 0xd800 || c > 0xdfff) ? 2 : 1;
+    }
+    return bytes;
+}
 /** Encode a client→server binary frame: 16-byte header + payload. */
 function encodeBinFrame(kind, flags, streamId, payload) {
     const out = new Uint8Array(BIN_FRAME_HEADER_LEN + payload.byteLength);
@@ -909,10 +920,18 @@ export class CurlChannel {
                 return;
             }
             try {
-                dispatched = true;
-                this.ws.send(JSON.stringify(binBody
+                const start = JSON.stringify(binBody
                     ? { type: "request.start", stream_id: streamId, request: jsonReq, binary_body: true }
-                    : { type: "request.start", stream_id: streamId, request: jsonReq }));
+                    : { type: "request.start", stream_id: streamId, request: jsonReq });
+                // Over the server's limit it closes the channel, and every other request on it ends too.
+                const limit = this.hello?.limits?.max_frame_bytes;
+                const size = Math.max(utf8Length(start), binBody ? BIN_FRAME_HEADER_LEN + binBody.byteLength : 0);
+                if (limit && size > limit) {
+                    throw new ChannelError(`this request is one message of ${size} bytes, and the channel takes ${limit}. ` +
+                        "Open the channel with a higher frame limit, or send this request without a channel", "validation_error");
+                }
+                dispatched = true;
+                this.ws.send(start);
                 if (binBody) {
                     // Upload body rides a separate binary frame; the server holds
                     // execution until it arrives.
@@ -1751,7 +1770,9 @@ async function buildCurlRequest(input, init, defaults, signal) {
         method: method.toUpperCase(),
     };
     if (Object.keys(headers).length > 0) {
-        req.headers = { ...(defaults.headers ?? {}), ...headers };
+        // A header's name is the same in any spelling: the per-call one replaces the default.
+        const kept = Object.entries(defaults.headers ?? {}).filter(([name]) => !Object.hasOwn(headers, name.toLowerCase()));
+        req.headers = { ...Object.fromEntries(kept), ...headers };
     }
     // Honor fetch's `init.redirect`: 'follow' (default), 'manual' (don't follow,
     // return the 3xx), 'error' (throw a TypeError on any 3xx). Server-side

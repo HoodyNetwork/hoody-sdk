@@ -422,6 +422,7 @@ export async function streamAgentPrompt(client, args) {
                         if (firstDoneInReplay === null)
                             firstDoneInReplay = settle;
                         lastError = null;
+                        acc = '';
                         continue;
                     }
                     if (turnId !== null && named !== turnId) {
@@ -429,7 +430,9 @@ export async function streamAgentPrompt(client, args) {
                         // seen since is that turn's, whatever turn_id the gateway stamped on
                         // it (a queued dispatch's id goes on the running turn's errors), as
                         // the gateway clears its own error slate at a foreign terminator.
+                        // The text up to here is that turn's too: `done.text` holds only ours.
                         lastError = null;
+                        acc = '';
                         continue;
                     }
                     // agent_done preceded by an error = a failed turn (daemon status:error).
@@ -446,13 +449,12 @@ export async function streamAgentPrompt(client, args) {
                     const named = closedTurn(envelope, inner);
                     const data = inner?.data ?? null;
                     if (inReplay) {
-                        const text = acc;
                         if (named !== null && !closedInReplay.has(named))
-                            closedInReplay.set(named, () => finishOk(type, data, text));
+                            closedInReplay.set(named, () => finishOk(type, data, ''));
                         continue;
                     }
                     if (turnId !== null && named === turnId) {
-                        finishOk(type, data);
+                        finishOk(type, data, ''); // it never ran: the text so far is the running turn's
                         return;
                     }
                 }

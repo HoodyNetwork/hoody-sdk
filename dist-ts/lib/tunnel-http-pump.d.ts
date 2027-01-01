@@ -7,6 +7,8 @@ export interface LocalTarget {
     host: string;
     port: number;
 }
+/** The Host header for a target. An IPv6 address stands in brackets there (`[::1]:3000`), and without them where it is dialled. */
+export declare function hostHeaderOf(target: LocalTarget): string;
 /** Destroy every keep-alive HTTP agent this module holds for local targets, closing their idle sockets, and forget them. */
 export declare function destroyAllLocalAgents(): void;
 /**

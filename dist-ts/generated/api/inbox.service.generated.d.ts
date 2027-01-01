@@ -147,7 +147,8 @@ export declare abstract class InboxServiceBase {
     /**
      * Async iterator helper for paginated operation list.
      * Advances option `page` (page); starts where the caller's arguments say.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+     * With `before` it goes on from that cursor instead, page by page, and adds no `page`.
      */
     listIterator(...args: Parameters<InboxServiceBase['list']>): AsyncGenerator<(NonNullable<ApiInboxListResponse> extends {
         data?: infer T0;
@@ -155,7 +156,8 @@ export declare abstract class InboxServiceBase {
     /**
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
-     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * Pages are counted against the live collection (page): a row added or removed while the walk runs shifts the rows after it. A row that comes again on a later page is left out; after a removal, a row can be skipped.
+     * With `before` it goes on from that cursor instead, page by page, and adds no `page`.
      */
     listAll(...args: Parameters<InboxServiceBase['list']>): Promise<(NonNullable<ApiInboxListResponse> extends {
         data?: infer T0;

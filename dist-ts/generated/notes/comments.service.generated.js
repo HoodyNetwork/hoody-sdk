@@ -465,17 +465,22 @@ export class CommentsServiceBase {
      * Async iterator helper for paginated operation list.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async *listIterator(...args) {
         this._refuseTemplateVarsIn(args[2], 'options', 'notes.comments.listIterator');
         const paginationType = 'offset';
-        const advanceMode = 'offset';
+        // With this parameter the list reads on from a cursor, and a page or offset beside it is refused or ignored.
+        // An empty one selects paging by number and is passed on as it is, to the usual checks.
+        const given = args[2]?.['cursor'];
+        const byCursor = given !== undefined && given !== null && given !== '';
+        const advanceMode = (byCursor ? 'cursor' : 'offset');
         const itemsPath = 'data.comments';
         const itemsFallbackPath = null;
-        const totalPath = null;
-        const nextCursorPath = null;
-        const hasMorePath = 'data.hasMore';
-        const advanceSlot = { kind: 'options', index: 2, key: 'offset' };
+        const totalPath = byCursor ? null : null;
+        const nextCursorPath = byCursor ? 'data.nextCursor' : null;
+        const hasMorePath = byCursor ? 'data.hasMore' : 'data.hasMore';
+        const advanceSlot = (byCursor ? { kind: 'options', index: 2, key: 'cursor' } : { kind: 'options', index: 2, key: 'offset' });
         const limitSlot = { kind: 'options', index: 2, key: 'limit' };
         const defaultLimit = 100;
         const maxPages = 1000;
@@ -613,7 +618,7 @@ export class CommentsServiceBase {
             }
             // Non-progress. A server that reports the position it served and reports the same one twice
             // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-            // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+            // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
             // collection may repeat ids across a second key (notification ids can repeat across displays),
             // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
             // legitimately be equal, and fall back to `total` and the page cap.
@@ -702,6 +707,7 @@ export class CommentsServiceBase {
      * Fetch every item across all pages for operation list, as one array.
      * Use listIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async listAll(...args) {
         this._refuseTemplateVarsIn(args[2], 'options', 'notes.comments.listAll');
@@ -1030,17 +1036,22 @@ export class CommentsServiceBase {
      * Async iterator helper for paginated operation listAnchors.
      * Advances option `offset` (offset); starts where the caller's arguments say.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async *listAnchorsIterator(...args) {
         this._refuseTemplateVarsIn(args[2], 'options', 'notes.comments.listAnchorsIterator');
         const paginationType = 'offset';
-        const advanceMode = 'offset';
+        // With this parameter the list reads on from a cursor, and a page or offset beside it is refused or ignored.
+        // An empty one selects paging by number and is passed on as it is, to the usual checks.
+        const given = args[2]?.['cursor'];
+        const byCursor = given !== undefined && given !== null && given !== '';
+        const advanceMode = (byCursor ? 'cursor' : 'offset');
         const itemsPath = 'data.anchors';
         const itemsFallbackPath = null;
-        const totalPath = null;
-        const nextCursorPath = null;
-        const hasMorePath = 'data.hasMore';
-        const advanceSlot = { kind: 'options', index: 2, key: 'offset' };
+        const totalPath = byCursor ? null : null;
+        const nextCursorPath = byCursor ? 'data.nextCursor' : null;
+        const hasMorePath = byCursor ? 'data.hasMore' : 'data.hasMore';
+        const advanceSlot = (byCursor ? { kind: 'options', index: 2, key: 'cursor' } : { kind: 'options', index: 2, key: 'offset' });
         const limitSlot = { kind: 'options', index: 2, key: 'limit' };
         const defaultLimit = 500;
         const maxPages = 1000;
@@ -1178,7 +1189,7 @@ export class CommentsServiceBase {
             }
             // Non-progress. A server that reports the position it served and reports the same one twice
             // ignored the move. Without such a report, two consecutive pages of the same >= 2 distinct
-            // `id`s with the same content cannot come from a moving walk. An id alone is not a row: a
+            // `id`s with the same content hardly come from a moving walk. An id alone is not a row: a
             // collection may repeat ids across a second key (notification ids can repeat across displays),
             // so the whole rows are compared. Rows without ids (or repeating ids within a page) may
             // legitimately be equal, and fall back to `total` and the page cap.
@@ -1267,6 +1278,7 @@ export class CommentsServiceBase {
      * Fetch every item across all pages for operation listAnchors, as one array.
      * Use listAnchorsIterator to read page by page.
      * Pages are counted against the live collection (offset): a row added or removed while the walk runs shifts the rows after it, so a row can be skipped or returned twice. De-duplicate by id when that matters.
+     * With `cursor` it goes on from that cursor instead, page by page, and adds no `offset`.
      */
     async listAnchorsAll(...args) {
         this._refuseTemplateVarsIn(args[2], 'options', 'notes.comments.listAnchorsAll');

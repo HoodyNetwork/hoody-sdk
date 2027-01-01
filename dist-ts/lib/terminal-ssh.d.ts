@@ -89,8 +89,11 @@ export interface SshExecOptions {
     /** The same as `terminal_id`; both set to different terminals is refused. */
     terminalId?: number | string;
     ephemeral?: boolean;
+    /** Seconds. When the command is still running 40 minutes after this (without it: after 40 minutes), the call rejects with the code COMMAND_STILL_RUNNING. */
     timeout?: number;
     wait?: boolean;
+    /** Ends the wait and asks the terminal to stop the command; the call rejects with the code 'ABORTED'. */
+    signal?: AbortSignal;
     cwd?: string;
     env?: Record<string, string>;
     serviceIndex?: number;
@@ -161,7 +164,11 @@ declare module '../generated/terminal/sessions.service.js' {
 declare module '../generated/terminal/commands.service.js' {
     interface CommandsService {
         /**
-         * Run a command on a remote SSH server. Ephemeral by default, wait=true.
+         * Run a command on a remote SSH server. Ephemeral by default. Resolves when the command has
+         * ended, with `stdout` and `exit_code`; with `wait: false` at once, and `terminal.commands.get()`
+         * asks for the rest. `timeout` is in seconds: without one 600 for an ephemeral terminal and in
+         * the terminals 5001 to 7999, none for another terminal of your own (there, give one, or a `signal`, to a command that takes longer than 40
+         * minutes or may never end). Rejects with the code COMMAND_NOT_RUN when the command never started.
          *
          * @example
          * ```ts

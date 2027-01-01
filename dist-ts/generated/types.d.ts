@@ -13689,7 +13689,7 @@ export interface ApiServersSubscriptionsListHistoryResponse {
         items?: ({
             id?: number;
             at?: string;
-            kind?: "purchased" | "upgraded" | "term_switch_set" | "term_switch_cleared" | "auto_renew_off" | "auto_renew_on" | "renewed" | "renewal_skipped" | "held" | "paid" | "refunded" | "closed" | "notice_queued" | "notice_sent" | "notice_skipped" | "notice_emailed" | "notice_failed";
+            kind?: "purchased" | "upgraded" | "term_switch_set" | "term_switch_cleared" | "auto_renew_off" | "auto_renew_on" | "renewed" | "renewal_skipped" | "held" | "paid" | "refunded" | "closed" | "notice_queued" | "notice_sent" | "notice_skipped" | "notice_emailed" | "notice_failed" | "member_discount";
             actor_kind?: "owner" | "token" | "support" | "system";
             term_months?: number | null;
             requested_term_months?: number | null;
@@ -18847,6 +18847,8 @@ export interface CurlJobsGetResponse {
         response?: CurlResponse | null;
         retry_attempts: number;
         retry_count: number;
+        saved_file?: string;
+        saved_file_error?: string;
         schedule_id?: string;
         session_id?: string | null;
         started_at?: string | null;
@@ -20719,6 +20721,7 @@ export interface ExecScriptsValidateResponse {
             } | {
                 valid: false;
                 error: string;
+                line?: number;
             };
             typescript: {
                 valid: true;
@@ -20730,6 +20733,7 @@ export interface ExecScriptsValidateResponse {
                 valid: false;
                 typeChecked: false;
                 error: string;
+                line?: number;
             } | null;
             dependencies: {
                 total: number;
@@ -29485,7 +29489,7 @@ export interface TerminalCommandsRunRequest {
     cwd?: string;
     /** Run the command only from a staged file for the shell's user, never typed into the terminal. When it cannot be staged (an SSH session, a user the server cannot write files for), the answer is 409 STAGING_UNAVAILABLE and nothing runs. Not with mode raw */
     require_staged?: boolean;
-    /** Type the command's line also when a program somebody started in this terminal is in front, for example an editor, a Python prompt or a y/n question: the program then reads it as input. Default false: nothing is typed and the answer is 409 PROGRAM_IN_FRONT. To send input to a program on purpose, write and press are the better way. Not with mode raw */
+    /** Type the command's line also when a program somebody started in this terminal is in front. That line is not the bare command but the shell line with which the terminal runs it: a shell inside the program can run it, or the terminal's own shell once the program has ended, while an editor or a Python prompt gets text it does not understand. Default false: nothing is typed and the answer is 409 PROGRAM_IN_FRONT. To give a program input, use write or press. Not with mode raw */
     into_program?: boolean;
     /** Tracked execution: needs require_staged, incarnation and id, implies wait=false (omit wait or send false: wait=true is refused with 400 VALIDATION_ERROR) and refuses timeout, reset, ephemeral, defer_pid and mode raw. The command runs only after the server lets its starter go, in a process group of its own made the terminal's foreground group; every process it starts stays a member until it exits. Read the workload with GET /api/v1/terminal/workloads and signal it with POST /api/v1/terminal/workloads/{command_id}/signal. Env values travel only in a staged file that is removed when the command starts, never in the terminal, its history or any answer. Sending the same incarnation, id, command, cwd, env and track_label again answers 200 with replayed true and runs nothing, also when both requests waited for the display together and when the terminal's command backlog is full; a different command under the same pair answers 409 COMMAND_ID_EXISTS */
     track?: boolean;
@@ -37100,6 +37104,10 @@ export interface AgentBotsChannelsListResponse {
                     value: "paragraph" | "line" | "word";
                     source: "bot" | "channel" | "default";
                 };
+                stream_answers?: {
+                    value: boolean;
+                    source: "bot" | "channel" | "default";
+                };
                 typing?: {
                     value: boolean;
                     source: "bot" | "channel" | "default";
@@ -37220,6 +37228,7 @@ export interface AgentBotsChannelsCreateRequest {
         reply_style?: "thread" | "reply" | "plain" | null;
         show_sender_name?: boolean | null;
         split_at?: "paragraph" | "line" | "word" | null;
+        stream_answers?: boolean | null;
         typing?: boolean | null;
         unpaired_reply?: "hint" | "silent" | null;
         wake_replies?: boolean | null;
@@ -37447,6 +37456,10 @@ export interface AgentBotsChannelsCreateResponse {
             };
             split_at?: {
                 value: "paragraph" | "line" | "word";
+                source: "bot" | "channel" | "default";
+            };
+            stream_answers?: {
+                value: boolean;
                 source: "bot" | "channel" | "default";
             };
             typing?: {
@@ -37742,6 +37755,10 @@ export interface AgentBotsChannelsGetResponse {
                 value: "paragraph" | "line" | "word";
                 source: "bot" | "channel" | "default";
             };
+            stream_answers?: {
+                value: boolean;
+                source: "bot" | "channel" | "default";
+            };
             typing?: {
                 value: boolean;
                 source: "bot" | "channel" | "default";
@@ -37855,12 +37872,13 @@ export interface AgentBotsChannelsUpdateRequest {
         reply_style?: "thread" | "reply" | "plain" | null;
         show_sender_name?: boolean | null;
         split_at?: "paragraph" | "line" | "word" | null;
+        stream_answers?: boolean | null;
         typing?: boolean | null;
         unpaired_reply?: "hint" | "silent" | null;
         wake_replies?: boolean | null;
     };
     /** Settings to remove so they inherit, like null in settings. enabled and home_chat are refused 400 (use the top-level members). A name both set and unset is 400. */
-    unset?: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[];
+    unset?: ("dm_policy" | "group_mode" | "mention_only" | "default_rights" | "blocked_users" | "blocked_chats" | "allowed_chats" | "unpaired_reply" | "command_denied_reply" | "pairing_ttl_minutes" | "pairing_rights" | "max_principals" | "pairing_user_burn_tries" | "pairing_user_burn_minutes" | "pairing_code_burn_tries" | "gate_cards" | "gate_deciders" | "decide_in_groups" | "gate_detail" | "gate_ttl_minutes" | "push_events" | "push_detail" | "wake_replies" | "mirror_other_doors" | "typing" | "stream_answers" | "reply_style" | "format" | "parse_mode" | "part_chars" | "split_at" | "max_parts" | "overflow_note" | "lang" | "show_sender_name" | "no_reply_notice" | "delivery_expiry_hours" | "max_text_bytes" | "rate_user_per_min" | "rate_user_per_hour" | "rate_user_per_day" | "rate_chat_per_min" | "outbound_rate" | "reconnect_backoff_max_seconds" | "identify_per_hour" | "identify_per_day" | "connection_opens_per_hour" | "command_prefix" | "chat_commands" | "hide_secrets" | "channel_lease")[];
 }
 /**
  * The channel after the change.
@@ -38078,6 +38096,10 @@ export interface AgentBotsChannelsUpdateResponse {
             };
             split_at?: {
                 value: "paragraph" | "line" | "word";
+                source: "bot" | "channel" | "default";
+            };
+            stream_answers?: {
+                value: boolean;
                 source: "bot" | "channel" | "default";
             };
             typing?: {
@@ -54679,7 +54701,7 @@ export interface AsyncJobAccepted {
 }
 export interface CurlErrorResponse {
     /** Machine-readable code; the operation's x-error-codes lists the ones it can return */
-    code: "INVALID_PARAMETER" | "INVALID_URL" | "INVALID_CRON_EXPRESSION" | "PAYLOAD_TOO_LARGE" | "ORIGIN_NOT_ALLOWED" | "JOB_NOT_FOUND" | "JOB_RESULT_NOT_READY" | "SESSION_NOT_FOUND" | "FILE_NOT_FOUND" | "SCHEDULE_NOT_FOUND" | "SCHEDULE_EXISTS" | "REQUEST_TIMEOUT" | "JOB_NOT_FINISHED" | "JOB_CANCELLED" | "STORAGE_ERROR" | "INTERNAL_ERROR" | "SSE_PARSE_ERROR" | "UPSTREAM_ERROR" | "DNS_RESOLUTION_FAILED" | "RESPONSE_TOO_LARGE" | "QUEUE_FULL" | "SSE_CAPACITY_EXHAUSTED" | "UPSTREAM_TIMEOUT" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "REQUEST_HEADERS_TOO_LARGE";
+    code: "INVALID_PARAMETER" | "INVALID_URL" | "INVALID_CRON_EXPRESSION" | "PAYLOAD_TOO_LARGE" | "ORIGIN_NOT_ALLOWED" | "JOB_NOT_FOUND" | "JOB_RESULT_NOT_READY" | "SESSION_NOT_FOUND" | "FILE_NOT_FOUND" | "SCHEDULE_NOT_FOUND" | "SCHEDULE_EXISTS" | "REQUEST_TIMEOUT" | "JOB_NOT_FINISHED" | "SAVED_FILE_CHANGED" | "JOB_CANCELLED" | "STORAGE_ERROR" | "INTERNAL_ERROR" | "SSE_PARSE_ERROR" | "UPSTREAM_ERROR" | "DNS_RESOLUTION_FAILED" | "RESPONSE_TOO_LARGE" | "QUEUE_FULL" | "SSE_CAPACITY_EXHAUSTED" | "UPSTREAM_TIMEOUT" | "NOT_FOUND" | "METHOD_NOT_ALLOWED" | "REQUEST_HEADERS_TOO_LARGE";
     /** Human-readable message */
     error: string;
 }
@@ -56510,6 +56532,15 @@ export interface Job {
      * @minimum 0
      */
     retry_count: number;
+    /** Where the response was saved (`save=true`), as the path of `GET
+  /api/v1/curl/storage/{path}`. A body over 64 KiB is read from this file.
+  Left out for a job that saved nothing, and for one stored before jobs
+  named their file. */
+    saved_file?: string;
+    /** Why `response.body` is empty although the target sent a body: the
+  saved file was deleted, or changed since the job saved it. Left out
+  when nothing is missing. */
+    saved_file_error?: string;
     /** The schedule that made this job. Left out for a job of a request sent
   with `mode=async`, and for one stored before jobs named their schedule. */
     schedule_id?: string;
@@ -56758,7 +56789,7 @@ export interface ProgramInput {
     };
     /** Parameter name for passing port (e.g. --port, -p). `<port_param>=<port>` is added to the end of the command, unless the command already passes a port: with `--port`, with `-p` and a value that can be a port, or with this parameter and `%(process_num)s`. Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
     port_param?: string;
-    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
+    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL, which is found by the port: set port_range, or ready_port for a program without one, and give a port to one program only. With neither, a request starts nothing. Cannot be combined with boot:true. */
     lazy_load?: boolean;
     /**
      * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling; the program counts as already running only while it accepts connections on this port.
@@ -56882,7 +56913,7 @@ export interface ProgramUpdate {
     } | null;
     /** Parameter name for passing port (e.g. --port, -p). `<port_param>=<port>` is added to the end of the command, unless the command already passes a port: with `--port`, with `-p` and a value that can be a port, or with this parameter and `%(process_num)s`. Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
     port_param?: string | null;
-    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
+    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL, which is found by the port: set port_range, or ready_port for a program without one, and give a port to one program only. With neither, a request starts nothing. Cannot be combined with boot:true. */
     lazy_load?: boolean | null;
     /**
      * TCP readiness port. When set, a start with `wait=true` is reported successful only once this port accepts a TCP connection, closing the gap where `running` only means "the startup window passed without an exit" while the listener is not up yet. The program must also be up: it is reported running, or it is still starting and only its own processes listen on this port, so a program that listens early is ready at once. For a program whose port lives inside its own command line rather than in a `port_range`. For a sandboxed program it joins `port_range` in the listening set that `sandbox.network.bind_ports` defaults to and must cover. The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling; the program counts as already running only while it accepts connections on this port.
@@ -58375,6 +58406,7 @@ export interface ExtractionResult {
     destination?: string;
     error?: string | null;
     extracted_bytes?: number;
+    /** Entries extracted: files, folders and links */
     extracted_files?: number;
     extraction_id?: string;
     message?: string;
@@ -58475,7 +58507,7 @@ export interface ChownRequest {
  * Request to rename a file or directory
  */
 export interface RenameRequest {
-    /** New filename (cannot contain path separators) */
+    /** New filename (cannot contain `/`) */
     name: string;
 }
 export interface NotifyRequest {
@@ -58538,7 +58570,7 @@ export interface Notification {
     timestamp: number;
     /** Expiry timeout the notification was sent with, in milliseconds. `-1` means the notification server's default, `0` means it never expires. `0` when the source record has none. */
     timeout: number;
-    /** Progress value (0-100) for progress notifications, `0` when not set */
+    /** Progress value (0-100) for progress notifications. `-1` when the notification was sent without one, `0` when the source record has none. */
     progress: number;
     /** Notification category */
     category: string;
@@ -58550,7 +58582,7 @@ export interface Notification {
     ids_since?: number;
     /** Key of the default action, when the notification has one */
     default_action_key?: string;
-    /** Action buttons attached to the notification */
+    /** Action buttons of the notification, as far as the source record holds them. The record a Hoody display writes does not: the list is empty there, also for a notification sent with buttons. */
     actions?: NotificationAction[];
 }
 /**
@@ -59040,7 +59072,8 @@ export interface CreateWatcherRequest {
     /** Replay history capacity for this watcher. A smaller value is raised to 32. */
     history_size?: number | null;
     /** Directory names or subdirectory paths to skip entirely (no inotify watches, no scanning).
-  Supports simple names ("node_modules") and compound paths ("ibus/bus").
+  Supports simple names ("node_modules") and compound paths ("ibus/bus"). Only folders below
+  a watched path are skipped: that path itself is watched, whatever it is called.
   Omitted, the server's default list applies, which unless the server sets another is:
   `node_modules`, `.git`, `target`, `__pycache__`, `.hg`, `.svn`, `.cache`, `dist`,
   `.next`, `.nuxt`, `vendor`, `bower_components`. Build-output folders such as `dist`
@@ -59048,7 +59081,8 @@ export interface CreateWatcherRequest {
   directories are also skipped while `skip_hidden` is true. */
     ignore_dirs?: string[] | null;
     /** Optional include glob patterns. If non-empty, a path must match one include;
-  omitted or `[]` means no include filter. */
+  omitted or `[]` means no include filter. `*` also matches `/`: `/srv/app/*.ts` takes the
+  files of its subfolders too. */
     include?: string[] | null;
     /** Optional event kind filter. */
     kinds?: WatchEventKind[] | null;
@@ -61024,7 +61058,7 @@ export interface Program {
     };
     /** Parameter name to pass port to command. Valid ONLY together with port_range; sending it on its own is rejected with "port_param requires port_range to be set". Has no schema default on purpose. Omit it and the server applies --port itself, so a default here would make every port-less create fail. */
     port_param?: string;
-    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL. Cannot be combined with boot:true. */
+    /** Enable lazy loading. When true, program/instances NOT started automatically. They start on demand when first accessed through their URL, which is found by the port: set port_range, or ready_port for a program without one, and give a port to one program only. With neither, a request starts nothing. Cannot be combined with boot:true. */
     lazy_load?: boolean;
     /**
      * TCP readiness port (lazy mode). When set, a start with wait=true succeeds only once this port accepts a TCP connection and the program is up: it is reported running, or it is still starting and only its own processes listen on this port. For standard programs whose port lives in their own command line (hoody-agent :45). The port counts as ready once the program accepts the TCP connection the daemon opens to it from inside the computer; a program that does not accept that connection never becomes ready (each attempt waits up to 300 ms). An accepted connection shows that something listens on that port, not that it is this program's listener or that it serves anything. `0` is refused. It is checked against active or draining sandbox firewall reservations, and against enabled programs' declared listening sets when either side has an effective sandbox; two unsandboxed programs' readiness ports are not compared. With `if_not_running`, an already-running or shared result can come back without this polling; the program counts as already running only while it accepts connections on this port.
@@ -61337,6 +61371,7 @@ export interface ExtractionProgress {
     archive_path?: string;
     dest_path?: string;
     extracted_bytes?: number;
+    /** Entries extracted so far: files, folders and links */
     extracted_files?: number;
     /** @pattern ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ */
     id: string;
@@ -61614,7 +61649,7 @@ export interface responseItem {
     resultSetList?: unknown[][];
     /** valuesBatch statements under noFail=true: one message per row that failed to parse and was skipped. With success=true, the other rows ran. Absent when every row parsed. */
     rowErrors?: string[];
-    /** Rows changed, for a statement whose SQL produces no result columns (INSERT/UPDATE/DELETE without RETURNING, DDL). With several statements in one item, the last one's count. */
+    /** Rows changed, for a statement whose SQL produces no result columns (INSERT/UPDATE/DELETE without RETURNING); 0 for any other, such as CREATE or DROP. With several statements in one item, the last one's count. */
     rowsUpdated?: number;
     /** Rows changed by each valuesBatch row, in order. A batched statement never returns result rows. */
     rowsUpdatedBatch?: number[];
@@ -61633,7 +61668,7 @@ export interface DatabaseInfo {
     name: string;
     /** Full path of the file. */
     path: string;
-    /** File size in bytes. */
+    /** Size of the database file in bytes. New rows are in the `-wal` file beside it at first, which is not counted. */
     size: number;
     /** File size in human-readable form (for example "4.0 KB"). */
     size_str: string;
@@ -62304,6 +62339,8 @@ export interface SidecarHealth {
     kind: "passt" | "virtiofsd" | "swtpm";
     /** `degraded` means the helper has failed and will not recover during this run; the VM keeps running with reduced function. For `swtpm` and `virtiofsd`, stopping and starting the VM recovers it; `passt` is restarted automatically a limited number of times per run. */
     state: "absent" | "starting" | "ready" | "degraded" | "stopped";
+    /** What the VM goes without although the helper runs, and what to do about it, for example that the VM gets no DNS server because the computer names none. Omitted when there is nothing to say. */
+    note?: string;
 }
 /**
  * The VM's committed configuration. Fields marked mutable can be changed with `PATCH /api/v1/vm/vms/{name}` while the VM is stopped; the rest are fixed for the life of the VM. The guest's UUID, MAC address and disk serial are not exposed.
@@ -62830,7 +62867,8 @@ export interface ManagedEntryResponse {
     revision_seen_at: string;
     /** Whether the entry's runs are reported (`GET /api/v1/cron/runs`, `job_*` events):
   its line carries the run report, which an enabled entry under a POSIX
-  `SHELL` gets. */
+  `SHELL` gets, unless its user may not run the service's program (then
+  false: the entry runs, and its runs are not listed). */
     run_reports: boolean;
     schedule: string;
     schedule_human: string;
@@ -72785,7 +72823,7 @@ export type CurlJobsListErrorCode = "INVALID_PARAMETER" | "ORIGIN_NOT_ALLOWED" |
 /** The error codes curl_getJob documents (x-error-codes); see isApiErrorCode. */
 export type CurlJobsGetErrorCode = "ORIGIN_NOT_ALLOWED" | "JOB_NOT_FOUND" | "STORAGE_ERROR" | "INTERNAL_ERROR";
 /** The error codes curl_getJobResult documents (x-error-codes); see isApiErrorCode. */
-export type CurlJobsGetResultErrorCode = "ORIGIN_NOT_ALLOWED" | "JOB_NOT_FOUND" | "JOB_RESULT_NOT_READY" | "STORAGE_ERROR" | "INTERNAL_ERROR";
+export type CurlJobsGetResultErrorCode = "ORIGIN_NOT_ALLOWED" | "JOB_NOT_FOUND" | "JOB_RESULT_NOT_READY" | "FILE_NOT_FOUND" | "SAVED_FILE_CHANGED" | "STORAGE_ERROR" | "INTERNAL_ERROR";
 /** The error codes curl_listSchedules documents (x-error-codes); see isApiErrorCode. */
 export type CurlSchedulesListErrorCode = "INVALID_PARAMETER" | "ORIGIN_NOT_ALLOWED" | "STORAGE_ERROR" | "INTERNAL_ERROR";
 /** The error codes curl_createSchedule documents (x-error-codes); see isApiErrorCode. */

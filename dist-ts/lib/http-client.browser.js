@@ -278,6 +278,31 @@ function _deleteDefaultJsonContentType(headers) {
     }
 }
 /**
+ * The headers as fetch takes them when one names a folder (X-Hoody-Cwd, X-Hoody-Config-Dir). The server reads UTF-8
+ * there, while fetch sends each character as one byte and refuses one above 255: the path goes as its UTF-8 bytes, one
+ * character per byte. A value that already is such bytes stays, for a caller that encoded it before this client did.
+ */
+function _folderHeadersAsBytes(headers) {
+    let out = headers;
+    for (const [name, value] of Object.entries(headers)) {
+        const lower = name.toLowerCase();
+        if ((lower !== 'x-hoody-cwd' && lower !== 'x-hoody-config-dir') || typeof value !== 'string')
+            continue;
+        const codes = Array.from(value, (c) => c.codePointAt(0) ?? 0);
+        if (codes.every((c) => c < 128))
+            continue;
+        if (codes.every((c) => c < 256)) {
+            try {
+                new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(codes));
+                continue;
+            }
+            catch { /* a letter such as U+00DC, not yet encoded */ }
+        }
+        out = { ...out, [name]: Array.from(new TextEncoder().encode(value), (b) => String.fromCharCode(b)).join('') };
+    }
+    return out;
+}
+/**
  * Refuses a body that JSON would write as {} or as the inside of a stream object, so the server
  * would act on something the caller did not send: a stream that is no ReadableStream (Node's
  * createReadStream, an async generator), a Map, a Set, a class instance without fields or a
@@ -387,6 +412,28 @@ function _attemptFactsOf(error) {
  * through untouched.
  */
 const _SDK_MADE_ERRORS = new WeakSet();
+/** The size of a body that may take long to send: its bytes from 1 MiB on, Infinity for a stream, else 0. */
+function _largeBodyBytes(body) {
+    let bytes = 0;
+    const size = (text) => new TextEncoder().encode(text).byteLength;
+    if (typeof body === 'string')
+        bytes = size(body);
+    else if (body instanceof URLSearchParams)
+        bytes = String(body).length;
+    else if (typeof Blob !== 'undefined' && body instanceof Blob)
+        bytes = body.size;
+    else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body))
+        bytes = body.byteLength;
+    else if (typeof FormData !== 'undefined' && body instanceof FormData)
+        body.forEach((value) => { bytes += typeof value === 'string' ? size(value) : value.size; });
+    else if (isNonReplayableBody(body))
+        return Infinity;
+    return bytes >= 1024 * 1024 ? bytes : 0;
+}
+/** The limit of a large body, whose way fetch does not tell: the client's plus its size at 32 KiB a second; 6 hours for a stream. */
+function _blindLimitMs(timeoutMs, bytes) {
+    return bytes === Infinity ? Math.max(timeoutMs, 6 * 3_600_000) : Math.min(timeoutMs + Math.ceil(bytes / 32.768), 2 ** 31 - 1);
+}
 /**
  * The error readBufferedBody throws for a body over maxResponseBytes (toApiError makes it the
  * ApiError of code RESPONSE_TOO_LARGE). Fixed text and numbers only.
@@ -886,6 +933,8 @@ export function finishSseStream(buffer) {
 export class HttpClient {
     config;
     cache = new Map();
+    /** How often the cache was emptied: a read from before that is not stored. */
+    cacheCleared = 0;
     requestCounter = 0;
     /**
      * The INJECTED transport, or null. Kept separate from the config on purpose: with no injection the
@@ -919,7 +968,7 @@ export class HttpClient {
             // "no timeout, rely on upstream"; `||` would silently promote it to 30s.
             timeout: config.timeout ?? 30000,
             ...(config.retries !== undefined ? { retries: config.retries } : {}),
-            ...(config.retryDelayMs ? { retryDelayMs: config.retryDelayMs } : {}),
+            ...(config.retryDelayMs !== undefined ? { retryDelayMs: config.retryDelayMs } : {}),
             kitStartingWaitMs: resolveKitStartingWaitMs(config.kitStartingWaitMs),
             retryOnStatuses: config.retryOnStatuses || [408, 425, 429, 500, 502, 503, 504],
             headers: config.headers || {},
@@ -1025,6 +1074,7 @@ export class HttpClient {
     }
     /** Drop every cached GET answer. */
     clearCache() {
+        this.cacheCleared++;
         this.cache.clear();
     }
     /** Release what the client holds. In a browser that is only the GET cache; there are no connections to close. */
@@ -1120,7 +1170,9 @@ export class HttpClient {
         const timeoutMs = typeof data.timeoutFloorMs === 'number' && Number.isFinite(data.timeoutFloorMs) && requestedTimeoutMs > 0
             ? Math.max(requestedTimeoutMs, data.timeoutFloorMs)
             : requestedTimeoutMs;
-        const retryDelayMs = data.retryDelayMs ?? this.config.retryDelayMs ?? (retryByDefault ? DEFAULT_RETRY_DELAY_MS : 250);
+        // A 0 for the whole client counts beside a chosen number of retries only: the default ones would
+        // be used up at once, before a kit that is starting is there.
+        const retryDelayMs = data.retryDelayMs ?? (retryByDefault ? this.config.retryDelayMs || DEFAULT_RETRY_DELAY_MS : this.config.retryDelayMs ?? 250);
         // The keyed in-progress waits (keyedInProgressWaitMs): counted from here, against timeoutMs.
         const callStartedAt = Date.now();
         let keyedInProgressWaitedMs = 0;
@@ -1250,7 +1302,10 @@ export class HttpClient {
                     data = { ...data, responseIsFinal: true };
                 }
                 // A final call (a GET with an effect, x-non-idempotent) is never answered from the cache, nor stored in it.
-                const cacheKey = isGet && sentMethod === 'GET' && requestCache && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === 'api'
+                // Neither is a part of a file (Range): the address does not say which part it is.
+                const partial = Object.keys(middlewareRequest.headers).some((name) => name.toLowerCase() === 'range');
+                const clearedBefore = this.cacheCleared;
+                const cacheKey = isGet && sentMethod === 'GET' && requestCache && !partial && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === 'api'
                     // The fetch credentials mode too: an answer fetched with the browser's cookies is not one
                     // fetched without them.
                     ? `${sentMethod}:${hashIdentity((tokenSent ?? '') + '|' + hashAuthHeaders(middlewareRequest.headers, undefined, this.config.credentialHeaders))}:${fetchExtras?.credentials ?? ''}:${cacheShape}:${middlewareRequest.url}`
@@ -1342,7 +1397,10 @@ export class HttpClient {
                     ...((data.captureRawBody ?? this.config.captureRawBody) ? { rawBody: this.joinChunks(chunks) } : {}),
                 }, data.skipCallerMiddlewares === true);
                 const result = middlewareResponse.data;
-                if (cacheKey !== undefined) {
+                // A read that began before a change was done may hold what was there before it.
+                if (sentMethod !== 'GET' && sentMethod !== 'HEAD' && sentMethod !== 'OPTIONS')
+                    this.clearCache();
+                if (cacheKey !== undefined && clearedBefore === this.cacheCleared) {
                     // LRU eviction when we hit the cap. Map iteration order is
                     // insertion order, so the first key is the oldest entry we
                     // haven't re-accessed.
@@ -1359,6 +1417,8 @@ export class HttpClient {
                 return result;
             }
             catch (error) {
+                if (!isNonMutating)
+                    this.clearCache(); // it may have been done all the same
                 // A refusal by request middleware is the call's answer, never a failure to retry: running
                 // the middleware again would only ask it the same question (unless the caller aborted).
                 // applyRequestMiddleware marks the request it refused (_requestRefusals); it is read here, not in a try of its own
@@ -2900,9 +2960,10 @@ export class HttpClient {
     fetchExtrasFor(data, _method, context = data.middlewareContext) {
         const credentials = resolveFetchCredentials(data.fetchCredentials, this.config.fetchCredentials, context?._kitNamespace);
         const cache = fetchCacheMode(data.fetchCache) ?? this.config.fetchCache;
-        if (credentials === undefined && cache === undefined)
+        const generalLimit = data.timeoutMs === undefined && data.body !== undefined && data.body !== null;
+        if (credentials === undefined && cache === undefined && !generalLimit)
             return undefined;
-        return { ...(credentials !== undefined ? { credentials } : {}), ...(cache !== undefined ? { cache } : {}) };
+        return { ...(generalLimit ? { generalLimit } : {}), ...(credentials !== undefined ? { credentials } : {}), ...(cache !== undefined ? { cache } : {}) };
     }
     async executeRequest(method, url, headers, body, timeoutMs, externalSignal, redirect, extras) {
         const controller = new AbortController();
@@ -2910,7 +2971,7 @@ export class HttpClient {
         // 0-ms setTimeout would abort on the next tick — before fetch had even
         // dispatched — so only arm the timer for positive finite budgets.
         const hasBudget = Number.isFinite(timeoutMs) && timeoutMs > 0;
-        const timeout = hasBudget
+        let timeout = hasBudget
             ? setTimeout(() => controller.abort(deadlineReason()), timeoutMs)
             : undefined;
         let externalAbortListener;
@@ -2949,7 +3010,7 @@ export class HttpClient {
             }
             const fetchOptions = {
                 method: method.toUpperCase(),
-                headers,
+                headers: _folderHeadersAsBytes(headers),
                 signal: controller.signal,
             };
             if (redirect)
@@ -2969,6 +3030,14 @@ export class HttpClient {
                     fetchOptions.duplex = 'half';
                 }
             }
+            // fetch does not tell what was sent, so the client's general limit grows with a large body: a slow
+            // line has time for it and a dead one still ends in an error. A call's own timeoutMs stays as it is.
+            const largeBytes = hasBudget && extras?.generalLimit === true ? _largeBodyBytes(bodyValue) : 0;
+            if (largeBytes > 0) {
+                clearTimeout(timeout);
+                const limit = _blindLimitMs(timeoutMs, largeBytes);
+                timeout = setTimeout(() => controller.abort(deadlineReason('Request timed out: no answer after ' + limit + 'ms')), limit);
+            }
             // No fetch at all: getFetch() throws the actionable error (a bare `fetch` was a ReferenceError).
             return await (this.fetchImpl !== null ? this.fetchImpl(url, fetchOptions) : typeof fetch === 'function' ? fetch(url, fetchOptions) : this.getFetch()(url, fetchOptions));
         }
@@ -2984,6 +3053,10 @@ export class HttpClient {
         let responseDetails = undefined;
         let message = `HTTP ${response.status}: ${response.statusText}`;
         let code;
+        // A redirect given back as the answer (IRequestData.redirect 'manual'); every other one was followed or refused. It keeps
+        // its body also when that is not what its type says.
+        const place = [301, 302, 303, 307, 308].includes(response.status) ? response.headers?.get('location') ?? null : null;
+        const whole = place !== null ? response.clone() : undefined;
         try {
             const parsed = await this.parseResponseBody(response);
             responseDetails = parsed;
@@ -3006,6 +3079,8 @@ export class HttpClient {
         }
         catch {
             // keep default message
+            if (whole !== undefined && responseDetails === undefined)
+                responseDetails = await whole.text().catch(() => undefined);
         }
         // No body (a HEAD answer) or no code in it: the code may be in the
         // X-Hoody-Error-Code response header (hoody-sqlite's KV HEAD 404).
@@ -3027,6 +3102,9 @@ export class HttpClient {
         // Retry-After (429/503) on the error, so the retry loop honours server-directed backoff
         // instead of hammering with local exponential delay, and the caller can read it.
         const retryAfterMs = this.parseRetryAfter(response.headers);
+        // Where it leads, without what may hold a secret: a sign-in in the address and what follows '#'. `headers` has it whole.
+        if (place)
+            message = `HTTP ${response.status}: a redirect to ${_redactUrl(place.replace(/#.*$/s, '').replace(/^([a-z][a-z0-9+.-]*:)?\/\/[^/?]*@/i, '$1//'), fieldNames)}, not followed`;
         return new ApiError({
             message,
             status: response.status,
@@ -3037,6 +3115,7 @@ export class HttpClient {
             response: responseDetails,
             ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
             outcome: 'answered',
+            ...(place !== null ? { headers: response.headers } : {}),
             ...(facts.attempts !== undefined ? { attempts: facts.attempts } : {}),
         });
     }
@@ -3105,10 +3184,11 @@ export class HttpClient {
         const callerAbort = !isDeadlineReason(error)
             && callerSignal?.aborted === true && (isAbortError || error === callerSignal.reason);
         const deadline = isAbortError && !callerAbort;
+        const own = error instanceof Error ? error.message : 'Request failed';
         const message = callerAbort
             ? callerAbortMessage(callerSignal.reason)
-            : deadline ? `Request timed out after ${request.timeoutMs}ms`
-                : (error instanceof Error ? error.message : 'Request failed');
+            : deadline ? (own.startsWith('Request timed out') ? own : `Request timed out after ${request.timeoutMs}ms`)
+                : own;
         // A body that stalled after the headers (readBufferedBody): the CLI's code for it.
         const isBodyStall = error instanceof Error && error.name === 'BodyStallError';
         const isTooLarge = error instanceof Error && error.name === 'ResponseTooLargeError';
@@ -3573,6 +3653,7 @@ export class HttpClient {
      * 301 and 302 turn a POST into one, and 307 and 308 resend the method and
      * body (a streamed body, which cannot be sent twice, is refused).
      * One sent with redirect: 'error' goes out with 'manual', and any redirect it gets is refused.
+     * One sent with 'manual' gets a redirect back as its answer (in a web browser, which hides it, a refusal).
      *
      * `trackHops` (request() sets it for a method that is not idempotent and
      * for a responseIsFinal request): a request without credentials follows its
@@ -3583,6 +3664,13 @@ export class HttpClient {
      * request without credentials goes out unchanged.
      */
     async sendConfined(method, url, headers, body, timeoutMs, signal, redirect, middlewareContext, trackHops = false, extras) {
+        if (redirect === 'manual') {
+            const response = await this.executeRequest(method, url, headers, body, timeoutMs, signal, 'manual', extras);
+            if (response.type === 'opaqueredirect') {
+                throw this.redirectRefusal("The page answered with a redirect, and a browser does not show it. With response: 'json' you get its status and headers.", response.status, method.toUpperCase(), url, middlewareContext, true);
+            }
+            return response;
+        }
         // A request that sends the browser's cookies (credentials 'include') carries a credential too.
         const confined = redirect !== 'error'
             && (this.carriesCredential(url, headers, middlewareContext) || extras?.credentials === 'include');
@@ -3620,8 +3708,10 @@ export class HttpClient {
         let hopHeaders = { ...headers };
         // A JSON value is encoded once: every hop that keeps the body sends the same text.
         let hopBody = _bodyForHops(body);
+        // The limit of a large body follows its way (executeRequest): each hop has the whole of it.
+        const largeBody = extras?.generalLimit === true && _largeBodyBytes(hopBody) > 0;
         for (let hops = 0;; hops++) {
-            const hopTimeoutMs = hasBudget ? deadline - Date.now() : timeoutMs;
+            const hopTimeoutMs = hasBudget && !largeBody ? deadline - Date.now() : timeoutMs;
             if (hasBudget && hopTimeoutMs <= 0) {
                 const expired = new Error('The request timed out before redirect ' + hops + ' could be followed');
                 expired.name = 'AbortError';
@@ -3703,10 +3793,10 @@ export class HttpClient {
      * The ApiError sendConfined throws; the URL is redacted, the credentials never leave. It is one
      * of _SDK_MADE_ERRORS: toApiError adds the attempt facts and the call's redactBodyKeys.
      */
-    redirectRefusal(reason, status, method, url, middlewareContext) {
+    redirectRefusal(reason, status, method, url, middlewareContext, reasonIsAll = false) {
         const redactedUrl = _redactUrl(url, _credentialQueryParamsOf(middlewareContext));
         const refusal = new ApiError({
-            message: 'Refused to follow a redirect: ' + reason + '. The request carries credentials, '
+            message: reasonIsAll ? reason : 'Refused to follow a redirect: ' + reason + '. The request carries credentials, '
                 + 'which are sent only to the destination it was addressed to.',
             status,
             code: 'REDIRECT_REFUSED',

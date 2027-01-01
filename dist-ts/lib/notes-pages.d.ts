@@ -301,6 +301,8 @@ export interface NotesPages {
     }>;
     /**
      * Apply the edits together. Wait up to 30 seconds while somebody is typing or an answer is lost.
+     * New words are Markdown, except in code, where they stay as they are. Elsewhere a backslash keeps a sign as text.
+     * Words that would start a heading or a list item are refused (`text_is_block`): read with `edit: true` and use write().
      * After outcome_unknown repeat with the error's idempotencyKey. Pass signal to cancel. After sending, the abort error carries pageId and idempotencyKey.
      */
     edit(page: string, body: NotesDocumentEditRequest, options?: NotesEditOptions): Promise<NotesEdited>;

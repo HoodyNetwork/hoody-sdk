@@ -168,7 +168,7 @@ export declare abstract class SessionsServiceBase {
     /**
      * Capture terminal screenshot
      *
-     * Convert the terminal's ANSI output buffer to an image with customizable styling. Screenshots are automatically saved to /hoody/storage/hoody-terminal/screenshots/{terminal_id}/ with timestamp as filename.
+     * Convert the terminal's ANSI output buffer to an image with customizable styling. Chinese, Japanese and Korean characters and emoji show as empty boxes in the image; `/snapshot` has them as text. Screenshots are automatically saved to /hoody/storage/hoody-terminal/screenshots/{terminal_id}/ with timestamp as filename.
      */
     captureScreenshot(options?: {
         terminal_id?: string;
