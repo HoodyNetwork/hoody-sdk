@@ -111,6 +111,10 @@ export interface IHttpClientConfig {
    * connections kept open from earlier requests are not used again: after a change of network they
    * may all be dead. With the default limit, a read (GET, HEAD) that waited on such a connection is
    * then sent once more, on a new one, unless `retries` is 0. A limit you set is never exceeded this way.
+   * A large body (1 MiB or more, or a stream) gets more time: on Node this limit starts again with
+   * every piece sent. In a browser, on Bun and with your own `fetch`, where that cannot be seen, it
+   * is longer by the body's size at 32 KiB a second, and 6 hours for a stream. A call's own
+   * `timeoutMs` always counts from the start and gets no such time.
    */
   timeout?: number;
   /**
@@ -533,10 +537,12 @@ export interface IRequestData {
    * fetch redirect mode. 'error' refuses every redirect, same-origin ones
    * included (the request fails instead): HoodyClient sends credential-bearing
    * auth calls this way, so a redirect cannot replay their body to another
-   * origin. The API does not redirect those routes. Absent: follow.
+   * origin. The API does not redirect those routes. 'manual' gives a redirect
+   * back as the answer (a web request sent by a computer: the redirect is the
+   * page's). Absent: follow.
    * request(), stream() and streamEvents() all honour it.
    */
-  redirect?: 'follow' | 'error';
+  redirect?: 'follow' | 'error' | 'manual';
 }
 
 interface ICacheEntry {
@@ -591,9 +597,10 @@ export interface NodeTransport {
    * headers timeout follows it and the body idle timeout is never below it.
    * Left out, undici's defaults apply. `init.dispatcher` (an undici dispatcher
    * built from `undici` below, e.g. a ProxyAgent) replaces the SDK's Agent for
-   * this request and gets the same timeouts.
+   * this request and gets the same timeouts. `onSent` is called after each piece of
+   * the body the connection has taken.
    */
-  fetch: (input: string | URL, init?: RequestInit, timeoutMs?: number) => Promise<Response>;
+  fetch: (input: string | URL, init?: RequestInit, timeoutMs?: number, onSent?: () => void) => Promise<Response>;
   /** Stop using the pooled connections: the next request opens new ones. In-flight requests finish. */
   reset: () => void;
   /** The undici module this transport loaded, for building a dispatcher of the same version. */
@@ -1114,6 +1121,26 @@ const _FETCH_CACHE_MODES: readonly string[] = ['default', 'no-store', 'reload', 
 interface IFetchExtras {
   credentials?: FetchCredentialsMode;
   cache?: FetchCacheMode;
+  /** The time limit is the client's general one, not the call's own: it makes room for a large body (executeRequest). */
+  generalLimit?: true;
+}
+
+/** The size of a body that may take long to send: its bytes from 1 MiB on, Infinity for a stream, else 0. */
+function _largeBodyBytes(body: unknown): number {
+  let bytes = 0;
+  const size = (text: string): number => new TextEncoder().encode(text).byteLength;
+  if (typeof body === 'string') bytes = size(body);
+  else if (body instanceof URLSearchParams) bytes = String(body).length;
+  else if (typeof Blob !== 'undefined' && body instanceof Blob) bytes = body.size;
+  else if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) bytes = body.byteLength;
+  else if (typeof FormData !== 'undefined' && body instanceof FormData) body.forEach((value) => { bytes += typeof value === 'string' ? size(value) : value.size; });
+  else if (_isNonReplayableBody(body)) return Infinity;
+  return bytes >= 1024 * 1024 ? bytes : 0;
+}
+
+/** The limit of a large body whose way cannot be watched: the client's plus its size at 32 KiB a second; 6 hours for a stream. */
+function _blindLimitMs(timeoutMs: number, bytes: number): number {
+  return bytes === Infinity ? Math.max(timeoutMs, 6 * 3_600_000) : Math.min(timeoutMs + Math.ceil(bytes / 32.768), 2 ** 31 - 1);
 }
 
 function _fetchCredentialsMode(value: unknown): FetchCredentialsMode | undefined {
@@ -1242,8 +1269,8 @@ function _isDeadline(cause: unknown): boolean {
  * so toApiError can tell its own timeout from a caller abort that landed after the timer fired.
  */
 const _DEADLINE_REASONS = new WeakSet<object>();
-function _deadlineReason(): Error {
-  const reason = new DOMException('The operation timed out', 'AbortError');
+function _deadlineReason(message = 'The operation timed out'): Error {
+  const reason = new DOMException(message, 'AbortError');
   _DEADLINE_REASONS.add(reason);
   return reason;
 }
@@ -1525,6 +1552,35 @@ async function _createNodeTransport(): Promise<NodeTransport | null> {
     return form;
   };
 
+  // undici's fetch keeps a second copy of all it sends of a Blob (it tees a body it could send again), so a
+  // large file from openAsBlob() would fill the memory. As a stream with its length it is let go piece by
+  // piece. Only where undici follows no redirect itself: it does not send a stream twice, the client's
+  // retries and redirects hand over the Blob again.
+  const streamLargeBlob = (options: Record<string, unknown>): void => {
+    const body = options.body;
+    if (typeof Blob === 'undefined' || !(body instanceof Blob) || body.size < 1024 * 1024 || options.redirect !== 'manual') return;
+    const headers = new Headers(options.headers as HeadersInit | undefined);
+    headers.set('Content-Length', String(body.size));
+    if (body.type !== '' && !headers.has('Content-Type')) headers.set('Content-Type', body.type);
+    Object.assign(options, { headers, body: body.stream(), duplex: 'half' });
+  };
+
+  // The body in pieces of 64 KiB, each told after the connection took it (the next one is asked for then).
+  const telling = (dispatcher: _UndiciDispatcher, onSent: () => void): _UndiciDispatcher =>
+    dispatcher.compose((dispatch) => (opts, handler) => {
+      const body = (opts as { body?: unknown }).body as AsyncIterable<Uint8Array> | null | undefined;
+      if (body === null || body === undefined || typeof body[Symbol.asyncIterator] !== 'function') return dispatch(opts, handler);
+      const pieces = async function* (): AsyncGenerator<Uint8Array> {
+        for await (const chunk of body) {
+          for (let at = 0; at < chunk.byteLength; at += 65536) {
+            yield chunk.subarray(at, at + 65536);
+            onSent();
+          }
+        }
+      };
+      return dispatch({ ...opts, body: pieces() }, handler);
+    });
+
   const reset = (): void => {
     const stale = pool.agent;
     pool = newPool();
@@ -1534,13 +1590,15 @@ async function _createNodeTransport(): Promise<NodeTransport | null> {
   return {
     undici,
     reset,
-    fetch: async (input, init, timeoutMs) => {
+    fetch: async (input, init, timeoutMs, onSent) => {
       const own = init as (RequestInit & { dispatcher?: _UndiciDispatcher }) | undefined;
       const options: Record<string, unknown> = { ...(own ?? {}) };
       const used = pool;
       const hadKept = used.answered;
-      options.dispatcher = withTimeouts(own?.dispatcher ?? used.agent, timeoutMs);
+      const dispatcher = withTimeouts(own?.dispatcher ?? used.agent, timeoutMs);
+      options.dispatcher = onSent ? telling(dispatcher, onSent) : dispatcher;
       if (own?.body !== undefined && own.body !== null) options.body = toUndiciBody(own.body);
+      streamLargeBlob(options);
       try {
         const response = _asRuntimeResponse(await undici.fetch(input, options));
         if (own?.dispatcher === undefined) used.answered = true;
@@ -1575,7 +1633,8 @@ export function loadNodeTransport(): Promise<NodeTransport | null> {
   return _nodeTransport;
 }
 
-type _BudgetedFetch = (input: string | URL | Request, init: RequestInit | undefined, timeoutMs: number | undefined) => Promise<Response>;
+/** `onSent` as NodeTransport.fetch calls it; called with true once when this send cannot tell what was sent. */
+type _BudgetedFetch = (input: string | URL | Request, init: RequestInit | undefined, timeoutMs: number | undefined, onSent?: (blind?: boolean) => void) => Promise<Response>;
 
 /** The default transports that take a request's timeoutMs, by the fetch function the client holds. */
 const _BUDGETED_FETCH = new WeakMap<HoodyFetch, _BudgetedFetch>();
@@ -1585,14 +1644,18 @@ const _BUDGETED_FETCH = new WeakMap<HoodyFetch, _BudgetedFetch>();
  * loaded, the built-in fetch where it cannot be used.
  */
 function _nodeDefaultFetch(builtin: HoodyFetch): HoodyFetch {
-  const send: _BudgetedFetch = async (input, init, timeoutMs) => {
+  const send: _BudgetedFetch = async (input, init, timeoutMs, onSent) => {
+    const blind = (): Promise<Response> => {
+      onSent?.(true);
+      return builtin(input, init);
+    };
     // undici's fetch does not read the runtime's Request class.
-    if (typeof input !== 'string' && !(input instanceof URL)) return builtin(input, init);
+    if (typeof input !== 'string' && !(input instanceof URL)) return blind();
     // Asked on every request: an application that installs its own dispatcher
     // later is sent through it from then on.
-    if (!_globalDispatcherIsDefault()) return builtin(input, init);
+    if (!_globalDispatcherIsDefault()) return blind();
     const transport = await loadNodeTransport();
-    return transport ? transport.fetch(input, init, timeoutMs) : builtin(input, init);
+    return transport ? transport.fetch(input, init, timeoutMs, onSent) : blind();
   };
   const defaultFetch: HoodyFetch = (input, init) => send(input, init, undefined);
   _BUDGETED_FETCH.set(defaultFetch, send);
@@ -1603,6 +1666,41 @@ function _nodeDefaultFetch(builtin: HoodyFetch): HoodyFetch {
 const _BUN_KEPT_CONNECTION_MS = 5 * 60_000;
 /** Per host, on Bun: whether a connection may be kept, and until when requests open their own (_bunDefaultFetch). */
 const _BUN_HOSTS = new Map<string, { answered: boolean; newUntil: number }>();
+
+/**
+ * Size and time of the local file behind a Blob of Bun (Bun.file(), openAsBlob()); undefined for any
+ * other body, for a file of Bun's S3 client (asking costs a request) and once the signal aborts.
+ */
+async function _bunFileState(body: unknown, signal: AbortSignal | null | undefined): Promise<string | undefined> {
+  if (!(body instanceof Blob) || 'presign' in body || signal?.aborted) return undefined;
+  const blob = body as { stat?: () => Promise<{ size: number; mtimeMs: number; isFile(): boolean } | undefined> };
+  return new Promise((resolve) => {
+    const none = (): void => resolve(undefined);
+    signal?.addEventListener('abort', none, { once: true });
+    void (async () => {
+      const file = await blob.stat?.();
+      return file?.isFile() ? file.size + ' ' + file.mtimeMs : undefined;
+    })().then(resolve, none).finally(() => signal?.removeEventListener('abort', none));
+  });
+}
+
+/**
+ * Bun sends a local file that grows or is rewritten meanwhile without an error, old and new bytes
+ * mixed. Node refuses it, so this does too, once the server has accepted it: by size and time, all
+ * there is to see. shouldRetry does not send it again: which form of the file is meant, the caller knows.
+ */
+function _bunRefusesChangedFile(send: HoodyFetch): HoodyFetch {
+  return async (input, init) => {
+    const before = await _bunFileState(init?.body, init?.signal);
+    init?.signal?.throwIfAborted();
+    const response = await send(input, init);
+    const after = before !== undefined && response.ok ? await _bunFileState(init?.body, init?.signal) : undefined;
+    init?.signal?.throwIfAborted();
+    if (after === undefined || after === before) return response;
+    void response.body?.cancel().catch(() => undefined);
+    throw Object.assign(new TypeError('The file changed while it was being uploaded'), { code: 'FILE_CHANGED' });
+  };
+}
 
 /**
  * The default transport on Bun: the built-in fetch. Its kept connections cannot be dropped, only
@@ -1660,7 +1758,7 @@ function resolveDefaultFetch(useGlobalDispatcher = false): HoodyFetch {
     if (globalFetch !== _FETCH_AT_LOAD) return builtin;
     if (nodeTransportSupported()) return _nodeDefaultFetch(builtin);
     const versions = (globalThis as { process?: { versions?: Record<string, string | undefined> } }).process?.versions;
-    return versions?.bun !== undefined ? _bunDefaultFetch(builtin) : builtin;
+    return versions?.bun !== undefined ? _bunRefusesChangedFile(_bunDefaultFetch(builtin)) : builtin;
   }
   return () => {
     // FETCH_UNAVAILABLE: the same answer on every attempt, so shouldRetry treats it as final.
@@ -1747,7 +1845,7 @@ function _isNonReplayableBody(body: unknown): boolean {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.11";
+const SDK_VERSION = "1.0.12";
 
 /**
  * Tells the agent from which of its chats this program was started, as the hoody command does (fromChatHeader in
@@ -1980,6 +2078,29 @@ function _deleteDefaultJsonContentType(headers: Record<string, string>): void {
       delete headers[name];
     }
   }
+}
+
+/**
+ * The headers as fetch takes them when one names a folder (X-Hoody-Cwd, X-Hoody-Config-Dir). The server reads UTF-8
+ * there, while fetch sends each character as one byte and refuses one above 255: the path goes as its UTF-8 bytes, one
+ * character per byte. A value that already is such bytes stays, for a caller that encoded it before this client did.
+ */
+function _folderHeadersAsBytes(headers: Record<string, string>): Record<string, string> {
+  let out = headers;
+  for (const [name, value] of Object.entries(headers)) {
+    const lower = name.toLowerCase();
+    if ((lower !== 'x-hoody-cwd' && lower !== 'x-hoody-config-dir') || typeof value !== 'string') continue;
+    const codes = Array.from(value, (c) => c.codePointAt(0) ?? 0);
+    if (codes.every((c) => c < 128)) continue;
+    if (codes.every((c) => c < 256)) {
+      try {
+        new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(codes));
+        continue;
+      } catch { /* a letter such as U+00DC, not yet encoded */ }
+    }
+    out = { ...out, [name]: Array.from(new TextEncoder().encode(value), (b) => String.fromCharCode(b)).join('') };
+  }
+  return out;
 }
 
 /**
@@ -3197,6 +3318,8 @@ export function finishSseStream(buffer: IStreamFrameBuffer): IStreamEvent[] {
 export class HttpClient {
   private readonly config: RequiredHttpClientConfig;
   private cache: Map<string, ICacheEntry> = new Map();
+  /** How often the cache was emptied: a read from before that is not stored. */
+  private cacheCleared = 0;
   private readonly ipv4DnsCache: Map<string, IIpv4DnsCacheEntry> = new Map();
   private requestCounter = 0;
 
@@ -3234,7 +3357,7 @@ export class HttpClient {
       timeout: config.timeout ?? 30000,
       ...(config.timeout === undefined ? { defaultTimeout: 30000 } : {}),
       ...(config.retries !== undefined ? { retries: config.retries } : {}),
-      ...(config.retryDelayMs ? { retryDelayMs: config.retryDelayMs } : {}),
+      ...(config.retryDelayMs !== undefined ? { retryDelayMs: config.retryDelayMs } : {}),
       kitStartingWaitMs: resolveKitStartingWaitMs(config.kitStartingWaitMs),
       retryOnStatuses: config.retryOnStatuses || [408, 425, 429, 500, 502, 503, 504],
       headers: config.headers || {},
@@ -3277,6 +3400,7 @@ export class HttpClient {
   }
 
   clearCache(): void {
+    this.cacheCleared++;
     this.cache.clear();
   }
 
@@ -3405,7 +3529,9 @@ export class HttpClient {
     const timeoutMs = typeof data.timeoutFloorMs === 'number' && Number.isFinite(data.timeoutFloorMs) && requestedTimeoutMs > 0
       ? Math.max(requestedTimeoutMs, data.timeoutFloorMs)
       : requestedTimeoutMs;
-    const retryDelayMs = data.retryDelayMs ?? this.config.retryDelayMs ?? (retryByDefault ? _DEFAULT_RETRY_DELAY_MS : 250);
+    // A 0 for the whole client counts beside a chosen number of retries only: the default ones would
+    // be used up at once, before a kit that is starting is there.
+    const retryDelayMs = data.retryDelayMs ?? (retryByDefault ? this.config.retryDelayMs || _DEFAULT_RETRY_DELAY_MS : this.config.retryDelayMs ?? 250);
     // The keyed in-progress waits (_keyedInProgressWaitMs): counted from here, against timeoutMs.
     const callStartedAt = Date.now();
     let keyedInProgressWaitedMs = 0;
@@ -3418,8 +3544,8 @@ export class HttpClient {
     const responseType = data.responseType || 'auto';
 
     // A read whose deadline passed on a kept connection goes once more (_KEPT_CONNECTION_DEAD), but
-    // never past a deadline the caller chose, for the call or for the client, or a long one of the operation.
-    let mayRepeatOnNewConnection = this.config.timeout === this.config.defaultTimeout && data.timeoutMs === undefined && data.timeoutFloorMs === undefined
+    // never past a deadline the caller chose, for the call or for the client, or one the call's floor has raised.
+    let mayRepeatOnNewConnection = this.config.timeout === this.config.defaultTimeout && data.timeoutMs === undefined && timeoutMs === requestedTimeoutMs
       && retries > 0 && data.responseIsFinal !== true;
     let authRetried = false;
     let kitAuthRetried = false;
@@ -3544,7 +3670,10 @@ export class HttpClient {
         data = _finalWhenSent(data, middlewareRequest.url);
         if (middlewareRequest.timeoutMs !== timeoutMs) mayRepeatOnNewConnection = false; // a middleware chose the limit
         // A final call (a GET with an effect, x-non-idempotent) is never answered from the cache, nor stored in it.
-        const cacheKey = isGet && sentMethod === 'GET' && requestCache && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === 'api'
+        // Neither is a part of a file (Range): the address does not say which part it is.
+        const partial = Object.keys(middlewareRequest.headers).some((name) => name.toLowerCase() === 'range');
+        const clearedBefore = this.cacheCleared;
+        const cacheKey = isGet && sentMethod === 'GET' && requestCache && !partial && data.responseIsFinal !== true && this.credentialScope(middlewareRequest.url) === 'api'
           // The fetch credentials mode too: an answer fetched with the browser's cookies is not one
           // fetched without them.
           ? `${sentMethod}:${hashIdentity((tokenSent ?? '') + '|' + hashAuthHeaders(middlewareRequest.headers, undefined, this.config.credentialHeaders))}:${fetchExtras?.credentials ?? ''}:${cacheShape}:${middlewareRequest.url}`
@@ -3645,7 +3774,9 @@ export class HttpClient {
 
         const result = middlewareResponse.data;
 
-        if (cacheKey !== undefined) {
+        // A read that began before a change was done may hold what was there before it.
+        if (sentMethod !== 'GET' && sentMethod !== 'HEAD' && sentMethod !== 'OPTIONS') this.clearCache();
+        if (cacheKey !== undefined && clearedBefore === this.cacheCleared) {
           // LRU eviction: Map iteration preserves insertion order, so the
           // first key is the oldest entry we haven't re-inserted.
           if (this.cache.size >= _NODE_CACHE_MAX_ENTRIES) {
@@ -3660,6 +3791,7 @@ export class HttpClient {
 
         return result;
       } catch (error) {
+        if (!isNonMutating) this.clearCache(); // it may have been done all the same
         // A refusal by request middleware is the call's answer, never a failure to retry: running
         // the middleware again would only ask it the same question (unless the caller aborted).
         // applyRequestMiddleware marks the request it refused (_requestRefusals); it is read here, not in a try of its own
@@ -5268,8 +5400,9 @@ export class HttpClient {
   private fetchExtrasFor(data: IRequestData, _method: string, context = data.middlewareContext): IFetchExtras | undefined {
     const credentials = _resolveFetchCredentials(data.fetchCredentials, this.config.fetchCredentials, context?._kitNamespace);
     const cache = _fetchCacheMode(data.fetchCache) ?? this.config.fetchCache;
-    if (credentials === undefined && cache === undefined) return undefined;
-    return { ...(credentials !== undefined ? { credentials } : {}), ...(cache !== undefined ? { cache } : {}) };
+    const generalLimit = data.timeoutMs === undefined && data.body !== undefined && data.body !== null;
+    if (credentials === undefined && cache === undefined && !generalLimit) return undefined;
+    return { ...(generalLimit ? { generalLimit } : {}), ...(credentials !== undefined ? { credentials } : {}), ...(cache !== undefined ? { cache } : {}) };
   }
 
   private async executeRequest(
@@ -5288,9 +5421,21 @@ export class HttpClient {
     // out of our budget). Only arm the abort timer for positive finite
     // budgets.
     const hasBudget = Number.isFinite(timeoutMs) && timeoutMs > 0;
-    const timeout = hasBudget
-      ? setTimeout(() => controller.abort(_deadlineReason()), timeoutMs)
-      : undefined;
+    const budgeted = _BUDGETED_FETCH.get(this.config.fetch);
+    let largeBytes = 0;
+    let settled = false;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    // A large body under the client's general limit: the limit starts again with every piece the connection
+    // takes, so a slow line is not cut while bytes move. Only the SDK's Node transport tells the pieces; with
+    // any other fetch (blind) the limit grows with the size instead, so a dead line still ends in an error.
+    const arm = (blind = false): void => {
+      if (timeout) clearTimeout(timeout);
+      if (!hasBudget || settled) return;
+      const limit = blind ? _blindLimitMs(timeoutMs, largeBytes) : timeoutMs;
+      const message = largeBytes === 0 ? undefined : 'Request timed out: ' + (blind ? 'no answer after ' : 'nothing was sent or answered for ') + limit + 'ms';
+      timeout = setTimeout(() => controller.abort(_deadlineReason(message)), limit);
+    };
+    arm();
     let externalAbortListener: (() => void) | undefined;
 
     let requestUrl = url;
@@ -5373,7 +5518,7 @@ export class HttpClient {
         : headers;
       const fetchOptions: RequestInit = {
         method: method.toUpperCase(),
-        headers: requestHeaders,
+        headers: _folderHeadersAsBytes(requestHeaders),
         signal: controller.signal,
       };
       if (redirect) fetchOptions.redirect = redirect;
@@ -5393,8 +5538,9 @@ export class HttpClient {
       // requests all land here, so the injected transport sees all of them.
       // The SDK's own Node transport takes the request's budget, so undici's
       // timeouts follow timeoutMs instead of capping it at their defaults.
-      const budgeted = _BUDGETED_FETCH.get(this.config.fetch);
-      if (budgeted) return await budgeted(requestUrl, fetchOptions, timeoutMs);
+      if (extras?.generalLimit) largeBytes = _largeBodyBytes(bodyValue);
+      if (largeBytes > 0) arm(!budgeted);
+      if (budgeted) return await budgeted(requestUrl, fetchOptions, timeoutMs, largeBytes > 0 ? arm : undefined);
       return await this.config.fetch(requestUrl, fetchOptions);
     } catch (fetchError) {
       if (fetchError && typeof fetchError === 'object' && resolvedIP !== undefined) {
@@ -5402,6 +5548,7 @@ export class HttpClient {
       }
       throw fetchError;
     } finally {
+      settled = true;
       if (timeout) clearTimeout(timeout);
       if (externalSignal && externalAbortListener) {
         externalSignal.removeEventListener('abort', externalAbortListener);
@@ -5464,6 +5611,10 @@ export class HttpClient {
     let responseDetails: ApiErrorResponseDetails | unknown = undefined;
     let message = `HTTP ${response.status}: ${response.statusText}`;
     let code: string | undefined;
+    // A redirect given back as the answer (IRequestData.redirect 'manual'); every other one was followed or refused. It keeps
+    // its body also when that is not what its type says.
+    const place = [301, 302, 303, 307, 308].includes(response.status) ? response.headers?.get('location') ?? null : null;
+    const whole = place !== null ? response.clone() : undefined;
 
     try {
       const parsed = await this.parseResponseBody(response);
@@ -5493,6 +5644,7 @@ export class HttpClient {
       }
     } catch {
       // keep default message
+      if (whole !== undefined && responseDetails === undefined) responseDetails = await whole.text().catch(() => undefined);
     }
     // No body (a HEAD answer) or no code in it: the code may be in the
     // X-Hoody-Error-Code response header (hoody-sqlite's KV HEAD 404).
@@ -5516,6 +5668,8 @@ export class HttpClient {
     // Retry-After on the error, so the retry loop honours server-directed backoff instead of
     // hammering with local exponential delay, and the caller can read it.
     const retryAfterMs = this.parseRetryAfter(response.headers);
+    // Where it leads, without what may hold a secret: a sign-in in the address and what follows '#'. `headers` has it whole.
+    if (place) message = `HTTP ${response.status}: a redirect to ${_redactUrl(place.replace(/#.*$/s, '').replace(/^([a-z][a-z0-9+.-]*:)?\/\/[^/?]*@/i, '$1//'), fieldNames)}, not followed`;
     return new ApiError({
       message,
       status: response.status,
@@ -5526,6 +5680,7 @@ export class HttpClient {
       response: responseDetails,
       ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
       outcome: 'answered',
+      ...(place !== null ? { headers: response.headers } : {}),
       ...(facts.attempts !== undefined ? { attempts: facts.attempts } : {}),
     });
   }
@@ -5612,7 +5767,7 @@ export class HttpClient {
     const own = error instanceof Error ? error.message : 'Request failed';
     const message = callerAbort
       ? _callerAbortMessage(callerSignal!.reason)
-      : deadline ? `Request timed out after ${request.timeoutMs}ms`
+      : deadline ? (own.startsWith('Request timed out') ? own : `Request timed out after ${request.timeoutMs}ms`)
       : transportTimeout === 'headers' ? 'Request timed out: the server sent no response headers in time'
       : transportTimeout === 'body' ? 'Request timed out: the response body stalled'
       : transportTimeout === 'connect' ? 'Request timed out: the connection could not be opened in time'
@@ -5740,8 +5895,8 @@ export class HttpClient {
     if (error.status > 0 && typeof error.code === 'string' && RETRY_FINAL_CODES.includes(error.code)) {
       return false;
     }
-    // So is a runtime with no fetch.
-    if (error.status === 0 && (error.cause as { code?: unknown } | undefined)?.code === 'FETCH_UNAVAILABLE') {
+    // So is a runtime with no fetch, and a file that changed while it was sent (_bunRefusesChangedFile).
+    if (error.status === 0 && ['FETCH_UNAVAILABLE', 'FILE_CHANGED'].includes((error.cause as { code?: string } | undefined)?.code ?? '')) {
       return false;
     }
 
@@ -6211,6 +6366,7 @@ export class HttpClient {
    * 301 and 302 turn a POST into one, and 307 and 308 resend the method and
    * body (a streamed body, which cannot be sent twice, is refused).
    * One sent with redirect: 'error' goes out with 'manual', and any redirect it gets is refused.
+   * One sent with 'manual' gets a redirect back as its answer (in a web browser, which hides it, a refusal).
    *
    * `trackHops` (request() sets it for a method that is not idempotent and
    * for a responseIsFinal request): a request without credentials follows its
@@ -6227,11 +6383,21 @@ export class HttpClient {
     body: unknown,
     timeoutMs: number,
     signal: AbortSignal | undefined,
-    redirect: 'follow' | 'error' | undefined,
+    redirect: 'follow' | 'error' | 'manual' | undefined,
     middlewareContext: unknown,
     trackHops = false,
     extras?: IFetchExtras
   ): Promise<Response> {
+    if (redirect === 'manual') {
+      const response = await this.executeRequest(method, url, headers, body, timeoutMs, signal, 'manual', extras);
+      if (response.type === 'opaqueredirect') {
+        throw this.redirectRefusal(
+          "The page answered with a redirect, and a browser does not show it. With response: 'json' you get its status and headers.",
+          response.status, method.toUpperCase(), url, middlewareContext, true
+        );
+      }
+      return response;
+    }
     // A request that sends the browser's cookies (credentials 'include') carries a credential too.
     const confined = redirect !== 'error'
       && (this.carriesCredential(url, headers, middlewareContext) || extras?.credentials === 'include');
@@ -6270,8 +6436,10 @@ export class HttpClient {
     let hopHeaders: Record<string, string> = { ...headers };
     // A JSON value is encoded once: every hop that keeps the body sends the same text.
     let hopBody = _bodyForHops(body);
+    // The limit of a large body follows its way (executeRequest): each hop has the whole of it.
+    const largeBody = extras?.generalLimit === true && _largeBodyBytes(hopBody) > 0;
     for (let hops = 0; ; hops++) {
-      const hopTimeoutMs = hasBudget ? deadline - Date.now() : timeoutMs;
+      const hopTimeoutMs = hasBudget && !largeBody ? deadline - Date.now() : timeoutMs;
       if (hasBudget && hopTimeoutMs <= 0) {
         const expired = new Error('The request timed out before redirect ' + hops + ' could be followed');
         expired.name = 'AbortError';
@@ -6368,11 +6536,12 @@ export class HttpClient {
     status: number,
     method: string,
     url: string,
-    middlewareContext: unknown
+    middlewareContext: unknown,
+    reasonIsAll = false
   ): ApiError {
     const redactedUrl = _redactUrl(url, _credentialQueryParamsOf(middlewareContext));
     const refusal = new ApiError({
-      message: 'Refused to follow a redirect: ' + reason + '. The request carries credentials, '
+      message: reasonIsAll ? reason : 'Refused to follow a redirect: ' + reason + '. The request carries credentials, '
         + 'which are sent only to the destination it was addressed to.',
       status,
       code: 'REDIRECT_REFUSED',
