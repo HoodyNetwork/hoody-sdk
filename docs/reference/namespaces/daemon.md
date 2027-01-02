@@ -1,6 +1,6 @@
 # `daemon` — 26 methods
 
-**Version:** 1.0.12
+**Version:** 1.0.13
 **Accessor:** `client.daemon`
 
 ```typescript

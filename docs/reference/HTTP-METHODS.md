@@ -1,7 +1,7 @@
 # Hoody API — HTTP Endpoint Reference
 
-**Version:** 1.0.12
-**Total endpoints:** 1658
+**Version:** 1.0.13
+**Total endpoints:** 1660
 **Namespaces:** 21
 
 Every HTTP endpoint on the public Hoody API, paired with the typed SDK method
@@ -18,7 +18,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `agent` — 438 endpoints
+## `agent` — 439 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -349,6 +349,7 @@ Grouped by SDK namespace, sorted by path.
 | POST | `/api/v1/agent/sessions/{id}/review` | `agent.sessions.review` | — | Review the session's last turn now. |
 | GET | `/api/v1/agent/sessions/{id}/rules/applies` | `agent.sessions.listApplicableRules` | `hoody agent sessions rules applicable list` | Which tool-call rules apply. |
 | POST | `/api/v1/agent/sessions/{id}/script-instances` | `agent.sessions.createScriptInstance` | — | Make a script from any template in a session's realm. |
+| POST | `/api/v1/agent/sessions/{id}/seen` | `agent.sessions.markSeen` | — | Say that the last turn of a session was seen. |
 | GET | `/api/v1/agent/sessions/{id}/slash-commands` | `agent.sessions.listSlashCommands` | `hoody agent sessions slashcommands list` | List the slash commands a session's chat offers. |
 | GET | `/api/v1/agent/sessions/{id}/state` | `agent.sessions.getSnapshot` | `hoody agent sessions snapshot get` | Read a session's recoverable state. |
 | GET | `/api/v1/agent/sessions/{id}/stream` | `agent.sessions.stream`, `agent.sessions.connect` | `hoody agent sessions stream` (hidden) | Attach to a session's event stream (WebSocket / SSE). |
@@ -1083,7 +1084,7 @@ Grouped by SDK namespace, sorted by path.
 
 ---
 
-## `cron` — 16 endpoints
+## `cron` — 17 endpoints
 
 | HTTP | Path | SDK Method | CLI Command | Summary |
 |------|------|------------|-------------|---------|
@@ -1095,6 +1096,7 @@ Grouped by SDK namespace, sorted by path.
 | GET | `/api/v1/cron/info` | `cron.kit.getInfo` | — | Get cron service information |
 | GET | `/api/v1/cron/runs` | `cron.runs.list` | `hoody cron runs list` | List recent runs of managed jobs |
 | POST | `/api/v1/cron/schedule/describe` | `cron.entries.describeSchedule` | — | Check a schedule and preview its runs |
+| PUT | `/api/v1/cron/timezone` | `cron.timezone.set` | `hoody cron timezone set` | Set the computer's time zone |
 | GET | `/api/v1/cron/users/{user}/crontab` | `cron.crontabs.get` | `hoody cron crontabs get` | Get a user's raw crontab |
 | PUT | `/api/v1/cron/users/{user}/crontab` | `cron.crontabs.set` | `hoody cron crontabs set` | Replace a user's raw crontab |
 | GET | `/api/v1/cron/users/{user}/entries` | `cron.entries.list` | `hoody cron entries list` | List a user's crontab entries |

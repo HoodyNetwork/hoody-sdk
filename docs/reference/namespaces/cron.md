@@ -1,6 +1,6 @@
-# `cron` — 22 methods
+# `cron` — 23 methods
 
-**Version:** 1.0.12
+**Version:** 1.0.13
 **Accessor:** `client.cron`
 
 ```typescript
@@ -467,6 +467,28 @@ client.cron.runs.list(options?: { user?: string; entry_id?: string; run_id?: str
 **Returns:** `CronRunsListResponse`
 
 **CLI:** `hoody cron runs list`
+
+---
+
+## `client.cron.timezone` (1 method)
+
+### `set`
+
+**PUT** `/api/v1/cron/timezone`
+
+Set the computer's time zone
+
+```typescript
+client.cron.timezone.set(data: CronTimezoneSetRequest): Promise<CronTimezoneSetResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `data` | `CronTimezoneSetRequest` | Yes | body |  |
+
+**Returns:** `CronTimezoneSetResponse`
+
+**CLI:** `hoody cron timezone set`
 
 ---
 

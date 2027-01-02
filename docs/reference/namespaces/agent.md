@@ -1,6 +1,6 @@
-# `agent` — 492 methods
+# `agent` — 493 methods
 
-**Version:** 1.0.12
+**Version:** 1.0.13
 **Accessor:** `client.agent`
 
 ```typescript
@@ -7165,7 +7165,7 @@ client.agent.scripts.templates.list(options?: { cwd?: string; configDir?: string
 
 ---
 
-## `client.agent.sessions` (44 methods)
+## `client.agent.sessions` (45 methods)
 
 ### `close`
 
@@ -7892,6 +7892,28 @@ client.agent.sessions.listSlashCommandsIterator(id: string, options?: { page?: n
 | `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
 
 **Returns:** `AsyncIterableIterator<AgentSessionsListSlashCommandsResponse['data']['items'][number]>`
+
+---
+
+### `markSeen`
+
+**POST** `/api/v1/agent/sessions/{id}/seen`
+
+Say that the last turn of a session was seen.
+
+```typescript
+client.agent.sessions.markSeen(id: string, data: AgentSessionsMarkSeenRequest, options?: { cwd?: string; configDir?: string; agentRealm?: "global" | (string & {}) }): Promise<AgentSessionsMarkSeenResponse>
+```
+
+| Parameter | Type | Required | Location | Description |
+|-----------|------|----------|----------|-------------|
+| `id` | `string` | Yes | path | The session id. |
+| `data` | `AgentSessionsMarkSeenRequest` | Yes | body |  |
+| `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
+| `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
+| `agentRealm` | `"global" \| (string & {})` | No | header | Per-request realm selector: "global" (not tied to a realm) or a 24-hex realm id (also accepted as ?realm=). On a session route it names the realm the session is looked up in: a session in another realm, or in a realm this login does not serve, is 404 not_found. Rejected (400 realm_scope_unsupported) on active-only / no-realm routes, and for any other realm on an agent pinned to one realm. |
+
+**Returns:** `AgentSessionsMarkSeenResponse`
 
 ---
 
@@ -9111,7 +9133,7 @@ client.agent.sessions.turns.create(id: string, data: AgentSessionsTurnsCreateReq
 | `id` | `string` | Yes | path | The session id. |
 | `data` | `AgentSessionsTurnsCreateRequest` | Yes | body |  |
 | `gatePolicy` | `string` | No | header | Confirm-gate posture: "auto_approve" adopts the headless auto-answer posture: it approves approval cards for their one call, and denies a card a tool-call rule raised and a destructive-shape card (static_stakes: a recursive force delete, curl piped to a shell, sudo, a force push...), as a headless run refuses those (off by default; the in:query alias is ?policy=). Any other value is rejected 400. The auto_approve posture answers only the gates of the turn the request dispatched (on prompt:stream it also answers turns that start on the session after that turn started, while the stream is open); any other gate waits for a person. Each operation's description says what it returns. |
-| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). A retry on the same session with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. A key counts only within its session: on another session the same key runs a new turn. Omitted: a fresh key is sent, the same on every retry. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |
@@ -9265,7 +9287,7 @@ client.agent.sessions.turns.start(id: string, data: { text: string; tool_mode?: 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
 | `id` | `string` | Yes | path | The session id. |
-| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). A retry with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. Omitted: a fresh key is sent, the same on every retry. |
+| `idempotencyKey` | `string` | No | header | Opaque retry key (1–255 printable ASCII, no whitespace). A retry on the same session with the same key returns the same receipt and never re-runs the turn; the same key with a different request body is 422. A key counts only within its session: on another session the same key runs a new turn. Omitted: a fresh key is sent, the same on every retry. |
 | `cwd` | `string` | No | header | Per-request working-directory scope: the .hoody project layer / record cwd / tool+workflow cwd. Required by routes that resolve a cwd (e.g. POST /api/v1/agent/todos, which also accepts a body cwd). The value must be UTF-8: other bytes (a non-ASCII path sent as Latin-1) are refused 400 bad_request. |
 | `configDir` | `string` | No | header | Per-request --config-dir override selecting which on-disk .hoody install a stateless read/write resolves against. The value must be UTF-8: other bytes are refused 400 bad_request. |
 | `toolComputer` | `string` | No | header | Per-request bound remote computer (omitted = local). Rejected (400) on routes with no computer dimension. |

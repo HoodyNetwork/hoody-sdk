@@ -15,12 +15,30 @@ The package is ESM only.
 - **Node.js** 22.19 or later. Bun works too.
 - On an older Node.js npm prints an engine warning, and installs with `engine-strict=true` are refused. The `hoody` CLI there refuses a configured proxy (`PROXY_UNSUPPORTED`) instead of ignoring it; the standalone CLI binary carries its own runtime and has no such limit.
 - On Node.js releases whose built-in WebSocket is affected by CVE-2026-12151 (before 22.23.0, all of 23 and 25, 24 before 24.17.0, 26 before 26.3.1) the SDK opens its WebSockets with the `ws` package instead. A `webSocketFactory` or socket.io transport you supply, and a global `WebSocket` your application replaces, are yours to keep current.
+- **Bundling a Node.js program with esbuild.** Leave the installed packages out of an ES module bundle, and run it where `hoody-sdk` is installed:
+
+  ```bash
+  npx esbuild app.mjs --bundle --platform=node --format=esm --packages=external --outfile=dist/app.mjs
+  ```
+
+  If you leave `--packages=external` out of this command, the program stops at its start with `Dynamic require of "fs" is not supported`: some packages the SDK uses are CommonJS. To get your program and the SDK in one file, build CommonJS. Your program then cannot use `await` outside a function:
+
+  ```bash
+  npx esbuild app.mjs --bundle --platform=node --format=cjs --outfile=dist/app.cjs
+  ```
+
+  The SDK still looks for two packages when it runs. Put them beside that file with `npm install undici@8 ws@8` in its folder, or some calls go wrong:
+
+  - Without `undici` the SDK uses the built-in `fetch` of Node.js. A call then fails if its answer does not begin within 5 minutes, even with a longer `timeoutMs`. On Node.js 26 large downloads are also slower, and large uploads at the same time can fail.
+  - Without `ws` the SDK cannot open a WebSocket on the Node.js releases named above, or send a Kit credential in the headers of one.
+
+  The ready-made Bots of `hoody-sdk/bot-templates` are files of the package, so they need the first command.
 - **Browser.** The IIFE build exposes `window.HoodySDK`; the ESM build is imported directly:
 
   ```html
-  <script src="https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.12/dist/hoody-sdk.browser.min.js"></script>
+  <script src="https://unpkg.com/hoody-sdk@1.0.13/dist/hoody-sdk.browser.min.js"></script>
   <script type="module">
-    import { HoodyClient } from 'https://cdn.jsdelivr.net/npm/hoody-sdk@1.0.12/dist/hoody-sdk.browser.esm.js';
+    import { HoodyClient } from 'https://unpkg.com/hoody-sdk@1.0.13/dist/hoody-sdk.browser.esm.js';
   </script>
   ```
 

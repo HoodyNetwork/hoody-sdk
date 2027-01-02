@@ -1,6 +1,6 @@
 # `exec` — 85 methods
 
-**Version:** 1.0.12
+**Version:** 1.0.13
 **Accessor:** `client.exec`
 
 ```typescript
@@ -1470,7 +1470,7 @@ client.exec.sdks.delete(id: string): Promise<ExecSdksDeleteResponse>
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path | The SDK ID: the exec ID it was imported under, for example `1`. Its directory is `default/&lt;id&gt;`. |
+| `id` | `string` | Yes | path | The SDK ID: the exec ID it was imported under, for example `petstore`. Its directory is `default/&lt;id&gt;`. |
 
 **Returns:** `ExecSdksDeleteResponse`
 
@@ -1490,7 +1490,7 @@ client.exec.sdks.get(id: string): Promise<ExecSdksGetResponse>
 
 | Parameter | Type | Required | Location | Description |
 |-----------|------|----------|----------|-------------|
-| `id` | `string` | Yes | path | The SDK ID: the exec ID it was imported under, for example `1`. Its directory is `default/&lt;id&gt;`. |
+| `id` | `string` | Yes | path | The SDK ID: the exec ID it was imported under, for example `petstore`. Its directory is `default/&lt;id&gt;`. |
 
 **Returns:** `ExecSdksGetResponse`
 

@@ -1,12 +1,12 @@
 # Hoody SDK — Complete Method Reference
 
-**Version:** 1.0.12
-**Total methods:** 1797
+**Version:** 1.0.13
+**Total methods:** 1799
 **Namespaces:** 21
 
 ---
 
-## `agent` (492 methods)
+## `agent` (493 methods)
 
 ### `client.agent.acp`
 
@@ -629,6 +629,7 @@
 | `listSlashCommands` | GET | `/api/v1/agent/sessions/{id}/slash-commands` | List the slash commands a session's chat offers. |
 | `listSlashCommandsAll` | GET | `/api/v1/agent/sessions/{id}/slash-commands` | List the slash commands a session's chat offers. (collect all pages) |
 | `listSlashCommandsIterator` | GET | `/api/v1/agent/sessions/{id}/slash-commands` | List the slash commands a session's chat offers. (async iterator) |
+| `markSeen` | POST | `/api/v1/agent/sessions/{id}/seen` | Say that the last turn of a session was seen. |
 | `rename` | PATCH | `/api/v1/agent/sessions/{id}` | Rename a session. |
 | `replay` | GET | `/api/v1/agent/sessions/{id}/replay` | Replay a live session's buffered events. |
 | `retireCreateKey` | POST | `/api/v1/agent/session-create-keys/{key}/retire` | Retire a session create key no read found. |
@@ -2078,7 +2079,7 @@
 | `getRobots` | GET | `/robots.txt` | Crawler policy |
 | `getSecurityPolicy` | GET | `/security.txt` | Security contact information |
 
-## `cron` (22 methods)
+## `cron` (23 methods)
 
 ### `client.cron.crontabs`
 
@@ -2126,6 +2127,12 @@
 | Method | HTTP | Path | Summary |
 |--------|------|------|---------|
 | `list` | GET | `/api/v1/cron/runs` | List recent runs of managed jobs |
+
+### `client.cron.timezone`
+
+| Method | HTTP | Path | Summary |
+|--------|------|------|---------|
+| `set` | PUT | `/api/v1/cron/timezone` | Set the computer's time zone |
 
 ## `curl` (31 methods)
 
