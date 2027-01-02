@@ -392,7 +392,7 @@ export abstract class ProfilesServiceBase {
   /**
    * Create a new profile
    *
-   * Create a new user profile with default preferences and optional source overrides.
+   * Create a new user profile with default preferences and optional source overrides. An unknown top-level field is a 400 and nothing is stored; unknown keys inside a nested object are ignored.
    */
   async create(data: RunProfilesCreateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<RunProfilesCreateResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'run.profiles.create');

@@ -550,7 +550,7 @@ export abstract class SdksServiceBase {
   /**
    * Delete SDK
    *
-   * Delete an SDK: its whole directory is removed recursively, files added after the import included, and every schedule inside it is unregistered.
+   * Delete an SDK: only the files its import wrote are removed, with their schedules and the folders that are empty afterwards. A script or any other file added to the folder stays and its schedule keeps running, and so does an imported file that was changed since; the import's `pre.js` and `post.js` stay where a script stays beside them. `kept` in the answer counts what stays and names the imported files among it. When the record of the import (`.sdk.json`) is damaged, nothing is removed.
    */
   async delete(id: string, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<ExecSdksDeleteResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'exec.sdks.delete');

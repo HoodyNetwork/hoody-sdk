@@ -398,7 +398,7 @@ export abstract class RecipesServiceBase {
   /**
    * Create a saved recipe
    *
-   * Create a named selector template that can later be searched or run with optional overrides.
+   * Create a named selector template that can later be searched or run with optional overrides. An unknown top-level field is a 400 and nothing is stored; unknown keys inside a nested object are ignored.
    */
   async create(data: RunRecipesCreateRequest, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }, requestOptions?: { signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }): Promise<RunRecipesCreateResponse> {
    this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'run.recipes.create');

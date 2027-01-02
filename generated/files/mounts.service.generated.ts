@@ -830,7 +830,7 @@ Servers that take `uploads` list `mount_delete_uploads` in the `features` of GET
     // The call's own limit in seconds (wait_seconds): with no timeoutMs from the caller, the client
     // waits at least 5 s past it, for the server's answer.
     if (requestData.timeoutMs === undefined) {
-      const seconds = [(requestData.query as { uploads?: unknown } | undefined)?.uploads === 'wait' ? (requestData.query as { wait_seconds?: unknown } | undefined)?.wait_seconds ?? 120 : 0].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
+      const seconds = [(requestData.query as { uploads?: unknown } | undefined)?.uploads === 'wait' ? (requestData.query as { wait_seconds?: unknown } | undefined)?.wait_seconds ?? 120 : 0, 120].map((value) => Number(value ?? 0)).reduce((longest, value) => (value < Infinity ? Math.max(longest, value) : longest), 0);
       if (seconds > 0) {
         requestData.timeoutFloorMs = Math.max(requestData.timeoutFloorMs ?? 0, Math.min(seconds, 86400) * 1000 + 5000);
       }

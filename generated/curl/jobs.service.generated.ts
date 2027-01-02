@@ -351,6 +351,8 @@ export abstract class JobsServiceBase {
 
 Each row's `url` has its credentials masked as in `GET /api/v1/curl/jobs/{id}`, and `method` is the method that was sent: `POST` for a request with a body and no `method`, never null.
 
+A job that got a response carries its HTTP `status_code`, also a 404 or a 500: `completed` only says that the server answered. A job without a response has no `status_code`.
+
 A job made by a schedule carries its `schedule_id`. With `?schedule_id=` the list holds the runs of that schedule only, `meta.total` counts those, and the answer repeats the `schedule_id`. An id no job carries gives an empty list.
    */
   async list(options?: { page?: number; limit?: number; schedule_id?: string; signal?: AbortSignal; timeoutMs?: number; retries?: number; retryDelayMs?: number; retryOnStatuses?: number[]; middlewareContext?: Record<string, unknown>; authRetry?: boolean; cache?: boolean | number; rawResponse?: boolean; responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob'; headers?: Record<string, string>; responseIsFinal?: boolean; keyedInProgressWait?: boolean; redactBodyKeys?: string[]; maxResponseBytes?: number; }, _templateVars?: { projectId?: string; computerId?: string; serviceIndex?: string | number; serverName?: string; server?: string }): Promise<CurlJobsListResponse> {
