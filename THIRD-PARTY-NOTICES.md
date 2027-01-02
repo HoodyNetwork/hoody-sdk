@@ -123,6 +123,12 @@ parts the Hub imports into the one-file Hub `hoody-hub.html`. If you pass
 | qrcode | MIT | (c) Ryan Day | https://github.com/soldair/node-qrcode |
 | dijkstrajs | MIT | (c) Wyatt Baldwin | https://github.com/tcort/dijkstrajs |
 | @noble/hashes | MIT | (c) Paul Miller | https://github.com/paulmillr/noble-hashes |
+| Tango: @yume-chan/adb 2.6.4, adb-daemon-webusb 2.3.2, async 4.2.2, event 2.0.0, no-data-view 2.0.0, scrcpy 2.3.0, scrcpy-decoder-webcodecs 2.5.3, stream-extra 2.6.1, struct 2.3.2 | MIT | (c) 2019 Simon Chan, (c) 2020-2025 Simon Chan | https://github.com/yume-chan/ya-webadb |
+| scrcpy server 3.3.3, unchanged | Apache-2.0 | (C) 2018 Genymobile, (C) 2018-2025 Romain Vimont | https://github.com/Genymobile/scrcpy |
+
+The last two are inside `engine.gen.js`, which shares an Android phone over USB.
+The SDK has it in `lib/usb-share/` and `dist-ts/lib/usb-share/`. Their license
+notices stand at the top of that file.
 
 Fonts: Geist and Geist Mono (The Geist Project Authors) and Oxanium (The
 Oxanium Project Authors), SIL Open Font License 1.1. The license texts are in
