@@ -1,6 +1,6 @@
 {
   "name": "hoody-sdk",
-  "version": "1.0.12",
+  "version": "1.0.13",
   "description": "Official Hoody Platform SDK - unified access to all Hoody APIs",
   "license": "Apache-2.0",
   "author": "Hoody Pte Ltd",
@@ -23,7 +23,7 @@
     "node": ">=22.19"
   },
   "bin": {
-    "hoody": "./cli/dist/index.js"
+    "hoody": "./cli/dist/start.js"
   },
   "exports": {
     ".": {
