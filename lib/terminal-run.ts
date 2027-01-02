@@ -196,10 +196,12 @@ const TERMINAL_REFUSAL_HINTS: Readonly<Record<string, (index: number) => string>
     + `or delete it (terminal.sessions.delete('${index}')) and run again`,
   TERMINAL_ID_MISMATCH: (index) =>
     `the request named another terminal than the terminal-${index} host. Use terminalId alone to pick the terminal`,
-  // Not sent again by itself: the answer does not say whether the command had started.
+  // Not sent again by itself: the answer does not say whether the command had started. A computer that is still starting
+  // answers so, and one that restarts under the command too.
   BACKEND_GATEWAY_ERROR: () =>
-    'the terminal service did not answer. A computer that has just started needs a few seconds for its services: '
-    + 'wait with terminal.kit.getHealth(), which asks again until the service answers, then run the command',
+    'the terminal service did not answer, and the command may already have run. Check before you run it again. '
+    + 'A computer that has just started needs a few seconds for its services: '
+    + 'terminal.kit.getHealth() asks again until the service answers',
 };
 
 function explainTerminalRefusal(err: unknown, index: number): unknown {
@@ -336,8 +338,21 @@ export function orAborted<T>(answer: Promise<T>, signal?: AbortSignal): Promise<
   });
 }
 
-/** The statuses of a command that has not ended. A missing or unknown one is none of them: nobody waits on it for ever. */
+/** The statuses of a command that has not ended. An unknown one is none of them: nobody waits on it for ever. */
 export const isUnderWay = (status: unknown): boolean => status === 'running' || status === 'queued' || status === 'pending';
+
+/** An answer with nothing in it about how the command is doing or how it ended: empty, `{}`, cut by something on the way. */
+export const saysNothing = (data: any): boolean =>
+  !data?.status && typeof data?.exit_code !== 'number' && !data?.completion && data?.timed_out !== true;
+
+/**
+ * A 200 that says nothing about the command counts as no answer, so the command is asked for again, for MAX_SILENCE_MS
+ * at most. It was taken for the end before.
+ */
+function refuseHollow(answer: any): void {
+  if (!saysNothing(answer?.data ?? answer)) return;
+  throw new ApiError({ message: 'the answer did not say whether the command has ended', status: 0 });
+}
 
 /**
  * Asks for a command until it has ended and returns that answer (runSsh). A lost answer says
@@ -354,6 +369,7 @@ export async function untilEnded(ask: () => Promise<any>, commandId: string, ind
     const askedAt = Date.now();
     try {
       const answer = await ask();
+      refuseHollow(answer);
       const data = answer?.data ?? answer;
       if (!isUnderWay(data?.status)) return data;
       silentMs = 0;
@@ -684,6 +700,7 @@ async function execImpl(
           { ...(signal ? { signal } : {}), timeoutMs: QUESTION_LIMIT_MS },
           templateVars,
         );
+        refuseHollow(pollResponse);
       } catch (err: any) {
         if (signal?.aborted) throw abortedRun(signal);
         // Status code checks only: a message substring could match by
@@ -722,9 +739,7 @@ async function execImpl(
         data?.timed_out === true || status === 'timed_out';
 
       // Known in-progress statuses: keep polling, up to refuseEndless()'s limit.
-      // Do NOT accept an empty string: a missing `status` field (coerced
-      // to '') likely means a malformed response. Like any other unknown
-      // status it ends the loop.
+      // An unknown status ends the loop; an answer with none was asked again above (refuseHollow).
       if (isUnderWay(status)) {
         waitedMs += Math.min(Date.now() - askedAt, MAX_QUESTION_MS) + currentInterval;
         refuseEndless(waitedMs, timeout, commandId, serviceIndex, 'terminal.run()');

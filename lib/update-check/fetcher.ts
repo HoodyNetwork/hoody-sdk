@@ -392,7 +392,7 @@ export async function fetchWithRetry(
       await sleep(delayMs);
     }
   }
-  throw lastErr!;
+  throw lastErr ?? new FetchError(`no time left to ask ${url}`, 'abort', url);
 }
 
 function sleep(ms: number): Promise<void> {

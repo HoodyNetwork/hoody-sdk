@@ -23,7 +23,7 @@ import { SessionsService } from '../generated/terminal/sessions.service.js';
 import { CommandsService } from '../generated/terminal/commands.service.js';
 import { ownerOf } from './service-owner.js';
 import { terminalHostLabel, withWireTerminalId } from './terminal-host.js';
-import { abortedRun, checkTimeout, defaultTimeout, isUnderWay, orAborted, QUESTION_LIMIT_MS, refuseNeverRun, untilEnded } from './terminal-run.js';
+import { abortedRun, checkTimeout, defaultTimeout, isUnderWay, orAborted, QUESTION_LIMIT_MS, refuseNeverRun, saysNothing, untilEnded } from './terminal-run.js';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -458,7 +458,7 @@ async function executeSshCommandImpl(
   if (wait && !commandId && (!data?.status || isUnderWay(data.status))) {
     throw new Error(`terminal.commands.runSsh(): the command was started, but the answer names no command_id to ask for its end: ${JSON.stringify(data)}`);
   }
-  if (wait && commandId && isUnderWay(data?.status)) {
+  if (wait && commandId && (isUnderWay(data?.status) || saysNothing(data))) {
     const at = hostOf(data);
     const { message: _queued, ...first } = data;
     const ask = () => api.commands.get(commandId, { timeoutMs: QUESTION_LIMIT_MS, signal }, { serviceIndex: at });

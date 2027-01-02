@@ -557,7 +557,7 @@ async function ask(
   // One handled promise per pending row: a race that loses to the timer must not leave a
   // rejection nobody handles.
   const pull = (it: AsyncGenerator<BotLogRow, void, undefined>): Promise<{ r: IteratorResult<BotLogRow, void> }> => {
-    const p = it.next().then((r) => ({ r }));
+    const p = it.next().then((step) => ({ r: step }));
     p.catch(() => undefined);
     return p;
   };

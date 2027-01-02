@@ -681,7 +681,7 @@ async function make(
   if (bot && !kept) {
     // An equal call at the same time may have made it after the folder was read.
     if ((await place.look()).record?.bot === id) return make(place, t, options, firstMessage, step, end);
-    throw new BotTemplateError('BOT_EXISTS', `There already is a Bot with the id ${id}, and nothing in ${folder} says that it was made from a template. It was not changed. Take another id. If you made this Bot in another folder, pass that one as folder. Only if its folder was deleted since: delete the Bot with agent.bots.delete('${id}'), its conversation is deleted with it, and make it again. Its watch may have left a schedule entry on the computer; delete that too.`, 'id');
+    throw new BotTemplateError('BOT_EXISTS', `There already is a Bot with the id ${id}, and nothing in ${folder} says that it was made from a template. It was not changed. Take another id. If you made this Bot in another folder, pass that one as folder. Only if its folder was deleted since: delete the Bot with agent.bots.delete('${id}'), its log and archive are deleted with it, and make it again. Its watch may have left a schedule entry on the computer; delete that too.`, 'id');
   }
   if (bot && !(await isMine(bot, kept))) throw taken();
   const old = await recordFor(bot, kept);
@@ -822,7 +822,7 @@ async function make(
       ...(t.any_file_type && there?.files?.any_type_owner !== true ? ['any file type'] : []),
     ];
     checked = true;
-    if (otherVersion && missing.length > 0) reason ??= new BotTemplateError('OTHER_VERSION', `This Bot was made from version ${old.version} of ${t.template}, and this is version ${t.version}: its missing files were not put back. To have it whole again, take the Bot back with removeFromTemplate('${id}') and make it again. Its conversation is deleted with it.`);
+    if (otherVersion && missing.length > 0) reason ??= new BotTemplateError('OTHER_VERSION', `This Bot was made from version ${old.version} of ${t.template}, and this is version ${t.version}: its missing files were not put back. To have it whole again, take the Bot back with removeFromTemplate('${id}') and make it again. Its log and archive are deleted with it.`);
     // An equal call at the same time may have sent the first message meanwhile.
     if (after.record && after.record.uid === record.uid) {
       const { startedAt, sent } = after.record;

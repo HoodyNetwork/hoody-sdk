@@ -949,6 +949,18 @@ export type {
   EmbedsCatalog,
 } from '../generated/embeds.generated.js';
 
+// -- USB devices on this machine, shared with a computer: `box.usb` --
+export { UsbError } from './usb-service.js';
+export type {
+  UsbDevice,
+  UsbErrorCode,
+  UsbService,
+  UsbShare,
+  UsbShareEnd,
+  UsbShareInfo,
+  UsbShareOptions,
+} from './usb-service.js';
+
 // Patch HoodyClient prototype with screenshot-save methods.
 // Must run after all modules are loaded to avoid circular-import TDZ errors.
 import { HoodyClient as _HC } from './hoody-client.js';
@@ -957,6 +969,8 @@ import { patchCurlChannelPrototype as _patchCurl } from './curl-channel-helper.j
 import { patchAgentConfigSyncPrototype as _patchACS } from './agent-config-sync.js';
 import { patchEmbedsPrototype as _patchEmbeds } from './embeds/attach.js';
 import { patchTunnelServiceExtensions as _patchTunnel } from './tunnel-service-extensions.js';
+import { patchUsbPrototype as _patchUsb } from './usb-service.js';
+import { adbPhones as _adbPhones } from './usb-share/adb-server.js';
 // Methods a published release had, kept deprecated (api.auth.tokens.listAll / listIterator).
 import { patchDeprecatedMethods as _patchDeprecated } from './deprecated-methods.js';
 export type { AuthToken, AuthTokensListOptions } from './deprecated-methods.js';
@@ -966,6 +980,7 @@ _patchDeprecated();
 _patchCurl();
 _patchACS();
 _patchEmbeds(_HC);
+_patchUsb(_HC, _adbPhones());
 
 // Agent config sync (Node-only; stubbed for browser in build.config.ts).
 export {

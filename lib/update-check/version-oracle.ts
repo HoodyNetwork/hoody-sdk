@@ -140,18 +140,22 @@ export async function resolveLatestVersion(opts: OracleOptions): Promise<OracleR
   // ONE deadline for the whole chain. Without this, each source spent its own
   // ~20s budget → ~60-90s worst case on a total outage. Shared, the CLI's
   // `hoody update` is bounded no matter how many sources it falls through.
-  const deadlineMs = now() + FOREGROUND_TOTAL_BUDGET_MS;
+  // Each source has to end by its own part of it: a source that never answers
+  // (a network that drops connections to npm but lets GitHub through) took the
+  // whole budget, and the next one, there for exactly that case, got no request.
+  const startMs = now();
+  const endOf = { npm: 0.5, 'github-web': 0.75, 'github-api': 1 } as const;
   const base: FetcherOptions = {
     ...(opts.fetch ? { fetch: opts.fetch } : {}),
     ...(opts.userAgent ? { userAgent: opts.userAgent } : {}),
     ...(opts.random ? { random: opts.random } : {}),
-    deadlineMs,
   };
 
   // One attempt against a source, with the mode's retry profile. Background
-  // mode is single-shot but still capped to the remaining shared budget.
-  const run = (url: string, extra: FetcherOptions = {}): Promise<FetchedResource> => {
-    const o = { ...base, ...extra };
+  // mode is single-shot but still capped to the source's part of the budget.
+  const run = (source: keyof typeof endOf, url: string, extra: FetcherOptions = {}): Promise<FetchedResource> => {
+    const deadlineMs = startMs + FOREGROUND_TOTAL_BUDGET_MS * endOf[source];
+    const o = { ...base, ...extra, deadlineMs };
     return foreground
       ? fetchWithRetry(url, o, 3, opts.nowFn)
       : fetchOnce(url, Math.max(1, Math.min(30_000, deadlineMs - now())), o);
@@ -160,7 +164,7 @@ export async function resolveLatestVersion(opts: OracleOptions): Promise<OracleR
   // 1. npm registry.
   try {
     const url = `${NPM_REGISTRY}/${encodeURIComponent(opts.packageName)}/latest`;
-    const res = await run(url, { userAgent: opts.userAgent ?? 'hoody-update-check/1' });
+    const res = await run('npm', url, { userAgent: opts.userAgent ?? 'hoody-update-check/1' });
     // /latest answers JSON regardless of Accept; parseNpmLatest guards the
     // content-type (captive-portal defense), so no Accept negotiation is needed.
     return { version: parseNpmLatest(res), source: 'npm', attempts };
@@ -171,7 +175,7 @@ export async function resolveLatestVersion(opts: OracleOptions): Promise<OracleR
   // 2. GitHub web redirect.
   try {
     const url = `https://github.com/${opts.githubRepo}/releases/latest`;
-    const res = await run(url, { followRedirect: 'manual' });
+    const res = await run('github-web', url, { followRedirect: 'manual' });
     const version = parseTagFromLocation(res.location, opts.githubRepo);
     if (!version) {
       throw new Error(
@@ -187,7 +191,7 @@ export async function resolveLatestVersion(opts: OracleOptions): Promise<OracleR
   // 3. GitHub API — last, quota-limited.
   try {
     const url = `https://api.github.com/repos/${opts.githubRepo}/releases/latest`;
-    const res = await run(url, {
+    const res = await run('github-api', url, {
       userAgent: opts.userAgent ?? 'hoody-update-check/1',
     });
     if (!isJsonContentType(res.contentType)) {

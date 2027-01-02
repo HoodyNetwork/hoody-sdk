@@ -12,6 +12,7 @@ type InstanceOf<Name extends string> = typeof globalThis extends Record<Name, { 
 
 export type DomWindow = InstanceOf<'Window'>;
 export type DomIFrameElement = InstanceOf<'HTMLIFrameElement'>;
+export type DomCanvasElement = InstanceOf<'HTMLCanvasElement'>;
 export type DomVideoElement = InstanceOf<'HTMLVideoElement'>;
 export type DomMediaStream = InstanceOf<'MediaStream'>;
 export type DomMediaRecorder = InstanceOf<'MediaRecorder'>;
