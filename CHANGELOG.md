@@ -4,6 +4,99 @@ All notable changes to `hoody-sdk` are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/) and [Semantic Versioning](https://semver.org/).
 
+## [1.0.13] — 2027-01-02
+
+1.0.13 shares an Android phone that is plugged into your machine with a computer, says more clearly what a command is about to act on, and repairs profiles whose name has a dot, `hoody update` on networks that drop connections to npm, and several messages and exit codes. Entries marked **[servers]** come with the update of our servers on January 2, 2027, whatever SDK version you use; a computer that is running gets them at its next restart.
+
+### Added
+
+- **USB devices in a Hoody computer, Android phones first.** `hoody usb share` shares a USB device that is plugged into your machine with a computer. Android phones are what works today: in the computer the phone is then an ordinary `adb` device, so your programs and your AI can see its screen, tap, type, install an app and read its log. `hoody usb devices list` shows the USB devices on your machine, `hoody usb list` the ones shared with a computer, and `hoody usb stop <port>` ends one. In the SDK these are `box.usb.share()`, `box.usb.devices.list()`, `box.usb.list()` and `box.usb.stop({ port })`. Each USB device has a `kind`, today `android`.
+  - **What a phone needs:** USB debugging switched on in its developer options. The command line and the SDK in Node and Bun use the `adb` on your machine. In a web page `box.usb.share()` needs no `adb`, but Chrome or Edge, a page over https or from localhost, and a click; there the phone asks you to allow it every time.
+  - **Who can use the phone:** every program in the computer, and whoever can open the computer. If others could open it, `hoody usb share` says so and asks first; the SDK does not check. The phone is shared only while the command or your program runs. `hoody usb share` also ends by itself, with exit code 1, when it finds the computer open to a wider group than it told you.
+  - **A computer that has run since before this version** has to be restarted once. Until then the commands say so.
+  - **What can't be shared:** keyboards, mice, USB sticks and disks, webcams, sound devices and security keys, because browsers keep them closed for your safety; iPhones can't either.
+- **The time zone of a computer.** `hoody cron timezone set Europe/Paris` and `client.cron.timezone.set({ timezone: 'Europe/Paris' })` set it for the whole computer, and scheduled jobs follow it at once, except those with a time zone of their own. A computer that has run since before January 2, 2027 has to be restarted once; until then the command changes nothing and says so.
+- **[servers] Sign in with a Grok subscription.** In the Hub, or with `hoody agent providers oauth start --id xai`: you get a code and a link, and enter the code at xAI. Chats, Bots and workflows then use that sign-in. xAI decides which plans work here and how your use is counted; if your xAI account has API credit, xAI may charge it.
+- **[servers] CoralBricks Subscription** is a provider of its own beside CoralBricks, with a place of its own for its key.
+- **[servers] The Hub shows and changes the time zone of a computer.** Before you change it, the Hub says which commands with a set time move with it. A computer that has run since before the update has to be restarted once.
+- **[servers] The Hub shows how good your connection is.** The button of your computer in the top bar shows how long your server takes to answer, in milliseconds and in words from very good to very slow. When it is slow, the Hub says what may be the reason.
+- **[servers] Unread marks for your Bots in the Hub.** A new message from a Bot shows in the menu and under New from your Bots, so you see who wrote before you open a chat.
+- **[servers] You decide in which groups a Bot with a Feed may answer.** What a Bot learns from a Feed could come up in a group, so it answers there only after your yes, one yes for each group. In the Hub, or with `hoody agent bots channels chats update --feed-answer yes` (`feed_answer` in the SDK).
+- **[servers] A watcher can end by itself.** `hoody watch create --idle-timeout-ms <ms>` (`idle_timeout_ms` in the SDK) ends it once no client has been connected to its event stream for that long. Without it, a watcher stays until you delete it.
+
+### Changed
+
+- **`enable` and `disable` of a firewall rule no longer report success when no rule matched. This can stop a script.** `hoody firewall ingress enable`, `disable` and the same two of `hoody firewall egress` now say that no rule matched and end with exit code 13. Before, they said that the rule was enabled or disabled and ended with 0. When nothing changes because an identical rule in that state already exists, the command says so and ends with exit code 1.
+- **`hoody terminal processes pause` and `resume` end with exit code 1 when every process that matched was left out.** Before, they ended with 0 although no process was paused or resumed. The answer lists the processes under `skipped`.
+- **A command that stops, restarts, pauses, copies or overwrites a computer names it when you did not type one**, on stderr: ``Computer atlas 5f… (saved with `hoody use`).`` A command that asks before it deletes something of a computer does the same. When `HOODY_COMPUTER` is set but empty and no other variable names a computer, the saved one is used, and the line says so. Nothing changes on stdout, with `--quiet` or in JSON output.
+- **`hoody logout --all` ends with exit code 1 when your other sign-ins could not be ended**, and says so on stderr, with `--quiet` too. It ended with 0, and its advice to run it again could not work: you have to sign in again first. With an auth token (`hdy_…`), or with an `Authorization` header from the config file, it said "Signed out everywhere" although no session had ended; now it says so and ends with 1. It also ends with 1 when nobody is signed in: check this if a script runs it as a clean-up step.
+- **An empty `--project`, `--mailbox-id`, `--server-id` or `--computer` is called empty**, with the command that lists the ids, and the exit code is 2. `--project ""` was reported as a missing option with exit code 1, `-c ""` as "No computer specified" by some commands, and a project or server ID of only spaces was sent.
+- **`hoody computers copy` says that firewall rules were not copied** when `--copy-firewall-rules` is not given. What they block on the source may be open on the copy.
+- **`hoody agent providers oauth logout` asks first on a terminal:** it signs out every account of the provider. To remove only one: `hoody agent providers accounts remove`. A run without a terminal is not asked. In a script that you start by hand in a terminal, or with `--non-interactive` there, pass `-y`.
+- `hoody agent skills delete` says on a terminal that the skill also goes from your other computers in the same realm, unless it is a project's own. `hoody servers rent` and `hoody servers subscriptions buy` say that a purchase can use up one of your one-time discount codes.
+- `hoody browser share` and `hoody browser look` also warn when a group in the access rules lets in everybody or any Hoody account although the default is "deny". They no longer warn when the default is "allow" and a group shuts everybody else out.
+- **Three help texts say more.** `hoody computers proxy hooks create` and `hoody computers proxy hooks set` say that `--match-path` is a URL path, that the script must exist, and when it needs `--script-exec-id 1`. `hoody boturls repoint` says that the old Bot's Bot-to-Bot pairs end.
+- **`hoody` from npm starts faster.** Node keeps its compiled code of the command line in `~/.hoody/node-cache` instead of compiling it anew for every command. In our measurement short commands took about a sixth less time. The cache is used only where `~/.hoody` is there already. `NODE_DISABLE_COMPILE_CACHE=1` turns it off.
+- **[servers] `hoody kv batch set` and `client.sqlite` need a `value` in every item.** An item without one, or with `null`, is refused and nothing of the batch is written. Until now it emptied the key. Send `""` for an empty value.
+- **[servers] `hoody daemon programs stop --port` is refused for a program without a port range,** and nothing is stopped. Until now the port was ignored and the whole program stopped.
+- **[servers] The free models of OpenCode are no longer offered,** because OpenCode serves them to its own app only. A chat or Bot that still has one says so and asks you to choose another model. What you pay for there, and OpenCode Go, stay.
+- **Restarting a computer in the Hub shows how far it is:** reach it, restart, start its programs, with the time it takes. You can go on working elsewhere, and cancel for as long as nothing was sent.
+- **The Hub says more before you decide:**
+  - A larger plan: files, links and addresses stay, the server stops for a few minutes, and a computer that was off stays off.
+  - A payment by card or crypto: the smallest amount, and that the rest stays in your wallet.
+  - Renting another server: who else can use it, when other people are in your default pool.
+  - A Board saved as a file: which computers' addresses it holds.
+  - Connecting a Bot to a chat app: how to add it to a group or channel, and what is wrong when the computer cannot reach the app.
+  - Removing SSH keys and people: what stays open, and that an old key can work for about a minute longer.
+
+### Fixed
+
+- **The SDK on Node no longer opens a second connection for a call made right after another one.** The second call to a computer in a script waited for a new connection although the first one was free. Far from the server it took about three times as long as it had to. An upload right after another call can still open one.
+- **Calls of the SDK on Node no longer hang in a test with fake timers.** After `vi.useFakeTimers()` or `jest.useFakeTimers()` the next call could wait without end for a timer that never ran. Such a call now takes a connection of its own.
+- **Commands that delete say when there was nothing to delete.** `hoody firewall ingress delete`, `hoody firewall egress delete`, `hoody events clear`, `hoody browser history clear` and `hoody exec store clear` said that they had deleted something. They still end with exit code 0, and `-o json` shows the count. The two firewall commands write the line to stderr, also with `--quiet`. `hoody exec logs clear` also says so when it deleted nothing because the logs belong to scripts that are still running.
+- **`hoody config set`, `get` and `clear` work for a profile whose name has a dot**, as in `--for-profile work.eu`. `set` refused every key, `get` said "is not set", and `clear` looked in another place.
+- **`hoody` no longer blames your Hoody token when the address of a computer asks for a login of its own.** That happens, for example, when the access rules of the computer ask for a password. Most commands said then that your token was refused and told you to replace it or to sign in again. They now say that the address asks for its own login, and how to give a password: `HOODY_KIT_PASSWORD` with `--kit-auth password --kit-user <name>`.
+- **`hoody update` asks GitHub when npm does not answer.** On a network that drops connections to npm, the whole 20 seconds went to npm, and the command said that no version could be found.
+- `hoody local lock delete` and `disable` refuse when the config file is in a folder they may not enter. `delete` took the file for missing: it deleted the lock, and the sign-in in the file stayed there without a word.
+- `hoody egress local start` ends with exit code 0 after a clean stop, also when one of its calls had to be repeated.
+- `hoody tunnel expose` and `hoody tunnel pull` show an IPv6 target in brackets, `[::1]:3000`, so that it can be typed again.
+- **`hoody shell -- <command>` runs on the computer that `HOODY_COMPUTER` or `HOODY_COMPUTER_ID` names.** It took the first word of the command for the computer. With a computer that is only saved, name it: `hoody shell <id> -- <command>`.
+- An option that takes a number no longer rounds a large whole number, as in `hoody kv increment --delta 9007199254740993`. Before, its last digits could change.
+- **`hoody files mounts delete` waits while files are still uploading.** It gave up after 30 seconds and asked again, and the second answer was a 404 although the mount was gone. The SDK call waits as long.
+- **`hoody computers claims create` prints the claim.** It said "Claim created." and showed it only with `-o json`.
+- `hoody exec scripts delete --keep-copy` prints until when the copy is kept and the command that brings it back.
+- `hoody exec schedules reload --dry-run` says that nothing was reloaded, and what would change. Fixes #27.
+- `hoody kv batch delete` says how many keys it deleted, also when it was none. Fixes #28.
+- `hoody vm start` says why a start was refused. It printed empty brackets.
+- `hoody servers commands run --no-wait` prints the status from the answer. It said nothing about it.
+- **`echo "question" | hoody chat` ends with exit code 0 after the answer, and every line of the pipe is asked.** It printed "readline was closed", ended with 1, and lost the questions after the first. The same goes for `hoody chat ""` with a pipe.
+- `hoody boturls chat` refuses an empty message with exit code 2.
+- `hoody terminal system shutdown --delay` and `hoody terminal system reboot --delay` say in how many minutes it happens. They said that it was done.
+- `hoody daemon programs reset` waits about 5 minutes for the answer. It gave up after 30 seconds and advised to try again, while the reset went on.
+- `hoody notes links` counts the links to something that was deleted or that you cannot open. The count was always 0.
+- `hoody run <app> --open` says when the app asks for an access code that is not shown, as with `-o json`.
+- `hoody version -o json` and `-o yaml` print the version as data.
+- `hoody <group> help <word>` says "unknown command" when the word names none, as `hoody help <group> <word>` does. It printed the help of the group.
+- `hoody agent` without a terminal names `hoody agent prompt`, which asks the agent without the Hub.
+- `hoody exec schedules run` no longer says that a script was stopped at its time limit: a script that had started goes on.
+- `hoody display input act` and `hoody display input wait` say where the picture is when you asked for one. Fixes #30.
+- **`hoody files copy --overwrite` works without a value.** In front of the path it took the path as its value, and the command called the path missing. `--overwrite true` and `--overwrite false` still work. The same for `hoody daemon programs status --include-stats` and `hoody exec sdktypes list --raw`. Fixes #29.
+- **An empty `--browser-id`, `--terminal-id` or `--display-id` is refused**, with exit code 2. It counted as not given, so a script with an unset variable worked on number 1. Fixes #31.
+- **`hoody exec <script>` no longer forgets a script for 5 minutes after a bad moment on the line.** When the list of scripts came only in part, the command kept that part and called the missing script an "unknown command". Now a partial list is not kept, and the command says that the list could not be read, and why.
+- **After a lost answer the command line no longer tells you to retry a change.** A second `hoody kv increment` or `hoody files append` would count twice. It now says: "It is not known whether the change was made: no usable answer arrived. Check before you run the command again."
+- `hoody exec sdks delete` says which files stayed in the folder. **[servers]** Your own files there, and imported files you changed, are no longer deleted with the SDK.
+- `hoody tunnel bindings list` shows the bindings of computers with the newest tunnel service.
+- **In the Hub, a script that moved to a new address says where it is now.**
+- **[servers] Models of OpenCode Go answer.** OpenCode refused every request, because Hoody did not name the conversation.
+- **[servers] A snapshot restore that worked says so when the computer did not start afterwards:** 409 `SNAPSHOT_RESTORED_NOT_STARTED`. Start the computer, don't restore again. It was an error that left open whether the restore had happened. The Hub says "Computer restored", and that the computer is off and has to be started.
+- **`terminal.run()` and `hoody shell <computer> -- <command>` no longer advise to run a command again that may already have run.** When the computer restarts under the command, they fail with a 502. The error said to wait and then run the command, although it could have begun. It now says so, and to check first.
+- **`terminal.run()` no longer ends on an answer that says nothing about the command.** Such an answer, without a status, counted as the end of the command, also over SSH. Now the SDK asks again for the result and does not send the command again for it.
+- **A successful answer of known length that stops halfway ends after 5 minutes of silence.** Where an operation may take long, such as `files.delete`, the SDK and the command line could wait up to 12 hours for the rest. An answer sent without its length (no `Content-Length`) still waits that long. A time limit you set yourself still counts.
+- **The types work with TypeScript before 5.7.** With `skipLibCheck` off, TypeScript 5.4 to 5.6 stopped at `Type 'Uint8Array' is not generic` in `bot-message-files.d.ts`.
+- **The SDK guide says how to bundle a Node.js program with esbuild.** It gives one command for an ES module, which no longer stops at its start with `Dynamic require of "fs" is not supported`, and one for a single file, with the two packages to install beside that file.
+- **The address for using the SDK in a web page works.** The guide, the skill and the browser example named jsDelivr, which refuses this package with 403 because of its size. They now give `https://unpkg.com/hoody-sdk/dist/hoody-sdk.browser.min.js` (and `.esm.js` for `import`).
+- **The help pages for AIs are corrected throughout.** Examples stop when a step fails, instead of deleting or overwriting afterwards. Passwords with special characters arrive as typed, and keys are not printed into the chat. Several texts now say what is lost or opened before a command runs.
+
 ## [1.0.12] — 2027-01-01
 
 1.0.12 uploads files of up to 10 GiB from the command line, repairs lists that stopped after a page or gave a row twice, and repairs the pages that AI agents read about Hoody. Entries marked **[servers]** come with the update of our servers, whatever SDK version you use.
