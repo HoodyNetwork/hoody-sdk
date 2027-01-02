@@ -130,8 +130,10 @@ export declare function refuseNeverRun(data: any, index: number, name: string, r
 }): void;
 /** The answer, or abortedRun() as soon as the signal fires; the request itself is not taken back. */
 export declare function orAborted<T>(answer: Promise<T>, signal?: AbortSignal): Promise<T>;
-/** The statuses of a command that has not ended. A missing or unknown one is none of them: nobody waits on it for ever. */
+/** The statuses of a command that has not ended. An unknown one is none of them: nobody waits on it for ever. */
 export declare const isUnderWay: (status: unknown) => boolean;
+/** An answer with nothing in it about how the command is doing or how it ended: empty, `{}`, cut by something on the way. */
+export declare const saysNothing: (data: any) => boolean;
 /**
  * Asks for a command until it has ended and returns that answer (runSsh). A lost answer says
  * nothing about the command: it is asked again, for MAX_SILENCE_MS.

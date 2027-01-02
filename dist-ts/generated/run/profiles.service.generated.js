@@ -348,7 +348,7 @@ export class ProfilesServiceBase {
     /**
      * Create a new profile
      *
-     * Create a new user profile with default preferences and optional source overrides.
+     * Create a new user profile with default preferences and optional source overrides. An unknown top-level field is a 400 and nothing is stored; unknown keys inside a nested object are ignored.
      */
     async create(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'run.profiles.create');

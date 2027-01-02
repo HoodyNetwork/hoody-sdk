@@ -49,7 +49,10 @@ interface FileIdentity {
 }
 interface Upload {
     name: string;
-    bytes: Uint8Array<ArrayBuffer>;
+    /** `Uint8Array<ArrayBuffer>`, in words that TypeScript before 5.7 reads too: this is in the published types. */
+    bytes: Uint8Array & {
+        readonly buffer: ArrayBuffer;
+    };
     mediaType: string;
     idempotencyKey: string;
 }

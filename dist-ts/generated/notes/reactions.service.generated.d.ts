@@ -107,7 +107,7 @@ export declare abstract class ReactionsServiceBase {
     /**
      * Add a reaction
      *
-     * Adds an emoji reaction to a node on behalf of the current user.
+     * Adds an emoji reaction to a message on behalf of the current user. Only messages take reactions: for any other node the answer is 403.
      */
     add(notebookId: string, nodeId: string, data: NotesReactionsAddRequest, options?: {
         idempotencyKey?: string;

@@ -163,7 +163,7 @@ export declare abstract class SdksServiceBase {
     /**
      * Delete SDK
      *
-     * Delete an SDK: its whole directory is removed recursively, files added after the import included, and every schedule inside it is unregistered.
+     * Delete an SDK: only the files its import wrote are removed, with their schedules and the folders that are empty afterwards. A script or any other file added to the folder stays and its schedule keeps running, and so does an imported file that was changed since; the import's `pre.js` and `post.js` stay where a script stays beside them. `kept` in the answer counts what stays and names the imported files among it. When the record of the import (`.sdk.json`) is damaged, nothing is removed.
      */
     delete(id: string, _templateVars?: {
         projectId?: string;

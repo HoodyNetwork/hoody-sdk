@@ -415,7 +415,7 @@ export interface AgentGithubCommitResponse {
     data: Record<string, unknown>;
 }
 /** The error codes agent_githubLogin documents (x-error-codes); see isApiErrorCode. */
-export type AgentGithubLoginErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "github_token_rejected" | "rate_limited" | "internal_error" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
+export type AgentGithubLoginErrorCode = "bad_request" | "realm_scope_unsupported" | "github_device_flow_unavailable" | "invalid_realm" | "admin_unauthorized" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "github_token_rejected" | "rate_limited" | "internal_error" | "service_unavailable" | "github_store_unavailable" | "restriction_unknown";
 export interface AgentGithubLoginRequest {
     /** Optional PAT. When present the login validates + persists this token (no device flow); never returned. */
     token?: string;
@@ -747,6 +747,7 @@ export interface AgentPromptStreamEvents {
             err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown";
             stop_reason?: string;
             last_error?: string;
+            provider_message?: string;
         };
         max_steps?: number;
         reason?: string;
@@ -909,7 +910,7 @@ export interface AgentPromptStreamEvents {
     "event.replay": Record<string, unknown>;
     /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
     "event.replay_gap": Record<string, unknown>;
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason, and error_reason too_fast while a Grok sign-in waits because xAI asked to slow down. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "event.retry": Record<string, unknown>;
     /** The session was archived for every attached client. */
     "event.session_closed": Record<string, unknown>;
@@ -1736,6 +1737,7 @@ export interface AgentPromptStreamFrames {
                     err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown";
                     stop_reason?: string;
                     last_error?: string;
+                    provider_message?: string;
                 };
                 max_steps?: number;
                 reason?: string;
@@ -2334,7 +2336,7 @@ export interface AgentPromptStreamFrames {
             data: Record<string, unknown>;
         };
     };
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason, and error_reason too_fast while a Grok sign-in waits because xAI asked to slow down. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "retry": {
         seq: number;
         incarnation: string;

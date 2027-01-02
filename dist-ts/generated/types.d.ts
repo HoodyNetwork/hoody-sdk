@@ -16360,6 +16360,7 @@ export interface BrowserInstancesStartResponse {
             isActive?: boolean;
             contextId: string;
             openerTabId: number | null;
+            crashed: boolean;
         })[];
         allowedOrigins?: string[] | null;
         checkpointId?: string | null;
@@ -16578,6 +16579,7 @@ export interface BrowserInstancesLaunchResponse {
             isActive?: boolean;
             contextId: string;
             openerTabId: number | null;
+            crashed: boolean;
         })[];
         allowedOrigins?: string[] | null;
         checkpointId?: string | null;
@@ -16928,6 +16930,7 @@ export interface BrowserInstancesGetResponse {
             isActive?: boolean;
             contextId: string;
             openerTabId: number | null;
+            crashed: boolean;
         })[];
         allowedOrigins?: string[] | null;
         checkpointId?: string | null;
@@ -17651,14 +17654,18 @@ export interface BrowserCookiesListResponse {
     statusCode: number;
     message: string;
     data: {
-        cookies?: {
+        cookies?: ({
             name?: string;
             value?: string;
             domain?: string;
             path?: string;
+            expires?: number;
             httpOnly?: boolean;
             secure?: boolean;
-        }[];
+            sameSite?: "Strict" | "Lax" | "None";
+            partitionKey?: string;
+            _crHasCrossSiteAncestor?: boolean;
+        })[];
     };
 }
 export interface BrowserCookiesSetManyRequest {
@@ -19131,7 +19138,7 @@ export interface DaemonProgramsStartResponse {
 }
 export interface DaemonProgramsStopRequest {
     /**
-     * Specific port to stop
+     * Specific port to stop, only for a program with a port range
      * @minimum 1
      * @maximum 65535
      */
@@ -22602,11 +22609,17 @@ export interface ExecOpenapiMergeResponse {
     data: {
         success: boolean;
         data: Record<string, unknown>;
+        meta?: {
+            totalPaths: number;
+            totalTags: number;
+            conflictCount: number;
+            mergedAt: string;
+        };
     };
 }
 export interface ExecSdksImportRequest {
     /**
-     * Exec ID the SDK is imported under: 1 to 64 lowercase letters or digits. When omitted, it is taken from the Host header.
+     * Exec ID the SDK is imported under: 1 to 64 lowercase letters or digits. Give the SDK one of its own, for example `petstore`: a folder that already holds scripts and no SDK (often `1`) is refused. When omitted, it is taken from the Host header.
      * @maxLength 64
      * @pattern ^[a-z0-9]+$
      */
@@ -22737,7 +22750,14 @@ export interface ExecSdksDeleteResponse {
         removed: {
             marker: string;
             files: number;
+            directory?: string;
+        };
+        kept?: {
             directory: string;
+            files: number;
+            changed: string[];
+            middleware: string[];
+            message: string;
         };
     };
 }
@@ -29615,6 +29635,18 @@ export interface TerminalSessionsCreateResponse {
     statusCode: number;
     message: string;
     data: {
+        status: string;
+        code?: string;
+        terminal_id: string;
+        pid: number;
+        display_ready?: boolean;
+        display_id?: number;
+        display_port?: number;
+        shell?: string;
+        cwd?: string;
+        ephemeral?: boolean;
+        shell_ready?: boolean;
+        message: string;
         user?: string | null;
         uid?: number | null;
         incarnation?: string | null;
@@ -30563,6 +30595,20 @@ export interface CronEntriesDescribeScheduleResponse {
         schedule_human?: string | null;
         valid: boolean;
         warnings: string[];
+    };
+}
+export type CronTimezoneSetRequest = SetTimezoneRequest;
+/**
+ * The computer's time zone as it is now.
+ */
+export interface CronTimezoneSetResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        timers_left?: string[];
+        timers_unread?: boolean;
+        timezone?: string | null;
+        utc_offset_seconds: number;
     };
 }
 export interface CronCrontabsGetResponse {
@@ -32803,6 +32849,7 @@ export interface NotesCommentsCreateRequest {
     content: string;
     /** ID of the root comment to reply to. Replies go one level deep: a reply to a reply, or to a resolved thread, returns 409 with code bad_request. A reply takes its thread's anchor; an anchor sent with it is ignored by default. */
     parentId?: string;
+    /** The ID of a block of the page. An ID the page does not have is accepted, because the page's text can arrive after the comment. With the server option `--comments-anchors-v2` (off by default), listing the comments of a page that has text marks such a comment `orphaned` until the block is there; without it, `anchorStatus` stays `active`. */
     anchorBlockId?: string;
     anchor?: {
         type: "document";
@@ -33997,6 +34044,7 @@ export interface TunnelBindingsListResponse {
     message: string;
     data: {
         bindings: BindingDetail[];
+        capabilities?: string[];
         total: number;
     };
 }
@@ -35819,6 +35867,14 @@ export interface AgentBotsListResponse {
                 first_line: string;
                 failed: boolean;
             };
+            unseen_messages?: {
+                count: number;
+                first_seq: number;
+                seq: number;
+                at: string;
+                first_line: string;
+                kind: string;
+            };
             queued: number;
             turn_running: boolean;
             turn_id?: string;
@@ -35859,6 +35915,7 @@ export interface AgentBotsListResponse {
                 state_reason?: string;
                 paired_count: number;
                 requested_chats: number;
+                waiting_chats: number;
                 notes: {
                     code: string;
                     field: string;
@@ -35872,6 +35929,7 @@ export interface AgentBotsListResponse {
                     id: string;
                     name: string;
                 }[];
+                group_answers: boolean;
             };
         } | {
             id: string;
@@ -36107,6 +36165,14 @@ export interface AgentBotsCreateResponse {
             first_line: string;
             failed: boolean;
         };
+        unseen_messages?: {
+            count: number;
+            first_seq: number;
+            seq: number;
+            at: string;
+            first_line: string;
+            kind: string;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -36147,6 +36213,7 @@ export interface AgentBotsCreateResponse {
             state_reason?: string;
             paired_count: number;
             requested_chats: number;
+            waiting_chats: number;
             notes: {
                 code: string;
                 field: string;
@@ -36160,6 +36227,7 @@ export interface AgentBotsCreateResponse {
                 id: string;
                 name: string;
             }[];
+            group_answers: boolean;
         };
         warnings?: ({
             code?: "delegated_not_installed" | "delegated_launcher_missing" | "delegated_not_enabled";
@@ -36306,6 +36374,14 @@ export interface AgentBotsGetResponse {
             first_line: string;
             failed: boolean;
         };
+        unseen_messages?: {
+            count: number;
+            first_seq: number;
+            seq: number;
+            at: string;
+            first_line: string;
+            kind: string;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -36346,6 +36422,7 @@ export interface AgentBotsGetResponse {
             state_reason?: string;
             paired_count: number;
             requested_chats: number;
+            waiting_chats: number;
             notes: {
                 code: string;
                 field: string;
@@ -36359,6 +36436,7 @@ export interface AgentBotsGetResponse {
                 id: string;
                 name: string;
             }[];
+            group_answers: boolean;
         };
         speech_usage?: {
             day: string;
@@ -36615,6 +36693,14 @@ export interface AgentBotsUpdateResponse {
             first_line: string;
             failed: boolean;
         };
+        unseen_messages?: {
+            count: number;
+            first_seq: number;
+            seq: number;
+            at: string;
+            first_line: string;
+            kind: string;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -36655,6 +36741,7 @@ export interface AgentBotsUpdateResponse {
             state_reason?: string;
             paired_count: number;
             requested_chats: number;
+            waiting_chats: number;
             notes: {
                 code: string;
                 field: string;
@@ -36668,6 +36755,7 @@ export interface AgentBotsUpdateResponse {
                 id: string;
                 name: string;
             }[];
+            group_answers: boolean;
         };
         model_applies: "after_reset" | "next_session";
         warnings?: ({
@@ -36716,6 +36804,8 @@ export interface AgentBotsGetArchiveResponse {
             kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
             fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
             error_code?: string;
+            error_reason?: string;
+            error_provider?: string;
             delegate_title?: string;
             gate?: {
                 gate_id: string;
@@ -37143,6 +37233,11 @@ export interface AgentBotsChannelsListResponse {
                 state: string;
                 settings?: Record<string, unknown>;
                 can_read?: boolean;
+                problem?: {
+                    code?: string;
+                    at?: string;
+                };
+                feed_answer?: "yes" | "no";
             })[];
             last_error?: {
                 code?: string;
@@ -37497,6 +37592,11 @@ export interface AgentBotsChannelsCreateResponse {
             state: string;
             settings?: Record<string, unknown>;
             can_read?: boolean;
+            problem?: {
+                code?: string;
+                at?: string;
+            };
+            feed_answer?: "yes" | "no";
         })[];
         last_error?: {
             code?: string;
@@ -37794,6 +37894,11 @@ export interface AgentBotsChannelsGetResponse {
             state: string;
             settings?: Record<string, unknown>;
             can_read?: boolean;
+            problem?: {
+                code?: string;
+                at?: string;
+            };
+            feed_answer?: "yes" | "no";
         })[];
         last_error?: {
             code?: string;
@@ -38137,6 +38242,11 @@ export interface AgentBotsChannelsUpdateResponse {
             state: string;
             settings?: Record<string, unknown>;
             can_read?: boolean;
+            problem?: {
+                code?: string;
+                at?: string;
+            };
+            feed_answer?: "yes" | "no";
         })[];
         last_error?: {
             code?: string;
@@ -38178,6 +38288,8 @@ export interface AgentBotsChannelsUpdateChatRequest {
     state?: "approved" | "muted";
     /** Required to approve a group. */
     acknowledge_group_readers?: boolean;
+    /** Groups only. Whether the Bot may answer in this group although it is, or was, in a Feed (closed_to_visitors of the Bot). With yes, everyone in the group could get to read what it learned from the Feed. It opens this one group and can be changed at any time; a no works at once, also for an answer being written. */
+    feed_answer?: "yes" | "no";
     /** Chat settings; null removes one so it inherits. */
     settings?: {
         format?: "rich" | "plain" | null;
@@ -38204,6 +38316,7 @@ export interface AgentBotsChannelsUpdateChatResponse {
         title?: string;
         state: string;
         settings: Record<string, unknown>;
+        feed_answer?: "yes" | "no";
         applied: "live" | "restart";
         warnings: Record<string, unknown>[];
     };
@@ -38730,6 +38843,14 @@ export interface AgentBotsSetGuardrailsResponse {
             first_line: string;
             failed: boolean;
         };
+        unseen_messages?: {
+            count: number;
+            first_seq: number;
+            seq: number;
+            at: string;
+            first_line: string;
+            kind: string;
+        };
         queued: number;
         turn_running: boolean;
         turn_id?: string;
@@ -38770,6 +38891,7 @@ export interface AgentBotsSetGuardrailsResponse {
             state_reason?: string;
             paired_count: number;
             requested_chats: number;
+            waiting_chats: number;
             notes: {
                 code: string;
                 field: string;
@@ -38783,6 +38905,7 @@ export interface AgentBotsSetGuardrailsResponse {
                 id: string;
                 name: string;
             }[];
+            group_answers: boolean;
         };
     };
 }
@@ -38826,6 +38949,8 @@ export interface AgentBotsGetLogsResponse {
             kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
             fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
             error_code?: string;
+            error_reason?: string;
+            error_provider?: string;
             delegate_title?: string;
             gate?: {
                 gate_id: string;
@@ -39284,13 +39409,14 @@ export interface AgentBotsMarkSeenRequest {
     seq: number;
 }
 /**
- * Whether a report waited.
+ * Whether a report waited, and what is left.
  */
 export interface AgentBotsMarkSeenResponse {
     statusCode: number;
     message: string;
     data: {
         cleared: boolean;
+        unseen_left?: number;
     };
 }
 /**
@@ -49519,7 +49645,7 @@ export interface AgentProvidersDeleteResponse {
     };
 }
 /**
- * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider; accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
+ * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider and while the saved choice between a Grok sign-in and an xAI key can not be read (choose again); accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
  */
 export interface AgentProvidersAuthGetStatusResponse {
     statusCode: number;
@@ -49540,6 +49666,7 @@ export interface AgentProvidersAccountsListResponse {
             active: boolean;
             added_unix_ms: number;
             cooldown_until: number;
+            state?: string;
         }[];
         meta: {
             total?: number;
@@ -49549,11 +49676,11 @@ export interface AgentProvidersAccountsListResponse {
     };
 }
 export interface AgentProvidersAccountsAddRequest {
-    /** The sign-in method: "browser" (the default) or "device_code" (a code entered on the provider's page, for a computer with no browser). Only the methods the provider offers are accepted (400 bad_request with details.field method otherwise). */
+    /** The sign-in method: "browser" (the default where the provider offers it) or "device_code" (a code entered on the provider's page, for a computer with no browser; the only one of xai). Only the methods the provider offers are accepted (400 bad_request with details.field method otherwise). */
     method?: string;
 }
 /**
- * The started OAuth job {job_id, verification_uri?, user_code?} (secret-free).
+ * The started OAuth job {job_id, verification_uri?, user_code?, expires_at?} (secret-free).
  */
 export interface AgentProvidersAccountsAddResponse {
     statusCode: number;
@@ -49598,7 +49725,7 @@ export interface AgentProvidersSetApiKeyRequest {
     if_definition_rev?: string;
 }
 /**
- * The verbatim reply {status, auth, check?:"valid"|"inconclusive"|"untrusted_setting", check_detail?}; check_detail is omitted for a valid check. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider; accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
+ * The verbatim reply {status, auth, check?:"valid"|"inconclusive"|"untrusted_setting", check_detail?}; check_detail is omitted for a valid check. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider and while the saved choice between a Grok sign-in and an xAI key can not be read (choose again); accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
  */
 export interface AgentProvidersSetApiKeyResponse {
     statusCode: number;
@@ -49606,7 +49733,7 @@ export interface AgentProvidersSetApiKeyResponse {
     data: Record<string, unknown>;
 }
 /**
- * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider; accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
+ * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider and while the saved choice between a Grok sign-in and an xAI key can not be read (choose again); accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
  */
 export interface AgentProvidersDeleteApiKeyResponse {
     statusCode: number;
@@ -49618,7 +49745,7 @@ export interface AgentProvidersAuthSetDefaultRequest {
     default: string;
 }
 /**
- * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider; accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
+ * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider and while the saved choice between a Grok sign-in and an xAI key can not be read (choose again); accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
  */
 export interface AgentProvidersAuthSetDefaultResponse {
     statusCode: number;
@@ -49628,7 +49755,7 @@ export interface AgentProvidersAuthSetDefaultResponse {
 export interface AgentProvidersOauthStartRequest {
     /** When true, the login ADDS to the provider's OAuth account pool instead of replacing the primary login. */
     add_account?: boolean;
-    /** The sign-in method: "browser" (the default) or "device_code" (a code entered on the provider's page, for a computer with no browser). Only the methods the provider offers are accepted (400 bad_request with details.field method otherwise). */
+    /** The sign-in method: "browser" (the default where the provider offers it) or "device_code" (a code entered on the provider's page, for a computer with no browser; the only one of xai). Only the methods the provider offers are accepted (400 bad_request with details.field method otherwise). */
     method?: string;
 }
 /**
@@ -49641,10 +49768,11 @@ export interface AgentProvidersOauthStartResponse {
         job_id?: string;
         verification_uri?: string;
         user_code?: string;
+        expires_at?: string;
     };
 }
 /**
- * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider; accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
+ * The verbatim reply {status, auth}. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider and while the saved choice between a Grok sign-in and an xAI key can not be read (choose again); accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
  */
 export interface AgentProvidersOauthLogoutResponse {
     statusCode: number;
@@ -49662,7 +49790,9 @@ export interface AgentProvidersOauthPollResponse {
         verification_uri?: string;
         user_code?: string;
         needs_code?: boolean;
+        expires_at?: string;
         error?: string;
+        error_code?: string;
     };
 }
 /**
@@ -49691,7 +49821,7 @@ export interface AgentProvidersOauthSubmitCodeResponse {
     data: Record<string, unknown>;
 }
 /**
- * The verbatim reply {status, check:"valid"|"invalid"|"inconclusive"|"untrusted_setting", check_detail?, auth}; check_detail is omitted for a valid check. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider; accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
+ * The verbatim reply {status, check:"valid"|"invalid"|"inconclusive"|"untrusted_setting", check_detail?, auth}; check_detail is omitted for a valid check. auth is {provider, api_key_stored, api_key_prefix, api_key_fingerprint, oauth_stored, oauth_supported, default, no_auth_ready, ready, accounts}: api_key_fingerprint is 16 hexadecimal characters when a key is stored and "" otherwise; default is api_key, oauth, or "" for a passwordless provider and while the saved choice between a Grok sign-in and an xAI key can not be read (choose again); accounts is the secret-free OAuth account pool (see GET /api/v1/agent/providers/{id}/auth/accounts).
  */
 export interface AgentProvidersAuthTestResponse {
     statusCode: number;
@@ -49997,6 +50127,12 @@ export interface AgentSessionsListResponse {
             state?: "idle" | "running" | "parked" | "closed";
             card_status?: "waiting" | "not_decided";
             pending_gate?: boolean;
+            last_turn?: {
+                turn_id: string;
+                ended_at: string;
+                outcome?: string;
+            };
+            unseen?: boolean;
             origin?: {
                 kind: "bot";
                 bot_uid?: string;
@@ -50201,6 +50337,12 @@ export interface AgentSessionsGetResponse {
             state?: "idle" | "running" | "parked" | "closed";
             card_status?: "waiting" | "not_decided";
             pending_gate?: boolean;
+            last_turn?: {
+                turn_id: string;
+                ended_at: string;
+                outcome?: string;
+            };
+            unseen?: boolean;
             origin?: {
                 kind: "bot";
                 bot_uid?: string;
@@ -51312,6 +51454,20 @@ export interface AgentSessionsCreateScriptInstanceResponse {
         replayed?: boolean;
     };
 }
+export interface AgentSessionsMarkSeenRequest {
+    /** turn_id of the row's last_turn. */
+    turn_id: string;
+}
+/**
+ * What is left.
+ */
+export interface AgentSessionsMarkSeenResponse {
+    statusCode: number;
+    message: string;
+    data: {
+        unseen: boolean;
+    };
+}
 /**
  * Kit list envelope: a page of items plus pagination metadata.
  */
@@ -51756,6 +51912,7 @@ export interface AgentSessionsTurnsListResponse {
             outcome?: string;
             error_code?: string;
             error_reason?: string;
+            error_provider?: string;
             retry_at?: string;
             retry_after_secs?: number;
             effects_may_have_occurred?: boolean;
@@ -51806,6 +51963,7 @@ export interface AgentSessionsTurnsCreateResponse {
         outcome?: string;
         error_code?: string;
         error_reason?: string;
+        error_provider?: string;
         retry_at?: string;
         retry_after_secs?: number;
         effects_may_have_occurred?: boolean;
@@ -51840,6 +51998,7 @@ export interface AgentSessionsTurnsGetByKeyResponse {
         outcome?: string;
         error_code?: string;
         error_reason?: string;
+        error_provider?: string;
         retry_at?: string;
         retry_after_secs?: number;
         effects_may_have_occurred?: boolean;
@@ -51877,6 +52036,7 @@ export interface AgentSessionsTurnsRetireKeyResponse {
             outcome?: string;
             error_code?: string;
             error_reason?: string;
+            error_provider?: string;
             retry_at?: string;
             retry_after_secs?: number;
             effects_may_have_occurred?: boolean;
@@ -51912,6 +52072,7 @@ export interface AgentSessionsTurnsGetResponse {
         outcome?: string;
         error_code?: string;
         error_reason?: string;
+        error_provider?: string;
         retry_at?: string;
         retry_after_secs?: number;
         effects_may_have_occurred?: boolean;
@@ -54675,8 +54836,10 @@ export interface InstanceError {
 on: the message is written for a person and may be reworded.
 
 Some codes add fields of their own. A `downgrade-refused` names
-`logicalKey`, `stagedVersion`, `offeredVersion` and `retryWith`; a
-rejected archive names `reason`. Nothing in an error names an address
+`logicalKey`, `stagedVersion`, `offeredVersion` and `retryWith`; an
+`editor-too-old` names `logicalKey`, `offeredVersion`,
+`requiredVscode` and `editorVersion`; a rejected archive names
+`reason`. Nothing in an error names an address
 or a path.
  */
 export interface ExtensionError {
@@ -54685,7 +54848,7 @@ export interface ExtensionError {
   
   The set is closed and every value is listed here. A code not in
   this list did not come from these operations. */
-    error: "invalid-request" | "invalid-selector" | "unknown-instance" | "unsupported-media-type" | "request-too-large" | "destination-refused" | "downgrade-refused" | "extension-too-large" | "not-a-vsix" | "upstream-error" | "upstream-timeout" | "installs-at-capacity" | "insufficient-storage" | "internal-error";
+    error: "invalid-request" | "invalid-selector" | "unknown-instance" | "unsupported-media-type" | "request-too-large" | "destination-refused" | "downgrade-refused" | "extension-too-large" | "not-a-vsix" | "editor-too-old" | "upstream-error" | "upstream-timeout" | "installs-at-capacity" | "insufficient-storage" | "internal-error";
     /** Human-readable explanation. */
     message: string;
 }
@@ -55319,6 +55482,7 @@ export interface BrowserMetadata {
         isActive?: boolean;
         contextId: string;
         openerTabId: number | null;
+        crashed: boolean;
     })[];
     /** The navigation scope of the browser (on /launch-preview: the one it would get): canonical origins and grants, sorted, or null when it is not scoped. */
     allowedOrigins?: string[] | null;
@@ -55355,7 +55519,7 @@ export interface Tab {
     /** Whether the tab is currently active */
     isActive?: boolean;
     /** `true` when the tab's renderer crashed, else `false` (always present). Operations on its page answer `502 PAGE_CRASHED`; `/api/v1/browser/console` and `/api/v1/browser/network` still return its logs by `tabId` until it closes, and `POST /api/v1/browser/viewport` skips it. Open a new tab with `POST /tab/new` first. After it succeeds, close the crashed tab with `POST /tab/close` using its original `tabId`. The last remaining tab cannot be closed, nor the last tab of the default context (`ctx_default`): for a crashed default tab, open the new tab without `contextId`. */
-    crashed?: boolean;
+    crashed: boolean;
     /**
      * The engine-confirmed opener, or null if none was reported.
      * @minimum 1
@@ -58078,7 +58242,7 @@ export interface FileStatResponse {
     path_type: "File" | "Dir" | "SymlinkFile" | "SymlinkDir" | "Fifo" | "Socket" | "CharDevice" | "BlockDevice";
     /** Octal permission mode (e.g., '755') */
     permissions: string;
-    /** Number of journal revisions of this file. Absent when the journal holds none for it (a file never changed through Hoody Files, or the journal is off) and for a file on a remote backend */
+    /** Number of the newest journal revision of this file; a renamed or copied file goes on counting from its earlier name. Absent when the journal holds none for it (a file never changed through Hoody Files, or the journal is off) and for a file on a remote backend */
     revisions?: number;
     /** File size in bytes */
     size: number;
@@ -59071,6 +59235,14 @@ export interface CreateWatcherRequest {
     exclude?: string[] | null;
     /** Replay history capacity for this watcher. A smaller value is raised to 32. */
     history_size?: number | null;
+    /** Makes the watcher end by itself, as if deleted, once no SSE or WebSocket client has been
+  connected to it for this many milliseconds; the time also runs from its creation. Reading
+  its events or the watcher itself does not count as a client. A smaller value is raised to
+  1000. Omitted, the watcher stays until it is deleted or the service stops. It cannot be
+  changed later. A client whose network vanishes counts until the service notices: about 40
+  seconds on a WebSocket, up to several minutes on SSE. After the end, create a new watcher,
+  with a new `Idempotency-Key` if you send one: the old key still returns the ended one. */
+    idle_timeout_ms?: number | null;
     /** Directory names or subdirectory paths to skip entirely (no inotify watches, no scanning).
   Supports simple names ("node_modules") and compound paths ("ibus/bus"). Only folders below
   a watched path are skipped: that path itself is watched, whatever it is called.
@@ -59212,7 +59384,7 @@ export interface CronInfoResponse {
   (`POST /api/v1/cron/schedule/describe`), `run_now` (`POST .../run`, receipts at
   `GET /api/v1/cron/runs?key=`), `entry_revision` (`revision` and
   `expected_revision`), `raw_parse` (hand-written job lines listed by
-  `GET /api/v1/cron/entries`). */
+  `GET /api/v1/cron/entries`), `set_timezone` (`PUT /api/v1/cron/timezone`). */
     features: string[];
     /** Whether runs are kept on disk, so `GET /api/v1/cron/runs` keeps them across restarts. */
     history_persisted: boolean;
@@ -59256,6 +59428,27 @@ export interface DescribeScheduleResponse {
     valid: boolean;
     /** Problems with a valid schedule, such as a date that never comes. */
     warnings: string[];
+}
+export interface SetTimezoneRequest {
+    /** IANA name of the new time zone, as the computer knows it. */
+    timezone: string;
+}
+/**
+ * The computer's time zone as it is now.
+ */
+export interface TimezoneResponse {
+    /** Names of the agent's timers whose schedule is not known to fit this zone: they
+  may ring at the wrong time. The service asks the agent for them again a few times.
+  Empty when all fit, or when there are none. */
+    timers_left?: string[];
+    /** True when a crontab could not be read and the agent did not answer either: more
+  timers than those in `timers_left` may ring at the wrong time. */
+    timers_unread?: boolean;
+    /** IANA name of the system time zone, which crontab times are read in;
+  null when the system does not name it. */
+    timezone?: string | null;
+    /** The system zone's offset from UTC now, in seconds. */
+    utc_offset_seconds: number;
 }
 export interface RawCrontabRequest {
     crontab: string;
@@ -59360,6 +59553,9 @@ export interface PipeStatus {
 }
 export interface BindingsResponse {
     bindings: BindingDetail[];
+    /** What this tunnel can do beyond the first version. `bind-label`: names of
+  bindings are kept and shown. */
+    capabilities?: string[];
     /** @minimum 0 */
     total: number;
 }
@@ -60835,6 +61031,14 @@ export interface JobSummary {
   with `mode=async`, and for one stored before jobs named their schedule. */
     schedule_id?: string;
     status: JobStatus;
+    /**
+     * The HTTP status code of the job's response, as `response.status_code`
+  of `GET /api/v1/curl/jobs/{id}`. A `completed` job can carry a 404 or
+  a 500: the request was answered. Left out for a job without a
+  response, such as one that is pending or whose connection failed.
+     * @minimum 0
+     */
+    status_code?: number;
     url: string;
 }
 /**
@@ -61356,6 +61560,8 @@ export interface MagicCommentSchemaField {
     directive: string;
     category: string;
     type: string;
+    /** Present and true when the directive may stand on several lines and every line counts. */
+    repeatable?: boolean;
     enum_values?: string[];
     accepts_keywords?: string[];
     range?: MagicCommentRange;
@@ -61405,7 +61611,7 @@ export interface FileListingEntry {
     name_lossy?: boolean;
     /** Local folder listing only: the entry is on another filesystem than the folder (a mount inside it) */
     other_device?: boolean;
-    /** Journal revisions of this file, when the journal has any */
+    /** Number of the newest journal revision of this file, when the journal has any */
     revisions?: number;
     /** File size in bytes (0 for folders) */
     size: number;
@@ -61575,9 +61781,12 @@ export interface DownloadProgress {
 export interface PathItem {
     /** Unix timestamp in milliseconds */
     mtime?: number;
+    /** The entry's name; lossy when name_lossy is true, and then no address of the entry */
     name?: string;
+    /** Present and true when the name is not UTF-8. GET /api/v1/files/{path} also gives its raw bytes, in `name_bytes` */
+    name_lossy?: boolean;
     path_type?: "File" | "Dir" | "SymlinkFile" | "SymlinkDir";
-    /** Number of journal revisions of this file. Absent when the journal holds none for it (a file never changed through Hoody Files, or the journal is off) and for a file on a remote backend */
+    /** Number of the newest journal revision of this file; a renamed or copied file goes on counting from its earlier name. Absent when the journal holds none for it (a file never changed through Hoody Files, or the journal is off) and for a file on a remote backend */
     revisions?: number;
     /** File size in bytes or number of items in directory */
     size?: number;
@@ -61763,8 +61972,8 @@ export interface kvBatchSetItem {
      * @minimum 0
      */
     ttl?: number;
-    /** Value to store. */
-    value?: string;
+    /** Value to store. An item without it (or with null) is refused with 400 and nothing of the batch is written; send "" to store an empty value. */
+    value: string;
 }
 export interface KVBatchSetItemResult {
     /** The key's ETag after the batch. An opaque strong entity tag, double quotes included. */
@@ -61974,8 +62183,16 @@ export interface BindingDetail {
     bindAddr?: string;
     /** @minimum 0 */
     bindId: number;
+    /** `true` when the tunnel hears nothing from this binding's client: its
+  connection dropped and may still be resumed, or it has been silent for
+  about 40 seconds. It goes away when the client is heard again. Omitted
+  otherwise. */
+    clientLost?: boolean;
     /** `http` for an EXPOSE binding, `tcp` for a PULL binding. */
     kind: string;
+    /** The name the client gave this binding, at most 64 characters. Omitted
+  when it gave none. */
+    label?: string;
     /** `expose` or `pull`. */
     mode: string;
     /** @minimum 0 */
@@ -62234,6 +62451,14 @@ export interface LogEntry {
     requestBody?: string;
     /** The stored response body, redacted. Present only when the read asked for it with `includeResponseBody` and a body was stored. */
     responseBody?: string;
+    /** Which instance of the program answered, as in its web address: a number, or a name for programs that take one. */
+    serviceIndex?: string | number;
+    /** How long the request took, in milliseconds. */
+    durationMs?: number;
+    /** The size of the response body that was sent, in bytes. */
+    bytesSent?: number;
+    /** The User-Agent header of the request. Except in a raw read by an administrator, secrets in it are redacted; the whole value is, when the permission rules read a credential from this header. */
+    userAgent?: string;
     /** True when a stored body was cut short and is not complete. */
     bodyTruncated?: boolean;
     source?: "backend" | "edge";
@@ -62788,6 +63013,9 @@ export interface WatcherConfigView {
     history_limit_bytes: number;
     /** @minimum 0 */
     history_size: number;
+    /** After how many milliseconds without a stream client the watcher ends by itself. Only
+  there when the watcher was created with it. */
+    idle_timeout_ms?: number | null;
     ignore_dirs: string[];
     include: string[];
     kinds: WatchEventKind[];
@@ -62914,10 +63142,17 @@ export interface BindingInfo {
     bindAddr?: string;
     /** @minimum 0 */
     bindId: number;
+    /** `true` when the tunnel hears nothing from this binding's client: it has
+  been silent for about 40 seconds. It goes away when the client is heard
+  again. Omitted otherwise. */
+    clientLost?: boolean;
     /** @minimum 0 */
     computerPort: number;
     /** `http` for an EXPOSE binding, `tcp` for a PULL binding. */
     kind: string;
+    /** The name the client gave this binding, at most 64 characters. Omitted
+  when it gave none. */
+    label?: string;
     /** `expose` or `pull`. */
     mode: string;
 }
@@ -62929,8 +63164,15 @@ export interface TunnelBindingView {
     bindAddr?: string;
     /** @minimum 0 */
     bindId: number;
+    /** `true` when the tunnel hears nothing from this binding's client: it has
+  been silent for about 40 seconds. It goes away when the client is heard
+  again. Omitted otherwise. */
+    clientLost?: boolean;
     /** @minimum 0 */
     computerPort: number;
+    /** The name the client gave this binding, at most 64 characters. Omitted
+  when it gave none. */
+    label?: string;
 }
 /**
  * Batch item mode.
@@ -65040,6 +65282,14 @@ export interface AgentBotsStreamLogsEvents {
             first_line: string;
             failed: boolean;
         };
+        unseen_messages?: {
+            count: number;
+            first_seq: number;
+            seq: number;
+            at: string;
+            first_line: string;
+            kind: string;
+        };
         queued?: number;
         turn_running?: boolean;
         turn_id?: string;
@@ -65080,6 +65330,7 @@ export interface AgentBotsStreamLogsEvents {
             state_reason?: string;
             paired_count: number;
             requested_chats: number;
+            waiting_chats: number;
             notes: {
                 code: string;
                 field: string;
@@ -65093,6 +65344,7 @@ export interface AgentBotsStreamLogsEvents {
                 id: string;
                 name: string;
             }[];
+            group_answers: boolean;
         };
     };
     /** One log row (as the items of GET /api/v1/agent/bots/{id}/log); the frame's id is its seq. */
@@ -65129,6 +65381,8 @@ export interface AgentBotsStreamLogsEvents {
         kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
         fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
         error_code?: string;
+        error_reason?: string;
+        error_provider?: string;
         delegate_title?: string;
         gate?: {
             gate_id: string;
@@ -65680,6 +65934,7 @@ export interface AgentSessionsConnectEvents {
             err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown";
             stop_reason?: string;
             last_error?: string;
+            provider_message?: string;
         };
         max_steps?: number;
         reason?: string;
@@ -65842,7 +66097,7 @@ export interface AgentSessionsConnectEvents {
     "event.replay": Record<string, unknown>;
     /** Output of the running turn is missing at this place. What follows is live. It comes when a session is opened in the middle of a turn whose output so far is too large to send again, and when a delegated agent (Claude Code, Antigravity) wrote faster than its output could be passed on. Do not put the turn's text together from the stream then: read it from GET /api/v1/agent/sessions/{id}/transcript after event.agent_done. */
     "event.replay_gap": Record<string, unknown>;
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason, and error_reason too_fast while a Grok sign-in waits because xAI asked to slow down. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "event.retry": Record<string, unknown>;
     /** The session was archived for every attached client. */
     "event.session_closed": Record<string, unknown>;
@@ -66588,6 +66843,7 @@ export interface AgentSessionsStreamManyEvents {
                     err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown";
                     stop_reason?: string;
                     last_error?: string;
+                    provider_message?: string;
                 };
                 max_steps?: number;
                 reason?: string;
@@ -67062,7 +67318,7 @@ export interface AgentSessionsStreamManyEvents {
             data: Record<string, unknown>;
         };
     };
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason, and error_reason too_fast while a Grok sign-in waits because xAI asked to slow down. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "retry": {
         session_id: string;
         seq: number;
@@ -68209,6 +68465,14 @@ export interface AgentBotsStreamLogsFrames {
             first_line: string;
             failed: boolean;
         };
+        unseen_messages?: {
+            count: number;
+            first_seq: number;
+            seq: number;
+            at: string;
+            first_line: string;
+            kind: string;
+        };
         queued?: number;
         turn_running?: boolean;
         turn_id?: string;
@@ -68249,6 +68513,7 @@ export interface AgentBotsStreamLogsFrames {
             state_reason?: string;
             paired_count: number;
             requested_chats: number;
+            waiting_chats: number;
             notes: {
                 code: string;
                 field: string;
@@ -68262,6 +68527,7 @@ export interface AgentBotsStreamLogsFrames {
                 id: string;
                 name: string;
             }[];
+            group_answers: boolean;
         };
     };
     /** One log row (as the items of GET /api/v1/agent/bots/{id}/log); the frame's id is its seq. */
@@ -68298,6 +68564,8 @@ export interface AgentBotsStreamLogsFrames {
         kind?: "budget" | "channel" | "compaction" | "error" | "fault" | "file_delivery_unknown" | "gate" | "gone" | "guardrail" | "limit" | "not_sent" | "note" | "peer" | "provider" | "realtime" | "report" | "reset" | "route" | "stop" | "waiter";
         fail_kind?: "auth" | "bad_tool_args" | "content_filter" | "context_overflow" | "endpoint_disabled" | "max_tokens" | "model" | "network" | "no_credentials" | "other" | "pause_turn" | "provider" | "provider_incomplete_response" | "quota_wait" | "rate_limit" | "refusal" | "report_outcome_loop" | "spend_cap" | "timeout" | "unconfigured" | "unexpected_stop";
         error_code?: string;
+        error_reason?: string;
+        error_provider?: string;
         delegate_title?: string;
         gate?: {
             gate_id: string;
@@ -68940,6 +69208,7 @@ export interface AgentSessionsStreamFrames {
                     err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown";
                     stop_reason?: string;
                     last_error?: string;
+                    provider_message?: string;
                 };
                 max_steps?: number;
                 reason?: string;
@@ -69538,7 +69807,7 @@ export interface AgentSessionsStreamFrames {
             data: Record<string, unknown>;
         };
     };
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason, and error_reason too_fast while a Grok sign-in waits because xAI asked to slow down. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "retry": {
         seq: number;
         incarnation: string;
@@ -70757,6 +71026,7 @@ export interface AgentSessionsStreamManyFrames {
                     err_code?: "timeout" | "rate_limit" | "auth" | "network" | "provider" | "canceled" | "context_overflow" | "provider_incomplete_response" | "max_tokens" | "bad_tool_args" | "unknown";
                     stop_reason?: string;
                     last_error?: string;
+                    provider_message?: string;
                 };
                 max_steps?: number;
                 reason?: string;
@@ -71231,7 +71501,7 @@ export interface AgentSessionsStreamManyFrames {
             data: Record<string, unknown>;
         };
     };
-    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
+    /** A model call is retried: attempt of max_retries, after wait_secs, with the cause in reason, and error_reason too_fast while a Grok sign-in waits because xAI asked to slow down. With attempt 0 and max_retries 0 it is a one-off notice instead, its whole text in reason, to show as a status line and not as a retry: a Claude Code session reconnecting, a previous Claude Code conversation that could not be resumed (a new one was started), a fork or trim whose Claude Code conversation starts fresh with the history passed in as text, the model an auto-reply round uses on a Claude Code session, or a note about a workflow step that runs on Antigravity (it waits for a free Antigravity slot, it continues another step's work from that step's prompts, answers and tool calls passed in as text, or it ran without a setting Antigravity cannot apply), or a delegated turn continued by a Stop hook or a nudge (reason "continuing the turn"). A continuation redoes nothing: with reason "output limit reached; continuing" (an attempt counted against max_retries) or "continuing the turn" (a notice), the text so far stands and the next response begins after it. */
     "retry": {
         session_id: string;
         seq: number;
@@ -71981,7 +72251,7 @@ export type ApiSnapshotsListErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOK
 /** The error codes api_createComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsCreateErrorCode = "COMPUTER_SNAPSHOT_LIMIT" | "VALIDATION_ERROR" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "SNAPSHOT_OPERATION_IN_PROGRESS" | "computer_finalizing" | "COMPUTER_EXPIRED" | "RESOURCE_ALREADY_EXISTS" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_restoreComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
-export type ApiSnapshotsRestoreErrorCode = "SNAPSHOT_RESTORE_TAKES_NO_FIELDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "RENTAL_ON_HOLD" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
+export type ApiSnapshotsRestoreErrorCode = "SNAPSHOT_RESTORE_TAKES_NO_FIELDS" | "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_NETWORK_POLICY_MISSING" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "OPERATION_STATE_CONFLICT" | "SUBSERVER_DORMANT" | "COMPUTER_ACCESS_SUSPENDED" | "RENTAL_ON_HOLD" | "COMPUTER_CHANGED_DURING_REQUEST" | "IDEMPOTENCY_REQUEST_IN_PROGRESS" | "SNAPSHOT_RESTORE_OUTCOME_UNKNOWN" | "SNAPSHOT_RESTORED_NOT_STARTED" | "COMPUTER_SHARES_FOLDERS" | "SNAPSHOT_REPLACED" | "IDEMPOTENCY_KEY_REUSED" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN" | "SNAPSHOT_INVENTORY_UNAVAILABLE";
 /** The error codes api_deleteComputerSnapshot documents (x-error-codes); see isApiErrorCode. */
 export type ApiSnapshotsDeleteErrorCode = "MISSING_TOKEN" | "INVALID_TOKEN" | "TOKEN_EXPIRED" | "AUTH_TOKEN_LINEAGE_REVOKED" | "INVALID_CREDENTIALS" | "EMAIL_NOT_VERIFIED" | "INVALID_OTP_CODE" | "computer_quarantined" | "INSUFFICIENT_PERMISSIONS" | "ACCOUNT_BANNED" | "COMPUTER_OPERATION_IN_PROGRESS" | "COMPUTER_EXPIRED" | "computer_finalizing" | "SUBSERVER_DORMANT" | "RATE_LIMIT_EXCEEDED" | "WRITE_SLOWDOWN";
 /** The error codes api_updateSnapshotAlias documents (x-error-codes); see isApiErrorCode. */
@@ -72811,7 +73081,7 @@ export type BrowserRecordingsStopErrorCode = "VALIDATION_ERROR" | "INSTANCE_SELE
 /** The error codes code_stopVSCode documents (x-error-codes); see isApiErrorCode. */
 export type CodeStopErrorCode = "invalid-selector" | "unknown-instance" | "internal-error";
 /** The error codes code_installExtension documents (x-error-codes); see isApiErrorCode. */
-export type CodeExtensionsInstallErrorCode = "invalid-request" | "invalid-selector" | "destination-refused" | "unknown-instance" | "downgrade-refused" | "extension-too-large" | "request-too-large" | "unsupported-media-type" | "not-a-vsix" | "internal-error" | "upstream-error" | "installs-at-capacity" | "upstream-timeout" | "insufficient-storage";
+export type CodeExtensionsInstallErrorCode = "invalid-request" | "invalid-selector" | "destination-refused" | "unknown-instance" | "downgrade-refused" | "extension-too-large" | "request-too-large" | "unsupported-media-type" | "not-a-vsix" | "editor-too-old" | "internal-error" | "upstream-error" | "installs-at-capacity" | "upstream-timeout" | "insufficient-storage";
 /** The error codes code_listExtensions documents (x-error-codes); see isApiErrorCode. */
 export type CodeExtensionsListErrorCode = "invalid-selector" | "unknown-instance" | "internal-error";
 /** The error codes curl_wsRequestChannel documents (x-error-codes); see isApiErrorCode. */
@@ -73081,7 +73351,7 @@ export type ExecSdksListErrorCode = "ERROR_400" | "ERROR_429" | "ERROR_500";
 /** The error codes exec_getSDK documents (x-error-codes); see isApiErrorCode. */
 export type ExecSdksGetErrorCode = "ERROR_400" | "ERROR_404" | "ERROR_429" | "ERROR_500";
 /** The error codes exec_deleteSDK documents (x-error-codes); see isApiErrorCode. */
-export type ExecSdksDeleteErrorCode = "ERROR_400" | "ERROR_404" | "ERROR_429" | "ERROR_500";
+export type ExecSdksDeleteErrorCode = "ERROR_400" | "ERROR_404" | "ERROR_409" | "ERROR_429" | "ERROR_500";
 /** The error codes exec_listAllExecIds documents (x-error-codes); see isApiErrorCode. */
 export type ExecNamespacesListErrorCode = "ERROR_400" | "ERROR_429" | "ERROR_500";
 /** The error codes exec_getSdkTypes documents (x-error-codes); see isApiErrorCode. */
@@ -73472,6 +73742,8 @@ export type CronEventsConnectErrorCode = "INVALID_USER" | "INVALID_ID" | "INVALI
 export type CronRunsListErrorCode = "INVALID_USER" | "INVALID_ID" | "INVALID_PAGINATION" | "INVALID_CURSOR" | "INVALID_FILTER";
 /** The error codes cron_describeSchedule documents (x-error-codes); see isApiErrorCode. */
 export type CronEntriesDescribeScheduleErrorCode = "INVALID_JSON" | "INVALID_BODY" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE";
+/** The error codes cron_setTimezone documents (x-error-codes); see isApiErrorCode. */
+export type CronTimezoneSetErrorCode = "INVALID_JSON" | "INVALID_BODY" | "INVALID_TIMEZONE" | "PAYLOAD_TOO_LARGE" | "UNSUPPORTED_MEDIA_TYPE" | "BACKEND_ERROR";
 /** The error codes cron_getCrontab documents (x-error-codes); see isApiErrorCode. */
 export type CronCrontabsGetErrorCode = "INVALID_USER" | "USER_NOT_FOUND" | "STORED_CRONTAB_INVALID" | "BACKEND_ERROR";
 /** The error codes cron_putCrontab documents (x-error-codes); see isApiErrorCode. */
@@ -74378,6 +74650,8 @@ export type AgentSessionsReviewErrorCode = "bad_request" | "realm_scope_unsuppor
 export type AgentSessionsListApplicableRulesErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "rate_limited" | "internal_error" | "restriction_unknown";
 /** The error codes agent_createSessionScriptInstance documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsCreateScriptInstanceErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "kit_refused" | "forbidden" | "not_found" | "script_exists" | "path_reserved" | "in_progress" | "not_logged_in" | "hoody_auth_expired" | "untrusted_setting" | "payload_too_large" | "invalid_vars" | "caller_key_unplaceable" | "caller_auth_required" | "caller_auth_mismatch" | "scoped_realm_required" | "idempotency_key_reused" | "rate_limited" | "idempotency_keys_exhausted" | "internal_error" | "token_mint_failed" | "service_unavailable" | "restriction_unknown" | "scripts_store_unavailable" | "kit_unavailable" | "outcome_unknown";
+/** The error codes agent_markSessionSeen documents (x-error-codes); see isApiErrorCode. */
+export type AgentSessionsMarkSeenErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "untrusted_setting" | "payload_too_large" | "rate_limited" | "internal_error" | "store_failed" | "session_terminating" | "restriction_unknown";
 /** The error codes agent_listSessionSlashCommands documents (x-error-codes); see isApiErrorCode. */
 export type AgentSessionsListSlashCommandsErrorCode = "bad_request" | "realm_scope_unsupported" | "invalid_realm" | "forbidden" | "not_found" | "rate_limited" | "internal_error" | "service_unavailable";
 /** The error codes agent_getSessionState documents (x-error-codes); see isApiErrorCode. */

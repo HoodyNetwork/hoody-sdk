@@ -411,7 +411,7 @@ export declare abstract class ProgramsServiceBase {
   
   Success means that nothing runs any more: the call waits for the program to end, for at most its stop wait (`stop_wait_seconds`, 10 seconds when unset) plus 20 seconds, or 30 seconds if that is longer. A start or stop of the same program that is already under way is finished first. A program that is not running counts as stopped. Set a client-side HTTP timeout longer than that wait.
   
-  The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted. For a port-range program `port` takes precedence when both `port` and `all` are sent; omitting both is a 400 (`Port parameter or "all: true" required to stop port-range program instances`). A standard program ignores both fields, and a stop does not require the program to be enabled.
+  The body is REQUIRED: a request with no body, or without `Content-Type: application/json`, is refused as a 400 carrying the `{success: false, error}` envelope; so is a body that is not JSON or has a field of the wrong type (`invalid request body: ...`). Send `{}` when every field is defaulted. For a port-range program `port` takes precedence when both `port` and `all` are sent; omitting both is a 400 (`Port parameter or "all: true" required to stop port-range program instances`). A standard program takes no `port`: with one the request is a 400 and nothing is stopped (`all` changes nothing for it). A stop does not require the program to be enabled.
      */
     stop(id: number, data: DaemonProgramsStopRequest, _templateVars?: {
         projectId?: string;
@@ -474,7 +474,7 @@ export declare abstract class ProgramsServiceBase {
   
   An instance whose stop the process manager did not confirm is not started; it and a start whose reply was lost or whose wait ran out answer 502 with `state: unknown`: the program may or may not be running, so read it again (`GET /api/v1/daemon/programs/overview`, or this receipt by its key) before acting. Nothing is retried.
   
-  The program is read again, and a held key looked up again, once the restart has the program's turn: a program disabled or edited meanwhile is refused or restarted as it now stands. The restart finishes even if the caller goes away. Errors carry a `code` and a fixed sentence; the reason, which can quote the program's command, is only in the daemon log.
+  The program is read again, and a held key looked up again, once the restart has the program's turn: a program disabled or edited meanwhile is refused or restarted as it now stands. The restart finishes even if the caller goes away. Errors carry a `code` and a fixed sentence, except a refused body and the 404 for an `{id}` that is not written as plain digits, which have only `success` and `error`; the reason, which can quote the program's command, is only in the daemon log.
      */
     restart(id: number, data: DaemonProgramsRestartRequest, options?: {
         idempotencyKey?: string;
@@ -668,7 +668,7 @@ export declare abstract class ProgramsServiceBase {
     /**
      * Choose whether a program starts with the computer
      *
-     * Sets `boot`, saved and applied like an edit of that one field (turning it off rewrites the installed configuration so the program no longer starts with the computer), and answers the program's overview row. Setting the value it already has changes nothing and answers the row, except that a change saved earlier and not applied is applied now. A program started when it is first used (`lazy_load`) cannot also start at boot: `boot: true` is refused with 409 `LAZY_PROGRAM` and nothing changes. Applying the change can restart a running program, as an edit does. Errors carry a `code` and a fixed sentence; the reason is only in the daemon log.
+     * Sets `boot`, saved and applied like an edit of that one field (turning it off rewrites the installed configuration so the program no longer starts with the computer), and answers the program's overview row. Setting the value it already has changes nothing and answers the row, except that a change saved earlier and not applied is applied now. A program started when it is first used (`lazy_load`) cannot also start at boot: `boot: true` is refused with 409 `LAZY_PROGRAM` and nothing changes. Applying the change can restart a running program, as an edit does. Errors carry a `code` and a fixed sentence, except a refused body and the 404 for an `{id}` that is not written as plain digits, which have only `success` and `error`; the reason is only in the daemon log.
      */
     protected __setProgramBoot(id: number, data: SetProgramBootRequest, _templateVars?: {
         projectId?: string;

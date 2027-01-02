@@ -485,6 +485,7 @@ export declare class HoodyClient {
         events: cron.EventsService;
         kit: cron.KitService;
         runs: cron.RunsService;
+        timezone: cron.TimezoneService;
     };
     readonly pipe: pipe.PipeService & {
         kit: pipe.KitService;

@@ -114,3 +114,5 @@ export type { EmbedErrorCode, EmbedParamValue, EmbedQuery, EmbedComputerTarget, 
 export { createEmbeds } from './embeds/attach.js';
 export type { HoodyEmbeds, EmbedTargetArg, EmbedsHost } from './embeds/attach.js';
 export type { EmbedKit, EmbedViewId, EmbedViewParams, EmbedViewQuery, EmbedWrapperOptions, EmbedWrappers, EmbedsCatalog, } from '../generated/embeds.generated.js';
+export { UsbError } from './usb-service.js';
+export type { UsbDevice, UsbErrorCode, UsbService, UsbShare, UsbShareEnd, UsbShareInfo, UsbShareOptions, } from './usb-service.js';

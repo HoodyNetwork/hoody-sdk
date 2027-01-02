@@ -129,6 +129,11 @@ export async function runRepl(opts) {
         terminal: isInteractive,
         prompt: chalk.cyan('hoody> '),
     });
+    // A pipe has often ended while its later lines still wait for their turn. readline throws on a prompt then, and every
+    // question after the first was lost.
+    let closed = false;
+    const showPrompt = () => { if (!closed)
+        rl.prompt(); };
     // SIGINT handling (Ctrl-C).
     const onSigint = () => {
         if (state === 'inflight' && currentAbort) {
@@ -136,7 +141,7 @@ export async function runRepl(opts) {
             currentAbort = undefined;
             state = 'idle';
             output.write('\n' + chalk.dim('(aborted)\n'));
-            rl.prompt();
+            showPrompt();
             return;
         }
         if (state === 'confirm-exit') {
@@ -146,7 +151,7 @@ export async function runRepl(opts) {
         }
         state = 'confirm-exit';
         output.write('\n' + chalk.dim('Press Ctrl-C again to exit, or continue typing.\n'));
-        rl.prompt();
+        showPrompt();
         // Any new line flips state back; we handle that in the `line` handler.
     };
     if (isStdinTty) {
@@ -168,7 +173,6 @@ export async function runRepl(opts) {
     let fenced = false;
     const lineQueue = [];
     let queueResolvers = [];
-    let closed = false;
     // /retry replays a previously-sent user message verbatim. If that message
     // was a fenced-block that happened to start with `/`, routing it back
     // through the slash dispatcher would execute an unintended command
@@ -220,7 +224,7 @@ export async function runRepl(opts) {
         return item === null ? null : item.line;
     };
     // Initial prompt.
-    rl.prompt();
+    showPrompt();
     // Main consume loop.
     while (true) {
         const queued = await nextLine();
@@ -238,35 +242,35 @@ export async function runRepl(opts) {
         if (line.trim() === '"""') {
             if (!fenced) {
                 fenced = true;
-                rl.prompt();
+                showPrompt();
                 continue;
             }
             fenced = false;
             const full = buffered;
             buffered = '';
             if (!full.trim()) {
-                rl.prompt();
+                showPrompt();
                 continue;
             }
             await handleMessage(full);
-            rl.prompt();
+            showPrompt();
             continue;
         }
         if (fenced) {
             buffered += (buffered.length > 0 ? '\n' : '') + line;
-            rl.prompt();
+            showPrompt();
             continue;
         }
         // Trailing-backslash continuation.
         if (line.endsWith('\\')) {
             buffered += (buffered.length > 0 ? '\n' : '') + line.slice(0, -1);
-            rl.prompt();
+            showPrompt();
             continue;
         }
         const msg = (buffered.length > 0 ? buffered + '\n' : '') + line;
         buffered = '';
         if (!msg.trim()) {
-            rl.prompt();
+            showPrompt();
             continue;
         }
         // Slash command dispatch — skipped when the line was enqueued with
@@ -278,11 +282,11 @@ export async function runRepl(opts) {
                 rl.close();
                 break;
             }
-            rl.prompt();
+            showPrompt();
             continue;
         }
         await handleMessage(msg);
-        rl.prompt();
+        showPrompt();
     }
     // A non-interactive run (`printf 'q\n' | hoody chat`) is scripted: its exit
     // code is the only signal the caller gets, so a failed final turn must not

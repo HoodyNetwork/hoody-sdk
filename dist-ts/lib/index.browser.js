@@ -89,6 +89,8 @@ export { CurlChannel, CurlChannelStream, createCurlFetch, ChannelError as CurlCh
 // Same block as the Node entry; browser-safe (no Node APIs).
 export { buildEmbedUrl, getEmbedCatalog, listEmbedViews, deriveComputersDomain, EmbedValidationError, } from './embeds/runtime.js';
 export { createEmbeds } from './embeds/attach.js';
+// -- USB devices on this machine, shared with a computer: `box.usb` (same block as the Node entry) --
+export { UsbError } from './usb-service.js';
 // Patch the curl channel helper (client.curl.channel.connect) — must run after HoodyClient export
 // so the prototype object exists when patched.
 import { patchCurlChannelPrototype as _patchCurlBrowser } from './curl-channel-helper.js';
@@ -100,3 +102,7 @@ _patchDeprecatedBrowser();
 import { HoodyClient as _HCBrowser } from './hoody-client.js';
 import { patchEmbedsPrototype as _patchEmbedsBrowser } from './embeds/attach.js';
 _patchEmbedsBrowser(_HCBrowser);
+// `client.usb`, over WebUSB.
+import { patchUsbPrototype as _patchUsbBrowser } from './usb-service.js';
+import { webPhones as _webPhones } from './usb-share/web-usb.js';
+_patchUsbBrowser(_HCBrowser, _webPhones());

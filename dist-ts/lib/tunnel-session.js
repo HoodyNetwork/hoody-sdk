@@ -31,6 +31,16 @@ function closeKeepingSession(ws, reason) {
     }
     catch { /* already closing */ }
 }
+/**
+ * Half an emoji, as a cut-off name can end in, becomes U+FFFD: the kit never answers a BIND it cannot read. What is not a
+ * string goes out as it is, for the kit to refuse.
+ */
+function wellFormed(value) {
+    if (typeof value !== "string")
+        return value;
+    const f = value.toWellFormed;
+    return typeof f === "function" ? f.call(value) : value;
+}
 /** True when this runtime has a WebSocket constructor of its own. */
 function hasGlobalWebSocket() {
     return typeof globalThis.WebSocket === "function";
@@ -278,6 +288,14 @@ export class TunnelSession {
     //  connect() returns its promise, as it always has; async only when the
     //  `ws` package must be loaded to carry headers.
     openSocket(subprotocol) {
+        if (this.options.openSocket) {
+            const prepare = (ws) => {
+                ws.binaryType = "arraybuffer";
+                return guardSocketErrors(ws);
+            };
+            const given = this.options.openSocket(this.options.url, subprotocol);
+            return "then" in given ? Promise.resolve(given).then(prepare) : prepare(given);
+        }
         const parts = kitAuthWebSocketParts(this.options.url, kitAuthForNamespace(this.options.kitAuth, "tunnel"), "tunnel");
         // The synchronous path constructs the runtime's own WebSocket, so it is
         // taken only where there is one and it is allowed: on a Node whose built-in
@@ -292,6 +310,20 @@ export class TunnelSession {
             ws.binaryType = "arraybuffer";
             return guardSocketErrors(ws);
         });
+    }
+    /**
+     * A socket from `options.openSocket` can be open, or closed again, before our handlers are
+     * on it. Its event does not come twice, so run the handler it is for. One that is still
+     * closing has its close event, and the reason in it, ahead of it.
+     */
+    catchUp(ws) {
+        if (!this.options.openSocket)
+            return;
+        const { onopen, onclose } = ws;
+        if (ws.readyState === WS_OPEN)
+            onopen();
+        else if (ws.readyState === WS_CLOSED)
+            onclose();
     }
     /** Resolve an openSocket() result; a supersede during the wait closes it. */
     async settleSocket(opened, myGeneration) {
@@ -490,6 +522,7 @@ export class TunnelSession {
                                 sessionId: payload.sessionId,
                                 resumed: !!payload.resumed,
                                 resumedBinds: Array.isArray(payload.resumedBinds) ? payload.resumedBinds : [],
+                                capabilities: Array.isArray(payload.capabilities) ? payload.capabilities : [],
                                 connectionsGranted: payload.connectionsGranted,
                                 joinTickets: Array.isArray(payload.joinTickets) ? payload.joinTickets : [],
                                 streamWindow,
@@ -576,6 +609,7 @@ export class TunnelSession {
                     catch { /* listener errors must not block teardown */ }
                 }
             };
+            this.catchUp(ws);
         });
         // v2: open secondary WebSockets and JOIN them into the session.
         // If ANY secondary fails to JOIN, we close the primary + any partially
@@ -687,6 +721,7 @@ export class TunnelSession {
                 this.wsBatch.delete(ws);
                 this.secondaryLost(ws, pending);
             };
+            this.catchUp(ws);
         });
     }
     /** Dispatch an already-decoded frame (public for setupAutoForwarding to avoid double-decode). */
@@ -821,14 +856,21 @@ export class TunnelSession {
                 // teardown-in-progress, so we don't need to emit anything back
                 // (no UNBIND either: the kit is releasing the binds itself).
                 let reason = "GOAWAY";
+                let goawayCode;
                 try {
                     const goaway = JSON.parse(new TextDecoder().decode(frame.payload));
                     if (typeof goaway?.message === "string" && goaway.message)
                         reason = goaway.message;
+                    if (typeof goaway?.code === "number")
+                        goawayCode = goaway.code;
                 }
                 catch { /* reason unknown */ }
                 this.goawayReason = reason;
-                this.teardown({ deliberate: false, reason: `the kit ended the session: ${reason}` });
+                this.teardown({
+                    deliberate: false,
+                    ...(goawayCode !== undefined ? { goawayCode } : {}),
+                    reason: `the kit ended the session: ${reason}`,
+                });
                 break;
             }
             case FrameType.StreamOpen:
@@ -980,7 +1022,7 @@ export class TunnelSession {
             computerPort: port,
         };
         if (opts.label !== undefined)
-            payloadObj.label = opts.label;
+            payloadObj.label = wellFormed(opts.label);
         if (opts.takeover !== undefined)
             payloadObj.takeover = opts.takeover;
         if (opts.host !== undefined)
@@ -1459,6 +1501,14 @@ export class TunnelSession {
         }
         this.teardown({ deliberate: true, reason: "closed by client" });
     }
+    /**
+     * End the session for good without waiting: its sockets are closed with code 1000 before this
+     * returns and no UNBIND is sent. The kit takes that close as the end and frees the ports; if it
+     * never arrives, they stay held for its takeover grace. For a page on its way out.
+     */
+    closeNow() {
+        this.teardown({ deliberate: true, reason: "closed by client" }, 1000);
+    }
     /** Send UNBIND for every live bind; resolve when all are answered, the primary closes, or the timeout runs out. */
     releaseBinds() {
         return new Promise((resolve) => {
@@ -1480,7 +1530,11 @@ export class TunnelSession {
         });
     }
     /** Synchronous teardown of every socket and every piece of session state. */
-    teardown(info) {
+    teardown(info, code) {
+        const close = (ws) => { if (code === undefined)
+            ws.close();
+        else
+            ws.close(code); };
         this.liveBinds.clear();
         this.unbindSettled?.();
         // Bump generation so any in-flight HELLO_OK / JOIN_OK handler from
@@ -1501,7 +1555,7 @@ export class TunnelSession {
                 closeKeepingSession(this.connectingWs, "handshake abandoned");
             else
                 try {
-                    this.connectingWs.close();
+                    close(this.connectingWs);
                 }
                 catch { }
         }
@@ -1512,7 +1566,7 @@ export class TunnelSession {
         // needs to cancel them so connect() rejects.
         for (const ws of this.pendingSecondaries) {
             try {
-                ws.close();
+                close(ws);
             }
             catch { }
         }
@@ -1568,7 +1622,7 @@ export class TunnelSession {
         this.streamHandlers.clear();
         for (const w of this.wsAll) {
             if (w && w.readyState !== WS_CLOSED)
-                w.close();
+                close(w);
         }
         this.wsAll = [];
         this.ws = null;

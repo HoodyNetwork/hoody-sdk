@@ -107,7 +107,7 @@ export declare abstract class ProfilesServiceBase {
     /**
      * Create a new profile
      *
-     * Create a new user profile with default preferences and optional source overrides.
+     * Create a new user profile with default preferences and optional source overrides. An unknown top-level field is a 400 and nothing is stored; unknown keys inside a nested object are ignored.
      */
     create(data: RunProfilesCreateRequest, _templateVars?: {
         projectId?: string;

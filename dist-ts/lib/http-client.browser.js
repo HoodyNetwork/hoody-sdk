@@ -1377,7 +1377,13 @@ export class HttpClient {
                 answeredOk = received.ok;
                 // The body is read inside the caller's signal and the timeout; the
                 // transport lets go of both once the headers are in.
-                const chunks = await this.readBufferedBody(received, data.signal, middlewareRequest.timeoutMs, startedAt, maxResponseBytes);
+                // An operation's own long deadline (timeoutFloorMs, up to 12 h) is for its work. An answer that
+                // says its length is finished: silence in the middle of it is a dead line, given up after 5 minutes.
+                // Only after a success, which is never sent again: a change cut off in its error answer would be.
+                const quietMs = received.ok && middlewareRequest.timeoutMs === timeoutMs && timeoutMs > requestedTimeoutMs && received.headers.has('content-length')
+                    ? Math.min(timeoutMs, Math.max(requestedTimeoutMs, 300_000))
+                    : middlewareRequest.timeoutMs;
+                const chunks = await this.readBufferedBody(received, data.signal, quietMs, startedAt, maxResponseBytes);
                 const response = this.replayResponse(received, chunks);
                 if (!response.ok) {
                     throw await this.buildApiErrorFromResponse(response, middlewareRequest, { attempts: sends, bodyKeys });

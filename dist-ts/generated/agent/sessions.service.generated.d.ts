@@ -8,7 +8,7 @@
  */
 import { HttpClient } from '../http-client.js';
 import type { IEventStream, ITypedStreamEvent } from '../http-client.js';
-import type { ApiResponse, AgentSessionsGetCreateKeyResponse, AgentSessionsRetireCreateKeyResponse, AgentSessionsListResponse, AgentSessionsCreateRequest, AgentSessionsCreateResponse, AgentSessionsListDirectoriesResponse, AgentSessionsGetResponse, AgentSessionsRenameRequest, AgentSessionsRenameResponse, AgentSessionsSetAfterCompactionRequest, AgentSessionsSetAfterCompactionResponse, AgentSessionsSetAgentRequest, AgentSessionsSetAgentResponse, AgentSessionsListShellsResponse, AgentSessionsGetShellOutputResponse, AgentSessionsStopShellResponse, AgentSessionsCloseResponse, AgentSessionsSetEffortRequest, AgentSessionsSetEffortResponse, AgentSessionsListLoopsResponse, AgentSessionsSetModelRequest, AgentSessionsSetModelResponse, AgentSessionsReplayResponse, AgentSessionsReviewRequest, AgentSessionsReviewResponse, AgentSessionsListApplicableRulesResponse, AgentSessionsCreateScriptInstanceRequest, AgentSessionsCreateScriptInstanceResponse, AgentSessionsListSlashCommandsResponse, AgentSessionsGetSnapshotResponse, AgentSessionsStreamFrames, AgentSessionsGetTranscriptResponse, AgentSessionsTrimRequest, AgentSessionsTrimResponse, AgentSessionsGetUsageResponse, AgentSessionsSetVerbosityRequest, AgentSessionsSetVerbosityResponse, AgentSessionsStartWorkflowRequest, AgentSessionsStartWorkflowResponse, AgentSessionsStreamManyFrames } from '../types.js';
+import type { ApiResponse, AgentSessionsGetCreateKeyResponse, AgentSessionsRetireCreateKeyResponse, AgentSessionsListResponse, AgentSessionsCreateRequest, AgentSessionsCreateResponse, AgentSessionsListDirectoriesResponse, AgentSessionsGetResponse, AgentSessionsRenameRequest, AgentSessionsRenameResponse, AgentSessionsSetAfterCompactionRequest, AgentSessionsSetAfterCompactionResponse, AgentSessionsSetAgentRequest, AgentSessionsSetAgentResponse, AgentSessionsListShellsResponse, AgentSessionsGetShellOutputResponse, AgentSessionsStopShellResponse, AgentSessionsCloseResponse, AgentSessionsSetEffortRequest, AgentSessionsSetEffortResponse, AgentSessionsListLoopsResponse, AgentSessionsSetModelRequest, AgentSessionsSetModelResponse, AgentSessionsReplayResponse, AgentSessionsReviewRequest, AgentSessionsReviewResponse, AgentSessionsListApplicableRulesResponse, AgentSessionsCreateScriptInstanceRequest, AgentSessionsCreateScriptInstanceResponse, AgentSessionsMarkSeenRequest, AgentSessionsMarkSeenResponse, AgentSessionsListSlashCommandsResponse, AgentSessionsGetSnapshotResponse, AgentSessionsStreamFrames, AgentSessionsGetTranscriptResponse, AgentSessionsTrimRequest, AgentSessionsTrimResponse, AgentSessionsGetUsageResponse, AgentSessionsSetVerbosityRequest, AgentSessionsSetVerbosityResponse, AgentSessionsStartWorkflowRequest, AgentSessionsStartWorkflowResponse, AgentSessionsStreamManyFrames } from '../types.js';
 import type { AgentDeleteSessionResponse, AgentSetSessionHoodyEnvRequest, AgentSetSessionHoodyEnvResponse, AgentSetSessionYoloRequest, AgentSetSessionYoloResponse } from '../types.internal.js';
 import { AgentSessionsConnectWebSocket } from './agent_stream-session.websocket.js';
 import type { FacadeWithout, FacadeBodyArgs } from '../facade-types.js';
@@ -820,6 +820,37 @@ export declare abstract class SessionsServiceBase {
         serverName?: string;
         server?: string;
     }): Promise<AgentSessionsCreateScriptInstanceResponse>;
+    /**
+     * Say that the last turn of a session was seen.
+     *
+     * A client sends the turn_id of last_turn when it shows the end of that turn on the screen, also for a turn it showed while it ran; unseen then goes from the session's row, on every device. When a newer turn has ended meanwhile nothing changes and the answer is unseen true. The agent does not guess from an open stream that somebody reads. It works on a live session and on a closed one, which stays closed. A session in another realm, owned by another account, managed by the agent itself, or simply unknown is the same plain 404. CONFIG-DIR: a closed session's record is resolved under X-Hoody-Config-Dir, as PATCH /api/v1/agent/sessions/{id} does. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404. A computer header is rejected.
+     */
+    markSeen(id: string, data: AgentSessionsMarkSeenRequest, options?: {
+        cwd?: string;
+        configDir?: string;
+        agentRealm?: "global" | (string & {});
+        signal?: AbortSignal;
+        timeoutMs?: number;
+        retries?: number;
+        retryDelayMs?: number;
+        retryOnStatuses?: number[];
+        middlewareContext?: Record<string, unknown>;
+        authRetry?: boolean;
+        cache?: boolean | number;
+        rawResponse?: boolean;
+        responseType?: 'auto' | 'json' | 'text' | 'arrayBuffer' | 'blob';
+        headers?: Record<string, string>;
+        responseIsFinal?: boolean;
+        keyedInProgressWait?: boolean;
+        redactBodyKeys?: string[];
+        maxResponseBytes?: number;
+    }, _templateVars?: {
+        projectId?: string;
+        computerId?: string;
+        serviceIndex?: string | number;
+        serverName?: string;
+        server?: string;
+    }): Promise<AgentSessionsMarkSeenResponse>;
     /**
      * List the slash commands a session&#x27;s chat offers.
      *

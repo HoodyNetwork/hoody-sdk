@@ -403,7 +403,7 @@ export class ReactionsServiceBase {
     /**
      * Add a reaction
      *
-     * Adds an emoji reaction to a node on behalf of the current user.
+     * Adds an emoji reaction to a message on behalf of the current user. Only messages take reactions: for any other node the answer is 403.
      */
     async add(notebookId, nodeId, data, options, _templateVars) {
         const { idempotencyKey, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};

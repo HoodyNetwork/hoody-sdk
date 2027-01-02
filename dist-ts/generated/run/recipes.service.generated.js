@@ -348,7 +348,7 @@ export class RecipesServiceBase {
     /**
      * Create a saved recipe
      *
-     * Create a named selector template that can later be searched or run with optional overrides.
+     * Create a named selector template that can later be searched or run with optional overrides. An unknown top-level field is a 400 and nothing is stored; unknown keys inside a nested object are ignored.
      */
     async create(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'run.recipes.create');

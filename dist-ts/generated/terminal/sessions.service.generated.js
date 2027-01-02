@@ -288,7 +288,7 @@ export class SessionsServiceBase {
     /**
      * Create a terminal session
      *
-     * Create a new terminal session or return success if it already exists (code already_active; the session keeps the configuration it was created with). A running ephemeral session is not returned for a request that does not ask for one: that is 409 EPHEMERAL_SESSION. By default, when a Hoody Display is configured, the endpoint blocks until the display server is accepting connections. This ensures the caller can immediately use the display after the response.
+     * Create a new terminal session or return success if the session is already running (code already_active; it keeps the configuration it was created with). A session that exists but whose process has ended is started again, and the settings this request names are applied to it. A running ephemeral session is not returned for a request that does not ask for one: that is 409 EPHEMERAL_SESSION. By default, when a Hoody Display is configured, the endpoint blocks until the display server is accepting connections, for at most wait_timeout seconds. display_ready true in the answer means the display can be used at once; when the wait ran out the answer is still 200, with status error and code timeout.
      */
     async create(data, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'terminal.sessions.create');

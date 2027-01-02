@@ -1247,6 +1247,7 @@ export class HoodyClient {
             events: new cron.EventsService(kitHttp('cron'), 'cron', this.urlTemplates?.['cron'], this.getKitUrlTemplatePattern('cron')),
             kit: new cron.KitService(kitHttp('cron'), 'cron', this.urlTemplates?.['cron'], this.getKitUrlTemplatePattern('cron')),
             runs: new cron.RunsService(kitHttp('cron'), 'cron', this.urlTemplates?.['cron'], this.getKitUrlTemplatePattern('cron')),
+            timezone: new cron.TimezoneService(kitHttp('cron'), 'cron', this.urlTemplates?.['cron'], this.getKitUrlTemplatePattern('cron')),
         };
         this.pipe = Object.assign(new pipe.PipeService(kitHttp('pipe'), 'pipe', this.urlTemplates?.['pipe'], this.getKitUrlTemplatePattern('pipe')), {
             kit: new pipe.KitService(kitHttp('pipe'), 'pipe', this.urlTemplates?.['pipe'], this.getKitUrlTemplatePattern('pipe')),

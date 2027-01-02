@@ -532,6 +532,7 @@ export interface UnknownServerMessage {
         err_code?: 'timeout' | 'rate_limit' | 'auth' | 'network' | 'provider' | 'canceled' | 'context_overflow' | 'provider_incomplete_response' | 'max_tokens' | 'bad_tool_args' | 'unknown';
         stop_reason?: string;
         last_error?: string;
+        provider_message?: string;
     };
     /** With code max_steps: the step limit in force for the turn that stopped (the agent's max_steps_per_turn). Omitted on every other error. */
     max_steps?: number;

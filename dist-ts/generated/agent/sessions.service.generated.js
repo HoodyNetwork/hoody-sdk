@@ -3545,6 +3545,129 @@ export class SessionsServiceBase {
         return this.http.post(requestUrl, requestData);
     }
     /**
+     * Say that the last turn of a session was seen.
+     *
+     * A client sends the turn_id of last_turn when it shows the end of that turn on the screen, also for a turn it showed while it ran; unseen then goes from the session's row, on every device. When a newer turn has ended meanwhile nothing changes and the answer is unseen true. The agent does not guess from an open stream that somebody reads. It works on a live session and on a closed one, which stays closed. A session in another realm, owned by another account, managed by the agent itself, or simply unknown is the same plain 404. CONFIG-DIR: a closed session's record is resolved under X-Hoody-Config-Dir, as PATCH /api/v1/agent/sessions/{id} does. Realm: X-Hoody-Realm or ?realm= names the realm the session is looked up in ("global", not tied to a realm, or a 24-hex realm id); omitted, the agent's current realm. A session in another realm, or in a realm this login does not serve, is the plain 404. A computer header is rejected.
+     */
+    async markSeen(id, data, options, _templateVars) {
+        const { cwd, configDir, agentRealm, signal, timeoutMs, retries, retryDelayMs, retryOnStatuses, middlewareContext, authRetry, cache, rawResponse, responseType, responseIsFinal, keyedInProgressWait, redactBodyKeys, maxResponseBytes, headers: __callHeaders } = options || {};
+        // Retired option names are refused by name, never dropped.
+        refuseRetiredOptions(options, 'agent.sessions.markSeen', [['realm', 'agentRealm'], ['XHoodyCwd', 'cwd'], ['XHoodyConfigDir', 'configDir'], ['XHoodyRealm', 'agentRealm']]);
+        this._refuseTemplateVarsIn(options, 'options', 'agent.sessions.markSeen');
+        // Validate required parameter: id
+        if (id === undefined || id === null) {
+            throw new ValidationError('id is required', 'id');
+        }
+        // Path parameter id reaches the URL through String(): refuse any other type than its own.
+        if (typeof id !== 'string' && (typeof id !== 'number' || !Number.isFinite(id))) {
+            throw new ValidationError('agent.sessions.markSeen(id): expected string, got ' + (id === null ? 'null' : Array.isArray(id) ? 'array' : typeof id === 'number' ? 'number ' + id : typeof id), 'id');
+        }
+        // Runtime constraint validation for id
+        if (id !== undefined && id !== null) {
+        }
+        // Validate required parameter: data
+        if (data === undefined || data === null) {
+            throw new ValidationError('data is required', 'data');
+        }
+        // Runtime constraint validation for cwd
+        if (cwd !== undefined && cwd !== null) {
+        }
+        // Runtime constraint validation for configDir
+        if (configDir !== undefined && configDir !== null) {
+        }
+        // Runtime constraint validation for agentRealm
+        if (agentRealm !== undefined && agentRealm !== null) {
+        }
+        const requestData = {};
+        requestData.body = data;
+        // A string is a JSON value here ('123' is the string "123"): the client encodes it once
+        // when the request goes out as JSON, and sends it verbatim under a text or raw type.
+        if (typeof data === 'string')
+            requestData.jsonStringBody = true;
+        // Build URL with template variables (from constructor's defaultUrlTemplateVariables or method-level _templateVars).
+        // Built after the query: a kit's index parameter (terminal_id, browser_id, …), in the path,
+        // the query or the body, picks the host.
+        let requestUrl = this.buildTemplateUrl(`/api/v1/agent/sessions/{id}/seen`, _templateVars || {}, requestData.query, { 'id': id }, requestData.body);
+        // Replace path parameters
+        requestUrl = requestUrl.replace('{' + 'id' + '}', () => {
+            const v = String(id);
+            let d = v;
+            try {
+                d = decodeURIComponent(v);
+            }
+            catch { /* malformed escape cannot decode to a dot segment */ }
+            // An empty segment collapses the path onto another route (/kv/{key} would become the list).
+            if (v === '') {
+                throw new ValidationError('id must not be empty', 'id');
+            }
+            if (v === '.' || v === '..' || d === '.' || d === '..') {
+                throw new ValidationError('id must not be a "." or ".." path segment', 'id');
+            }
+            return encodeURIComponent(v);
+        });
+        // Forward declared header parameters (e.g. If-Match) into requestData.headers.
+        requestData.headers = requestData.headers || {};
+        if (cwd !== undefined) {
+            requestData.headers['X-Hoody-Cwd'] = String(cwd);
+        }
+        if (configDir !== undefined) {
+            requestData.headers['X-Hoody-Config-Dir'] = String(configDir);
+        }
+        if (agentRealm !== undefined) {
+            requestData.headers['X-Hoody-Realm'] = String(agentRealm);
+        }
+        // Per-call headers: a declared parameter passed above wins; Content-Type replaces the default.
+        this._mergeCallHeaders(requestData, __callHeaders);
+        if (signal) {
+            requestData.signal = signal;
+        }
+        if (timeoutMs !== undefined) {
+            requestData.timeoutMs = timeoutMs;
+        }
+        if (retries !== undefined) {
+            requestData.retries = retries;
+        }
+        if (retryDelayMs !== undefined) {
+            requestData.retryDelayMs = retryDelayMs;
+        }
+        if (retryOnStatuses !== undefined) {
+            requestData.retryOnStatuses = retryOnStatuses;
+        }
+        if (middlewareContext !== undefined) {
+            requestData.middlewareContext = middlewareContext;
+        }
+        if (authRetry !== undefined) {
+            requestData.authRetry = authRetry;
+        }
+        if (cache !== undefined) {
+            requestData.cache = cache;
+        }
+        if (rawResponse !== undefined) {
+            requestData.rawResponse = rawResponse;
+        }
+        if (responseType !== undefined) {
+            requestData.responseType = responseType;
+        }
+        // A caller may make any call final (never sent again once it may have arrived); an
+        // x-non-idempotent operation is final whatever the caller passes.
+        if (responseIsFinal === true) {
+            requestData.responseIsFinal = true;
+        }
+        if (keyedInProgressWait !== undefined) {
+            requestData.keyedInProgressWait = keyedInProgressWait;
+        }
+        if (redactBodyKeys !== undefined) {
+            requestData.redactBodyKeys = redactBodyKeys;
+        }
+        if (maxResponseBytes !== undefined) {
+            requestData.maxResponseBytes = maxResponseBytes;
+        }
+        requestData.answersJson = true;
+        // Another party's body: `data` is that body, never unwrapped as an envelope.
+        requestData.bodyAsData = true;
+        return this.http.post(requestUrl, requestData);
+    }
+    /**
      * List the slash commands a session&#x27;s chat offers.
      *
      * Returns the commands a user can type after a slash in a LIVE session's chat, in display order: the built-in commands, then the session's enabled skills (only those the session's skill settings and its agent allow; names and descriptions, never a skill's body). Each entry says whether it takes an argument and whether the agent leaves it to a client to run (tui_only). A skill entry also says where the skill comes from (source: bundled, project, user or config) and, when the agent does not trust it, untrusted; built-in entries carry neither. To run one that is not tui_only, send it as the text of a turn (POST /api/v1/agent/sessions/{id}/turns or /messages), for example `/compact` or `/<skill> <text>`. Two forms are refused in a turn sent through this API: `/memory consolidate` (use POST /api/v1/agent/memory/consolidate) and `/memory wipe CONFIRM` (erase the whole store with DELETE /api/v1/agent/memory/store, or one project's memory with DELETE /api/v1/agent/memory/projects/{project}). A skill named like a built-in command, or exit, is not listed: what its text does then depends on its arguments and on the client. The skills are the ones the session last announced to its clients, so a skill enabled a moment ago shows once the session has re-read its skills. Pagination: pass ?page=N&limit=M for a window; omit limit for the full list. 404 when the session is not live.

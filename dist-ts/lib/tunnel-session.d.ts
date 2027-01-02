@@ -11,6 +11,8 @@ export interface TunnelCloseInfo {
     deliberate: boolean;
     /** The WebSocket close code of the primary socket, when it closed first. */
     code?: number;
+    /** The number in the kit's GOAWAY (a `ResetCode`), when that is what ended the session. */
+    goawayCode?: number;
     /** What ended the session, in words. */
     reason: string;
 }
@@ -51,6 +53,12 @@ export interface ConnectOptions {
      * `services.tunnel`, then `default`. Never the account token.
      */
     kitAuth?: ProxyAuth | ProxyAuthPolicy;
+    /**
+     * Opens the WebSocket instead of this client, for `url` and with `subprotocol`: for a
+     * caller with its own way to sockets. The login is then the caller's too, `kitAuth` is
+     * not used. The socket may be open already when it is given.
+     */
+    openSocket?: (url: string, subprotocol: string) => WebSocket | Promise<WebSocket>;
     /** If set, ask the kit to resume this session (HELLO.resume.sessionId). */
     resumeSessionId?: string;
     /**
@@ -70,11 +78,24 @@ export interface ResumedBind {
     kind: string;
     mode: string;
     computerPort: number;
+    /**
+     * PULL only: the loopback address the kit's listener is bound to.
+     *
+     * The port does not identify a PULL listener on its own — the bind host may
+     * be any address in `127.0.0.0/8`, and two listeners can hold the same port
+     * on different addresses. Absent for EXPOSE, which binds `0.0.0.0`.
+     */
+    bindAddr?: string;
+    /** The label sent with the BIND, as the kit kept it. Absent when none was. */
+    label?: string;
 }
 export interface HelloResult {
     sessionId: string;
     resumed: boolean;
     resumedBinds: ResumedBind[];
+    /** What this kit can do beyond the first version, by name: `bind-label`. After connect() always
+     *  there, and empty for an older one. */
+    capabilities?: string[];
     /** v2 only: kit-granted maximum concurrent WS for this session. */
     connectionsGranted?: number;
     /** v2 only: tickets for secondary WS (one per index 1..M-1). */
@@ -238,6 +259,12 @@ export declare class TunnelSession {
     getHello(): HelloResult | null;
     /** Open one tunnel WebSocket with the kit credential on its upgrade. */
     private openSocket;
+    /**
+     * A socket from `options.openSocket` can be open, or closed again, before our handlers are
+     * on it. Its event does not come twice, so run the handler it is for. One that is still
+     * closing has its close event, and the reason in it, ahead of it.
+     */
+    private catchUp;
     /** Resolve an openSocket() result; a supersede during the wait closes it. */
     private settleSocket;
     /**
@@ -383,6 +410,12 @@ export declare class TunnelSession {
      * after `await close()`.
      */
     close(): Promise<void>;
+    /**
+     * End the session for good without waiting: its sockets are closed with code 1000 before this
+     * returns and no UNBIND is sent. The kit takes that close as the end and frees the ports; if it
+     * never arrives, they stay held for its takeover grace. For a page on its way out.
+     */
+    closeNow(): void;
     /** Send UNBIND for every live bind; resolve when all are answered, the primary closes, or the timeout runs out. */
     private releaseBinds;
     /** Synchronous teardown of every socket and every piece of session state. */

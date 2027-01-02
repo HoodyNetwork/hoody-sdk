@@ -474,7 +474,7 @@ export class ProvidersAuthServiceBase {
     /**
      * Try a provider&#x27;s stored API key.
      *
-     * Tries the API key already saved for a provider against the provider and answers the verdict: check "valid", "invalid" (the provider refused it) or "inconclusive" (the provider could not be reached or answered unclearly). An ignored platform setting gives check:"untrusted_setting" and override guidance. It takes no key: only the saved one is tried, and the reply carries only the secret-free auth status. Access is decided by the computer's proxy permission policy. 422 credential_not_stored when no key is saved; 422 auth_method_unsupported for a provider that takes no API key. A disabled endpoint gives 422 provider_endpoint_disabled without trying the key.
+     * Tries the API key already saved for a provider against the provider and answers the verdict: check "valid", "invalid" (the provider refused it) or "inconclusive" (the provider could not be reached, answered unclearly, or refused every model that was tried with HTTP 403: the key itself may be good). An ignored platform setting gives check:"untrusted_setting" and override guidance. It takes no key: only the saved one is tried, and the reply carries only the secret-free auth status. Access is decided by the computer's proxy permission policy. 422 credential_not_stored when no key is saved; 422 auth_method_unsupported for a provider that takes no API key. A disabled endpoint gives 422 provider_endpoint_disabled without trying the key.
      */
     async test(id, _templateVars, requestOptions) {
         this._refuseTemplateVarsIn(requestOptions, 'requestOptions', 'agent.providers.auth.test');

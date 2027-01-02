@@ -357,7 +357,7 @@ async function ask(id, text, options = {}, templateVars) {
     // One handled promise per pending row: a race that loses to the timer must not leave a
     // rejection nobody handles.
     const pull = (it) => {
-        const p = it.next().then((r) => ({ r }));
+        const p = it.next().then((step) => ({ r: step }));
         p.catch(() => undefined);
         return p;
     };
