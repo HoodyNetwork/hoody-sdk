@@ -1,4 +1,4 @@
-> _**HTTP skill · `notes` namespace** · ~16,066 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `notes` namespace** · ~16,232 tokens · hoody-sdk v1.0.13_
 
 # `notes` — Find, write and share pages in Hoody Notes
 
@@ -35,7 +35,7 @@ The examples use Bash, curl and jq. Set `P`, `C` and `N` to the computer's `proj
 ```bash
 set -o pipefail
 KIT="https://${P}-${C}-notes-1.${N}.computers.hoody.com"
-NB="$KIT/api/v1/notes/notebooks/$(curl -sf "$KIT/api/v1/notes/me" | jq -er .notebookId)"
+NB="$KIT/api/v1/notes/notebooks/$(curl -sSf "$KIT/api/v1/notes/me" | jq -er .notebookId)"
 send() { curl -sS --fail-with-body -X "$1" "$NB$2" -H 'Content-Type: application/json' -d "$3" "${@:4}"; }
 ```
 
@@ -44,14 +44,14 @@ send() { curl -sS --fail-with-body -X "$1" "$NB$2" -H 'Content-Type: application
 Use the `nodeId` of the page as `PAGE`. If you know it, go straight to the document.
 
 ```bash
-curl -sfG "$NB/search" -d type=page --data-urlencode 'q=release date' | jq '.items[], {partial,nextCursor}'
-curl -sf "$NB/tree?depth=2"
-curl -sf "$NB/recent?since=2026-12-27T06:00:00Z"
+curl -G -sSf "$NB/search" -d type=page --data-urlencode 'q=release date' | jq '.items[], {partial,nextCursor}'
+curl -sSf "$NB/tree?depth=2"
+curl -sSf "$NB/recent?since=2026-12-27T06:00:00Z"
 ```
 
 ```bash
-curl -sf "$NB/nodes/$PAGE/document?output=md"
-curl -sf "$NB/nodes/$PAGE/links"
+curl -sSf "$NB/nodes/$PAGE/document?output=md"
+curl -sSf "$NB/nodes/$PAGE/links"
 ```
 
 - **Search** matches every word. Double quotes inside the query (`"release date"`) keep words together. Omit the type to include names, rows and comments. Use `path` and `excerpt` to choose a hit. For a long page, use its `blockId` when present with `GET …/nodes/{nodeId}/document?blockIds=<id>`. Follow `nextCursor` with the same query. If `partial` is true without a cursor, try later.
@@ -61,11 +61,11 @@ curl -sf "$NB/nodes/$PAGE/links"
 **“This page” or “what I selected”** means the open tab. Views are listed by last use. Match the person and tab by `userId`, `label` and `focused`. If there is no clear match, ask which page they mean. A tab can have reporting off. Use its `nodeId` directly. For selected text, use `viewId` as `VIEW` in the second call.
 
 ```bash
-curl -sf "$NB/views" | jq '.views[]'
+curl -sSf "$NB/views" | jq '.views[]'
 ```
 
 ```bash
-curl -sf "$NB/views/$VIEW?include=text&waitMs=3000"
+curl -sSf "$NB/views/$VIEW?include=text&waitMs=3000"
 ```
 
 To open a page at the person's request, use `POST …/views/{viewId}/show` with `{"nodeId":"<page id>"}`.
@@ -121,7 +121,7 @@ Only the latest small edit can be undone, while the page is still as it left it.
 **Tick a box.** Take the id of the `taskItem` that holds the matching line. The paragraph with the words has its own id. Follow its `parentId` to the task. These examples stop unless exactly one task matches. Use `false` to untick it.
 
 ```bash
-TASK=$(curl -sf "$NB/nodes/$PAGE/document" | jq -er '
+TASK=$(curl -sSf "$NB/nodes/$PAGE/document" | jq -er '
   .content.blocks as $b | [$b[] | select(([.content[]?.text] | join(""))=="Run tests")
     | $b[.parentId] | select(.type=="taskItem") | .id]
   | if length==1 then .[0] else error("check the task") end') &&
@@ -133,7 +133,7 @@ send POST "/nodes/$PAGE/document/edits" "$(jq -nc --arg t "$TASK" \
 **Rewrite a page.** Work on the complete Markdown, including the version you read. To add or remove a list item, change the list in place. Use the same list sign as its neighbours. Keep every `<!-- notes:block … -->` line intact and once only. It stands for something such as a drawing or a table with merged cells. You can move the line.
 
 ```bash
-curl -sf -D headers.txt "$NB/nodes/$PAGE/document?output=md&markers=1" > page.md
+curl -sSf -D headers.txt "$NB/nodes/$PAGE/document?output=md&markers=1" > page.md
 ```
 
 Edit `page.md`. Keep the quotes on the `ETag`. A page nobody has written on yet has no tag. Use `If-None-Match: *` in that case.
@@ -154,7 +154,7 @@ Check `blockCounts` after a rewrite for blocks kept, added and removed. A commen
 - `409 block_busy` → someone is typing there. Retry once a second for up to 30 seconds with the same body and key. Use that same window for a lost reply or `502`, `503`, `504`. If still busy, tell the person. Leave the block alone.
 - Stale edit or undo → read the `409`. Check `now`. For `page_changed`, compare `before`, `after` and `now` in `blocks` when present. Read the page and make a fresh edit if still needed.
 - No reply → repeat a keyed request with the exact same key and body. If the key is lost, check the page before adding anything again. The original request may still arrive.
-- Version conflict (`412 version_conflict`) → read again. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
+- Version conflict (`412 version_conflict`) → read again into another file: `page.md` holds your draft. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
 
 ### 3. Move a page, delete it or bring it back
 
@@ -176,8 +176,8 @@ send POST "/nodes/$PAGE/move" "$MOVE" -H "X-Idempotency-Key: $(openssl rand -hex
 Check that `features` includes `trash` before deleting. Check what is underneath. The list shows direct children you can see, 50 at a time (`total`, `offset`), and each can have its own. If the request does not cover them all, stop.
 
 ```bash
-curl -sf "$KIT/api/v1/notes/capabilities" | jq -e '.features | index("trash") != null'
-curl -sf "$NB/nodes/$PAGE/children"
+curl -sSf "$KIT/api/v1/notes/capabilities" | jq -e '.features | index("trash") != null'
+curl -sSf "$NB/nodes/$PAGE/children"
 ```
 
 ```bash
@@ -187,11 +187,11 @@ curl -sS --fail-with-body -X DELETE "$NB/nodes/${PAGE:?}"
 To bring it back, use the deleted node's id.
 
 ```bash
-curl -sf "$NB/trash" | jq '.items[] | {id,name,place,expiresAt}'
+curl -sSf "$NB/trash" | jq '.items[] | {id,name,place,expiresAt}'
 curl -sS --fail-with-body -X POST "$NB/trash/${PAGE:?}/restore"
 ```
 
-What was underneath comes back too, with ids, versions and comments. For `trash_place_missing`, restore the parent first if it is in the trash. If it is gone, choose a new place with `parentId` in the restore body. Check `droppedAliases` for addresses now taken by other pages.
+What was underneath comes back too, with ids, versions and comments. For `trash_place_missing`, restore the parent first if it is in the trash. If it is gone, choose a new place with `parentId` in the restore body. A restore has no preview of who gains access. Check first who can read the new place: they will also read the page, its older versions, its comments and everything underneath. If that adds readers, ask the person first. Check `droppedAliases` for addresses now taken by other pages.
 
 **Permanent deletion** includes deleting a section, channel, message, table view, unfinished upload or notebook, deleting from the trash and emptying it. Show what will go and wait for explicit confirmation. A notebook includes its pages, files, comments and members.
 
@@ -221,9 +221,9 @@ send PATCH "/databases/$DBID/records/$RID" '{"fields":{"priority":{"type":"numbe
 Read the columns, list rows, then filter and sort. Increase `page` until you have `total` rows.
 
 ```bash
-curl -sf "$NB/nodes/$DBID" | jq .fields
-curl -sf "$NB/databases/$DBID/records?page=1&count=100" | jq '.total, .records[]'
-curl -sfG "$NB/databases/$DBID/records" --data-urlencode 'sorts=[{"id":"s1","fieldId":"priority","direction":"desc"}]' \
+curl -sSf "$NB/nodes/$DBID" | jq .fields
+curl -sSf "$NB/databases/$DBID/records?page=1&count=100" | jq '.total, .records[]'
+curl -G -sSf "$NB/databases/$DBID/records" --data-urlencode 'sorts=[{"id":"s1","fieldId":"priority","direction":"desc"}]' \
   --data-urlencode 'filters=[{"id":"f1","type":"field","fieldId":"priority","operator":"is_greater_than","value":2}]'
 ```
 
@@ -247,7 +247,7 @@ Use the Notes username the person gives you. Inviting needs a notebook owner or 
 
 ```bash
 WHO=$(send POST /users '{"users":[{"username":"kim","role":"guest"}]}' | jq -er 'if .errors==[] then .users[0].id else error(.errors[0].error) end') &&
-HAS=$(curl -sf "$NB/nodes/$SEC/collaborators" | jq -r --arg w "$WHO" '.collaborators[] | select(.userId==$w) | .role') &&
+HAS=$(curl -sSf "$NB/nodes/$SEC/collaborators" | jq -r --arg w "$WHO" '.collaborators[] | select(.userId==$w) | .role') &&
 if [ -n "$HAS" ]; then echo "Current role $HAS"
 else send POST "/nodes/$SEC/collaborators" "{\"collaboratorId\":\"$WHO\",\"role\":\"viewer\"}"; fi
 ```
@@ -255,8 +255,8 @@ else send POST "/nodes/$SEC/collaborators" "{\"collaboratorId\":\"$WHO\",\"role\
 Remove this role only when asked.
 
 ```bash
-WHO=$(curl -sf "$NB/nodes/$SEC/collaborators" | jq -er '.collaborators[] | select(.username=="kim") | .userId') &&
-curl -sf -X DELETE "$NB/nodes/$SEC/collaborators/${WHO:?}"
+WHO=$(curl -sSf "$NB/nodes/$SEC/collaborators" | jq -er '.collaborators[] | select(.username=="kim") | .userId') &&
+curl -sSf -X DELETE "$NB/nodes/$SEC/collaborators/${WHO:?}"
 ```
 
 Removing the section role leaves notebook access in place. Owners and admins can still read a private section. A notebook collaborator can still read a public one. Tell the person what access remains.
@@ -268,15 +268,15 @@ A `viewer` reads. A `collaborator` can also add rows and messages and change the
 Versions are newest first. `createdAt` is UTC. For a day with several versions, inspect the last one from that day and tell the person its time. Use the page id (`PAGE`) and the chosen version id (`VID`). Read the version before you restore it.
 
 ```bash
-curl -sf "$NB/nodes/$PAGE/versions?limit=100" | jq '.versions[] | {id, revision, createdAt}'
-curl -sf "$NB/nodes/$PAGE/versions/$VID"
+curl -sSf "$NB/nodes/$PAGE/versions?limit=100" | jq '.versions[] | {id, revision, createdAt}'
+curl -sSf "$NB/nodes/$PAGE/versions/$VID"
 ```
 
 ```bash
-curl -sf -X POST "$NB/nodes/$PAGE/versions/$VID/restore"
+curl -sSf -X POST "$NB/nodes/$PAGE/versions/$VID/restore"
 ```
 
-A rewrite saves the previous text at most once every five minutes. For more versions, add `beforeRevision` with the lowest revision you have read. If the day is missing, say so. Restore only the chosen version. The restore saves the text it replaces as `backup`.
+Of several rewrites within five minutes, some may not have saved the text before them, so look at the list before you say what can come back. For more versions, add `beforeRevision` with the lowest revision you have read. If the day is missing, say so. Restore only the chosen version. The restore saves the text it replaces as `backup`.
 
 ### 7. Import Markdown and export pages
 
@@ -285,16 +285,16 @@ In the app, choose **Import Markdown…** in a section's menu. Preview the new p
 **Files and export.** A ZIP can cover one section, folder, page or table. Omit the node id for the whole notebook. Use the file id from the list as `FILE`.
 ```bash
 OUT=$(mktemp -d)
-curl -sf "$NB/files"    # ids of the files
-curl -sf "$NB/files/$FILE" -o "$OUT/trace.jpg"
-curl -sf "$NB/nodes/$PAGE/document?output=md" -o "$OUT/page.md"     # one page as Markdown
-curl -sf "$NB/export?format=md&nodeId=$PAGE" -o "$OUT/notes.zip"
+curl -sSf "$NB/files"    # ids of the files
+curl -sSf "$NB/files/$FILE" -o "$OUT/trace.jpg"
+curl -sSf "$NB/nodes/$PAGE/document?output=md" -o "$OUT/page.md"     # one page as Markdown
+curl -sSf "$NB/export?format=md&nodeId=$PAGE" -o "$OUT/notes.zip"
 ```
 
 **Attach a file.**
 
 ```bash
-F=trace.jpg; S=$(stat -c %s "$F"); tus() { curl -sf "$@" -H 'Tus-Resumable: 1.0.0'; }
+F=trace.jpg; S=$(stat -c %s "$F"); tus() { curl -sSf "$@" -H 'Tus-Resumable: 1.0.0'; }
 FILE=$(send POST /nodes "$(jq -n --arg p "$PAGE" --arg n "$F" --arg v "$(openssl rand -hex 11)03" --arg m "$(file -b --mime-type "$F")" --argjson s "$S" \
   '{type:"file",parentId:$p,attributes:{subtype:"image",name:$n,originalName:$n,mimeType:$m,extension:".jpg",size:$s,version:$v,status:0}}')" | jq -er .id) &&
 tus -X POST "$NB/files/$FILE/tus" -H "Upload-Length: $S" &&
@@ -306,7 +306,7 @@ send PATCH "/nodes/$PAGE/document" "$(jq -nc --arg f "$FILE" '{content:{type:"ri
 
 ```bash
 TICKET=$(send POST "/nodes/$PAGE/export-ticket" '{"output":"html","themeMode":"light"}' | jq -er .ticket) &&
-printf 'url = "%s"\n' "$NB/nodes/$PAGE/document?output=html&ticket=$TICKET" | curl -sf -K - > "$OUT/page.html"    # -K -: the ticket is not in the process list
+printf 'url = "%s"\n' "$NB/nodes/$PAGE/document?output=html&ticket=$TICKET" | curl -sSf -K - > "$OUT/page.html"    # -K -: the ticket is not in the process list
 ```
 
 ## Quirks & gotchas
@@ -322,7 +322,7 @@ printf 'url = "%s"\n' "$NB/nodes/$PAGE/document?output=html&ticket=$TICKET" | cu
 - **Comments.** Use `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments` on a page. To tie it to one place, add the id of a block as `anchorBlockId`. To reply, send the id of the first comment as `parentId`. A reply to a reply or to a closed thread gives `409`. `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/resolve` closes a thread. You can edit only your own comments. To change, resolve or delete one, send the `version` you read as `expectedVersion` (in the body, for a delete in the query). `409` there means it was changed since, so read it again. Deleting a comment deletes every reply under it, other people's too.
 - **Who you are.** With no token or username you normally act as `user`, an owner of the shared default notebook. A new `username` normally creates a member with the `owner` role unless a role is given on the first request. A known name keeps its stored role.
 - **Say who wrote.** Where the server's capabilities name `writers`, a program or Bot can send the header `X-Notes-Writer` with a write: the base64url (without padding) of `{"kind":"bot","id":"my-bot","name":"My Bot"}`, or `"kind":"program"`. The page's history can then show that name. It gives no rights, and an invalid header is ignored.
-- **ZIP export** holds only what the caller can read, excluding channels and messages. Tables become CSV files. A failure on the way cuts the connection, so test the archive (`unzip -t`). `attachments=false` leaves the files out.
+- **ZIP export** holds only what the caller can read, excluding channels and messages. Tables become CSV files. A failure on the way cuts the connection, so test the archive (`unzip -t`). Then look under "Not included" in its index page: a file that could not be read, or a page that is too large, is left out without an error. `attachments=false` leaves the files out.
 - **An upload over HTTP** needs `Tus-Resumable: 1.0.0` on every request (`412` without it), an `Upload-Length` equal to the node's `size`, a `subtype` of `image`, `video`, `audio`, `pdf` or `other`, and an `extension` that is empty or a dot with 1 to 16 ASCII letters or digits (such as `.gz`). After a break, `HEAD` on the same address tells the offset to go on from.
 
 ## Common errors
@@ -348,7 +348,7 @@ printf 'url = "%s"\n' "$NB/nodes/$PAGE/document?output=html&ticket=$TICKET" | cu
 Use block JSON for details Markdown cannot express. This adds a paragraph with an underlined warning. It reads the document's version first and updates only the block it sends. Use a new id for a new block. To change an existing block, keep its id and send that block whole.
 
 ```bash
-TAG=$(curl -sf "$NB/nodes/$PAGE/document" | jq -er .etag) &&
+TAG=$(curl -sSf "$NB/nodes/$PAGE/document" | jq -er .etag) &&
 BODY=$(jq -nc --arg id "$(openssl rand -hex 12)" '{content:{type:"rich_text",blocks:[
   {id:$id,type:"paragraph",content:[{type:"text",text:"Check rollback first",marks:[{type:"underline"}]}]}]}}') &&
 send PATCH "/nodes/$PAGE/document" "$BODY" -H "If-Match: $TAG"
@@ -424,6 +424,7 @@ send PATCH "/nodes/$PAGE/document" "$BODY" -H "If-Match: $TAG"
 
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments` body — `{ content*: string, parentId: string, anchorBlockId: string, anchor: object }`
   - `parentId` — ID of the root comment to reply to. Replies go one level deep: a reply to a reply, or to a resolved thread, returns 409 with code bad_request. A reply takes its thread's anchor; an anchor sent with it is ignored by default.
+  - `anchorBlockId` — The ID of a block of the page. An ID the page does not have is accepted, because the page's text can arrive after the comment. …
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/resolve` body — `{ expectedVersion: int }`
 - `POST /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}/reanchor` body — `{ anchor*: object, expectedVersion: int }`
 - `PATCH /api/v1/notes/notebooks/{notebookId}/nodes/{nodeId}/comments/{commentId}` body — `{ content*: string, expectedVersion: int }`

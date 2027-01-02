@@ -1,4 +1,4 @@
-> _**guided onboarding skill (agent-directed)** · ~9,255 tokens · hoody-sdk v1.0.12_
+> _**guided onboarding skill (agent-directed)** · ~9,682 tokens · hoody-sdk v1.0.13_
 
 # Hoody: connect the person, then do their work here (a brief for the agent)
 
@@ -32,7 +32,7 @@ Their wish may be six words long, and all the care comes from you. The part of t
 
 ## The idea to land first (say it in your own words)
 
-One or two lines, early, never before their goal. For a non-technical person: *"A whole computer that lives in your browser: nothing to install, reachable from any device by a link, and still running when you close your laptop."* For a developer: *"Your own cloud Linux machines with systemd and root; files, shells, desktops, web services, databases and AI agents each at a URL, with one token for SDK, HTTP and CLI."*
+One or two lines, early, never before their goal. For a non-technical person: *"A whole computer that lives in your browser: nothing to install, reachable from any device by a link, and still running when your own device is off."* For a developer: *"Your own cloud Linux machines with systemd and root; files, shells, desktops, web services, databases and AI agents each at a URL, with one token for SDK, HTTP and CLI."*
 
 ---
 
@@ -63,7 +63,7 @@ Ask small pick-one questions, not open ones. In a tour, give them something real
 
 - **Control plane** — `https://api.hoody.com` — needs `Authorization: Bearer <token>` (you get the token at sign-in).
 - **Per-computer kit URLs** — `https://{P}-{C}-{kit}-{n}.{N}.computers.hoody.com` — just call them, without a token: under the default allow policy the URL is enough. When proxy permissions protect a kit, send what they ask for (in the SDK: `kitAuth` on `withComputer()`). (`{P}`=project id, `{C}`=computer id, `{N}`=server name, from the computer's details.)
-- **Realms → one API base.** After sign-in, `GET https://api.hoody.com/api/v1/realms`. None or one: `A=https://api.hoody.com`, don't ask. More than one: ask which, then `A=https://{realmId}.api.hoody.com` (the 24-hex id; any other label is silently ignored and runs unscoped). A pasted token limited to realms is refused (`403`) on the base host except for `GET https://api.hoody.com/api/v1/auth/tokens/me`: read `data.restrictions.allowed_realm_ids` there instead; one id → use it, more → ask which. Every control-plane call after sign-in uses `$A`, except a call written below with `https://api.hoody.com`: `retry-setup`, `redeem-invite` and `free-tier-status` are refused (`403`) on a realm host.
+- **Realms → one API base.** After sign-in, `GET https://api.hoody.com/api/v1/realms`. None or one: `A=https://api.hoody.com`, don't ask. More than one: ask which, then `A=https://{realmId}.api.hoody.com` (the 24-hex id; any other label is silently ignored and runs unscoped). A pasted token limited to realms is refused (`403`) on the base host except for `GET https://api.hoody.com/api/v1/auth/tokens/me`: read `data.restrictions.allowed_realm_ids` there instead; one id → use it, several or none → ask which. Every control-plane call after sign-in uses `$A`, except a call written below with `https://api.hoody.com`: `retry-setup`, `redeem-invite` and `free-tier-status` are refused (`403`) on a realm host.
 
 Keep the user's token in memory for this session only; never repeat it in chat or post it anywhere.
 
@@ -81,7 +81,7 @@ Any secret: this session only; never repeat it back or store it yourself.
 
 **Forgot the password?** Reset first; start the sign-in only when they say the new password is set. Ask for their email and call `POST https://api.hoody.com/api/v1/auth/forgot-password` with `{"email":"<their email>"}`. It always reports success, so say: "If an account exists for that email, a reset link is on its way."
 
-**New to Hoody?** Ask them to open `https://api.hoody.com/auth/signup`, create the account there and click the verification link in their email, then tell you when they're done (mention the spam folder if a minute passes; still nothing: `POST https://api.hoody.com/api/v1/auth/resend-verification` with `{"email":"…"}`, which reports success even for a wrong address; if they may have mistyped it, have them sign up again with the right one). Only if they ask you to create it: `POST /api/v1/auth/signup` with their email and a password from a private file. **Either way this is a hard pause: an account can't sign in until the link is clicked.** If the page says registration is closed, tell them plainly; people who already have an account can still sign in. **Google or GitHub?** `GET https://api.hoody.com/api/v1/auth/config`: if `data.signupEnabled` and `data.googleEnabled` (or `data.githubEnabled`) are true, start the browser sign-in below and have them choose Google (or GitHub) there; that first sign-in creates the account.
+**New to Hoody?** Ask them to open `https://api.hoody.com/auth/signup`, create the account there, open the verification link in their email and press "Confirm my email", then tell you when they're done (mention the spam folder if a minute passes; still nothing: `POST https://api.hoody.com/api/v1/auth/resend-verification` with `{"email":"…"}`, which reports success even for a wrong address; if they may have mistyped it, have them sign up again with the right one). Only if they ask you to create it: `POST /api/v1/auth/signup` with their email and a password from a private file. **Either way this is a hard pause: an account can't sign in until the person opens the link and presses "Confirm my email" there.** If the page says registration is closed, tell them plainly; people who already have an account can still sign in. **Google or GitHub?** `GET https://api.hoody.com/api/v1/auth/config`: if `data.signupEnabled` and `data.googleEnabled` (or `data.githubEnabled`) are true, start the browser sign-in below and have them choose Google (or GitHub) there; that first sign-in creates the account.
 
 **Then sign them in** (the full reference is § Login in `https://hoody.com/SKILLS/SKILL-HTTP.md`; if the `hoody` CLI is installed (a Hoody computer or your own computer, never a web chat or throwaway sandbox), `hoody login --web --no-browser --no-save --print-token` does all of this, prints the link and code for you, and saves nothing; without `--no-save` it keeps the session on that machine. It prints the link and code to stderr and then waits for the approval, so where your shell tool shows output only when a command ends, use the two commands below; its stdout is the access token: keep it out of logs):
 
@@ -91,7 +91,7 @@ Run these as two separate commands, so the user gets the link before you start p
 # Start: prints device_code, user_code, verification_uri_complete, interval and deadline (epoch seconds).
 curl -sS --max-time 20 -X POST https://api.hoody.com/api/v1/auth/device/code \
   -H 'Content-Type: application/json' -d '{"client_name":"<your name>","client":"agent"}' \
-  | jq '.data + {deadline: ((now | floor) + .data.expires_in)}'
+  | jq 'if .data.device_code then .data + {deadline: ((now | floor) + .data.expires_in)} else . end'
 ```
 
 Now give them the link and the code together: *"Open this link, check that the page shows code `<user_code>`, then sign in and approve. If you didn't ask me to sign you in, choose Don't authorize this device."* Then poll; one run lasts at most a minute and prints one line. While it prints `pending INTERVAL=… NEXT=…`, run it again with those two values (on the first run `NEXT` is `0`).
@@ -128,7 +128,7 @@ Branches to know:
 
 - **`stopped: HTTP 400 access_denied`** — they chose Don't authorize this device. Respect it; ask before starting again. (Did your start send a `code_challenge`? Then a missing or wrong `code_verifier` gives the same answer: check that first.)
 - **`expired`, or `stopped: HTTP 400 expired_token`** — the 15 minutes ran out (or the code was already used). Start again and give them the new link and code. Only your poll with the same `device_code` collects an approval: run it again when they say they approved; if a new chat lost the code, start again.
-- **The page says the email isn't verified** — they still need to click the link in their inbox, then sign in on the same page again. Start a fresh sign-in only if the page says the code expired.
+- **The page says the email isn't verified** — they still need to open the link in their inbox and press **Confirm my email** there (opening it alone confirms nothing; if the page then asks for a new password, set it), then sign in on the same page again. Start a fresh sign-in only if the page says the code expired.
 - **Too many requests (`429`)** — the poll already waits and carries on; never run two polls or sign-ins at once.
 - **`404` from the start call, or `stopped: HTTP 404`** — browser sign-in is off on this deployment. Ask for a token they create (above).
 
@@ -138,15 +138,15 @@ Branches to know:
 
 ## Step 2 — Meet their first computer (confirm it's ready)
 
-**Does their task name another computer?** Then this step is not for you: find that one by its exact name, and start nothing else. A **computer** is their computer in the cloud. Hoody normally provisions a default one right after email verification, but that happens **in the background and can take a moment** (occasionally it needs a nudge, and on an invite-only deployment it needs an invite code first). So **confirm it's ready before doing anything else** — poll until a default computer is `running` and has its coordinates (`project_id` = `P`, `id` = `C`, `server_name` = `N`, needed for every URL later):
+**Does their task name another computer?** Then this step is not for you: find that one by its exact name (several with that name, in different projects: ask which), and start nothing else. A **computer** is their computer in the cloud. Hoody normally provisions a default one right after email verification, but that happens **in the background and can take a moment** (occasionally it needs a nudge, and on an invite-only deployment it needs an invite code first). So **confirm it's ready before doing anything else** — poll until a default computer is `running` and has its coordinates (`project_id` = `P`, `id` = `C`, `server_name` = `N`, needed for every URL later):
 
 ```bash
 # Repeat every few seconds (for up to ~3 minutes) until this prints a row with status "running".
 # A list page holds 50 computers, so walk the pages until a row has is_default (repeat the whole walk on each poll):
 p=1; while :; do
-  r=$(curl -s "$A/api/v1/computers?page=$p" -H "Authorization: Bearer $TOKEN")
+  r=$(curl -s --max-time 20 "$A/api/v1/computers?page=$p" -H "Authorization: Bearer $TOKEN")
   echo "$r" | jq -e '.data.computers[] | select(.is_default) | {C:.id, P:.project_id, N:.server_name, status}' && break
-  [ "$p" -ge "$(echo "$r" | jq '.data.pagination.totalPages // 1')" ] && break; p=$((p+1))
+  [ "$p" -lt "$(echo "$r" | jq '.data.pagination.totalPages // 1')" ] || break; p=$((p+1))
 done
 ```
 
@@ -175,17 +175,17 @@ Unsure why nothing appears? `GET https://api.hoody.com/api/v1/users/me/free-tier
 - `mailbox_already_used`: another account with this mailbox already received a free server. Offer to sign in to that account instead.
 - `email_change_window`: the account email was changed recently. A claim has to wait until that change can no longer be undone (7 days).
 - `hold_review`, `hold_waiting`: read `data.hold.next_action`. `wait`: the claim is on hold, until `data.hold.release_at` if that is set; stop polling and tell them. `claim`: call `retry-setup` once. `review_pending`: a review is still open; stop polling and tell them. `use_invite`: ask them for an invite code and redeem it as below.
-- `already_claimed`: this account already has its free server. Go on to the list of computers; if the default computer is missing there, call `retry-setup` once: it makes it again.
+- `already_claimed`: this account already has its free server. Go on to the list of computers; if the default computer is missing there, call `retry-setup` once: it makes another computer the default, or queues a new one. If the server or the project is full, it can't queue a new one.
 
 **If `free-tier-status` shows `claim_blocked_reason: "invite_required"`, or `retry-setup` answers `403` with `FREE_TIER_INVITE_REQUIRED`**, waiting will not help: free servers are currently handed out by invite code. Ask them for their invite code and redeem it — a successful redeem unlocks the account and tries to claim the free server — then resume polling:
 
 ```bash
-curl -sX POST "https://api.hoody.com/api/v1/users/me/redeem-invite" \
+curl -sS -X POST "https://api.hoody.com/api/v1/users/me/redeem-invite?eligibility=full" \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"code":"<their-invite-code>"}'
 ```
 
-If the redeem answers `200` with `data.claim_blocked_reason: "pool_empty"`, the code worked and the account is unlocked, but no server has been provisioned for it yet: wait a minute, call `retry-setup` again (it is rate-limited), and poll once it succeeds.
+If the redeem answers `200` with `data.claim_blocked_reason: "pool_empty"`, the code worked and the account is unlocked, but there is no server yet. With `data.free_server_waiting: true` stop polling and tell them: Hoody adds the server by itself and emails them. Otherwise wait a minute and call `retry-setup` again (it is rate-limited); poll only when it answers with a `data.server` and `data.blocked_reason` is null. With `not_available` or `replacement_pending` stop polling and tell them.
 
 No invite code? Stop here and tell them plainly that the free server is invite-only right now; don't keep polling.
 
@@ -210,19 +210,20 @@ curl -sX POST "$A/api/v1/computers/$C/resume" \
 **Required in your first message after sign-in: their real server**, every fact named: its name, city and country, free with no expiry (`is_free`, `expires_at` null), **shared CPU and memory** (free-server facts; the response has no numbers for them), its disk (`specs.disk_gb`), computers used/max and its network cap (`network_limit_mbps` Mbit/s each way) only when the matching rental row carries them non-null. Never state a core count or a RAM size for a free server. Read the live values:
 
 ```bash
-curl -s "$A/api/v1/computers/$C" -H "Authorization: Bearer $TOKEN" \
-  | jq '.data | {server_id, server: (.server | {name, city, country_name, is_free, expires_at, specs})}'
-# Effective limits of THAT server ($SERVER_ID = server_id above): computers used/max (browser sign-in on the base host only; a realm host or a pasted token never gets it, then skip used/max), its network cap, snapshots per computer.
-curl -s "https://api.hoody.com/api/v1/rentals" -H "Authorization: Bearer $TOKEN" \
+R=$(curl -sSf "$A/api/v1/computers/$C" -H "Authorization: Bearer $TOKEN") &&
+  SERVER_ID=$(jq -r '.data.server_id' <<<"$R") &&
+  jq '.data | {server_id, server: (.server | {name, city, country_name, is_free, expires_at, specs})}' <<<"$R"
+# Effective limits of THAT server ($SERVER_ID = server_id, set above; run the block as one): computers used/max (browser sign-in on the base host only; a realm host or a pasted token never gets it, then skip used/max; a token limited to realms: put `$A` in place of https://api.hoody.com below, which refuses it), its network cap, snapshots per computer.
+curl -sSf "https://api.hoody.com/api/v1/rentals" -H "Authorization: Bearer $TOKEN" \
   | jq --arg id "$SERVER_ID" '[.data[] | select(.server_id == $id) | {capacity: .server.computer_capacity, network_limit_mbps}]'
-curl -s "$A/api/v1/computers/$C/snapshots" -H "Authorization: Bearer $TOKEN" | jq '.data.max_snapshots'
+curl -sSf "$A/api/v1/computers/$C/snapshots" -H "Authorization: Bearer $TOKEN" | jq '.data.max_snapshots'
 ```
 
 E.g. *"Your free server `<name>` runs in `<city>`, `<country>`: free, no expiry, shared CPU and memory, `<specs.disk_gb>` GB disk, `<used>`/`<max>` computers, `<max_snapshots>` snapshots each."* A paid or dedicated server shows its own cores and memory and may carry an `expires_at`: say so.
 
 **They came with a task? Go on with it now, without a tour of the computer.** Only somebody without one gets one short message on what is there, in plain words and without links: a desktop in the browser, a web browser, their files, a code editor, notes, scheduled jobs, databases, alerts on their phone, a free AI without a key, websites and scripts with an address of their own, and the Agent, which they talk to in the Hub: `https://hub.hoody.com`. Use no emoji anywhere in the message. Close with one line that invites them to open the Hub.
 
-**Who asks for one of these gets its link,** and hears that anyone who has it can use the whole computer, so it is not one to pass on. All are `https://{P}-{C}-<name>-1.{N}.computers.hoody.com/` with the name `desktop`, `browser`, `files`, `notes`, `cron` (scheduled jobs), `sqlite` (databases) or `n` (alerts); the code editor is `code` with `/api/v1/code` behind it. A terminal's link never goes into the chat: `hoody open terminal` on their own computer opens it, if `hoody` is installed there. Their own computer connected (its files, a program on it, its internet connection): the `files`, `tunnel` and `egress` skills.
+**Who asks for one of these gets its link,** and hears that anyone who has it can use the whole computer, so it is not one to pass on. All are `https://{P}-{C}-<name>-1.{N}.computers.hoody.com/` with the name `desktop`, `browser`, `files`, `notes`, `cron` (scheduled jobs), `sqlite` (databases) or `n` (alerts); the code editor is `code` with `/api/v1/code` behind it. A terminal's link never goes into the chat: `hoody -c {C} open terminal` on their own computer opens it, if `hoody` is installed and signed in there. Their own computer connected (its files, a program on it, its internet connection): the `files`, `tunnel` and `egress` skills.
 
 If the `hoody` CLI is installed (a Hoody computer or your own computer), `hoody open <notifications|desktop|browser|files> --url` prints one for the selected computer; with the SDK, `hoody.getKitUrl('<kit>', computer)` builds it.
 
@@ -250,30 +251,32 @@ This is the "wow." A program you run on a port inside the computer gets a URL, w
 
 ```bash
 # 1. Write the page into a new folder (the terminal kit URL is itself the credential). Plain mkdir refuses a folder
-# that exists, which may hold other files: on a failure use a new name here and in step 2.
+# that exists, which may hold other files: on a failure use a new name here and in step 2. A second site also needs
+# its own program name (step 2) and its own port (steps 2 and 3): a program name that is taken is refused.
 # terminal-0 is the "fresh session" host: the host index picks the session, and terminal-1 is the user's own shell.
-curl -sX POST "https://{P}-{C}-terminal-0.{N}.computers.hoody.com/api/v1/terminal/execute?ephemeral=true" \
+if curl -sSf -X POST "https://{P}-{C}-terminal-0.{N}.computers.hoody.com/api/v1/terminal/execute?ephemeral=true" \
   -H 'Content-Type: application/json' \
   -d '{"command":"mkdir /home/user/site && echo \"<h1>Hello from my Hoody computer</h1>\" > /home/user/site/index.html","wait":true}' \
-  | jq -e '.exit_code == 0' || exit 1
+  | jq -e '.exit_code == 0'; then
 
 # 2. Register the server as a program of the daemon kit: it keeps running after your session ends,
 #    comes back after a restart, and they can stop it from the Programs page of the Hub.
-KIT="https://{P}-{C}-daemon-1.{N}.computers.hoody.com"
-ID=$(curl -sX POST "$KIT/api/v1/daemon/programs/add" \
+KIT="https://{P}-{C}-daemon-1.{N}.computers.hoody.com"; UP=
+ID=$(curl -sSf -X POST "$KIT/api/v1/daemon/programs/add" \
   -H 'Content-Type: application/json' \
   -d '{"name":"hello-site","command":"python3 -m http.server 8080 --directory /home/user/site","user":"user","enabled":true,"boot":true,"autorestart":"unexpected"}' \
-  | jq -r '.program.id')
-curl -sX POST "$KIT/api/v1/daemon/programs/$ID/start" -H 'Content-Type: application/json' -d '{"wait":false}'
+  | jq -er '.program.id') &&
+curl -sSf -X POST "$KIT/api/v1/daemon/programs/$ID/start" -H 'Content-Type: application/json' -d '{"wait":true}' && UP=1
 
 # 3. Get the link from the CLI if you have it (`hoody open http 8080 --url`); over plain HTTP the shape is
 #    https://{P}-{C}-http-8080.{N}.computers.hoody.com/ with the computer's real ids. Check that exact URL,
-#    up to 10 tries 2 s apart: only a good answer that carries your own text counts.
+#    up to 10 tries 2 s apart, and only when step 2 worked: only a good answer that carries your own text counts.
 URL="https://{P}-{C}-http-8080.{N}.computers.hoody.com/"; T=$(mktemp); OK=
-for i in $(seq 10); do
+[ -n "$UP" ] && for i in $(seq 10); do
   curl -fsSL -o "$T" "$URL" && grep -qF 'Hello from my Hoody computer' "$T" && OK=1 && break; sleep 2
 done
 if [ -n "$OK" ]; then echo "checked: $URL"; else echo "FAILED, give no link: $URL" >&2; false; fi
+else echo 'The folder was not made: take a new name.' >&2; false; fi
 ```
 
 Give the link only after that check passes, as a plain Markdown link they can click (not in a code block), exactly as you checked it. With the Hoody Agent's `hoody_port_url` tool, its `verified` answer is that check: give the `url` it returns. Tell them that it keeps running, and that they can stop it from the Programs page. Still failing after the tries? Read the program's status and log yourself (`curl "$KIT/api/v1/daemon/status/$ID"`, `curl "$KIT/api/v1/daemon/programs/$ID/logs?type=stderr"`), fix what it names (port in use: take another one), then check again.
@@ -298,11 +301,11 @@ It's served at its own URL — **the filename (minus extension) becomes the URL 
 https://{P}-{C}-exec-1.{N}.computers.hoody.com/hello
 ```
 
-With the Hoody Agent's `hoody_exec_routes` tool, resolve `/hello` (`action: "resolve"`, which does not run the script): give its `script_url.private_url` exactly as returned, only when the answer has `matched: true` and the `scriptPath` you wrote, and say it is not checked. Never invoke a script just to prove its link.
+With the Hoody Agent's `hoody_exec_routes` tool, resolve `/hello` (`action: "resolve"`, which does not run the script): give its `script_url.private_url` exactly as returned, only when the answer has `matched: true` and as `scriptPath` the `resolvedPath` of your write (`default/1/hello.js`), and say it is not checked. Never invoke a script just to prove its link.
 
 Explain it in one line: the file itself is the web address; good for webhooks and small tools. Call `/hello` only when they ask to see it run, and never a script that writes, sends or deletes just to show it works.
 
-**If you turn this into an AI demo, name no model.** Every script has `ai`, `model` and `generateText`, already set to the free model `hoody-ai/hoody-free`. A paid model fails on a new account (Step 7).
+**If you turn this into an AI demo, name no model.** Every script has `ai` and `model`, already set to the free model `hoody-ai/hoody-free`: write `(await ai.generate("…")).text`, or `generateText({ model, prompt })` with that `model` passed in. A paid model fails on a new account (Step 7).
 
 ---
 
@@ -313,12 +316,14 @@ A graphical app runs on their cloud computer and shows in their browser. It need
 1. **Create a persistent terminal pinned to a display,** number **100** for both:
 
 ```bash
+# false: screen 100 is in use, take another number in all places. An error says nothing about the number: run this curl without -f, read its message and solve that first
+curl -sSf "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/system/displays" | jq -e 'all(.[]; (.display|tostring) != "100")' &&
 curl -sX POST "https://{P}-{C}-terminal-100.{N}.computers.hoody.com/api/v1/terminal/create" \
   -H 'Content-Type: application/json' \
   -d '{"terminal_id":"100","exclusive":true,"display":":100","shell":"bash","user":"user"}'
 ```
 
-This can take **20 to 30 seconds** while the screen starts: wait, and do not send it again: a second create answers 409 `SESSION_EXISTS`, also when the first one was yours. Go on only when `status` is `"ok"` and `display_ready` is `true`; a timeout comes as HTTP 200 with `"status":"error"`. If your first create already answers 409, 100 is taken: use another free number from 1 to 1600 in all places; do not delete a session to get its number.
+This can take **20 to 30 seconds** while the screen starts: wait, and do not send it again: a second create answers 409 `SESSION_EXISTS`, also when the first one was yours. Go on only when `status` is `"ok"` and `display_ready` is `true`; a timeout comes as HTTP 200 with `"status":"error"`. If your first create already answers 409 `SESSION_EXISTS`, 100 is taken: use another free number from 1 to 1600 in all places; do not delete a session to get its number.
 
 2. **Launch Firefox inside that session**, on the `terminal-100` host (the number in the host IS the session). If `which firefox` is empty, install it first (`sudo apt-get update && sudo apt-get install -y firefox-esr`):
 
@@ -342,7 +347,7 @@ Explain it in one line: terminal 100 draws on screen `:100`, which is the `displ
 
 Briefly plant these so they know Hoody works *for* them even when they're away:
 
-- **Hoody can reach you, anywhere.** You (the agent) can send them a notification that pops up on their phone, desktop, or smartwatch — they just open one page once and leave it in the background. Great for "your task is done." (See the `notifications` skill.)
+- **Hoody can reach you, anywhere.** You (the agent) can send them a notification that pops up on their phone, desktop, or smartwatch — they open one page once and tap **Enable** there (iPhone and iPad: add it to the Home Screen first); after that it arrives with the page closed too. Great for "your task is done." (See the `notifications` skill.)
 - **You can hand work to an agent in the cloud.** They can delegate a whole coding task to an AI agent running inside their computer and come back to the result. (See the `agent` skill.)
 - **AI is built in — no keys to manage.** Anything running inside their computer can call `https://ai.hoody.com/api/v1` (OpenAI-compatible) without a real API key: send `Authorization: Bearer computer-<anything>` (e.g. `computer-demo`). A bearer is required; one starting `computer-` uses Hoody's key, any other value is used as their own provider key. Want their own ChatGPT-style UI? Set up OpenWebUI in their computer pointed at that URL and it just works. (Scripts get it even easier — see the `exec` skill's built-in `ai` helpers.)
 

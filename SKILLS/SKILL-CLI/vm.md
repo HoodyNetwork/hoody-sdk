@@ -1,4 +1,4 @@
-> _**CLI skill · `vm` namespace** · ~6,218 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `vm` namespace** · ~6,419 tokens · hoody-sdk v1.0.13_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -37,6 +37,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 
 ```bash
 VM=win; URL="<address of the installer image (.iso)>"
+(
 hoody vm capabilities get -o json | jq -e .kvm_present || exit 1      # false: see Prerequisites
 JOB=$(hoody vm isos downloads start --url "$URL" -o json | jq -er .id) || exit 1      # --sha256 <hex>: the vendor's checksum, if you have it
 while J=$(hoody vm isos downloads get "$JOB" -o json) || exit 1; do
@@ -47,9 +48,10 @@ hoody vm create --name "$VM" --os windows-11 --source-type iso --source-sha256 "
 while P=$(hoody vm get "$VM" -o json) || exit 1; do      # the create goes on in the background
   case "$(jq -r '.progress.phase // "committed"' <<<"$P")" in committed) break;; failed) jq .progress.error <<<"$P"; exit 1;; *) sleep 3;; esac
 done
-S=$(hoody vm start "$VM" -o json) && jq -e '.error == null' <<<"$S" || { jq .error <<<"$S"; exit 1; }      # a refused start still exits 0
+S=$(hoody vm start "$VM" -o json) && jq -e '.error == null' <<<"$S" || { jq .error <<<"$S"; exit 1; }      # a refused start exits 1, with the reason in .error
 hoody vm display get "$VM"      # the address of its screen, for the browser
-hoody vm keys press "$VM" --keys spc      # only if the screen says "Press any key to boot from CD"; repeat in the first seconds
+)
+# hoody vm keys press "$VM" --keys spc      # only when the block above went through and the screen says "Press any key to boot from CD"; repeat in the first seconds
 ```
 
 - `--os` is `windows-11`, `windows-server` or `linux`. `hoody vm osinfo list` names installer images and their addresses. An image that is already on the computer: `--source-path /absolute/file.iso` in place of `--source-sha256`; the file must still be there at every start. `--source-url` is always refused.
@@ -63,7 +65,7 @@ An answer of `hoody vm get` without `progress` (the service restarted since the 
 ### 2. Start, stop and check
 
 - After an accepted `hoody vm start`, poll `hoody vm get` until `state` is `Running` or `Failed`. A refusal is in the answer's `error`, with the code at `error.error.code` (missing KVM, memory, TPM, audio, display), even while `state` reads `Starting`; a wrong state, an operation in progress, an orphaned VM or a full share quota are 409 / 507 errors. A failure after the start shows as `state: Failed` with a prose `reason` and, when the cause is known, the same nested `error`.
-- `hoody vm stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`--grace-seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `hoody vm stop --force` does not wait. What a guest that is forced off or reset has not saved is lost.
+- `hoody vm stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`--grace-seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `hoody vm stop --force` does not wait. What a guest that is forced off or reset has not saved is lost. The answer of a pause or resume can still show the state before: read the VM again until it says `Paused` or `Running`.
 
 ### 3. Restore point, and back to it
 
@@ -73,8 +75,7 @@ The VM is shut down for it and started again: a build that runs in it ends, and 
 VM=win; LABEL="before-$(date -u +%Y%m%d-%H%M%S)"; echo "$LABEL"
 stopped() { hoody vm stop "$VM" || return 1; until [ "$(hoody vm get "$VM" -o json | jq -r .state)" = Stopped ]; do sleep 2; done; }
 started() { S=$(hoody vm start "$VM" -o json) && jq -e '.error == null' <<<"$S" >/dev/null || { jq .error <<<"$S"; return 1; }; }
-stopped && hoody vm snapshots create "$VM" --label "$LABEL" && started
-hoody vm snapshots list "$VM"
+stopped && hoody vm snapshots create "$VM" --label "$LABEL" && started && hoody vm snapshots list "$VM"
 # Later, back to it: say what the VM would lose and wait for the yes. The state it has then is kept first.
 # stopped && hoody vm snapshots create "$VM" --label "undo-$LABEL" && hoody vm snapshots restore "$VM" "$LABEL" -y && started
 ```
@@ -87,7 +88,7 @@ hoody vm snapshots list "$VM"
 
 1. `hoody vm snapshots create` on the stopped VM, then `hoody vm snapshots export create`: it answers with the artifact's sha256, size and part size. Fetch every part with `hoody vm snapshots export get`.
 2. On the other computer `hoody vm imports create`, `hoody vm imports upload` for each part, `hoody vm imports finalize` (same rules as an image upload, workflow 5).
-3. `hoody vm create` with a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity. As flags: `--source-type snapshot-artifact --source-sha256 <sha256> --memory-mib <n> --vcpus <n> --bus <bus>`, `--display-id auto`, `--source-duplicate-tpm-identity`.
+3. `hoody vm create` with a `name`, a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. What the VM had of `display`, `ports`, `autostart`, `disk_bps`, `disk_iops`, `share_quota_bytes` and `stop_grace_seconds` is not in it either: give it again, or it is gone without a warning. `--no-console-input` too: a serial console that only showed text takes input on the new VM otherwise, for good. The files in its `share/` folder and the attached `cdroms` do not come along either: copy the files over before the old VM is deleted, and bring the images to the new computer and attach them again. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity. As flags: `--name <name> --source-type snapshot-artifact --source-sha256 <sha256> --memory-mib <n> --vcpus <n> --bus <bus>`, `--display-id auto`, `--no-console-input`, `--source-duplicate-tpm-identity`.
 
 ### 5. Install from an image you upload
 
@@ -168,7 +169,7 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody vm isos downloads delete` | destructive | Cancel a running image download, or remove the record of a finished one | `vm.isos.downloads.delete` | `hoody vm isos downloads delete <id>` |
 | `hoody vm isos downloads get` | read | Show one installer image download and its progress | `vm.isos.downloads.get` | `hoody vm isos downloads get <id>` |
 | `hoody vm isos downloads list` | read | List installer image downloads | `vm.isos.downloads.list` | `hoody vm isos downloads list` |
-| `hoody vm isos downloads start` | write | Download an installer image from a URL. Runs in the background (202): poll `hoody vm isos downloads get <id>` | `vm.isos.downloads.start` | `hoody vm isos downloads start --url https://example.com` |
+| `hoody vm isos downloads start` | write | Download an installer image from a URL in the background: poll `hoody vm isos downloads get <id>`. Any file becomes `ready`; only --sha256 checks it | `vm.isos.downloads.start` | `hoody vm isos downloads start --url https://example.com/installer.iso --sha256 <publisher-sha256>` |
 | `hoody vm isos finalize` | write | Verify and publish an installer image once every part is uploaded | `vm.isos.finalize` | `hoody vm isos finalize <sha256>` |
 | `hoody vm isos get` | read | Show one installer image, or how far its upload has got | `vm.isos.get` | `hoody vm isos get <sha256>` |
 | `hoody vm isos list` | read | List installer images (ISO), both published and still uploading | `vm.isos.list` | `hoody vm isos list` |
@@ -185,11 +186,11 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody vm snapshots delete` | destructive | Delete a snapshot | `vm.snapshots.delete` | `hoody vm snapshots delete my-resource my-label` |
 | `hoody vm snapshots export create` | write | Prepare a snapshot for download as one artifact, fetched in parts | `vm.snapshots.export.create` | `hoody vm snapshots export create my-resource my-label` |
 | `hoody vm snapshots export delete` | destructive | Release a prepared snapshot export | `vm.snapshots.export.delete` | `hoody vm snapshots export delete my-resource my-label` |
-| `hoody vm snapshots export get` | read | Download one part of a prepared snapshot export (save it with --out-file) | `vm.snapshots.export.getPart` | `hoody vm snapshots export get my-resource my-label --part 0` |
+| `hoody vm snapshots export get` | read | Download one part of a prepared snapshot export (save it with --out-file) | `vm.snapshots.export.getPart` | `hoody vm snapshots export get my-resource my-label --part 0 --out-file <out-file>` |
 | `hoody vm snapshots list` | read | List a VM's snapshots | `vm.snapshots.list` | `hoody vm snapshots list my-resource` |
 | `hoody vm snapshots restore` | destructive | Roll a VM that is not running back to a snapshot, replacing its disk, UEFI varstore and TPM state | `vm.snapshots.restore` | `hoody vm snapshots restore my-resource my-label` |
-| `hoody vm start` | write | Start a VM. A refused start is reported in the VM's `error` and `reason`: poll `hoody vm get <name>` until it reads Running or Failed | `vm.vms.start` | `hoody vm start my-resource` |
-| `hoody vm stop` | write | Stop a VM gracefully: ask its guest to power down | `vm.vms.stop` | `hoody vm stop my-resource --grace-seconds 10` |
+| `hoody vm start` | write | Start a VM. A refused start is reported in the VM's `error`: poll `hoody vm get <name>` until it reads Running or Failed | `vm.vms.start` | `hoody vm start my-resource` |
+| `hoody vm stop` | write | Stop a VM gracefully: ask its guest to power down | `vm.vms.stop` | `hoody vm stop my-resource` |
 | `hoody vm stop` | destructive | Force a VM to stop without waiting for its guest | `vm.vms.forceStop` | `hoody vm stop my-resource --force` |
 | `hoody vm templates list` | read | List the templates VMs can be created from | `vm.templates.list` | `hoody vm templates list` |
 | `hoody vm unidentifiedruns force markdead` | destructive | Mark an unidentified run as dead | `vm.unidentifiedRuns.forceMarkDead` | `hoody vm unidentifiedruns force markdead 4f1c9a2e7b3d5a60 --confirm-run 4f1c9a2e7b3d5a60` |

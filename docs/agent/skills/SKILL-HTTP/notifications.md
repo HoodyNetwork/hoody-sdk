@@ -1,4 +1,4 @@
-> _**HTTP skill · `notifications` namespace** · ~11,305 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `notifications` namespace** · ~11,418 tokens · hoody-sdk v1.0.13_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -64,7 +64,7 @@ Whoever has this address can read, send and dismiss this computer's notification
 - **Android, or a desktop browser:** open the address, tap **Enable** under "Alerts on this device" and allow notifications.
 - **iPhone or iPad (iOS 16.4 or later):** open it in Safari, Share, **Add to Home Screen**, open the page from the new icon, then tap **Enable**. A plain Safari tab cannot receive alerts.
 - A device that was set up before for one display only: tap **Get alerts for all displays instead**.
-- The page can be closed afterwards. To stop: **Turn off on this device** on the same page.
+- The page can be closed afterwards. To stop: **Turn off on this device** on the same page, then close it.
 
 Then check it and send a test:
 
@@ -105,13 +105,13 @@ Bring back what was dismissed for one display (what was dismissed without a disp
 - **The live stream.** `GET /api/v1/notifications/stream` takes `displays`: `"all"`, `"*"`, or a comma list of 1–5-digit IDs (each may carry a leading `:`). WS if `Upgrade`; else SSE (`connected`, 15 s `heartbeat`, `notification`, and `resync` when the subscriber fell behind; WS sends `resync` too). `displays` is required for SSE; a WS connection without it receives no notification messages until it subscribes (the Ping and `heartbeat` still arrive). Over WS the kit sends, once per heartbeat interval (default 30 s), a protocol Ping plus the same JSON `heartbeat` message (`{"type":"heartbeat","timestamp":…}`). WS clients send `{"type":"subscribe"|"unsubscribe","displays":[...]}`.
 - **Icons.** `GET /api/v1/notifications/{display}` → pick an entry with `has_icon: true` → take the last path segment of its `icon_url` as `iconId` → `GET /api/v1/notifications/icons/{iconId}`. Honours `If-None-Match`/`If-Modified-Since`. At present no entry has an icon: the computer keeps the picture of an alert under a name this kit does not find, so `has_icon` is always `false`.
 - **How an alert reaches a device.** A display the kit cannot start answers `503`. The kit hands the alert to the display's `notify-send`; the entry then reaches the notification history, which the kit watches. The kit broadcasts each new row on its stream and attempts a Web Push to the enrolled devices whose display filter includes that display; a device in a failure cooldown, or past the push queue's capacity, is skipped, and a device that receives it shows an OS notification. It works in Android browsers, desktop Chrome, Edge and Firefox (while the browser app runs) and Safari on macOS 13 or later. For an alert that must not be missed, the notification history stays the source of truth: read it back.
-- **Enrolled devices.** In `GET /api/v1/notifications/push/subscriptions` each row has the device's push service, the page origin and its count of failed deliveries. `POST /api/v1/notifications/push/test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `DELETE /api/v1/notifications/push/subscriptions/{id}` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page. A device enrolls from the kit page, which registers the browser's own push subscription; a caller can only relay a subscription a browser made (`POST /api/v1/notifications/push/subscriptions`, with that page's `Origin`). HTTP: `GET /api/v1/notifications/push/subscriptions`, `POST /api/v1/notifications/push/test`, `DELETE /api/v1/notifications/push/subscriptions/{id}`.
+- **Enrolled devices.** In `GET /api/v1/notifications/push/subscriptions` each row has the device's push service, the page origin and its count of failed deliveries. `POST /api/v1/notifications/push/test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `DELETE /api/v1/notifications/push/subscriptions/{id}` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page and close the page: while it is open it still shows alerts. A device enrolls from the kit page, which registers the browser's own push subscription; a caller can only relay a subscription a browser made (`POST /api/v1/notifications/push/subscriptions`, with that page's `Origin`). HTTP: `GET /api/v1/notifications/push/subscriptions`, `POST /api/v1/notifications/push/test`, `DELETE /api/v1/notifications/push/subscriptions/{id}`.
 - Kit slug is `n`; use `n-N` in kit URLs.
 - `dismiss.notificationIds` takes 1–1000 entries; non-integer ones are silently dropped (`[12,"13"]` dismisses only `12`; errors in Example 4). A scope holds at most 10,000 dismissed ids; a request past that is a `400` and changes nothing. `displayId` strips leading `:`.
 - `POST /api/v1/notifications/notify` limits: `summary` ≤200 and `body` ≤1000 by default, `category` ≤50, `expire_time` 0–300000 ms (0: never expires); `urgency` ∈ `low|normal|critical`; `display` 1–40000.
 - `list.display` is one display number, a comma list of them (`2,3`) or `all`; `connect.displays` accepts `all`, `*`, or a comma list of 1–5-digit IDs, each optionally `:`-prefixed (`1000` and `20001` are valid; 6+ digits rejected).
 - `list.limit` `[1,1000]` def 100 per request; forward start points `since`/`after_id`, continuation `cursor` (a `next_cursor` value; not combinable with `since`/`after_id`); `username`/`session` 1–100 ASCII alnum.
-- `username`/`session` are owner filters, with specific displays and with `all`: only history files named for that owner are read (`<username>-<session>-notifications.json`, `<username>-display-<N>-notifications.json`), so the generic `display-<N>`/`user-<N>` history is excluded. A `session` filter also excludes the `<username>-display-<N>` files, which carry no session. The display selection still filters the rows read.
+- `username`/`session` are owner filters, with specific displays and with `all`: only history files named for that owner are read (`<username>-<session>-notifications.json`, `<username>-display-<N>-notifications.json`), so the generic `display-<N>` history is excluded. `user-<N>-notifications.json` is session `<N>` of the account `user`; an older service excludes it too. A `session` filter also excludes the `<username>-display-<N>` files, which carry no session. The display selection still filters the rows read.
 - Dismissal scope on `GET /api/v1/notifications/{display}`: every returned row is checked against the global dismissals and against its own display's scoped dismissals, for one display, a multi-display list (`2,3`) and `all` alike. A dismissal scoped to `:2` hides that id on `:2` everywhere it is listed; the same id on `:3` stays visible. A dismissal without `displayId` also hides the next alert with that id on another display. A dismissal covers the notification and its later updates (a progress display, for example): they are missing from the lists and do not reach the phones. When the display's notification service restarts, the numbers start again: a new alert that gets a dismissed number is listed and pushed, and needs its own dismissal.
 - `iconId` ext whitelist `jpg|jpeg|png|webp|avif|gif|bmp`; traversal rejected.
 - WS: per-IP caps, origin allow-list, closes at a heartbeat tick when two heartbeats have gone by with no inbound frame of any kind (a Pong, Ping, text or binary frame resets the count).
@@ -156,7 +156,7 @@ curl -sX POST "$KIT/api/v1/notifications/notify" \
 **Step 2 — read it back.** `id` in the response is **per-display**, not global; the dismiss compound key is `(displayId, id)`. Capture both. The entry is in the list about a second after the send.
 
 ```bash
-ENTRY=$(curl -sf "$KIT/api/v1/notifications/2?limit=10" \
+ENTRY=$(curl -sSf "$KIT/api/v1/notifications/2?limit=10" \
   | jq '.data.notifications[] | select(.category=="ci-build") | {id, display_id}' | head -n 4)
 echo "$ENTRY"
 ```
@@ -173,7 +173,7 @@ for D in 2 3; do
     -d "{\"display\":\"$D\",\"summary\":\"Maintenance in 5m\",\"urgency\":\"critical\",\"category\":\"maintenance\"}"
 done
 sleep 2   # an entry is in the list about a second after the send
-curl -sf "$KIT/api/v1/notifications/2,3?limit=20" \
+curl -sSf "$KIT/api/v1/notifications/2,3?limit=20" \
   | jq '.data.notifications[] | select(.category=="maintenance") | {id, display_id}'
 ```
 
@@ -198,12 +198,12 @@ curl -sX POST "$KIT/api/v1/notifications/notify" \
 
 ### 4. Dismiss a list of notifications, scoped to one display
 
-**Goal:** after handling a batch of toasts in your UI, hide them on display `:2` without affecting display `:3`. Dismiss only entries you sent, or ones the person asked you to clear: the example takes the ones of Example 1 by their `category`. Warning: Send `notificationIds` as **integers** — non-integer elements are dropped. An empty array returns `400 "notificationIds must be a non-empty array of integers"`; a non-empty array with no valid integer returns `400 "notificationIds must contain valid integer IDs"`. Warning: Scoped dismiss (with `displayId`) hides those ids on display `:2` only: the rows disappear from `GET /api/v1/notifications/2`, `GET /api/v1/notifications/2,3` and `GET /api/v1/notifications/all` alike, while entries on `:3` that share an id stay visible. To hide an id on every display, omit `displayId` (Example 5 shows how to undo it: `DELETE /api/v1/notifications/dismiss` without `displayId` clears every scope).
+**Goal:** after handling a batch of toasts in your UI, hide them on display `:2` without affecting display `:3`. Dismiss only entries you sent, or ones the person asked you to clear: the example takes the ones of Example 1 by their `category`. Ids start again after a restart: when another entry of the same display that is not yours has the same id, older or newer, leave that id out, or it is hidden too (the example does that for the last 1000 entries). Warning: Send `notificationIds` as **integers** — non-integer elements are dropped. An empty array returns `400 "notificationIds must be a non-empty array of integers"`; a non-empty array with no valid integer returns `400 "notificationIds must contain valid integer IDs"`. Warning: Scoped dismiss (with `displayId`) hides those ids on display `:2` only: the rows disappear from `GET /api/v1/notifications/2`, `GET /api/v1/notifications/2,3` and `GET /api/v1/notifications/all` alike, while entries on `:3` that share an id stay visible. To hide an id on every display, omit `displayId` (Example 5 shows how to undo it: `DELETE /api/v1/notifications/dismiss` without `displayId` clears every scope).
 
 ```bash
 KIT="https://${P}-${C}-n-1.${N}.computers.hoody.com"
-IDS=$(curl -sf "$KIT/api/v1/notifications/2?limit=50" \
-  | jq -c '[.data.notifications[] | select(.category=="ci-build") | .id]')   # e.g. [2,3,4]
+IDS=$(curl -sSf "$KIT/api/v1/notifications/2?limit=1000" \
+  | jq -c '[.data.notifications | group_by(.id)[] | select(all(.category=="ci-build")) | .[0].id]')   # e.g. [2,3,4]
 # notificationIds must hold at least one id, so skip an empty listing
 if [ "$(printf '%s' "$IDS" | jq 'length')" -gt 0 ]; then
   curl -sX POST "$KIT/api/v1/notifications/dismiss" \
@@ -222,12 +222,12 @@ fi
 
 ```bash
 KIT="https://${P}-${C}-n-1.${N}.computers.hoody.com"
-ICON=$(curl -sf "$KIT/api/v1/notifications/2?limit=10" \
+ICON=$(curl -sSf "$KIT/api/v1/notifications/2?limit=10" \
   | jq -r '[.data.notifications[] | select(.has_icon)][0].icon_url // empty' | sed 's|.*/||')
-[ -n "$ICON" ] || { echo "no entry has an icon"; exit 0; }
+[ -n "$ICON" ] || echo "no entry has an icon"
 # First fetch — download the icon and keep the response headers:
-curl -s -D headers.txt -o "$ICON" "$KIT/api/v1/notifications/icons/$ICON"
-ETAG=$(awk '/^[Ee][Tt][Aa][Gg]:/{print $2}' headers.txt | tr -d '\r')
+[ -n "$ICON" ] && curl -sSf -D headers.txt -o "$ICON" "$KIT/api/v1/notifications/icons/$ICON" &&
+ETAG=$(awk '/^[Ee][Tt][Aa][Gg]:/{print $2}' headers.txt | tr -d '\r') &&
 # Revalidate — server returns 304 if unchanged (-I sends HEAD, so nothing is downloaded):
 curl -sI -H "If-None-Match: $ETAG" "$KIT/api/v1/notifications/icons/$ICON"
 ```
@@ -239,7 +239,7 @@ curl -sI -H "If-None-Match: $ETAG" "$KIT/api/v1/notifications/icons/$ICON"
 ```bash
 KIT="https://${P}-${C}-n-1.${N}.computers.hoody.com"
 SINCE=$(( $(date +%s%3N) - 60000 ))   # last 60s
-curl -sf "$KIT/api/v1/notifications/2?limit=100&since=$SINCE&after_id=10" \
+curl -sSf "$KIT/api/v1/notifications/2?limit=100&since=$SINCE&after_id=10" \
   | jq '.data | {count, has_more, next_cursor, last_id: ([.notifications[].id] | max)}'
 ```
 
@@ -250,11 +250,12 @@ curl -sf "$KIT/api/v1/notifications/2?limit=100&since=$SINCE&after_id=10" \
 ```bash
 KIT="https://${P}-${C}-n-1.${N}.computers.hoody.com"
 # First read: the newest page. Keep its next_cursor (null only when nothing is listed).
-CUR=$(curl -sf "$KIT/api/v1/notifications/all?limit=50" | jq -r '.data.next_cursor // empty')
+FIRST=$(curl -sSf "$KIT/api/v1/notifications/all?limit=50") &&
+CUR=$(jq -r '.data.next_cursor // empty' <<<"$FIRST") &&
 # Each poll: follow next_cursor while has_more; every page is the OLDEST rows past the cursor.
 while :; do
   Q=${CUR:+cursor=$CUR}
-  PAGE=$(curl -sf "$KIT/api/v1/notifications/all?limit=1000&${Q:-since=0}") \
+  PAGE=$(curl -sSf "$KIT/api/v1/notifications/all?limit=1000&${Q:-since=0}") \
     || { echo "page request failed (a 429 waits for Retry-After); resume from cursor $CUR" >&2; break; }
   echo "$PAGE" | jq -c '.data.notifications[]'   # handle the rows (oldest first)
   CUR=$(echo "$PAGE" | jq -r '.data.next_cursor // empty')
@@ -269,7 +270,7 @@ done
 ```bash
 KIT="https://${P}-${C}-n-1.${N}.computers.hoody.com"
 SINCE=$(( $(date +%s%3N) - 86400000 ))   # last 24h
-curl -sf "$KIT/api/v1/notifications/2?limit=200&since=$SINCE&username=alex&session=sessabc" \
+curl -sSf "$KIT/api/v1/notifications/2?limit=200&since=$SINCE&username=alex&session=sessabc" \
   | jq '.data.notifications | length'
 ```
 

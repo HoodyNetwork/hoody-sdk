@@ -1,4 +1,4 @@
-> _**SDK skill · `terminal` namespace** · ~20,422 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `terminal` namespace** · ~20,890 tokens · hoody-sdk v1.0.13_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -49,11 +49,11 @@ const r = await client.terminal.run('make test', { terminalId: 100, timeout: 180
 console.log(r.exitCode, r.stdout);
 ```
 
-`client.terminal.run` is a helper of the SDK and not in the Reference. It resolves to `{ stdout, stderr, exitCode, timedOut }` without `.data`. With a `terminalId` it uses that terminal, or makes it when there is none, and stderr is part of `stdout`. Without a `timeout` it waits until the command has ended, however long it prints nothing, and rejects with `code: 'COMMAND_STILL_RUNNING'` when it still runs after 40 minutes: give a longer one a `timeout`, and one that may never end a `timeout` or a `signal`. After the timeout (in the terminals 5001 to 7999 it is 600 s without one) it resolves with `timedOut: true` and exit code 124. It rejects with `code: 'COMMAND_NOT_RUN'` when the terminal gave the command up before it started. In a terminal that is already yours, leave the `create` out.
+`client.terminal.run` is a helper of the SDK and not in the Reference. It resolves to `{ stdout, stderr, exitCode, timedOut }` without `.data`. With a `terminalId` it uses that terminal, or makes it when there is none, and stderr is part of `stdout`. Without a `timeout` it waits until the command has ended, however long it prints nothing, and rejects with `code: 'COMMAND_STILL_RUNNING'` when it still runs after 40 minutes: give a longer one a `timeout`, and one that may never end a `timeout` or a `signal`. After the timeout (in the terminals 5001 to 7999 it is 600 s without one) it resolves with `timedOut: true` and exit code 124. It rejects with `code: 'COMMAND_NOT_RUN'` when the terminal gave the command up before it started, but not when its `timeout` ended while it waited behind another command: that is `timedOut: true` too, and it never ran. In a terminal that is already yours, leave the `create` out.
 
-To ask yourself: `client.terminal.commands.run({ command: 'make test', timeout: 1800, wait: false }, { terminal_id: '100' }, slot)` answers at once with a `command_id` for `client.terminal.commands.get(commandId, undefined, slot)`. With `wait: true` the client gives up on the answer after 30 s while the command runs on.
+To ask yourself: `client.terminal.commands.run({ command: 'make test', timeout: 1800, wait: false }, { terminal_id: '100' }, slot)` answers at once with a `command_id` for `client.terminal.commands.get(commandId, undefined, slot)`. With `wait: true` and a `timeout` the call itself waits until the command has ended or its `timeout` is over; without a `timeout` the client gives up after 30 s while the command runs on. If `status` is still `running` or `queued` in the answer, ask with `commands.get`.
 
-- **Always give `commands.run` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124, and the command runs on. `exit_code` is the command's own only when `completion` is `marker`.
+- **Always give `commands.run` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124. A command that was running runs on (a one-off without a terminal of its own, workflow 2, is ended); one that was still waiting behind an earlier command (`started: false`) is never run. `exit_code` is the command's own only when `completion` is `marker`.
 - **No answer, or the connection dropped? Do not send the command again: it may be running.** Ask with its `command_id`. Without one, list the terminal's commands: `client.terminal.commands.list('100', slot)`. Old results drop off that list, so a missing command or a `404` does not prove that it never ran.
 - **Still `running` and `stdout` does not grow? It may wait for an answer** ("Proceed? [Y/n]", a password). Look at the end of `stdout` (while `client.terminal.run` waits, read the screen with `client.terminal.sessions.getSnapshot({ terminal_id: '100' }, slot)`), then type the answer into the terminal: `client.terminal.sessions.write({ input: 'y' }, { terminal_id: '100' }, slot)`. Say yes only to what the person asked for; a password they type themselves in that terminal's page. Do not send a second command for it: that one waits for the first. Once something was typed, a command that has already timed out can no longer be cancelled by its id (409). Better: start the command so that it does not ask (`apt-get -y`).
 - `stdout_truncated: true` in the result: the output was longer than the server keeps. `client.terminal.run` rejects then with `code: 'OUTPUT_TRUNCATED'`; what there is stands in `err.result`. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
@@ -93,6 +93,10 @@ await client.terminal.sessions.paste({ text: 'some text' }, at, slot); // withou
 ### 5. Computer introspection
 
 `processes.list`, `processes.get`, `processes.signal`, `system.listPorts`, `system.getStats`, `system.listDisplays`, `system.listDaemonPrograms`, `system.reboot`/`system.shutdown`. `processes.list` and `system.listPorts` answer in a single response with no pages (`processes.list` takes `limit`, `sort` and `filter`; `system.listPorts` takes `protocol: 'tcp' | 'udp'`, one value, omitted for both). Call `processes.list`, `system.listPorts` and `sessions.list` directly; each returns one response and has no paging helpers.
+
+- **What uses the memory?** `processes.list` with `{ sort: 'memory', limit: 3 }` gives the three biggest, biggest first; the size in bytes is `rss`. `sort` takes `cpu`, `memory`, `pid` or `name`.
+- `system.getStats` counts memory inside the computer: total minus available. `client.api.computers.getStats` measures from outside and can show another figure: say which one you report. `free` and `/proc/meminfo` show the computer's own memory too.
+- **Processor load:** `data.cpu.usage_percent` of `client.terminal.system.getStats()`. Ask twice, 2 seconds apart, and take the second answer: it is the mean since the call before, and 0 on the first. 100 means all the processors the computer may use. Do not work it out from `user`, `system` and `idle` there, from `/proc/stat` or from the first lines of `top`: they count other computers of the server too.
 
 ### 6. Spawn a durable agent CLI (Claude Code, Codex, …) and reattach later
 
@@ -135,11 +139,11 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Quirks & gotchas
 
-- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `client.api.computers.proxy.setPasswordGroup`, `client.api.computers.proxy.setTokenGroup` or `client.api.computers.proxy.setIpGroup`, and that group's access to `terminal`; a password group is then enough for `terminal`, everybody without the password gets 401; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
-- **A command is not typed into a program somebody has open in that terminal** (an editor, a Python prompt, a y/n question): the answer is `409 PROGRAM_IN_FRONT` and nothing runs. Two cases cannot be seen and still take the command as input: a session over SSH, and a question of `sh` or `dash`. An entry that waits for more after Enter (an open quote) swallows the command, which then does not run. For a script use `client.terminal.run`. Without a number, `client.terminal.commands.run` takes terminal 1, the one the Hub opens. Leave the number out: `ephemeral` with a terminal number is refused with `409`, and nothing runs, when somebody has opened that terminal or it has a display; any other terminal is turned into a throwaway session that runs the command. A throwaway session's result can be read for 5 minutes (`client.terminal.commands.get(commandId, undefined, { serviceIndex: 0 })`), and its commands get 600 s unless you give a `timeout`. Commands on one terminal run one after the other, and the time in the queue counts against each `timeout`: behind a command that hangs, later ones can time out without ever running.
+- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as any user of the computer, root included, whatever user the terminal was made with: read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with root on this computer. For wider audiences, gate the computer (§ How to gate: an auth group via `client.api.computers.proxy.setPasswordGroup`, `client.api.computers.proxy.setTokenGroup` or `client.api.computers.proxy.setIpGroup`, and that group's access to `terminal`; a password group is then enough for `terminal` (401 without the password), except for those whom another group already lets in, also by `*`: read the rules first; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
+- **A command is not typed into a program somebody has open in that terminal** (an editor, a Python prompt, a y/n question): the answer is `409 PROGRAM_IN_FRONT` and nothing runs. Three cases are not refused and still take the command as input: a session over SSH, a question of `sh` or `dash`, and a program the terminal itself was started with, while nobody has typed there yet. An entry that waits for more after Enter (an open quote) swallows the command, which then does not run. For a script use `client.terminal.run`. Without a number, `client.terminal.commands.run` takes terminal 1, the one the Hub opens. Leave the number out: `ephemeral` with a terminal number is refused with `409`, and nothing runs, when somebody has opened that terminal or it has a display; any other terminal is turned into a throwaway session that runs the command. A throwaway session's result can be read for 5 minutes (`client.terminal.commands.get(commandId, undefined, { serviceIndex: 0 })`), and its commands get 600 s unless you give a `timeout`. Commands on one terminal run one after the other, and the time in the queue counts against each `timeout`: behind a command that hangs, later ones can time out without ever running.
 - `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
 - `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true` is refused rather than attached to terminal 1, and `sessions.read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
-- **Display pairing.** `sessions.create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `commands.run` differs: a session it has to create is configured from the request URL, where `display=N` (or its alias `display_id=N`) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
+- **Display pairing.** `sessions.create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `commands.run` differs: a session it has to create on a `terminal-N` host always gets `DISPLAY=:N`, whatever display you send: for another display use `sessions.create` first. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
 - **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
@@ -176,7 +180,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Examples
 
-`P`, `C` and `N` are the project id, the computer id and the server name, from `computers.get` (`client.api.computers.get(computerId)`). **The `terminal-N` hostname selects the terminal:** `terminal_id` is set from `N`, whatever you send. In the SDK `{ serviceIndex: N }` in the template-vars argument picks the host. It follows the body, path and options arguments. `commands.run` takes `terminal_id`, `ephemeral`, `defer_pid`, `display` and `ssh_*` in the options, `wait` and `timeout` in the body; `sessions.create` has no options and takes all its fields in the body.
+`P`, `C` and `N` are the project id, the computer id and the server name, from `computers.get` (`client.api.computers.get(computerId)`). **The `terminal-N` hostname selects the terminal:** `terminal_id` is set from `N`, whatever you send. In the SDK `{ serviceIndex: N }` in the template-vars argument picks the host. It follows the body, path and options arguments. `commands.run` takes `terminal_id`, `ephemeral`, `defer_pid` and `ssh_*` in the options, `wait` and `timeout` in the body; `sessions.create` has no options and takes all its fields in the body.
 
 ### 1. WebSocket attach for live streaming
 
@@ -195,7 +199,7 @@ ws.sendJsonData({ command: '{', columns: 120, rows: 30 }); // initial dimensions
 await client.terminal.sessions.write({ input: 'echo VIA_WRITE' }, { terminal_id: '102' }, slot); // enter defaults to true
 ```
 
-`readonly=true` blocks input from this client only; other attached clients keep their write rights. Cleanup: `sessions.delete('102')`.
+`readonly=true` blocks input from this client only; other attached clients keep their write rights. Cleanup, only for a terminal that you created: `sessions.delete('102')`.
 
 ### 2. Computer introspection — processes, ports, resources, displays, daemon-config
 
@@ -210,7 +214,9 @@ const cfg = await client.terminal.system.listDaemonPrograms();
 const init = await client.terminal.processes.get(1);
 ```
 
-Warning: `system.reboot` and `system.shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer.
+The port list leaves out a server that listens only on `127.0.0.1` or `::1`. A port that is missing there may still be in use; on a default computer a server on `127.0.0.1` also answers at the port's public address.
+
+Warning: `system.reboot` and `system.shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer. With a delay the answer comes at once and the computer goes off later; its status can still say `running` for several minutes after that, and after a shutdown it stays off until somebody starts it.
 
 ### 3. SSH session through the terminal kit
 
@@ -235,7 +241,7 @@ An SSH session always answers `commands.run` asynchronously, even with `wait: tr
 
 **Without that user, the identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end). With that user and no key, a host seen for the first time is accepted and remembered, and one that shows another key later is refused. With the key, only that key is accepted, with or without the user. Give the key before you send a password over a network you do not trust.
 
-To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
+To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (in a JSON body the port is a string, `"1081"`: a number is ignored and 1080 is used; plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
 ### 4. `defer_pid` — schedule a command to run after a parent process exits
 
@@ -283,8 +289,8 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.terminal.sessions`: captureScreenshot, connect, create, delete, getAutomationStatus, getSnapshot, list, paste, pressKeys, read, reportDiagnostics, search, sendMouseEvents, wait, write, saveScreenshot, createSsh, createLocal, createDesktop
 - `client.terminal.commands`: cancel, get, list, run, runSsh
 - `client.terminal`: run
-- `client.terminal.processes`: get, list, pause, resume, signal
 - `client.terminal.system`: getStats, listDaemonPrograms, listDisplays, listPorts, reboot, shutdown, stopDisplay
+- `client.terminal.processes`: get, list, pause, resume, signal
 - `client.terminal.keys`: list
 - `client.terminal.drops`: create, finalize, send, writeChunk
 - `client.terminal.kit`: getAutomationStats, getCapabilities, getHealth
@@ -738,88 +744,6 @@ client.terminal.run(command: string, options?: TerminalExecOptions)
 
 ---
 
-### `client.terminal.processes` (5) — System process introspection and signalling
-
-#### `get` — Get process details by PID
-
-```typescript
-client.terminal.processes.get(pid: number)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `pid` | path | Process ID |
-
-**HTTP:** `GET /api/v1/system/processes/{pid}`
-**CLI:** `hoody terminal processes get <pid>`
-
----
-
-#### `list` — List all system processes
-
-```typescript
-client.terminal.processes.list(options?: { sort?: "cpu" | "memory" | "pid" | "name"; limit?: number; filter?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `sort` | query | Sort by field: cpu, memory, pid, name (default: pid) |
-| `limit` | query | Maximum number of processes to return (default: 1000) |
-| `filter` | query | Keep processes whose name or command line contains this text (case-sensitive, at most 255 bytes) |
-
-**HTTP:** `GET /api/v1/system/processes`
-**CLI:** `hoody terminal processes list`
-
----
-
-#### `pause` — Freeze (SIGSTOP) a process or process tree
-
-```typescript
-client.terminal.processes.pause(data: TerminalProcessesPauseRequest)
-```
-
-**Body:** `{ pid: int, name: string, include_descendants: bool }`
-
-- `pid` — Process ID to freeze (mutually exclusive with name). PIDs 1 (init), 2 (kthreadd), the server's own PID, and the server's parent PID are guarded (freezing them would wedge the host or the daemon) and are rejected with 403.
-- `name` — Process name (case-insensitive `comm` match that freezes EVERY matching process; mutually exclusive with pid). NOTE: Linux truncates `comm` to TASK_COMM_LEN-1 = 15 chars; a name longer than 15 characters silently matches nothing.
-
-**HTTP:** `POST /api/v1/system/processes/freeze`
-**CLI:** `hoody terminal processes pause`
-
----
-
-#### `resume` — Unfreeze (SIGCONT) a process or process tree
-
-```typescript
-client.terminal.processes.resume(data: TerminalProcessesResumeRequest)
-```
-
-**Body:** `{ pid: int, name: string, include_descendants: bool }`
-
-- `pid` — Process ID to unfreeze (mutually exclusive with name). The guarded-PID set (1, 2, self, parent) is the same as for freeze; calling unfreeze on a guarded PID returns 403.
-- `name` — Process name (case-insensitive comm match; mutually exclusive with pid). NOTE: Linux truncates `comm` to 15 chars; longer names silently match nothing.
-
-**HTTP:** `POST /api/v1/system/processes/unfreeze`
-**CLI:** `hoody terminal processes resume`
-
----
-
-#### `signal` — Send signal to process(es)
-
-```typescript
-client.terminal.processes.signal(data: TerminalProcessesSignalRequest)
-```
-
-**Body:** `{ pid: int, name: string, signal: string | int, force: bool }`
-
-- `pid` — Process ID to signal (mutually exclusive with name)
-- `name` — Process name to signal - signals ALL matching processes (mutually exclusive with pid)
-
-**HTTP:** `POST /api/v1/system/process/signal`
-**CLI:** `hoody terminal processes signal`
-
----
-
 ### `client.terminal.system` (7) — OS-level operations
 
 #### `getStats` — Get system resources and statistics
@@ -918,6 +842,88 @@ client.terminal.system.stopDisplay(display: number)
 
 **HTTP:** `POST /api/v1/system/displays/{display}/stop`
 **CLI:** `hoody terminal system displays stop <display>`
+
+---
+
+### `client.terminal.processes` (5) — System process introspection and signalling
+
+#### `get` — Get process details by PID
+
+```typescript
+client.terminal.processes.get(pid: number)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `pid` | path | Process ID |
+
+**HTTP:** `GET /api/v1/system/processes/{pid}`
+**CLI:** `hoody terminal processes get <pid>`
+
+---
+
+#### `list` — List all system processes
+
+```typescript
+client.terminal.processes.list(options?: { sort?: "cpu" | "memory" | "pid" | "name"; limit?: number; filter?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `sort` | query | Sort by field: cpu, memory, pid, name (default: pid) |
+| `limit` | query | Maximum number of processes to return (default: 1000) |
+| `filter` | query | Keep processes whose name or command line contains this text (case-sensitive, at most 255 bytes) |
+
+**HTTP:** `GET /api/v1/system/processes`
+**CLI:** `hoody terminal processes list`
+
+---
+
+#### `pause` — Freeze (SIGSTOP) a process or process tree
+
+```typescript
+client.terminal.processes.pause(data: TerminalProcessesPauseRequest)
+```
+
+**Body:** `{ pid: int, name: string, include_descendants: bool }`
+
+- `pid` — Process ID to freeze (mutually exclusive with name). PIDs 1 (init), 2 (kthreadd), the server's own PID, and the server's parent PID are guarded (freezing them would wedge the host or the daemon) and are rejected with 403.
+- `name` — Process name (case-insensitive `comm` match that freezes EVERY matching process; mutually exclusive with pid). NOTE: Linux truncates `comm` to TASK_COMM_LEN-1 = 15 chars; a name longer than 15 characters silently matches nothing.
+
+**HTTP:** `POST /api/v1/system/processes/freeze`
+**CLI:** `hoody terminal processes pause`
+
+---
+
+#### `resume` — Unfreeze (SIGCONT) a process or process tree
+
+```typescript
+client.terminal.processes.resume(data: TerminalProcessesResumeRequest)
+```
+
+**Body:** `{ pid: int, name: string, include_descendants: bool }`
+
+- `pid` — Process ID to unfreeze (mutually exclusive with name). The guarded-PID set (1, 2, self, parent) is the same as for freeze; calling unfreeze on a guarded PID returns 403.
+- `name` — Process name (case-insensitive comm match; mutually exclusive with pid). NOTE: Linux truncates `comm` to 15 chars; longer names silently match nothing.
+
+**HTTP:** `POST /api/v1/system/processes/unfreeze`
+**CLI:** `hoody terminal processes resume`
+
+---
+
+#### `signal` — Send signal to process(es)
+
+```typescript
+client.terminal.processes.signal(data: TerminalProcessesSignalRequest)
+```
+
+**Body:** `{ pid: int, name: string, signal: string | int, force: bool }`
+
+- `pid` — Process ID to signal (mutually exclusive with name)
+- `name` — Process name to signal - signals ALL matching processes (mutually exclusive with pid)
+
+**HTTP:** `POST /api/v1/system/process/signal`
+**CLI:** `hoody terminal processes signal`
 
 ---
 

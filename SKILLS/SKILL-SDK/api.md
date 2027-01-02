@@ -1,4 +1,4 @@
-> _**SDK skill · `api` namespace** · ~96,715 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `api` namespace** · ~101,491 tokens · hoody-sdk v1.0.13_
 
 # `api` — Platform control plane: identity, projects, computers, billing, vault
 
@@ -56,23 +56,25 @@ The jobs below are complete: open Quirks or the Reference only for something tha
 
 - "Put it online": workflow 15. Any other share, and every change of the rules below, needs a yes of its own (`SKILL-SDK.md § Proxy URLs`, "How to gate"), any restriction first. YOLO mode, trust grants and a yes to building the site are not that yes. Tell them who can open it: everybody, or who has the password.
 - An address is public: never put a key or a password into an alias name or a target path. A key for an app is not an alias; a key for a Bot is workflow 10.
-- An alias to `terminal`, `files`, `agent`, `display`, `desktop` or `code` hands out the whole computer: never without a password.
+- An alias to `terminal`, `files`, `display`, `desktop` or `code` hands out the whole computer: never without a password.
 
 **Who can open it now?** `client.api.computers.proxy.getEffectivePermissions(computerId)` gives the rules of the computer and its project together, without passwords or keys (`client.api.computers.proxy.getPermissions` shows the stored ones). `default` `allow` without groups: everybody who has an address. `computer_rules` and `project_rules` say whether these rules count already: at `on_the_way` or `not_in_force` older ones can still let people in, so don't call it closed yet. Its aliases: `client.api.computers.get(id, { include_proxy_domains: true })` (a boolean), in `proxy_domains`, each with its `url`; only the owner gets that list, and the built-in kit URLs are not in it. The rules hold at every address for people in the project too (workflow 3): their account opens none. Not covered by these rules: Bot URLs (`client.api.botUrls.list`) and an SSH key set on the computer. If you cannot read the rules, say openly that you do not know who can open it.
 
-**a) Not for everybody? First the password, then the address.** Read the rules as above: `file_version` is the `N` below, and each write raises it by one. If they already have a group of your name or a rule for your port, take another group name or ask: a `set` replaces what is there. **It closes every other `http` port of the computer too**, also public sites and webhooks: the first point below the example keeps those open.
+**a) Not for everybody? First the password, then the address.** Take no password of exactly 64 hex characters (what `openssl rand -hex 32` makes): it is taken for a ready-made hash, and the login fails. Read the rules as above: `file_version` is the `N` below, and each write raises it by one. A `set` replaces an existing group: take a new name like `site-3000-login` (at most 5 digits) or `site-open-8080` (others of the project are hidden here, and your group would get their rights). A group that already opens your port, also by `*`, still opens it without your password: ask who keeps access. **The password closes every other `http` port of the computer up to 60000 too**, also public sites and webhooks: the first point below the example keeps those open.
 
 ```ts
 const proxy = client.api.computers.proxy;
 const { groups, file_version: n } = (await proxy.getEffectivePermissions(computerId)).data;
-if (groups.some((g) => g.name === 'site-3000')) throw new Error('site-3000 exists: a set would replace it');
-await proxy.setPasswordGroup(computerId, 'site-3000', { username, password, salt }, { ifMatch: `file:v${n}` });
-await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', access: [3000] }, { ifMatch: `file:v${n + 1}` });
+if (groups.some((g) => g.name === 'site-3000-login')) throw new Error('site-3000-login exists: a set would replace it');
+await proxy.setPasswordGroup(computerId, 'site-3000-login', { username, password, salt }, { ifMatch: `file:v${n}` });
+await proxy.setGroupPermission(computerId, 'site-3000-login', { program: 'http', access: [3000] }, { ifMatch: `file:v${n + 1}` });
 ```
 
-- **Now every `http` port of the computer asks for this password, and only 3000 opens with it.** If other sites must stay open to everybody, add an IP group `0.0.0.0/0` whose `http` list names their ports: `client.api.computers.proxy.setIpGroup(computerId, 'open-sites', { range: '0.0.0.0/0' }, { ifMatch })`, then `client.api.computers.proxy.setGroupPermission(computerId, 'open-sites', { program: 'http', access: [8080] }, { ifMatch })`, here with the version one higher. This opens exactly those ports to everybody, also where the default is `deny`: there, name only ports the person wants public.
+- **Now every `http` port of the computer up to 60000 asks for this password, and only 3000 opens with it.** If other sites must stay open to everybody, add an IP group `0.0.0.0/0` whose `http` list names all their ports (take an unused name, and read `file_version` again first: the two writes above raised it by two): `client.api.computers.proxy.setIpGroup(computerId, 'site-open-8080', { range: '0.0.0.0/0' }, { ifMatch })`, then `client.api.computers.proxy.setGroupPermission(computerId, 'site-open-8080', { program: 'http', access: [8080] }, { ifMatch })`, here with the version one higher. This opens exactly those ports to everybody who connects over IPv4 (over IPv6 they still get the login), also where the default is `deny`: there, name only ports the person wants public. An `http` port that neither it nor a password group names then answers 403 over IPv4, also under `allow`.
+- **One more port for the same login:** set the group's rule again with all its ports, such as `[3000,8080]`. The new list replaces the old one for that program: a port you leave out no longer opens with this login.
+- **A second login for the same site:** the two calls of the password example with a new user name and group, such as `site-03000-login`. Take back only that login: `client.api.computers.proxy.deleteGroup(computerId, group, { ifMatch })`. Keep one: without any password group the site is open again under `allow`, or, while a `0.0.0.0/0` group stands that lacks its port, open over IPv6 and 403 over IPv4. Test each login, and a visit without, after up to 90 seconds.
 - A server that speaks TLS itself stands under `https`, not `http`. Terminal, files, agent and every other program stay as open as before.
-- To close everything no group opens, set the default to `deny`: `client.api.computers.proxy.setDefault(computerId, { default: 'deny' }, { ifMatch })`. Ask first: it shuts out the owner and your own calls to the computer too, and visitors with an IPv6 address, because IP groups know IPv4 only. Back: the same call with `allow`, or `inherit` if the project's default applied before.
+- To close everything no group opens, set the default to `deny`: `client.api.computers.proxy.setDefault(computerId, { default: 'deny' }, { ifMatch })`. Ask first: it shuts out the owner and your own calls to the computer too, unless a password group opens the programs ("Make the login and work with it", below), and visitors with an IPv6 address, because IP groups know IPv4 only. Back: the same call with `allow`, or `inherit` if the project's default applied before.
 - **The computer's rules off for now, and back later.** Ask first: until they are back, everybody who has an address can open the terminal and the files too, unless the project has rules of its own, which then apply. Save them before you remove them; the saved rules hold credentials, so keep them private. (`client.api.computers.proxy.disable` does the opposite: it closes every address.)
 
 ```ts
@@ -81,7 +83,7 @@ const px = client.api.computers.proxy;
 const saved = (await px.getPermissions(computerId)).data!;
 await writeFile(`rules-${computerId}.json`, JSON.stringify(saved), { mode: 0o600, flag: 'wx' }); // the only copy; stops here if the file exists
 await px.deletePermissions(computerId, { ifMatch: `file:v${saved.file_version}` });
-// back, also in a later run, but only after a delete that worked (otherwise the rules are still there). 412: somebody changed the rules since; do not overwrite them, ask the person
+// back, also in a later run, but only after a delete that worked (refused, 412 too, or no answer: read the rules, they may be gone all the same, and ask the person first; a file_version one higher alone proves nothing). 412: somebody changed the rules since; do not overwrite them, ask the person
 const old = JSON.parse(await readFile(`rules-${computerId}.json`, 'utf8')) as typeof saved;
 const { project, groups, permissions, hooks, enable_proxy } = old;
 await px.setPermissions(computerId, { project, computer: computerId, groups, permissions, default: old.default, ...(hooks && { hooks }), ...(enable_proxy !== undefined && { enable_proxy }) } as Parameters<typeof px.setPermissions>[1], { ifMatch: `file:v${Number(old.file_version) + 1}` });
@@ -89,12 +91,30 @@ await px.setPermissions(computerId, { project, computer: computerId, groups, per
 
 After the delete read the effective rules once: `enable_proxy` `false` means that every link is off now: the project is switched off, or its rules have not reached the server yet. Then put the computer's rules back.
 
-- 428: the version (`If-Match`) is missing. 412: malformed, or the rules changed: read them again, then retry (not for "back" above).
+- 428: the version (`If-Match`) is missing. 412: malformed, or the rules changed: read them again, and retry only if your change still fits (not for "back" above).
 - A change usually counts within 20 seconds, but the old rules can apply for up to 90 seconds after the write, and for a moment every address can answer 403. While `computer_rules` or `project_rules` of the effective rules says `on_the_way`, wait once until `on_the_way_until` (`null` there: read again after 5 seconds). At `not_in_force` waiting alone may not help. Check from outside before you give the address away.
-- Other groups: `client.api.computers.proxy.setTokenGroup`, `client.api.computers.proxy.setJwtGroup`. The rules of the whole project are under `projects.proxy.*`; where computer and project set the same thing, the computer's wins.
+- Other groups: `client.api.computers.proxy.setTokenGroup`, `client.api.computers.proxy.setJwtGroup`. Alone they keep nobody out under the default `allow`: only `deny` does. `deny` closes every link that no group opens, for the owner and you too: ask first. Take a name that neither the computer nor its project uses: an existing group gets the new login, but keeps the access it had. The rules of the whole project are under `projects.proxy.*`; where computer and project set the same thing, the computer's wins.
 - In a Hoody Agent session the tools `hoody_proxy_permissions_get` and `hoody_proxy_permissions_set` do the same; the second, once a person approves, also makes a new password and shows it once: `site_password: {"port": 3000, "on": true}` for one website, a group `{"type": "password", "generate": true}` for anything else. They refuse token and JWT groups. For a token the person adds a key link in the Hub: the computer, then **Access**, **People or keys I pick**, **Add a key link**. The Hub cannot make a JWT group: that takes the call above, outside the Agent session.
 
-**One site for some addresses only** (here port 3000), the rest as it is: leave the default at `allow` and set two IP groups. `office` holds their addresses and opens 3000; `everyone` (`0.0.0.0/0`) lists every OTHER `http` port that must stay open (what listens now: `(await client.withComputer(computer)).terminal.system.listPorts()`). `office` alone restricts nobody. Stop and ask if the default is `deny` (these groups would then OPEN the ports they list), if there is a password group, or if a group of one of these names exists. IP groups match IPv4 only: a caller with an IPv6 address still gets in.
+**Make the login and work with it** (the whole computer closed, group `site-1-login`; steps 1 to 3 are those of `SKILL-SDK.md § Proxy URLs`, "How to gate", step 2 with the program `*`). First read and note the computer's own default, which the effective rules don't show: `client.api.computers.proxy.getSettings(computerId)`, `default` (`inherit` if nothing was set). The password stands only in a file that nobody else can read: never in the chat, the shell's history or the process list. If the file is there already (the block stops) or the group, it belongs to an older login: take another number for the file and the group, wherever they stand below. Only if the call itself was just refused (such as 412), delete the new file and run the block again. Is the file on the computer you are closing? Then let the owner copy the login out of it (Files in the Hub) before step 2, and wait until they have it: step 2 already closes the computer, and the file then lies behind its own password. The way back works with the account sign-in, which these rules never close: first set the default back to what you noted, then delete the group `site-1-login` and every other group you made for this, such as the one for a public port: left alone, it keeps the other `http` ports shut (the calls stand above; read the version afresh before each). The owner can undo it too, in the Hub: the computer, then Access.
+
+```ts
+import { randomBytes } from 'node:crypto';
+import { readFile, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+const file = `${homedir()}/site-1.login`;
+const login = async () => { const t = (await readFile(file, 'utf8')).trim(); const i = t.indexOf(':'); return { username: t.slice(0, i), password: t.slice(i + 1) }; };
+// once, in place of step 1; then steps 2 and 3
+const { file_version: n } = (await client.api.computers.proxy.getEffectivePermissions(computerId)).data;
+await writeFile(file, `owner:${randomBytes(16).toString('hex')}\n`, { mode: 0o600, flag: 'wx' });   // stops here if the file exists
+await client.api.computers.proxy.setPasswordGroup(computerId, 'site-1-login', { ...(await login()), salt: randomBytes(8).toString('hex') }, { ifMatch: `file:v${n}` });
+// from then on, in every run
+const box = await client.withComputer(computerId, { kitAuth: { type: 'password', ...(await login()) } });
+await box.terminal.system.getStats();   // must answer; the same call without kitAuth is refused (401), after up to 90 seconds
+```
+Make the client of another computer from `client`, not from `box`: it would take this login along. A `fetch` of your own sends no login.
+
+**One site for some addresses only** (here port 3000), the rest as it is: leave the default at `allow` and set two IP groups. `office` holds their addresses and opens 3000; `everyone` (`0.0.0.0/0`) lists every OTHER `http` port that must stay open (what listens now: `(await client.withComputer(computer)).terminal.system.listPorts()`). `office` alone restricts nobody. Stop and ask if the default is `deny` (these groups would then OPEN the ports they list), or if the effective rules list any group already, also one of the project: it can go on letting others in to 3000, and a group of one of these names would be replaced. IP groups match IPv4 only: a caller with an IPv6 address still gets in.
 
 ```ts
 const p = client.api.computers.proxy;
@@ -109,7 +129,7 @@ await p.setGroupPermission(computerId, 'everyone', { program: 'http', access: [3
 // await p.changePermissions(computerId, { groups: { office: { type: 'ip', range: '203.0.113.7/32' }, everyone: { type: 'ip', range: '0.0.0.0/0' } }, permissions: { office: { http: [3000] }, everyone: { http: [3001] } } }, { ifMatch: `file:v${now.file_version}` });
 ```
 
-**b) An alias.** For an app that stays online take an address on `hoody.link` instead (workflow 15). An alias opens any program of this computer; when to take one: `SKILL-SDK.md § Friendly aliases`, "When to make one". The answer has its `url`:
+**b) An alias.** For an app that stays online take an address on `hoody.link` instead (workflow 15). An alias opens one program of this computer, whichever you name except `agent`; when to take one: `SKILL-SDK.md § Friendly aliases`, "When to make one". The answer has its `url`:
 
 ```ts
 const alias = await client.api.proxy.aliases.create({ computer_id: computerId, program: 'http', port: 3000, alias: 'my-app' });
@@ -118,20 +138,20 @@ console.log(alias.data.url);
 
 - 409 `ALIAS_IN_USE`: take another name. Never take over, change or delete the alias that has it. `Alias limit reached`: the server's limit; ask before you delete one.
 - An alias to `exec` or `curl` serves only its target path. `allow_path_override: true` opens every path of that program: only when the person asked for it.
-- A domain registered elsewhere, such as `api.example.com`: create an alias as above. At their DNS provider they add a CNAME `api` that points to the hostname in the alias's `url` (no `https://`, no path; at Cloudflare with "DNS only"). Then open the new address once: HTTPS is set up by itself.
-- A domain the person has at Hoody: `client.api.domains.point(domain, { computer_id, port: 3000 })` is all it takes: `www.<domain>` shows the app, and `<domain>` redirects there where that is offered. It can take a few minutes; the first HTTPS visit can answer 503 until the certificate is made. Status `waiting_dns`: the domain uses other nameservers, so the person creates the `manual_records` there. `DOMAIN_POINT_CONFLICT` lists DNS records in the way: after the person's yes to deleting them, send it again with their `data.record_ids` in `replace_record_ids`. Off: `client.api.domains.unpoint(domain)`; with other nameservers the person then deletes the `www` CNAME there too.
+- A domain registered elsewhere, such as `api.example.com`: create an alias as above. At their DNS provider they add a CNAME `api` that points to the hostname in the alias's `url` (no `https://`, no path; at Cloudflare with "DNS only"). Then open the new address once: HTTPS is set up by itself. Before you delete that alias, have the CNAME removed: 90 days later somebody else can take the alias's name, and the domain would then lead to them.
+- A domain the person has at Hoody: `client.api.domains.point(domain, { computer_id, port: 3000 })` is all it takes: `www.<domain>` shows the app, and `<domain>` redirects there where that is offered. It can take a few minutes; the first HTTPS visit can answer 503 until the certificate is made. Status `waiting_dns`: the domain uses other nameservers, so the person creates the `manual_records` there. If the domain pointed to another computer before, keep the app there running at least until `previous_route_until` of the answer, longer when its `publish_status` was `pending`: some visitors still land on it. With other nameservers the old route is gone after that, so the person changes the `www` CNAME before then (7 days). `DOMAIN_POINT_CONFLICT` lists DNS records in the way. With `data.replaceable` `false` another Hoody feature keeps them: stop and tell the person. Else, after the person's yes to deleting them, send it again with their `data.record_ids` in `replace_record_ids` and its `data.records_etag` in `records_etag` (412: a record changed since; send the first request again and ask anew). Off: `client.api.domains.unpoint(domain)`; with other nameservers the person then deletes the `www` CNAME there too.
 - Off again: the id from `client.api.proxy.aliases.list`, then `client.api.proxy.aliases.disable(aliasId)` (back: `client.api.proxy.aliases.enable(aliasId)`). Normally it is closed within seconds, but success is reported also while the address still opens: always check from outside. **The long address stays open in any case**: to close the app itself, set a password (a) or stop it. Every address of the computer at once: `SKILL-SDK.md`, "How to gate", "Switching the proxy off": note the computer's own setting first, that is what you go back to.
 
 ### 3. Let a second person work here, and take it back
 
 With their own Hoody account. It takes effect at once, without an invitation, and covers every computer of the project:
 
-- Add: `client.api.projects.permissions.add(projectId, { username, permission_level: 'read' })`. Levels: `read` (view), `edit` (also change, start, stop, restore, and let others in up to `edit`), `delete` (also destroy, and change who can open the addresses). Give the lowest that does the job. **A level limits only what they do with the account's calls:** also with `read` they see each computer's address, and without access rules that opens its terminal and files with every right. Access rules (workflow 2) hold for them too, and only `delete` lets them change the rules. For "only look", first close terminal, files and the other programs with such rules (`deny` closes all), or tell the person so before you add anyone. **Mailboxes shared with the project are open to them too:** every level reads all mail there, sign-in codes included; `edit` and `delete` also send from them. Look at `project_id` in `client.api.mail.mailboxes.list()` first, and tell the person. A live picture that nobody can click in does not exist (a `display` address is never read-only): if a look is enough, send a screenshot (`display`, workflow 2).
+- Add: `client.api.projects.permissions.add(projectId, { username, permission_level: 'read' })`. Levels: `read` (view), `edit` (also start, stop, restore, make and delete snapshots, and let others in up to `edit`), `delete` (also delete the whole project with its computers, and change who can open the addresses). Only the owner renames or deletes a single computer. Give the lowest that does the job. **A level limits only what they do with the account's calls:** also with `read` they see each computer's address, and without access rules that opens its terminal and files with every right. Access rules (workflow 2) hold for them too, and only `delete` lets them change the rules. For "only look", first close terminal, files and the other programs with such rules (`deny` closes all), or tell the person so before you add anyone. **Mailboxes shared with the project are open to them too:** every level reads all mail there, sign-in codes included; `edit` and `delete` also send from them, and `delete` can delete mail for good. Look at `project_id` in `await client.api.mail.mailboxes.listAll()` first, and tell the person. With such a mailbox, adding somebody or raising their level also needs the permissions `mail.read, mail.manage, mail.send` on a token, or with 2FA the person's current code (`otp_code`). A live picture that nobody can click in does not exist (a `display` address is never read-only): if a look is enough, send a screenshot (`display`, workflow 2).
 - Change the level: `client.api.projects.permissions.update(projectId, permissionId, { permission_level })`.
-- Take it back: `client.api.projects.permissions.list(projectId)`, then `client.api.projects.permissions.remove(projectId, permissionId)` with the id of that person's row. That needs `edit`; with one's own row anybody can leave, also with `read` (not the owner). Addresses they already know stay open to them: close those with a password (workflow 2). **That is not all:** open terminals and shared folders can stay open until a restart of the computer: say so and ask before it. Name what they, or a lost device, could read (keys and passwords to replace) and look for what they set up: SSH keys, programs, users, schedules, keys made with their key. Each of these has to go too.
-- A 403 on adding, changing or removing a person, or on a rule of the whole project: these need the base API host and a credential that is not limited to realms (the list works on a realm host too, but a token limited to realms gets 403 there as well).
+- Take it back: `client.api.projects.permissions.listAll(projectId)`, then `client.api.projects.permissions.remove(projectId, permissionId)` with the id of that person's row. That needs `edit`, and nobody can remove a person whose level is higher than their own: then the owner does it, or somebody with `delete`; with one's own row anybody can leave, also with `read` (not the owner). Addresses they already know stay open to them: close those with a password (workflow 2). **That is not all:** open terminals and shared folders can stay open until a restart of the computer: say so and ask before it. Name what they, or a lost device, could read (keys and passwords to replace) and look for what they set up: SSH keys, programs, users, schedules, keys made with their key. Each of these has to go too.
+- A 403 on adding, changing or removing a person, or on a rule of the whole project: if the message speaks of a level higher than your own, the owner or somebody with `delete` has to do it. Otherwise: these need the base API host and a credential that is not limited to realms (the list works on a realm host too, but a token limited to realms gets 403 there as well).
 
-Without an account, through the terminal: this hands over the whole computer, a terminal can do anything in it. Make a password group of its own as in workflow 2 (in a website's group, its users would get the terminal too), with the program `terminal` and access `true`: `client.api.computers.proxy.setGroupPermission(computerId, 'helper', { program: 'terminal', access: true }, { ifMatch })`. The terminal then asks everybody for the user name and the password. Its address goes into a file for the person, never into the chat; they pass it on. To take it back, set a new password on that group; do not delete the group: with the default `allow` the terminal is then open to everyone who has its address. They know the computer's ids now: with the default `allow`, files, agent and the rest stay open to them (only `deny` closes those), and what they started inside keeps running.
+Without an account, through the terminal: this hands over the whole computer, a terminal can do anything in it. Make a password group of its own as in workflow 2 (in a website's group, its users would get the terminal too), with the program `terminal` and access `true`: `client.api.computers.proxy.setGroupPermission(computerId, 'site-03-login', { program: 'terminal', access: true }, { ifMatch })`. The terminal then asks for the user name and the password, except where another group already opens it. Its address goes into a file for the person, never into the chat; they pass it on. To take it back, set a new password on that group; do not delete the group: with the default `allow` the terminal is then open to everyone who has its address. They know the computer's ids now: with the default `allow`, files, agent and the rest stay open to them (only `deny` closes those), and what they started inside keeps running.
 
 ### 4. Stop, delete, snapshot, restore, copy, env, KVM
 
@@ -139,34 +159,34 @@ Before you change or delete a copy, prove that it is the copy. "Wrong computer":
 
 **"Copy it" never deletes the original.** "Move it": when the copy runs, open every public name you moved (step 6) and see the copy there. Only then ask about the original, as in step 5.
 
-1. **Before anything risky (an upgrade, a big change) take a snapshot**: `const name = (await client.api.snapshots.create(id, { alias: 'before-update' })).data.snapshot!.name!`. The other calls take this `name`, not the alias: tell it to the person. The answer comes when the snapshot is made, which can take minutes: the client waits 590 s for it by itself. No answer? Look into the list before you make another. `expiry: 14` next to `alias` deletes it after 14 days. A restore and a delete wait as long. All of them: `(await client.api.snapshots.list(id)).data.snapshots`. 400 `COMPUTER_SNAPSHOT_LIMIT` is no reason to delete one on your own: ask which.
+1. **Before anything risky (an upgrade, a big change) take a snapshot**: `const name = (await client.api.snapshots.create(id, { alias: 'before-update' })).data.snapshot!.name!`. Take a new alias each time, for example with the date: 400 when a snapshot has it already; never delete the old one for that. The other calls take this `name`, not the alias: tell it to the person. The answer comes when the snapshot is made, which can take minutes: the client waits 590 s for it by itself. No answer? Look into the list before you make another. `expiry: 14` next to `alias` deletes it after 14 days. A restore and a delete wait as long. All of them: `(await client.api.snapshots.list(id)).data.snapshots`. 400 `COMPUTER_SNAPSHOT_LIMIT` is no reason to delete one on your own: ask which.
 2. Go back to it: `client.api.snapshots.restore(id, name, { expected_created_at, request_id })`, with the `created_at` from the list: 412 `SNAPSHOT_REPLACED` means that the name now belongs to another snapshot, and nothing was done. **It replaces the whole disk: every file and change made since that snapshot is lost.** First show the snapshots with their dates and let the person choose if there are several. Say what came since then, above all work that is nowhere else, such as commits that aren't on GitHub, and wait for the yes. Take a snapshot of the present state before it. After a lost answer repeat it with the same request id within 24 hours; later, or without one, each call rolls back again. 409 `SNAPSHOT_RESTORE_OUTCOME_UNKNOWN`: look at the computer first, its `last_restore_request_id` is your id if the restore was recorded. 409 `COMPUTER_SHARES_FOLDERS`: the computer shares a folder, and what others wrote there would be lost; `data.ways` lists what you can do.
 3. Only look into it: open it as a new computer with `client.api.computers.copy(id, { target_project_id, source_snapshot })`.
 4. Delete a snapshot, gone for good: `client.api.snapshots.delete(id, name)`.
 5. Delete a computer: `client.api.computers.delete(id)`. **Its data, its snapshots and the folders it shares are gone for good**, so a snapshot saves nothing: copy the computer or download the files first. **Its public names stop too:** its aliases are deleted, and domains, hoody.link addresses and Bot URLs that lead to it lead nowhere. First find every computer of exactly that name, in all projects; several: ask which. Look whether it can go at all: 403 `COMPUTER_IS_DEFAULT` (another one must be the default first), 409 `LAST_COMPUTER_ON_FREE_SERVER` (the free server keeps one). Show what is on it (programs, data with its size, work that is nowhere else), which addresses end and what stays, wait for the yes, delete it by its id, and check that it is gone. A project with computers is refused (422 `PROJECT_HAS_COMPUTERS`) unless you tell it to delete them all.
-6. Copy: `client.api.computers.copy(id, { target_project_id, name })` (`name` optional). It starts by itself and takes over the access rules (a copy of a snapshot too); firewall and network rules only if you ask for them.
+6. Copy: `client.api.computers.copy(id, { target_project_id, name })` (`name` optional). It starts by itself and takes over the access rules (a copy of a snapshot too); firewall and network rules only if you ask for them (`copy_firewall_rules`, `copy_network_rules`): left out, what they block may be open on the copy.
    - **It lands on the same server.** Another one: `target_server_id`, but only on the same physical machine, else 400. To move to another machine, such as a newly rented server, make a new computer there and copy the files over: say so before the person pays for a server.
    - **It has no KVM, also when the original has it:** for VMs add `kvm: true` (dedicated servers only) and read `kvm` and `kvm_note` in the answer; still off: step 9.
    - **The copy has the whole disk, with every job on it:** schedules (`cron`, Hoody Exec, `curl`) and programs that start with the computer then run on BOTH, so mails, orders and calls happen twice. Tell the person before you copy. What must never run twice, pause before the copy, which starts at once, and resume it afterwards only where it should run. A copy of a snapshot has the jobs as they were in that snapshot: pausing them now does not help there, so take a new snapshot after the pause. Timers of a Bot or chat (`hoody-timer-…`) normally stay quiet on the copy. A copy cannot be brought up to date (`client.api.computers.sync`: always 409 `COMPUTER_SYNC_UNAVAILABLE`): copy again.
    - Do not call a copy protected before you read `proxy_permissions_copy` in the answer. `result` `copied`: it has the source's rules. `project`: the project's rules apply, as to the source. `nothing_to_copy` or `off`: it follows its project; without project rules anyone who has its address can open it. `closed`: its links are switched off; `message` names the reason and the next step. Settle who may open it before you switch them on.
    - Leave the rules out (`copy_proxy_permissions: false`) only when the person asked for that.
-   - **The copy gets no public name of the original.** To move a computer, first list what leads to the original, then settle each one with the person, before the delete: `client.api.proxy.aliases.listAll` (make them anew on the copy), `client.api.domains.listAll` (`client.api.domains.point`), `client.api.addresses.listAll` (`client.api.addresses.update` with the new `computer_id`), `client.api.botUrls.listAll` (`client.api.botUrls.repoint`); a plain `list` ends after 50. An alias name is free only after its old one is deleted.
+   - **The copy gets no public name of the original.** To move a computer, first list what leads to the original, then settle each one with the person, before the delete: `client.api.proxy.aliases.listAll` (make them anew on the copy, except `managed_by_domain` `true`: those move with their domain), `client.api.domains.listAll` (`client.api.domains.point`), `client.api.addresses.listAll` (`client.api.addresses.update` with the new `computer_id`), `client.api.botUrls.listAll` (`client.api.botUrls.repoint`); a plain `list` ends after 50. An alias name is free only after its old one is deleted.
    - The answer comes before the copy is finished: read the NEW computer (the `id` in the answer) until its `status` is `running`; a protected copy can start one to two minutes later. `failed`: ask before you delete the failed copy, then copy again. 503 `COPY_ACCESS_RULES_NOT_IN_PLACE`: nothing was created; send it again after `Retry-After`. 500 `COMPUTER_COPY_CLEANUP_FAILED`: a computer with the status `failed` is left (`data.computer_id`): the same. Any other 500, or no answer: the copy may have started, so look in the target project before you copy again.
 7. Stop: `client.api.computers.stop(id, { timeout: 60 })` gives it 60 s to shut down cleanly, then forces it. At once, without a clean shutdown: `client.api.computers.stop(id, undefined, { force: true })`. Also `client.api.computers.start`, `client.api.computers.restart`, `client.api.computers.pause`, `client.api.computers.resume`. 429 `COMPUTER_START_COOLDOWN`: wait `Retry-After` seconds before one more try, never loop. 409 `COMPUTER_OPERATION_IN_PROGRESS`: nothing was done; retry when the other operation is over. Rename it: `client.api.computers.update(id, { name: 'new-name' })`; send only what changes.
-8. Environment: `client.api.computers.env.list(id)`, `client.api.computers.env.set(id, key, { value })`, `client.api.computers.env.update(id, { KEY: 'value' })`, `client.api.computers.env.delete(id, key)`. The list shows the values in clear text, keys and passwords too: pass on only the names. Values that are all `null` with `values_redacted: true` are hidden from this token, not empty. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A program of your own in the `daemon` (not one of Hoody's own tools: those get only `HOODY_*`) gets those that its command names as `$KEY`, and all of them only with `inject_computer_env: true`, both as they were when the computer last started: a later change needs a restart of the computer. Or put the value into the program's own environment, which wins (page `daemon`, "Command and environment"). Never send `environment_vars` through `client.api.computers.update`: it replaces the whole set.
-9. KVM (full VMs inside the computer): `client.api.computers.enableKvm(id)`, `client.api.computers.disableKvm(id)`, on a stopped computer (else 409 `OPERATION_STATE_CONFLICT`) of a dedicated (bare-metal) server; elsewhere 403. Also at creation: `kvm: true`.
+8. Environment: `client.api.computers.env.list(id)`, `client.api.computers.env.set(id, key, { value })`, `client.api.computers.env.update(id, { KEY: 'value' })`, `client.api.computers.env.delete(id, key)`. The list shows the values in clear text, keys and passwords too: pass on only the names. Values that are all `null` with `values_redacted: true` are hidden from this token, not empty. The other variables keep their values; an old value is not kept. A new terminal and the next run of an Exec script see the change; what runs already keeps the old values. A 200 can also mean saved but not yet on the computer: `data.env_sync.pending` is then `true`. Hoody tries again by itself: read the list again until it is `false` before you start what needs the new values. Still `true` after 15 minutes: tell the person, with `env_sync.last_error`. A program of your own in the `daemon` (not one of Hoody's own tools: those get only `HOODY_*`) gets those that its command names as `$KEY`, and all of them only with `inject_computer_env: true`, both as they were when the computer last started: a later change needs a restart of the computer. Or put the value into the program's own environment, which wins (page `daemon`, "Command and environment"). Never send `environment_vars` through `client.api.computers.update`: it replaces the whole set.
+9. KVM (full VMs inside the computer): `client.api.computers.enableKvm(id)`, `client.api.computers.disableKvm(id)`, on a stopped computer (else 409 `OPERATION_STATE_CONFLICT`) of a dedicated (bare-metal) server; elsewhere 403. Also at creation: `kvm: true`; then read `kvm` and `kvm_note` in the answer. Still off: stop the computer and switch it on as above.
 
 ### 5. More memory, what Hoody costs, removing the account
 
 - **Prices**, never from memory: `client.api.servers.plans.list` (paid subservers), `client.api.servers.listMarketplace` (whole servers), and `https://hoody.com/pricing/`.
-- **A computer has no memory setting**: it uses what its server has. How much it uses now: `client.api.computers.getStats(id)`. Its `hoody_programs.update_ready` `true` means that a restart brings newer Hoody programs (`null`: not known). **Disk full?** The same answer has `disk.root.usage` in bytes (`total` 0: no limit of its own, it shares its server's disk); in the computer, `df -h /` and `du -xh -d 2 /home | sort -h | tail` show what fills it. Show the person the biggest with size and age, and delete after their yes. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 6) or rent a bigger server (workflow 7), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
-- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal), and go on only after their yes. The subserver and all its computers stop and start again:
+- **A computer has no memory setting**: it uses what its server has. How much it uses now: `client.api.computers.getStats(id)`. Its `hoody_programs.update_ready` `true` means that a restart brings newer Hoody programs (`null`: not known). **Disk full?** The same answer has `disk.root.usage` in bytes (`total` 0: no limit of its own, it shares its server's disk); in the computer, `sudo du -xh -d 2 / | sort -h | tail` shows what fills it. It can take minutes: run it as in `terminal`, workflow 1. The two totals can differ, and `df -h /` can show the server's shared disk. Show the person the biggest with size and age, and delete after their yes. On a free or a rented server, more memory means another server: buy a paid subserver (workflow 6) or rent a bigger server (workflow 7), make a new computer there and move the files. A copy only reaches a server on the same physical machine.
+- **A paid subserver can be upgraded** to a plan where no resource is smaller. Quote, tell the person `charge_cents` (due now: the difference for the rest of the paid period) and `renewal_charge_cents` (the next renewal), and go on only after their yes. The subserver and all its computers stop and start again (stopped ones stay stopped): what runs there ends and what is not saved is lost, in paused ones too. Say that with the price:
 
 ```ts
-const subs = client.api.servers.subscriptions;
+const subs = client.api.servers.subscriptions;   // subscriptionId: an id from await subs.listAll(); planId: one from (await client.api.servers.plans.list()).data.plans
 const quote = await subs.quote(subscriptionId, { action: 'upgrade', plan_id: planId });
 // stop here. Only after the person's yes to quote.data.charge_cents, with a new key that you keep:
-// const up = await subs.upgrade(subscriptionId, { plan_id: planId, idempotency_key: key, max_charge_cents: quote.data.charge_cents });
+// const up = await subs.upgrade(subscriptionId, { plan_id: quote.data.plan_id!, idempotency_key: key, max_charge_cents: quote.data.charge_cents });
 // const job = await client.api.servers.getJob(up.data.operation!.id!);   // again until job.data.result is set
 ```
 
@@ -179,35 +199,36 @@ const quote = await subs.quote(subscriptionId, { action: 'upgrade', plan_id: pla
 1. `client.api.servers.plans.list` — the plans on sale, with `price_cents_per_month`; each `id` is a plan version
 2. `client.api.servers.plans.listRegions({ plan_id })` — each with `region` (the code), `country`, `city` and `available` (the plan can be bought there now). Ask the person which one: a subserver never changes region.
 3. `client.api.servers.plans.quote({ plan_id, region })` — read `available` and `charge_cents`; its `region` is where the subserver would go (an object: the code is `region.region`). A longer billing term: `term_months`, the same on the purchase.
-4. Tell the person the price, that it renews by itself, and that a cancel gives no refund. After their yes: `client.api.servers.subscriptions.buy({ plan_id, region, idempotency_key, max_charge_cents })`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
+4. Tell the person the price, that it renews by itself, and that a cancel gives no refund. Is `sale` set on that plan in the plan list? Then this purchase can use up one of the account's discount codes, each good for one purchase: say that too. After their yes: `client.api.servers.subscriptions.buy({ plan_id, region, idempotency_key, max_charge_cents })`. It charges the first term (one month unless you chose a longer one) at once, answers 202 with an `operation`, and renews from the wallet by itself.
 5. `client.api.servers.getJob(operationId)` — poll until `result` is set; only `succeeded` is a purchase (stop and tell the user on `failed` or `superseded`)
 6. `client.api.servers.subscriptions.list` — wait for `state` `active`; then its `server_id` is the server to create computers on (it can be set earlier, while `provisioning`, and is null again after a failed delivery)
 
 - Leave `region` out and Hoody picks one that has room. With `region`, the subserver is placed there or the purchase is refused with 409 `NO_PAID_CAPACITY_IN_REGION` and nothing is charged. After such a refusal use a new key, but never after 409 `IDEMPOTENCY_INTENT_MISMATCH`: send the first request again, unchanged and under its own key.
 - After a lost answer send the same request with the SAME key, from the same host: a new key buys again.
-- Stop paying: `client.api.servers.subscriptions.cancel(subscriptionId)`, only when the person asked for it. It runs to the end of the paid period, without a refund. It then runs one more day, also when the wallet cannot pay a renewal. After that day it is put on hold and later deleted for good with its computers. That can be at the moment it stops: `delete_at` of `client.api.servers.subscriptions.get(subscriptionId)` names the day once the period is over, so never promise time after the stop. Until then `client.api.servers.subscriptions.pay(subscriptionId, { idempotency_key, max_charge_cents })` brings it back and charges a term: quote it first with the action `pay`, and get the person's yes.
+- Stop paying: `client.api.servers.subscriptions.cancel(subscriptionId)`, only when the person asked for it. It runs to the end of the paid period, without a refund. It then runs one more day, also when the wallet cannot pay a renewal (with the renewal on, Hoody tries again all that day and charges as soon as the wallet covers it). After that day it is put on hold and later deleted for good with its computers. That can be at the moment it stops: `delete_at` of `client.api.servers.subscriptions.get(subscriptionId)` names the day once the period is over, so never promise time after the stop. Before the stop, and only with the person's yes, turn the renewal on again: `client.api.servers.subscriptions.enableAutoRenew(subscriptionId)`. The wallet can be charged from 15 minutes before the paid period ends. If at the end of the period it covers at least one month but not the whole longer term, or if that term is no longer sold, one month at the monthly price is charged instead, and it goes on monthly until the person chooses the longer term again. Once it is on hold, until it is deleted, `client.api.servers.subscriptions.pay(subscriptionId, { idempotency_key, max_charge_cents })` brings it back and charges a term: quote it first with the action `pay`, and get the person's yes.
 
 ### 7. Wallet, rent and extend a server, domain names and DNS
 
-Money left: `client.api.wallet.getBalances()` (`general_balance`, and `referral_credit` apart from it; `ai_remaining` is AI credit).
+Money left: `client.api.wallet.getBalances()` (`general_balance`, and `referral_credit` apart from it; `ai_remaining` is AI credit, valid only when `ai_usage_status` is `live`, else unknown).
 
 **Before you buy, rent, extend or upgrade anything,** say what they get, the price now, the price and day of each renewal, whether the wallet covers it, and what can't be undone. Wait for the yes, and pay no more than that. No answer came? Look whether it went through before you try again. "What does it cost?" buys nothing.
 
 Renting, extending and reserving charge at once, Referral credit first, then the general balance.
 
 1. Add funds: `client.api.wallet.payments.createCardCheckout({ amount: '25.00' })` or `client.api.wallet.payments.createCryptoInvoice({ amount: '25.00' })` — the person pays at the `checkout_url` or `invoice_url`. Was it paid: `client.api.wallet.payments.getCardIntent(intentId)` or `client.api.wallet.payments.getCryptoIntent(intentId)`, with the `intent.id` of the answer: the money is in the wallet when `credited_at` is set. Until then start no second payment unless the status is `failed`, `expired` or `cancelled`.
-2. What was paid: `client.api.wallet.listTransactions`, since a date with `filter: JSON.stringify({ created_at: { gte: date } })`; count only `completed` rows, and no top-ups. It gives 20 rows a page: read every `page`
+2. What was paid: `client.api.wallet.listTransactions`, since a date with `filter: JSON.stringify({ created_at: { gte: date } })`; count only the `completed` rows with `transaction_type` `debit` (a top-up is `payment`, a gift `credit`), and subtract the `completed` ones with `refund`, their `amount` is positive too. It gives 20 rows a page: read every `page`
 3. `client.api.servers.listMarketplace`
-4. `client.api.servers.rent(serverId, { rental_days, max_charge_cents })` — the total is the server's `pricing.price_tiers[<days>].total_first_payment` in cents ("95.00" is 9500), with any one-time setup fee. **It does not renew by itself:** say when it ends. Then the server is held for `hold_days` of its tier (at least one day), and after that it is taken back and wiped, with everything on it. The same number of days again costs at most the tier's `list_price`, or its `price` without one, in dollars, and no setup fee. Renewal from the wallet only when the person wants it: `client.api.servers.enableAutoRenew(rentalId)`
+4. `client.api.servers.rent(serverId, { rental_days, max_charge_cents })` — the total is the server's `pricing.price_tiers[<days>].total_first_payment` in cents ("95.00" is 9500), with any one-time setup fee. Is `sale` set on that server in the marketplace list? Then the rental can use up one of the account's discount codes, by itself and also when the listing's own `discount` makes the first payment cheaper. A code works once, for a plan or for a rental: tell the person before the yes. An auth token sees `sale`, but not the code (`sale.code` is null). **It does not renew by itself:** say when it ends. Then the server is held for `hold_days` of its tier (at least one day), and after that it is taken back and wiped, with everything on it. The same number of days again costs at most the tier's `list_price`, or its `price` without one, in dollars, and no setup fee. Renewal from the wallet only when the person wants it. First say `auto_renew_term_days` and `auto_renew_price_cents` of `client.api.servers.get`. It charges 24 hours before the end (6 hours with a one-day term), and almost at once when it is switched on later than that: `client.api.servers.enableAutoRenew(rentalId)`
 5. `client.api.servers.list` — the rental, also after a lost answer, before you try again
 6. Extend: read `rental_end` and the price (`renewal_pricing_frozen`: days to cents, it costs that or less; if it is null or missing, a ceiling of 1 cent gets 409 `CHARGE_EXCEEDS_MAX` with the price) with `client.api.servers.get(rentalId)`, then `client.api.servers.extend(rentalId, { additional_days, expected_rental_end, max_charge_cents })`. That date is the only guard against paying twice: read it once and send the same one on every try, also after adding funds. After a lost answer read the rental again: if `rental_end` has moved, it was applied; if not, retry with the original date (409 `EXTENSION_ALREADY_APPLIED`: already extended, by you or by auto-renew; nothing charged now). Never resend with the new `rental_end`: that charges again. A rental that ran out normally stops its computers after a day; a start then answers 409 `RENTAL_ON_HOLD` until it is extended. That works only until the hold ends: then the server is gone (step 4). The extension starts those again that ran before: say so first.
-7. Reserve a server from an offer: `client.api.servers.listOffers`, then `client.api.servers.reserveOffer(offerId, { days, max_charge_cents, idempotency_key })`. The total in cents: `pricing_rules[<days>]` plus `setup_fee_rules[<days>]`, or plus `setup_fee_cents` when that key is missing (a 0 there counts). It is not ready at once: allow `delivery_hours` plus `setup_time_minutes`; `ready_by` in the answer is the latest time. After a lost answer send the same request again, unchanged and with the same key. 409 `IDEMPOTENCY_INTENT_MISMATCH` means that something in it is different: send the first request again as it was, also when the answer says "Use a new key". Take a new key only for another order; with a new key the same order is paid twice.
-8. On your own rented server: `client.api.servers.listCommands(serverId)`, then `client.api.servers.runCommand(serverId, { command_slug })`
+7. Reserve a server from an offer: `client.api.servers.listOffers`, then `client.api.servers.reserveOffer(offerId, { days, max_charge_cents, idempotency_key })`. The total in cents: `pricing_rules[<days>]` plus `setup_fee_rules[<days>]`, or plus `setup_fee_cents` when that key is missing (a 0 there counts). It is not ready at once: allow `delivery_hours` plus `setup_time_minutes`; `ready_by` in the answer is the promised time. It can get later: then the order stays valid, so do not order again. After a lost answer send the same request again, unchanged and with the same key. 409 `IDEMPOTENCY_INTENT_MISMATCH` means that something in it is different: send the first request again as it was, also when the answer says "Use a new key". Take a new key only for another order; with a new key the same order is paid twice.
+8. On your own rented server: `client.api.servers.listCommands(serverId)`, then `client.api.servers.runCommand(serverId, { command_slug })`. It needs a login session or Basic auth (a token gets 403). Only `check-uptime` and `check-memory` run this way; the reboots in the list have a call of their own (`client.api.servers.rebootGraceful(serverId)`, from a login session only), after the person's yes: every computer on it stops, what is in `/ramdisk` there is lost, the server is away for several minutes, and computers with automatic start off stay stopped. The forced reboot also loses unsaved work.
 9. Buy a domain name: all calls are in Example 1, "A website from A to Z". Renew one: read its expiry (`client.api.domains.get(domain)`), get the price with `client.api.domains.quote({ name: domain, action: 'renew' })` (without the action it prices a purchase), then after the yes `client.api.domains.renew(domain, { expected_expires_at, max_charge_cents, idempotency_key })`. All domain calls go to the base host; a realm host or a token limited to realms gets 403.
 10. Add or change a DNS record, the others stay as they are: `client.api.domains.dns.list(domain)`, then `client.api.domains.dns.create(domain, { type: 'TXT', name: '@', value })` (`@` is the domain itself, else the part before it; the TXT text itself has no quotation marks). Usually live within a few minutes: `client.api.domains.dns.getStatus` says when. Change one by its id from the list, its other fields stay: `client.api.domains.dns.update(domain, recordId, { value })`. `client.api.domains.dns.set` replaces ALL records of the person: never for one record.
 
-- Always send the ceiling: an extension without it can charge at once. Any other paid call without it is refused with 409 `CHARGE_CONFIRMATION_REQUIRED` (`SETUP_FEE_CONFIRMATION_REQUIRED` with a setup fee), above it with 409 `CHARGE_EXCEEDS_MAX`; `total_cents` in the error's data is the price, and nothing is charged.
+- Always send the ceiling: an extension without it can charge at once. Every other paid call, except buying a computer image (`client.api.images.buy` takes no ceiling and charges at once: say the image's price first), is refused without it with 409 `CHARGE_CONFIRMATION_REQUIRED` (`SETUP_FEE_CONFIRMATION_REQUIRED` with a setup fee), above it with 409 `CHARGE_EXCEEDS_MAX`; `total_cents` in the error's data is the price, and nothing is charged.
 - Adding Hoody AI credits is not available yet; it is coming soon. `client.api.wallet.credits.transfer` is unavailable.
+- `client.api.wallet.invoices.create` and `client.api.wallet.invoices.reissue` print the saved billing details on the invoice, and then it cannot be replaced again: show the person these details (`client.api.wallet.billingProfile.get`) and wait for the yes.
 - With an auth token limited to realms, balances, transactions and invoices are refused with 403 `REALM_TOKEN_ACCOUNT_MONEY`. Rent directly (a shared server included) and handle `INSUFFICIENT_BALANCE`, whose `data` then carries no `available_cents`.
 
 ### 8. Sign in through the user's browser
@@ -217,7 +238,7 @@ Renting, extending and reserving charge at once, Referral credit first, then the
 3. `client.api.auth.device.poll` with that `device_code` (and the `code_verifier` when start sent a `code_challenge`) every `interval` seconds until it returns the session (`data.token`, `data.refreshToken`); the waiting states are 400 with `data.error`. Steps and states: `SKILL-SDK.md` § Login.
 4. `client.adoptSession(result)` installs both tokens on the client; then `client.api.auth.whoami`.
 
-Existing account: always browser sign-in first; if it fails, stalls or is refused, have them create a token at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put it into a private file, not into the chat. Never ask for a password (use one only if offered). Never repeat or store a secret. Password path (an offered password, or the user's own code): `client.api.auth.signup` → `client.api.auth.email.verify` → `client.api.auth.login` (+ `client.api.auth.twoFactor.verify` with the `temp_token` when 2FA is on).
+Existing account: always browser sign-in first; if it fails, stalls or is refused, have them create a token at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put it into a private file, not into the chat. Never ask for a password (use one only if offered). Never repeat or store a secret. Password path (an offered password, or the user's own code): `client.api.auth.login` (+ `client.api.auth.twoFactor.verify` with the `temp_token` when 2FA is on); only for a new account first `client.api.auth.signup` → `client.api.auth.email.verify`.
 
 ### 9. Send mail, wait for a code, forward, auto-reply
 
@@ -232,29 +253,29 @@ Use Hoody Email before any third-party service.
 5. A sign-in code that arrives: `client.api.mail.codes.getLatest(mailboxId, { since, wait_seconds: 30 })` — it looks in the whole mailbox, so `since` is the time just before the sign-up; 30 seconds is the longest wait, call again if none came
 
 - **Retry a send, reply or forward only with the first try's Idempotency-Key**, or it goes out twice (another message under the same key: 422 `IDEMPOTENCY_KEY_REUSED`). The SDK mints a key per call and keeps it only on that call's own retries: pass your own `idempotencyKey` to retry in a later call. After a lost answer, `client.api.mail.sends.getByKey(mailboxId, { key })` finds the send (404 `NOT_FOUND`: none was accepted under this key; one under another key may be out). A send answered `unconfirmed: true` may have gone out: do not send it again under a new key.
-- Sender: `from_address_id`, else `from_local_part` on your mail subdomain (on your own domain with `from_domain_id`), else the mailbox's primary address. The domain alone is not read.
+- Sender: `from_address_id`, else `from_local_part` on your mail subdomain (on your own domain with `from_domain_id`), else the mailbox's primary address; a reply takes the address that the message reached, if that one may send (`reply_from` of the message shows it). A reply goes to the message's `reply_to` if there is one, else to its `from`; a reply to all goes to its other To and Cc addresses too. Show them all when you ask. A reply to all can also go out from another sender address: give `reply_from.address` as `expect_from`, then nothing is sent from a different one. The domain alone is not read.
 - Attachment: `client.api.mail.uploads.create(mailboxId, bytes, { filename })`, then its `upload_id` in `upload_ids` of the send or reply. An upload lasts 24 hours.
 
-- Forward a mailbox: `client.api.mail.forwarding.destinations.add({ address })`. The person opens the link that address gets; nothing is forwarded before. Then `client.api.mail.forwarding.rules.create({ source_kind: 'mailbox', source_id: mailboxId, destination_ids: [destinationId], mode: 'keep_copy', filter: 'passed_checks' })`. `forward_only` keeps no copy here: ask first. Forwarding calls work only on the base host.
-- Answer while away: `client.api.mail.autoReply.set(mailboxId, { enabled: true, subject, body_text, starts_at, ends_at })`. Agree the text and dates with the person.
+- Forward a mailbox: `client.api.mail.forwarding.destinations.add({ address })`. The person opens the link that address gets; nothing is forwarded before. Then `client.api.mail.forwarding.rules.create({ source_kind: 'mailbox', source_id: mailboxId, destination_ids: [destinationId], mode: 'keep_copy', filter: 'passed_checks' })`. `forward_only` keeps no copy here: ask first. Forwarding calls work only on the base host. From a login session of an account with 2FA, each of the two calls also needs its own unused code (`otp_code` in the body) while the account's token gate is on, which it is by default: else `400 OTP_REQUIRED`.
+- Answer while away: `client.api.mail.autoReply.set(mailboxId, { enabled: true, subject, body_text, starts_at, ends_at })`. A mailbox has one such reply and this replaces it at once: read it first (`client.api.mail.autoReply.get(mailboxId)`), show it if there is one, and agree the new text and dates with the person. Send its `once_per_sender_days` along (same name): left out it becomes 7. Only the mailbox's owner can set the reply.
 
 ### 10. Give an agent Bot a public URL (Bot URL)
 
-Whoever holds a key can use the Bot, and the Bot acts on your computer: create the URL and hand out keys only when the person asked for it.
+Whoever holds a key can use the Bot, and the Bot acts on your computer. **All holders share one conversation with it, the owner's too: each can read what the others wrote and under which key name.** Say that first, create the URL and hand out keys only when the person asked for it, and for strangers use a Bot of its own.
 
-1. `(await client.withComputer(computer)).agent.bots.get(botId)` — read the Bot's `realm`, `id` and `uid` (see `agent` Example 1)
+1. `(await client.withComputer(computer)).agent.bots.get(botId)` — read the Bot's `realm`, `id` and `uid` (see `agent` Example 1); it looks in the agent's current realm only, so for a Bot of another realm name that one (`{ agentRealm: realm }` as the second argument), and check that the answer is the Bot the person means
 2. `client.api.botUrls.suggestLabel` (optional: a free label, not reserved until you create with it).
 3. `client.api.botUrls.create({ computer_id, bot: { realm, id, uid }, label })` (`label`, `cors`, `limits` optional) — no keys yet
 4. `client.api.botUrls.get(id)` — poll until `propagation.state` is `applied` (callers see a change about 11 seconds later); poll again after each key you mint, rotate or revoke
-5. `client.api.botUrls.keys.create(id, { name })` — one named key per person; the secret is in this answer only. A login-session caller whose account has 2FA (with its API-key requirement on, the default) must send an unused `otp_code` here, on a key rotate, on a repoint and on a Bot URL update or key update that turns access on or widens it, else `400 OTP_REQUIRED`; a caller with an `hdy_` auth token needs none
+5. `client.api.botUrls.keys.create(id, { name })` — one named key per person; the secret is in this answer only. A login-session caller whose account has 2FA (with its API-key requirement on, the default) must send an unused `otp_code` here, on a key rotate, on a repoint, on a Bot URL update that turns it, its visitors, web pages or embedding on or sends limits, and on a key update that resumes the key, allows files or sends an allowlist or expiry (limits, allowlist and expiry also when they get tighter), else `400 OTP_REQUIRED`; a caller with an `hdy_` auth token needs none
 6. One key: `client.api.botUrls.keys.update(id, keyId, { enabled: false })` pauses it (also name, IPv4 allowlist, expiry, notes); `client.api.botUrls.keys.rotate(id, keyId)` replaces its secret; `client.api.botUrls.keys.revoke(id, keyId)` ends it for good (`client.api.botUrls.keys.revokeAll(id)`: every key). `files: true` in `keys.create` or `keys.update` lets the holder send files to the Bot; off by default, turn it on only when the person asked for it
 7. The whole URL, each only when the person asked for it (the emergency stop, the delete and revoking every key at once also remove every Bot-to-Bot pair answered through this URL):
    - off: `client.api.botUrls.update(id, { enabled: false })` (on: `true`; also browser access, limits)
-   - another Bot behind the same label (every key holder then talks to that one): `client.api.botUrls.repoint(id, { computer_id, bot: { realm, id: botId, uid } })`
+   - another Bot behind the same label (every key holder then talks to that one; the Bot-to-Bot pairs of the Bot it served before end, also those in which that Bot asks): `client.api.botUrls.repoint(id, { computer_id, bot: { realm, id: botId, uid } })`
    - emergency stop, off and every key revoked for good (what the Bot already started keeps running): `client.api.botUrls.panic(id)`
-   - URL and keys gone for good: `client.api.botUrls.delete(id)`
+   - URL and keys gone for good, and every Bot-to-Bot pair in which its Bot asks: `client.api.botUrls.delete(id)`
 
-- 409 `BOT_URL_EXISTS`: that Bot has a URL already. Use it and add a key; do not repoint it for this.
+- 409 `BOT_URL_EXISTS`: that Bot has a URL already. Use it and add a key if its `computer_id` is the Bot's computer; else a key opens the Bot on that other one: ask before you repoint it. If its `visitors_enabled` is `false` (so after a Bot-to-Bot pair made it), no key works: ask before you turn it on (`client.api.botUrls.update(id, { visitors_enabled: true })`), because its earlier keys then work too.
 - A caller needs no Hoody login: it sends a key to the Bot URL (`BotUrlClient` in the SDK, `hoody boturls ask <url> "…"` in the CLI, or plain HTTPS). End to end: page `agent`, Example 4. For callers: the `## Bot URLs` appendix section.
 
 ### 11. Outgoing network, firewall, shared folders
@@ -264,11 +285,13 @@ These change what the computer can reach and who can reach it: read the present 
 1. Send all outgoing traffic through a proxy: `client.api.network.update(id, { type: 'socks5', proxy: 'socks5://<user>:<password>@<host>:1080' })` (`block` as the type cuts off all of it). It works at once, without a start. Switch it off: `client.api.network.stop(id)` (on again: `client.api.network.start(id)`); the computer then goes out directly, with the server's own address. One such change every 10 seconds, else 429 with `Retry-After`.
    - Is another route set already? Say so and wait.
    - The proxy's address holds a password: read it from a variable or a file, never show it.
-   - Try the proxy before you set it, with one request: `curl -s -x "$PROXY" https://ip.hoody.com | jq -r .data.ip` prints the address others will see. No answer: do not set it.
+   - Try the proxy before you set it, with one request: `curl -sSf -x "$PROXY" https://ip.hoody.com | jq -er .data.ip` prints the address others will see. No answer: do not set it.
    - Set it from another machine, not from this computer: with a proxy that fails, the computer has no connection.
-   - Afterwards run `curl -s https://ip.hoody.com | jq -r .data.ip` on the computer (`terminal` skill) and tell the person the address. If it is still the old one, say that too.
-2. Firewall: `client.api.firewall.egress.create(id, { action: 'drop', protocol: 'tcp', destination, destination_port: '443', description })`; incoming: `client.api.firewall.ingress.create` with `source`. `drop` and `reject` win over `allow`, traffic no rule names is allowed, and such a rule can also cut off a tunnel. Remove your rule by naming the same fields: `client.api.firewall.egress.delete(id, { action: 'drop', protocol: 'tcp', destination, destination_port: '443', description })` (`client.api.firewall.ingress.delete` with `source`). With fewer fields the first rule that matches goes, perhaps not yours; `all: true` without fields removes every rule of that direction.
-3. Share a folder with another computer: `client.api.storage.shares.create(sourceComputerId, { source_path: '/home/user/data', target_computer_id, mode: 'readonly' })`. With `readwrite` the others can change and delete your files. A project as the target means every present and future computer of it. The answer's `mount_path` (`/hoody/shares/…`) is where it appears.
+   - Afterwards run `curl -sSf https://ip.hoody.com | jq -er .data.ip` on the computer (`terminal` skill) and tell the person the address. If it is still the old one, say that too.
+2. Firewall: `client.api.firewall.egress.create(id, { action: 'drop', protocol: 'tcp', destination, destination_port: '443', description })`; incoming: `client.api.firewall.ingress.create` with `source`. `drop` and `reject` win over `allow`, traffic no rule names is allowed, and such a rule can also cut off a tunnel. Remove your rule by naming the same fields: `client.api.firewall.egress.delete(id, { action: 'drop', protocol: 'tcp', destination, destination_port: '443', description })` (`client.api.firewall.ingress.delete` with `source`). With fewer fields the first rule that matches goes, perhaps not yours; `all: true` without fields removes every rule of that direction. `client.api.firewall.reset` is no safe default: it deletes every rule of both directions, and all they blocked is open again. Write the rules down first, say what opens, and wait for the yes.
+3. Share a folder with another computer: `client.api.storage.shares.create(sourceComputerId, { source_path: '/home/user/data', target_computer_id, mode: 'readonly' })`. With `readwrite` the others can change and delete your files. A project as the target means every present and future computer of it, except the source itself and those that unmounted it; a share of the same folder made for one computer goes before it there, with its own mode. New files made through a `readwrite` share belong to the user id 95000 on the source computer: `user` there may need `sudo` to change them. The answer's `mount_path` (`/hoody/shares/…`) is where it appears.
+   - Share a folder that exists: a file or a missing folder also answers success, and the other side then sees nothing of it. Sharing starts by itself when a folder of that name appears, so delete a share made by mistake, after the yes of the next point. Look at `status_message` of the share and at the contents on the receiving computer.
+   - **Pausing or deleting a share, or making it read-only again, can restart every running computer that has it mounted (unmounting: the one that unmounts), at once and without a clean shutdown:** programs, terminals and VMs there end, and unsaved work is lost. Name those computers to the person and wait for the yes. A success answer can come before the folder is gone, and another share of the same folder (to the whole project, for one) still gives access, perhaps to write: list the shares and look on the receiving computer before you call it closed.
 4. On the receiving computer: `client.api.storage.incoming.listByComputer(id)`, `client.api.storage.incoming.mount(id, shareId)`, `client.api.storage.incoming.unmount(id, shareId)`. Every share your whole account receives: `client.api.storage.incoming.list`.
 5. Pause a share: `client.api.storage.shares.update(sourceComputerId, shareId, { enabled: false })`. End it: `client.api.storage.shares.delete(shareId)`. Read one: `client.api.storage.shares.get(sourceComputerId, shareId)`.
 
@@ -276,13 +299,13 @@ These change what the computer can reach and who can reach it: read the present 
 
 **A key for a program or an AI is small:** what the job needs, no money, no deleting, and an end 90 days from today if nothing else is said. It can be limited to a project that has a realm of its own, not to one computer; that limit alone doesn't stop it from spending. Save it where only the person can read it, or straight into the secrets of the repository, and name the place, not the key. To replace one: make the new one, test it, then end the old one. An account for an AI on a Git server may read and open pull requests, not change the main branch. Did you sign in only to make a key? End that sign-in afterwards, and only that one: `client.api.auth.sessions.revoke('current')`. Did the sign-in exist before you came? Leave it.
 
-1. `client.api.auth.tokens.create({ alias, permission_template: 'read_only', expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString() })`. Templates: `read_only`, `dev_team`, `finance_team`, `external_customer`, `full_access`; what each may do: `client.api.auth.tokens.listTemplates` (from a login session). Take the one with the least the job needs, or send single permissions instead (a template overrides them): what you do not name is refused. Only list and read computers, nothing else: `permissions: { computers: { read: true } }` in place of the template. The list has each computer's address: without access rules, whoever holds such a token can open the computers. For one realm only, add `realm_ids: [realmId]` to this call: added later (step 3), the token is not limited until then. It then works only at `https://<realmId>.api.hoody.com`. **Without a template or permissions it gets full access, without an expiry it never ends.** The answer shows the token once: store it at once.
+1. `client.api.auth.tokens.create({ alias, permission_template: 'read_only', expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString() })`. Templates: `read_only`, `dev_team`, `finance_team`, `external_customer`, `full_access`; what each may do: `client.api.auth.tokens.listTemplates` (from a login session). Take the one with the least the job needs, or send single permissions instead (a template overrides them): what you do not name is refused. Only list and read computers, nothing else: `permissions: { computers: { read: true } }` in place of the template. The list has each computer's address: without access rules, whoever holds such a token can open the computers. For one realm only, add `realm_ids: [realmId]` to this call: added later (step 3), the token is not limited until then. It then works only at `https://<realmId>.api.hoody.com`. **Made from a sign-in without a template or permissions it gets `full_access`, without an expiry it never ends (unless `deny_reauthorization` is set).** Made by another token it gets at most that token's rights and always ends, no later than that token and after 90 days at most. A later end is refused: leave it out there, and it gets the latest date allowed. The answer shows the token once: store it at once.
 2. `client.api.auth.tokens.list`
-3. Realms: `client.api.auth.tokens.addRealm(id, { realm_id })` / `client.api.auth.tokens.removeRealm(id, { realm_id })`
+3. Realms: `client.api.auth.tokens.addRealm(id, { realm_id })` / `client.api.auth.tokens.removeRealm(id, { realm_id })`. A token without realms reaches all of them; from the first one you add it reaches only those added, for good
 4. `client.api.auth.tokens.copy(id, {})` — a copy with its own secret: same permissions, realms and IP whitelist. From a login session it also keeps the expiry (an expired one is refused until you give `expires_at`); made with an auth token, the copy gets the latest expiry that token may give, which can be later than the original's: send `expires_at`
-5. `client.api.auth.tokens.delete(id)` — whatever uses that token stops working
+5. `client.api.auth.tokens.delete(id)` — whatever uses that token stops working, and so does every token made using it. A copy made from a login session has its own secret and keeps working
 6. A lost or stolen device: sign out every other device with `client.api.auth.sessions.revokeOthers()` (one only: `client.api.auth.sessions.list`, then `client.api.auth.sessions.revoke(sessionId)`). It ends no auth token: delete each one that was on the device (steps 2 and 5), the others keep working. Works only from a login session. If the password was saved there, a new password too: that ends every sign-in, this one as well, so say it first.
-7. A leaked token, from a login session: find it by `alias` or `prefix` (step 2; ask if several fit), copy it (step 4), then at once delete the old one (step 5). Put the new one wherever the old one was.
+7. A leaked token, from a login session: find it by `alias` (step 2; `prefix` is the same on all of them) or by the `token.id` that `client.api.auth.tokens.getCurrent`, called with that token, answers. Several fit: ask. Then copy it (step 4), then at once delete the old one (step 5). Put the new one wherever the old one was.
 
 From a login session of an account with 2FA, steps 1, 3 and 4 also need a code (`otp_code` in the body) while its token gate is on, which it is by default: else `400 OTP_REQUIRED`.
 
@@ -293,7 +316,7 @@ Only when the person asked for it: steps 1 to 3 set it up, each of 4 to 6 needs 
 1. `client.api.auth.twoFactor.startSetup` — needs the password. It returns in `data` `qr_code`, `manual_entry_key` and `backup_codes`. The person adds the QR code or the key to the authenticator app on their phone and saves the backup codes now: they are shown only once. Then ask for the app's 6-digit code
 2. `client.api.auth.twoFactor.confirmSetup` — needs the OTP code. It signs out the other sessions and replaces your own token pair, so the old pair stops working. The SDK does not adopt the new one: pass the response to `client.adoptSession`.
 3. `client.api.auth.twoFactor.getStatus`
-4. `client.api.auth.twoFactor.rotateBackupCodes` — needs password + a **6-digit TOTP only** (a backup code fails with 422); the old codes stop working
+4. `client.api.auth.twoFactor.rotateBackupCodes` — needs password + a **6-digit TOTP only** (a backup code fails with 422); the old codes stop working, so give the person the new `backup_codes` at once
 5. `client.api.auth.twoFactor.enableTokenGate` / `client.api.auth.twoFactor.disableTokenGate` — turning it off from a login session needs the password and a code: `{ password, otp_code }`
 6. `client.api.auth.twoFactor.disable` — needs password + OTP **or** backup code; it signs out the other sessions and replaces your token pair as in step 2
 
@@ -304,6 +327,8 @@ Only when the person asked for it: steps 1 to 3 set it up, each of 4 to 6 needs 
 - Store: `client.api.vault.set(key, { value }, { ifNoneMatch: '*' })`. With that condition an existing key is refused (412) and stays; without it, the old value is replaced. Values are stored as sent: encrypt a password or an API key yourself first, or tell the person that it is stored readable.
 - Read: `(await client.api.vault.get(key)).data!.value`. All names: `client.api.vault.list`. Each realm has its own keys: read where you stored. An auth token needs `vault_access: true` and `resources.vault`, else 403.
 - Delete one: `client.api.vault.delete(key)`, gone for good. `client.api.vault.clear` deletes every key of the realm: show the names and wait for the yes.
+
+**Pools**: `client.api.pools.members.remove`, also to leave a pool yourself, stops that member's computers on servers they can no longer use, at once and without a clean shutdown. They cannot be started there again; their proxy aliases there are deleted and their shares switched off. A server that the member rents leaves the pool with them, and the others' computers on it stop in the same way. Name all this to the person and wait for the yes. `client.api.pools.invitations.accept` and `client.api.pools.invitations.reject` take the `pool_id` of the invitation, not its `id`.
 
 Pools, events and activity: see the Reference. The notification inbox is not: `inbox.list` needs `resources.read_account` on the token (403 without it; every template but `full_access` denies it) and refuses a token restricted to realms even with it (a login session reads it), and `inbox.markRead` / `inbox.markAllRead` refuse EVERY auth token. `inbox.getSummary` (unread count and newest position, no bodies) is gated like `inbox.list`. `inbox.listAnnouncements` needs no auth, but returns only public announcements.
 
@@ -323,19 +348,19 @@ The access rules of the computer apply to the address: set those first when the 
 
 1. `client.api.addresses.getLimits` — while `enabled` is `false`, addresses are not available: do not create one, take a proxy alias instead (workflow 2, b), saying so (disable, detach and delete still work). `403`: read its `message`. If this token may not manage addresses, try a proxy alias in the same way and say so; a `403` there: tell the person what its `message` says. `total`, `used`, `changes_left` and `domains` say what is possible (a domain with `usable: false` takes no new address from this account now; its `reason` is `plan`, `full` or `unavailable`). Take every number from here
 2. `client.api.addresses.create` — `{ computer_id, target, label, domain: 'hoody.link', enabled? }`. `target` is `{ protocol: 'http', port: 3000 }` (`'https'` when the app itself speaks TLS) or `{ protocol: 'exec', path: '/hello' }` for one script. Without the domain the first usable one is taken; the answer's `url` is the address
-3. `client.api.addresses.get` — read every few seconds until `state` is `live` (normally within about 3 minutes); open the address only then
+3. `client.api.addresses.get` — read every few seconds while `state` is `getting_ready` (normally about 3 minutes); open the address at `live`, at any other state stop and tell the person
 4. `client.api.addresses.update` — another `target`, or another `computer_id` to move it (on another server, follow `move` until it is `null` and keep the old computer running until then; at the phase `cancelled` stop waiting, but keep the old computer running: the move did not happen, and `reason` says why); `client.api.addresses.cancelMove` while `move.can_cancel` is `true`
 5. `client.api.addresses.disable` / `client.api.addresses.enable` / `client.api.addresses.detach` / `client.api.addresses.delete`
 
-Every call that changes an address counts as a change. Switching off, detaching and deleting always work, but with `changes_left` at 0 they cannot be undone before `next_change_at`, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move act on new visits, within a few minutes. A WebSocket or download that is already open goes on (after a move on the old computer) until one side closes it or the app has sent nothing for 24 hours: to end it at once, stop the app. Deleting a project ends its addresses; the names stay the user's. A token limited to realms cannot create a deleted address again: switch it off instead.
+Every call that changes an address counts as a change. Switching off, detaching and deleting always work, but with `changes_left` at 0 they cannot be undone before `next_change_at`, and with 1 left the wait can be up to 24 hours: tell the user first. These three and a move act on new visits, within a few minutes. A WebSocket or download that is already open goes on (after a move on the old computer) until one side closes it or the app has sent nothing for 24 hours: to end it at once, stop the app. Deleting a project ends its addresses; the names stay the user's. A token limited to realms cannot bring back a deleted or detached address: switch it off instead.
 
 A create can work although its answer gets lost. Make the key yourself and keep it until you have an answer: `const idempotencyKey = crypto.randomUUID(); await client.api.addresses.create(body, { idempotencyKey });`. After any error that leaves the result open (no answer, a 5xx, or a 401, 403 or 429 with `error.attempts` above 1), call it again with the same key and body. A new key can make a second address.
 
 ## Quirks & gotchas
 
-- `auth.logoutAll` ends every login session of the account, not just this one: only when the person asked for it. Long-lived auth tokens keep working (`auth.tokens.delete` ends one).
+- `auth.logoutAll` ends every login session of the account, not just this one: only when the person asked for it. Called with an auth token it ends none. Long-lived auth tokens keep working (`auth.tokens.delete` ends one).
 - `auth.refresh`: a refresh token works once, and each refresh replaces both tokens. Never use the old one again: that is a 401, and more than 30 seconds after its first use it also ends that login session (the account's other sessions stay). Use `client.adoptSession(await client.api.auth.refresh({ refreshToken }))`: the call sends the matching bearer header itself, and `adoptSession` installs both new tokens.
-- `computers.proxy.listServices` names only programs in the computer's rules or hooks: `[]` means no rules, not that no kit runs.
+- `computers.proxy.listServices` names only programs in the computer's rules or hooks: `[]` means that none is named there, not that no kit runs or that everybody gets in.
 - A second signup answers `200` and cannot fix a mistyped password. For a new password: `auth.recoverPassword` → `auth.resetPassword`. Do NOT sign up again, also not to probe; `auth.recoverPassword` and `auth.email.sendVerification` too answer 200 whether or not the account exists.
 - The `timeout` (seconds, at most 600) of `computers.stop` and `computers.restart` is the time for a clean shutdown before the forced one, so the operation may run up to 420 s longer; on start, pause and resume it caps the operation itself.
 - `computers.setDefault` makes a computer the account's default computer, the one `hoody login` selects; `computers.listDefaultCandidates` says which of your computers can become it, and why not (both only from a sign-in session on the base host).
@@ -343,24 +368,29 @@ A create can work although its answer gets lost. Make the key yourself and keep 
 - `snapshots.create` needs the computer `running` or `stopped` (else 400). `snapshots.list` returns the cap as `max_snapshots`: by default 2 on a free server, the plan's number on a paid subserver, 1000 on others.
 - `auth.email.verify` takes the `token` of the mail, no email address. With `response_mode` `intent` it needs a PKCE `code_challenge` and returns `auth_intent_token`. If 2FA is on, it returns `requires_2fa: true` and a `temp_token` for `auth.twoFactor.verify`, which needs that token and the code, no session.
 - Bot URLs are owner-only: the project owner manages them, a project member gets `403 BOT_URL_OWNER_ONLY`, and a Bot URL that is not yours is `404 BOT_URL_NOT_FOUND`. An auth token needs the `resources.bot_urls` permission, and on a realm URL (`https://{realmId}.api.hoody.com`) the Bot's `realm` on create or `botUrls.repoint` must be that realm (`BOT_REALM_INVALID` otherwise), and a Bot URL created in another realm answers `404 BOT_URL_NOT_FOUND` there; a `global` Bot is managed from the base host.
-- Limits: one Bot URL per Bot, 20 live keys per Bot URL (`400 BOT_KEY_LIMIT`), 40 new keys per Bot URL and 200 per account in 24 hours, revoked ones included (`429 BOT_KEY_CREATE_THROTTLED`), 10 new Bot URLs an hour per account (`429 BOT_LABEL_THROTTLED`), one move to a computer on another server a minute per Bot URL and 30 an hour per account (`429 BOT_URL_REPOINT_COOLDOWN`), a number per server that its plan sets (`400 SERVER_BOT_URL_LIMIT` with `data.max` and `data.used`), and 30 Bot URL writes a minute (`429` with `Retry-After`).
+- Limits: one Bot URL per Bot, 20 keys per Bot URL, paused and expired ones included, until they are revoked (`400 BOT_KEY_LIMIT`), 40 new keys per Bot URL and 200 per account in 24 hours, revoked ones included (`429 BOT_KEY_CREATE_THROTTLED`), 10 new Bot URLs an hour per account (`429 BOT_LABEL_THROTTLED`), one move to a computer on another server a minute per Bot URL and 30 an hour per account (`429 BOT_URL_REPOINT_COOLDOWN`), a number per server that its plan sets (`400 SERVER_BOT_URL_LIMIT` with `data.max` and `data.used`), and 30 Bot URL writes a minute (`429` with `Retry-After`).
 - A Bot URL label is 8 to 48 characters of `a-z`, `0-9` and single hyphens, starting with a letter and ending with a letter or digit, checked exactly as sent. `409 BOT_LABEL_RESERVED`: a reserved word. `409 BOT_LABEL_TAKEN`: used before, even by a deleted Bot URL.
 - A key's secret (`hbk_…`) is returned only by `botUrls.keys.create` and `botUrls.keys.rotate` (as `data.secret`, with ready calls: `curl`, `curl_chat`, `curl_mcp`) and can never be read again; every Bot URL view also has `connect`, the address for each kind of client (`chat_page`, `guide`, `openai_base_url`, `anthropic_base_url`, `mcp_url`) and the `key_header` that carries a key; `get` and `list` show only the key's 12-character `prefix`. A rotate keeps the id and settings; a revoked key answers `404 BOT_KEY_NOT_FOUND`. Key names are 1 to 32 characters, unique per Bot URL ignoring case (`409 BOT_KEY_NAME_TAKEN`); `ipv4_allow` takes at most 32 IPv4 addresses or canonical CIDRs, never IPv6 (`400 BOT_IPV4_INVALID`).
-- To reopen after `botUrls.panic`, turn the URL on again and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`). A caller with a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first. `GET /` (the Bot's page) and `GET /SKILL.md` need no key and keep answering on a switched-off URL, unless its Visitors switch (`visitors_enabled`) is off too or Bot URLs are off on the platform. A delete answers `{ data: { id, state: 'removed' }, propagation }`: only that answer tells how far the removal is, the 404 of `botUrls.get` afterwards proves nothing. `applied` covers publication only: the address of a new or re-pointed Bot URL can take a little longer to resolve, so check that `GET /v1/models` with the first key answers before you hand it out.
-- Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `botUrls.repoint` it at a Bot in another computer you own; deleting the project or the account removes it. While Bot URLs are off on the platform, creating, suggesting a label, turning on and re-pointing answer `503 BOTS_DISABLED` (`url`, `connect` and the ready calls can be `null`); reads, settings, delete, keys and panic keep working.
+- To reopen after `botUrls.panic`, turn the URL on again and mint new keys. `status` is `active`, `disabled`, `detached` or `frozen` (cannot be turned on or re-pointed: `409 BOT_URL_FROZEN`). A caller with a valid key on a URL that is not `active` gets `403 bot_disabled`; a missing, unknown or revoked key gets `401 key_invalid` first. With Visitors off (a paired Bot excepted) or Bot URLs off on the platform, every call gets `403 bot_disabled`, whatever its key, also on an `active` URL. `GET /` (the Bot's page) and `GET /SKILL.md` need no key and keep answering on a switched-off URL, unless its Visitors switch (`visitors_enabled`) is off too or Bot URLs are off on the platform. A delete answers `{ data: { id, state: 'removed' }, propagation }`: only that answer tells how far the removal is, the 404 of `botUrls.get` afterwards proves nothing. `applied` covers publication only: the address of a new or re-pointed Bot URL can take a little longer to resolve, so check that `GET /v1/models` with the first key answers before you hand it out.
+- Deleting a computer does not delete its Bot URL: it is detached (label, URL and keys kept, callers refused) until you `botUrls.repoint` it at a Bot in another computer you own, and the Bot-to-Bot pairs of its Bots are gone for good; deleting the project or the account removes it. While Bot URLs are off on the platform, creating, suggesting a label, turning on and re-pointing answer `503 BOTS_DISABLED` (`url`, `connect` and the ready calls can be `null`); reads, settings, delete, keys and panic keep working.
 - Calls to a Bot URL, refused ones included, are in the computer's proxy logs under `serviceName=bots`: path, result code, and the key's id and name once a key matched; no bodies or keys. Read them with `proxyLogs`; the `X-Request-Id` of a call is the row's `traceId`. A detached URL leaves no row, and a missing row does not prove that no call was made.
 - Paid subservers: 409 `IDEMPOTENCY_INTENT_MISMATCH` means that the request under this key changed (also `region` added or removed), or that it was first sent from another host (the base domain or a realm): resend it unchanged from there. A `500` saying the result is not known yet counts as a lost answer: same key. `available` in `servers.plans.listRegions` does not count the account's paid subserver limit; the quote does.
-- Hoody Email, addresses: on `mail.addresses.create` an `alias` needs `local_part`; only a `throwaway` gets a generated name. `expires_at` must be in the future (also on `mail.addresses.update`), and a primary address takes none. Each refusal is 400 `MAIL_INVALID`.
+- Automatic renewal of a domain: it charges the wallet 35 days before the expiry, unless another lead time is set. Turned on later than that, it charges within the hour (`renews_within_hour` in the answer). Say the renewal price and the day of the charge first, and ask.
+- Moving a domain to another registrar: when it has moved, Hoody stops serving its DNS, so its website and email stop too. Before the transfer code is used, make the records of `domains.dns.list` at another DNS provider and move the nameservers there (not if the domain already uses other nameservers: then leave them as they are). Whoever has the code can take the domain: ask before you request it, and show it to nobody but the person.
+- Nameservers of a domain: ask before you change them, a missing record takes down the website or the email. To another DNS provider: first make every record of `domains.dns.list` there, then switch. Back to Hoody: only the records kept at Hoody count, none is copied from the other provider. Write those down first. No TXT over 255 bytes fits here, such as a long DKIM key; some domains also take fewer kinds (`dns.record_types` of `client.api.domains.get`) and only 20 records in all: if one would not fit, tell the person before the switch. Then switch, and add the missing ones at once: before the switch Hoody takes no changes.
+- Hoody Email, AI filter: switched on with `mail.aiFilter.set`, an AI reads each mail of that direction and the owner's AI credit pays for it, every time. Say so and ask first.
+- Hoody Email, gone for good: `mail.subdomain.set` (a rename), `mail.subdomain.delete` and `mail.domains.remove` end every address on the old name for good, also if you add the same domain again. A subdomain's old name can never be taken again, not by you either. Show the person these addresses and ask first. A mailbox with its main address there blocks the call. Deleted along with it, that mailbox cannot be restored, not even within 7 days: export its mail first. After setting or deleting the subdomain, the next one can be set only 30 days later.
+- Hoody Email, addresses: on `mail.addresses.create` an `alias` needs `local_part`; only a `throwaway` gets a generated name. `expires_at` must be in the future (also on `mail.addresses.update`), and a primary address takes none. An expired address is gone for good, no later date brings it back: to stop one for a while, set its `state` to `paused`; an `expires_at` it already has still runs, so remove that or move it later. Each refusal is 400 `MAIL_INVALID`; an expired address answers 404.
 
 ## Common errors
 
 - 400 `filter must be valid JSON` / `filter must be a JSON object` — a list's `filter` is no JSON object. On lists that allow only some columns, such as `wallet.listTransactions` and `wallet.invoices.list`, an unknown column or operator is also 400.
 - 403 — missing permission row or `resources.*` flag. 404 — missing resource, or one you may not see.
-- 428: a write to access rules, proxy settings or proxy hooks without its version (`If-Match`). 412: the version is malformed or stale: read again, retry with the current one. `computers.update` and a vault write answer 412 `PRECONDITION_FAILED` when a condition you sent no longer holds. `computers.update` answers 412 `REALM_IDS_CHANGED` when you sent `expected_realm_ids` and the computer's realms have changed since. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted.
+- 428: a write to access rules, proxy settings or proxy hooks without its version (`If-Match`). 412: the version is malformed, or somebody changed it since: read again, and send your change with the current version only if it still fits. Never send an old whole set of rules over newer ones: ask the person. `computers.update` and a vault write answer 412 `PRECONDITION_FAILED` when a condition you sent no longer holds. `computers.update` answers 412 `REALM_IDS_CHANGED` when you sent `expected_realm_ids` and the computer's realms have changed since. A failed vault `If-None-Match: *` means the key already exists; a failed vault `If-Match` can mean the key was deleted.
 - 429 — too many sign-ups or session refreshes, or a sign-in after many failed attempts. Wait `Retry-After` when it is present.
 - `NAME_NOT_ALLOWED` (a name that disguises a brand or authority word, like `adm1n-box`) also comes from `computers.copy` and a rename with `computers.update`. `computers.update` answers 429 `SSH_KEY_CHANGE_COOLDOWN` or `RAMDISK_CHANGE_COOLDOWN` after several SSH key changes or ramdisk switches: wait `Retry-After` seconds. Removing the key, turning the ramdisk off and changing other settings are never held.
 - 400 `Polling transport is not supported; use the websocket transport` — the `events` socket: connect with `transports: ['websocket']`.
-- Bot URL writes, besides the names in Quirks: 400 `BOT_FIELD_INVALID` (`data.field` names it; as a 409, the computer's state cannot hold a Bot URL or it is not on a server yet), `BOT_LABEL_INVALID`; 404 `COMPUTER_NOT_FOUND` (missing and not yours look the same); 409 `SUBSERVER_DORMANT`; any 429: wait `Retry-After`, for keys it can be hours; 503 `BOT_LABEL_GENERATION_FAILED` (retry).
+- Bot URL writes, besides the names in Quirks: 400 `BOT_FIELD_INVALID` (`data.field` names it; as a 409, the computer's state cannot hold a Bot URL or it is not on a server yet), `BOT_LABEL_INVALID`; 404 `COMPUTER_NOT_FOUND` (missing and not yours look the same); 409 `SUBSERVER_DORMANT`; any 429: wait `Retry-After`, for keys it can be hours (`BOT_LABEL_THROTTLED` has none: wait an hour); 503 `BOT_LABEL_GENERATION_FAILED` (retry).
 - Address writes: 400 `ADDRESS_NAME_INVALID`, `ADDRESS_PORT_RESERVED` (a built-in program of the computer uses that port, 4000, 5601 and 8501 among them: run the app on another port, for example 3000; for a Hoody program itself use a proxy alias), `ADDRESS_FIELD_INVALID` (`data.field` names it; a script path takes no `%`); 409 `ADDRESS_NAME_TAKEN` and `ADDRESS_NAME_RESERVED` (take the nearest fitting name), `ADDRESS_LIMIT_REACHED` (take an alias, workflow 2, b), `ADDRESS_MOVE_IN_PROGRESS` (wait until `move` is `null` or its phase is `cancelled`), `ADDRESS_FROZEN` (Hoody switched it off: the user contacts support); 429 `ADDRESS_CHANGE_LIMIT` (`data.retry_at` says when; do not retry before); 503 `ADDRESSES_DISABLED` (switched off on the platform) and `ADDRESS_DOMAIN_FULL` (no new addresses for now: take an alias, workflow 2, b, and say so; existing ones keep working).
 - Paid subserver region: 400 `PAID_REGION_UNKNOWN` (`region` is not a code from `servers.plans.listRegions`); 409 `SUBSCRIPTION_REGION_FIXED` (an upgrade named another region: leave `region` out).
 
@@ -377,7 +407,7 @@ A create can work although its answer gets lost. Make the key yourself and keep 
 
 The parts work alone too: for a name the person has at Hoody already, start at "Build it" or "Email".
 
-**A login or token limited to realms (one realm too) cannot do this alone.** Every `domains` call, and adding an email domain or an address on it, is refused there with 403. It can build and serve the site and make a mailbox on a domain of Hoody. Do that part. A free address meanwhile (`https://<name>.hoody.link`, workflow 15) is not what they asked for: only after their yes to it. Tell the person that the account owner has to do the rest with a login or token for the whole account: check the wallet (balances are refused to you too), buy the name, point it, add the email domain. Filling the wallet needs a login, not a token. An auth token also needs the permissions `domains.read`, `domains.purchase`, `domains.manage` and `resources.proxy_aliases`, `resources.read_account` to save a contact, and the `mail` ones for the email part.
+**A login or token limited to realms (one realm too) cannot do this alone.** Every `domains` call, and adding an email domain or an address on it, is refused there with 403. It can build and serve the site and, once Hoody Email is on for the account (404 `Mail account`: the owner switches it on), make a mailbox on a domain of Hoody. Do that part. A free address meanwhile (`https://<name>.hoody.link`, workflow 15) is not what they asked for: only after their yes to it. Tell the person that the account owner has to do the rest with a login or token for the whole account: check the wallet (balances are refused to you too), buy the name, point it, add the email domain. Filling the wallet needs a login, not a token. An auth token also needs the permissions `domains.read`, `domains.purchase`, `domains.manage` and `resources.proxy_aliases`, `resources.read_account` to save a contact, and the `mail` ones for the email part.
 
 **Find a name and its price.** This buys nothing. Prices are in US cents.
 
@@ -391,7 +421,7 @@ const contacts = await client.api.domains.contacts.list(); // the owner's detail
 
 **Ask, and wait for the yes.** Say in one message: the name, the price now (`total_cents`), the price of each later year (`renewal_charge_cents`), that it renews from the wallet by itself unless they do not want that, the link to the registration agreement (`agreement_url`), which the owner accepts, and whose name, address, email and phone the domain gets. Never make up these details: ask for what is missing. `wallet_coverage: covers_nothing`: the wallet has to be filled first (workflow 7, step 1).
 
-**Buy, only after the yes.** The highest price goes with the order, in cents: above it nothing is bought. It does not hold for later renewals: if the person named a limit and `renewal_charge_cents` is above it, ask whether to buy without renewal.
+**Buy, only after the yes.** The highest price goes with the order, in cents: above it nothing is bought. It does not hold for later renewals: if the person named a limit and one renewal is above it (`renewal_charge_cents`, times the ending's shortest term in years, `min_years` in `client.api.domains.tlds.get`: .ai renews for 2 at once), ask whether to buy without renewal. Such an ending is also sold only for at least that many years: give the term with the quote and the same one with the order (`years: 2`), else it is refused.
 
 ```typescript
 // only if no contact is saved: client.api.domains.contacts.create({ label: 'Me', first_name, last_name, email,
@@ -406,10 +436,10 @@ const owner = await client.api.domains.getVerification('my-app.example');
 
 - Lost answer: send the same order again, unchanged and with the same key. If the first one arrived, you get that order back and nothing more is charged.
 - `outcome_pending: true` or `waiting_registry`: it may be paid already. Read the order again (`client.api.domains.orders.list`) and never order with a new key. A `failed` order is refunded in full.
-- Verification `pending`: the owner has to open the link in the email that went to `email_masked`. Without that the domain stops working after `deadline_at`. Send it again: `client.api.domains.sendVerification(domain)`, at most once in 15 minutes.
-- `REGISTRATION_AGREEMENT_REQUIRED` with the field `accept_public_whois`: with this ending the owner's details can be seen by everyone. Ask before you send `accept_public_whois: true`, or offer another ending.
+- Verification `pending`: the owner has to open the link in the email that went to `email_masked`. Without that the domain stops working after `deadline_at`. Send it again: `client.api.domains.sendVerification(domain)`, at most once in 15 minutes and 5 times in 24 hours.
+- `REGISTRATION_AGREEMENT_REQUIRED` with the field `accept_public_whois`: with this ending the owner's details can be seen by everyone. Ask before you send `accept_public_whois: true`, with a new key (this order was refused, nothing was charged), or offer another ending.
 
-**Build it, then put it on the name.** The pages go into `/home/user/site` on the computer, a folder with nothing private in it. Make it new and put the finished pages there first (page `files`). If it is there already, take a new name in every line below: everything in the folder becomes public. The computer's access rules hold for the domain too: a site for everyone must not have a password on that port. Point the name only at a finished page the person wants everyone to see; anything else: workflow 2 first.
+**Build it, then put it on the name.** The pages go into `/home/user/site` on the computer, a folder with nothing private in it. Make it new and put the finished pages there first (page `files`). If it is there already, take a new name in every line below: everything in the folder becomes public. The computer's access rules hold for the domain too: a site for everyone must not have a password on that port. Point the name only at a finished page the person wants everyone to see; anything else: workflow 2 first. Does the name show a site already (`point` of `client.api.domains.get` is not null)? That one is replaced without a question: tell the person and get the yes first.
 
 ```typescript
 const box = await client.withComputer(computerId);
@@ -420,25 +450,28 @@ const made = await box.daemon.programs.create({
 await box.daemon.programs.start(made.data!.program.id, { if_not_running: true, wait: true, timeout: 20 });
 const page = await fetch(box.embeds.http.content((await client.api.computers.get(computerId)).data!, { port: 8080 }));
 if (!page.ok || !(await page.text()).includes('<title of the page>')) throw new Error('not this page on 8080: do not point the name');
-await client.api.domains.point('my-app.example', { computer_id: computerId, port: 8080 });
+const at = (await client.api.domains.point('my-app.example', { computer_id: computerId, port: 8080 })).data!; // at.point.apex: see below
+if (at.point?.status === 'waiting_dns') throw new Error(`other nameservers, the person enters these records there first: ${JSON.stringify(at.manual_records)}`);
 let live = false; // the first minutes can fail: DNS and the certificate are being made
 for (let i = 0; i < 10 && !live; i++) {
   live = await fetch('https://www.my-app.example/').then(async r => r.ok && (await r.text()).includes('<title of the page>'), () => false);
   if (!live) await new Promise(r => setTimeout(r, 10_000));
 }
+if (!live) throw new Error('not reachable yet: run this check again later, change nothing');
 ```
 
 - The site is at `https://www.<domain>/`; the DNS records and the certificate are made for you. The first minutes can bring no answer or 503: run the last check again, change nothing. The bare `<domain>` leads there only if the answer's `point.apex` is `redirect`; if not, give the person the address with `www`.
 - `waiting_dns`, or records in the way: workflow 2.
 
-**Email on the name.** Does the domain already get email somewhere else? A new MX record moves it here: ask first. Adding the domain answers its `id`, its `state` and the DNS records it needs.
+**Email on the name.** Does the domain already get email somewhere else? Then its MX records move that here, for every address of the domain: ask first. After the yes add the other records, make a mailbox for each address in use (state `verified` is enough), and only then add Hoody's MX records and right after that list the records again and delete the old MX records of the domain itself (`@`) that the person agreed to, if they are unchanged, each with `client.api.domains.dns.delete(domain, recordId, { ifMatch: etag })` (the `etag` of that list; each deletion makes a new one, and 412 means read again): with both, mail arrives at either place and the state never becomes `active`. Adding the domain answers its `id`, its `state` and the DNS records it needs.
 
 ```typescript
+// (await client.api.mail.account.get()).data.state is 'none'? First: await client.api.mail.account.activate({});
 const md = (await client.api.mail.domains.add({ name: 'my-app.example' })).data!; // id, state, dns_records
 const there = await client.api.domains.dns.list('my-app.example'); // which of these records are there already?
-// once for each record that is missing; priority only for MX
+// once for each record that is missing; priority only for MX. The domain already gets email: MX last, see above
 await client.api.domains.dns.create('my-app.example', { type, name, value, priority });
-await client.api.mail.domains.check(md.id); // at most once a minute, until state is verified or active
+await client.api.mail.domains.check(md.id); // at most once a minute per domain and 30 times an hour in all, until state is active (verified is enough for the mailbox, not for mail to outside). At review stop and tell the person review.reason: no check approves it. The domain already gets email: go on at verified, and check for active after the MX change
 const box1 = (await client.api.mail.mailboxes.create({ local_part: 'hello', domain: 'custom', domain_id: md.id, display_name: 'My App' })).data!;
 // A test mail: you wrote it, so show text and recipient and wait for yes. Then:
 // await client.api.mail.send(box1.id, { to: [address], subject: 'It works', text: 'First mail from hello@my-app.example' }, { idempotencyKey: 'first-mail-1' });
@@ -446,8 +479,8 @@ const inbox = (await client.api.mail.messages.list({ mailbox_id: box1.id, folder
 if (inbox[0]) await client.api.mail.messages.get(box1.id, inbox[0].message_id); // one mail with its text
 ```
 
-- **The domain's DNS is not at Hoody?** Adding, checking and the mailbox work the same, but the `domains dns` calls do not: give the person the `dns_records` of the answer to enter where their DNS is kept, and check when they have done it.
-- A record's `name` is only the part before the domain, `@` for the domain itself. Records with `managed_by` are kept by Hoody: leave them.
+- **The domain's DNS is not at Hoody?** Adding, checking and the mailbox work the same, but the `domains dns` calls do not: give the person the `dns_records` of the answer to enter where their DNS is kept (if the domain already gets email, the MX records last, as above), and check when they have done it.
+- The `name` in `dns_records` is the full one; the `domains dns` calls list and take only the part before the domain: `_hoody` for `_hoody.my-app.example`, `@` for the domain itself. Records with `managed_by` are kept by Hoody: leave them.
 - `MAIL_DOMAIN_NOT_VERIFIED`: the records are not seen yet, check again later. `MAIL_FEATURE_NOT_INCLUDED`: the plan has no email of this kind; `client.api.mail.plans.list` shows what each plan has.
 - State `review`: Hoody looks at the domain first. Tell the person; there is nothing to repair.
 
@@ -466,22 +499,22 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.api.computers`: copy, create, createClaim, delete, disableKvm, enableKvm, get, getStats, list, listAll, listByProject, listByProjectAll, listByProjectIterator, listDefaultCandidates, listIterator, listStatusHistory, listStatusHistoryAll, listStatusHistoryIterator, pause, restart, resume, setDefault, start, stop, sync, update
 - `client.api.domains`: cancelTransferCodeRequest, check, disableAutoRenew, disableTransferLock, disableWhoisPrivacy, enableAutoRenew, enableTransferLock, enableWhoisPrivacy, get, getAuthCode, getLimits, getNameservers, getRegistrant, getVerification, list, listAll, listIterator, point, quote, register, renew, requestTransferCode, sendVerification, setNameservers, unpoint, updateRegistrant
 - `client.api.servers`: disableAutoRenew, enableAutoRenew, extend, get, getJob, getReservation, getStats, list, listAll, listCommands, listCommandsAll, listCommandsIterator, listIterator, listMarketplace, listMarketplaceAll, listMarketplaceIterator, listOffers, listRegions, listReservations, listReservationsAll, listReservationsIterator, rebootForced, rebootGraceful, rename, rent, reserveOffer, runCommand
+- `client.api.computers.proxy`: changePermissions, clearGroupPermissions, clearHooks, createHook, deleteGroup, deleteGroupPermission, deleteHook, deletePermissions, disable, enable, getEffectivePermissions, getHook, getPermissions, getService, getSettings, getUsage, listGroups, listHooks, listHooksByService, listServices, moveHook, setDefault, setGroupPermission, setHook, setIpGroup, setJwtGroup, setPasswordGroup, setPermissions, setTokenGroup, updateSettings
 - `client.api.addresses`: cancelMove, check, create, delete, detach, disable, enable, get, getLimits, list, listAll, listIterator, suggest, update
 - `client.api.botUrls`: create, delete, get, list, listAll, listIterator, panic, repoint, suggestLabel, update
-- `client.api.computers.proxy`: changePermissions, clearGroupPermissions, clearHooks, createHook, deleteGroup, deleteGroupPermission, deleteHook, deletePermissions, disable, enable, getEffectivePermissions, getHook, getPermissions, getService, getSettings, getUsage, listGroups, listHooks, listHooksByService, listServices, moveHook, setDefault, setGroupPermission, setHook, setIpGroup, setJwtGroup, setPasswordGroup, setPermissions, setTokenGroup, updateSettings
-- `client.api.auth.twoFactor`: confirmSetup, disable, disableTokenGate, enableTokenGate, getStatus, rotateBackupCodes, startSetup, undoEnrollment, verify
 - `client.api.auth.tokens`: addRealm, copy, create, delete, get, getCurrent, getPublicProfile, list, listAll, listIterator, listTemplates, removeRealm, revokeCurrent, update, updatePublicProfile
+- `client.api.auth.twoFactor`: confirmSetup, disable, disableTokenGate, enableTokenGate, getStatus, rotateBackupCodes, startSetup, undoEnrollment, verify
 - `client.api.domains.dns`: create, delete, export, get, getStatus, list, set, update
 - `client.api.servers.subscriptions`: buy, cancel, disableAutoRenew, enableAutoRenew, get, list, listAll, listHistory, listHistoryAll, listHistoryIterator, listIterator, listPeriods, listPeriodsAll, listPeriodsIterator, pay, quote, setBillingTerm, upgrade
 - `client.api.botUrls.keys`: create, revoke, revokeAll, rotate, update
 - `client.api.proxy.aliases`: create, delete, disable, enable, get, list, listAll, listIterator, update
+- `client.api.servers.plans`: list, listPublic, listRegions, quote
 - `client.api.vault`: clear, delete, get, getStats, list, listAll, listIterator, set
 - `client.api.auth`: createIdentityClaim, getConfig, login, logoutAll, recoverPassword, refresh, resetPassword, signup, whoami
 - `client.api.auth.sessions`: list, listAll, listIterator, revoke, revokeOthers
 - `client.api.computers.env`: delete, list, set, update
 - `client.api.network`: delete, get, start, stop, update
 - `client.api.projects.permissions`: add, list, listAll, listIterator, remove, update
-- `client.api.servers.plans`: list, listPublic, listRegions, quote
 - `client.api.snapshots`: create, delete, list, listAll, listIterator, restore, setAlias
 - `client.api.storage.incoming`: list, listAll, listByComputer, listIterator, mount, unmount
 - `client.api.storage.shares`: create, delete, get, list, listAll, listByComputer, listByComputerAll, listByComputerIterator, listIterator, update
@@ -490,36 +523,40 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.api.auth.device`: deny, login, poll, start, verifyCode
 - `client.api.domains.contacts`: create, delete, get, list, setDefault, update
 - `client.api.domains.orders`: get, list, listAll, listIterator
+- `client.api.firewall`: listRules, reset
 - `client.api.firewall.egress`: create, delete, disable, enable
 - `client.api.firewall.ingress`: create, delete, disable, enable
+- `client.api.images`: buy, getIcon, getPublic, import, listMine, listMineAll, listMineIterator, listPublic, listPublicAll, listPublicIterator, rate
 - `client.api.mail`: getSummary, getUsage, send
+- `client.api.mail.account`: activate, get, update
+- `client.api.mail.autoReply`: disable, get, set
 - `client.api.mail.domains`: add, check, get, list, listAll, listIterator, listOffered, remove, update
 - `client.api.mail.messages`: createViewLink, delete, download, forward, get, list, listAll, listIterator, reply, report, restore, update, updateMany
 - `client.api.mail.sends`: cancel, get, getByKey, list, listAll, listIterator
+- `client.api.pools.invitations`: accept, list, reject
 - `client.api.wallet`: getBalances, getGeneralBalance, getTransaction, listTransactions, listTransactionsAll, listTransactionsIterator
+- `client.api.wallet.invoices`: create, download, get, list, listAll, listIterator, reissue
 - `client.api.activity`: getStats, list, listAll, listIterator
 - `client.api.auth.email`: cancelChange, confirmChange, disown, sendVerification, startChange, undoChange, verify
-- `client.api.firewall`: listRules, reset
-- `client.api.images`: buy, getIcon, getPublic, import, listMine, listMineAll, listMineIterator, listPublic, listPublicAll, listPublicIterator, rate
+- `client.api.domains.tlds`: get, list, listPublic
 - `client.api.mail.addresses`: check, create, delete, list, listAll, listIterator, update
-- `client.api.mail.autoReply`: disable, get, set
 - `client.api.mail.codes`: getLatest
 - `client.api.mail.forwarding.destinations`: add, list, remove, resendConfirmation, resume
 - `client.api.mail.forwarding.rules`: create, delete, list, update
 - `client.api.mail.plans`: list
 - `client.api.mail.uploads`: create, delete, list
+- `client.api.pools.members`: invite, remove, setRole
 - `client.api.projects`: create, delete, get, getStats, list, listAll, listIterator, update
 - `client.api.support.tickets`: close, create, get, getByKey, getMessageByKey, list, listAll, listChanges, listIterator, reply
+- `client.api.wallet.billingProfile`: get, update
 - `client.api.wallet.credits`: get, listFees, listFeesAll, listFeesIterator, transfer
 - `client.api.abuseNotices`: get, list, listAll, listIterator, reply
 - `client.api.ai`: getFreeUsage, listModels
 - `client.api.auth.oauth`: authorize, cancelIntent, exchange, startLaunch
 - `client.api.botPeers`: activate, create, delete, get, list, listAll, listIterator, pause, reissueKey, resume
-- `client.api.domains.tlds`: get, list, listPublic
 - `client.api.events`: clear, delete, get, getStats, list, listAll, listIterator, purge
 - `client.api.inbox`: dismissBar, getSummary, list, listAll, listAnnouncements, listAnnouncementsAll, listAnnouncementsIterator, listIterator, markAllRead, markBarSeen, markRead
 - `client.api.ip`: get, lookup
-- `client.api.mail.account`: activate, get, update
 - `client.api.mail.aiFilter`: get, set, test
 - `client.api.mail.exports`: create, delete, download, get, list
 - `client.api.mail.hooks`: create, delete, get, list, listDeliveries, listDeliveriesAll, listDeliveriesIterator, rotateSecret, test, update
@@ -534,8 +571,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.api.mail.trash`: clear
 - `client.api.meta`: getPublicKey
 - `client.api.pools`: create, delete, get, list, listAll, listIterator, update
-- `client.api.pools.invitations`: accept, list, reject
-- `client.api.pools.members`: invite, remove, setRole
 - `client.api.projects.proxy`: changePermissions, clearGroupPermissions, deleteGroup, deleteGroupPermission, deletePermissions, disable, enable, getPermissions, getUsage, setDefault, setGroupPermission, setIpGroup, setJwtGroup, setPasswordGroup, setPermissions, setTokenGroup
 - `client.api.proxy.aliases.customDomains`: check, list
 - `client.api.realms`: list
@@ -543,8 +578,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.api.referrals.codes`: check, create, release
 - `client.api.support`: getLimits
 - `client.api.users`: completeOnboardingMilestone, get, getFreeTierStatus, listSecurityHistory, listSecurityHistoryAll, listSecurityHistoryIterator, redeemInvite, retrySetup, update
-- `client.api.wallet.billingProfile`: get, update
-- `client.api.wallet.invoices`: create, download, get, list, listAll, listIterator, reissue
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section when the name is there, else in the table below: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
 
@@ -1732,336 +1765,6 @@ client.api.servers.runCommand(serverId: string, data: ApiServersRunCommandReques
 
 ---
 
-### `client.api.addresses` (14) — Addresses: give your app or an exec script in a computer a short public address on a shared Hoody domain, change what it opens, switch it on or off, move it to another computer
-
-**Shared parameters of `client.api.addresses`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
-
-#### `cancelMove` — Cancel a move
-
-```typescript
-client.api.addresses.cancelMove(id: string)
-```
-
-**HTTP:** `POST /api/v1/addresses/{id}/cancel-move`
-**CLI:** `hoody addresses move cancel <address>`
-
----
-
-#### `check` — Check whether a name is free
-
-```typescript
-client.api.addresses.check(options: { label: string; domain?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `label` | query | The name, checked exactly as sent |
-| `domain` | query | A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. |
-
-**HTTP:** `GET /api/v1/addresses/availability`
-**CLI:** `hoody addresses check <label>`
-
----
-
-#### `create` — Create an address
-
-```typescript
-client.api.addresses.create(data: ApiAddressesCreateRequest, options?: { idempotencyKey?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `idempotencyKey` | header `idempotency-key` | Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED (a token limited to realms gets 422 for every address it cannot read there). Omitted: a fresh key is sent, the same on every retry. |
-
-**Body:** `{ computer_id*: string, target*: object, domain: string, label: string, enabled: bool }`
-
-**HTTP:** `POST /api/v1/addresses`
-**CLI:** `hoody addresses create --computer-id <computer-id>`
-
----
-
-#### `delete` — Delete an address
-
-```typescript
-client.api.addresses.delete(id: string)
-```
-
-**HTTP:** `DELETE /api/v1/addresses/{id}`
-**CLI:** `hoody addresses delete <address>`
-
----
-
-#### `detach` — Change, move, turn on or off an address
-
-```typescript
-client.api.addresses.detach(id: string, data?: Omit<ApiAddressesDetachRequest, "computer_id" | "target" | "enabled">)
-```
-
-**Fixed by the method:** the method sets `computer_id: null`; do not pass `computer_id`, `target`, `enabled`.
-
-**HTTP:** `PATCH /api/v1/addresses/{id}`
-**CLI:** `hoody addresses detach <address>`
-
----
-
-#### `disable` — Change, move, turn on or off an address
-
-```typescript
-client.api.addresses.disable(id: string, data?: Omit<ApiAddressesDisableRequest, "enabled" | "target" | "computer_id">)
-```
-
-**Fixed by the method:** the method sets `enabled: false`; do not pass `enabled`, `target`, `computer_id`.
-
-**HTTP:** `PATCH /api/v1/addresses/{id}`
-**CLI:** `hoody addresses disable <address>`
-
----
-
-#### `enable` — Change, move, turn on or off an address
-
-```typescript
-client.api.addresses.enable(id: string, data?: Omit<ApiAddressesEnableRequest, "enabled" | "target" | "computer_id">)
-```
-
-**Fixed by the method:** the method sets `enabled: true`; do not pass `enabled`, `target`, `computer_id`.
-
-**HTTP:** `PATCH /api/v1/addresses/{id}`
-**CLI:** `hoody addresses enable <address>`
-
----
-
-#### `get` — Get an address
-
-```typescript
-client.api.addresses.get(id: string)
-```
-
-**HTTP:** `GET /api/v1/addresses/{id}`
-**CLI:** `hoody addresses get <address>`
-
----
-
-#### `getLimits` — Get your address limits
-
-```typescript
-client.api.addresses.getLimits()
-```
-
-**HTTP:** `GET /api/v1/addresses/limits`
-**CLI:** `hoody addresses limits get`
-
----
-
-#### `list` — List your addresses
-
-```typescript
-client.api.addresses.list(options?: { computer_id?: string; project_id?: string; domain?: string; limit?: number; cursor?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `computer_id` | query | Only addresses on this computer |
-| `project_id` | query | Only addresses in this project |
-| `domain` | query | Only addresses under this domain |
-| `limit` | query | Rows per page |
-| `cursor` | query | `next_cursor` of the previous page |
-
-**HTTP:** `GET /api/v1/addresses`
-**CLI:** `hoody addresses list`
-
----
-
-#### `listAll` — List your addresses (collect all pages)
-
-```typescript
-client.api.addresses.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<ApiAddressesListResponse>[]>` — every item of `data.addresses`, by cursor.  |  **HTTP:** `GET /api/v1/addresses`
-**CLI:** `hoody addresses list`
-
----
-
-#### `listIterator` — List your addresses (async iterator)
-
-```typescript
-client.api.addresses.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<ApiAddressesListResponse>, void, unknown>` — one item of `data.addresses` per step, by cursor.  |  **HTTP:** `GET /api/v1/addresses`
-**CLI:** `hoody addresses list`
-
----
-
-#### `suggest` — Suggest a free name
-
-```typescript
-client.api.addresses.suggest(options?: { domain?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `domain` | query | A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. |
-
-**HTTP:** `GET /api/v1/addresses/suggest`
-**CLI:** `hoody addresses suggest`
-
----
-
-#### `update` — Change, move, turn on or off an address
-
-```typescript
-client.api.addresses.update(id: string, data: ApiAddressesUpdateRequest)
-```
-
-**Body:** `{ target: object, enabled: bool, computer_id: string|null }`
-
-**HTTP:** `PATCH /api/v1/addresses/{id}`
-**CLI:** `hoody addresses update <address>`
-
----
-
-### `client.api.botUrls` (10) — Bot URLs
-
-**Shared parameters of `client.api.botUrls`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Bot URL id: `bu_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_URL_NOT_FOUND. |
-
-#### `create` — Create a Bot URL
-
-```typescript
-client.api.botUrls.create(data: ApiBotUrlsCreateRequest)
-```
-
-**Body:** `{ computer_id*: string, bot*: { realm*: string, id*: string, uid*: string }, label: string, cors: bool, iframable: bool, limits: { key_rpm: int, bot_rpm: int, key_concurrency: int, bot_concurrency: int } }`
-
-- `label` — Optional; 8-48 characters, lowercase a-z, digits and single hyphens.
-
-**HTTP:** `POST /api/v1/bot-urls`
-**CLI:** `hoody boturls create --computer-id <computer-id> --bot-realm <bot-realm> --bot-id <bot-id> --bot-uid <bot-uid>`
-
----
-
-#### `delete` — Delete a Bot URL
-
-```typescript
-client.api.botUrls.delete(id: string)
-```
-
-**HTTP:** `DELETE /api/v1/bot-urls/{id}`
-**CLI:** `hoody boturls delete <id>`
-
----
-
-#### `get` — Get a Bot URL
-
-```typescript
-client.api.botUrls.get(id: string)
-```
-
-**HTTP:** `GET /api/v1/bot-urls/{id}`
-**CLI:** `hoody boturls get <id>`
-
----
-
-#### `list` — List your Bot URLs
-
-```typescript
-client.api.botUrls.list(options?: { project_id?: string; computer_id?: string; limit?: number; cursor?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `limit` | query | Bot URLs per page |
-| `cursor` | query | `next_cursor` of the previous page |
-
-**HTTP:** `GET /api/v1/bot-urls`
-**CLI:** `hoody boturls list`
-
----
-
-#### `listAll` — List your Bot URLs (collect all pages)
-
-```typescript
-client.api.botUrls.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<ApiBotUrlsListResponse>[]>` — every item of `data.bot_urls`, by cursor.  |  **HTTP:** `GET /api/v1/bot-urls`
-**CLI:** `hoody boturls list`
-
----
-
-#### `listIterator` — List your Bot URLs (async iterator)
-
-```typescript
-client.api.botUrls.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<ApiBotUrlsListResponse>, void, unknown>` — one item of `data.bot_urls` per step, by cursor.  |  **HTTP:** `GET /api/v1/bot-urls`
-**CLI:** `hoody boturls list`
-
----
-
-#### `panic` — Panic: turn a Bot URL off and revoke every key
-
-```typescript
-client.api.botUrls.panic(id: string)
-```
-
-**HTTP:** `POST /api/v1/bot-urls/{id}/panic`
-**CLI:** `hoody boturls panic <id>`
-
----
-
-#### `repoint` — Point a Bot URL at another computer
-
-```typescript
-client.api.botUrls.repoint(id: string, data: ApiBotUrlsRepointRequest)
-```
-
-**Body:** `{ computer_id*: string, bot*: { realm*: string, id*: string, uid*: string }, otp_code: string }`
-
-- `otp_code` — Your current 2FA code (or a backup code). Needed when you are signed in with a login session and your account has 2FA with its API-key requirement on; a caller with an `hdy_` auth token sends none. A code that was already used is refused.
-
-**HTTP:** `POST /api/v1/bot-urls/{id}/repoint`
-**CLI:** `hoody boturls repoint <id> --computer-id <computer-id> --bot-realm <bot-realm> --bot-id <bot-id> --bot-uid <bot-uid>`
-
----
-
-#### `suggestLabel` — Suggest a free Bot name
-
-```typescript
-client.api.botUrls.suggestLabel()
-```
-
-**HTTP:** `GET /api/v1/bot-urls/suggest-label`
-**CLI:** `hoody boturls label suggest`
-
----
-
-#### `update` — Change Bot URL settings
-
-```typescript
-client.api.botUrls.update(id: string, data: ApiBotUrlsUpdateRequest)
-```
-
-**Body:** `{ enabled: bool, visitors_enabled: bool, cors: bool, iframable: bool, limits: { key_rpm: int, bot_rpm: int, key_concurrency: int, bot_concurrency: int }|null, otp_code: string }`
-
-- `visitors_enabled` — … Turning the Link off refuses every call, including questions from paired Bots. … After a switch change, the page, /SKILL.md and preflight answers may stay cached for up to 10 s. Calls already forwarded finish (event streams up to 25 s, a running chat turn up to its limit). While Visitors is off, refused visitor calls show no visitor caller in your logs.
-
-**Body fields described under `repoint`:** `otp_code`.
-
-**HTTP:** `PATCH /api/v1/bot-urls/{id}`
-**CLI:** `hoody boturls update <id>`
-
----
-
 ### `client.api.computers.proxy` (30) — Per-computer proxy configuration and usage
 
 **Shared parameters of `client.api.computers.proxy`:**
@@ -2560,129 +2263,333 @@ client.api.computers.proxy.updateSettings(id: string, data: ApiComputersProxyUpd
 
 ---
 
-### `client.api.auth.twoFactor` (9) — Two-Factor Authentication
+### `client.api.addresses` (14) — Addresses: give your app or an exec script in a computer a short public address on a shared Hoody domain, change what it opens, switch it on or off, move it to another computer
 
-#### `confirmSetup` — Complete 2FA Setup
+**Shared parameters of `client.api.addresses`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Address id. A malformed one answers 404 ADDRESS_NOT_FOUND. |
+
+#### `cancelMove` — Cancel a move
 
 ```typescript
-client.api.auth.twoFactor.confirmSetup(data: ApiAuthTwoFactorConfirmSetupRequest)
+client.api.addresses.cancelMove(id: string)
 ```
 
-**Body:** `{ code*: string }`
-
-**HTTP:** `POST /api/v1/users/auth/2fa/verify-setup`
-**CLI:** `hoody auth 2fa setup confirm --code <code>`
+**HTTP:** `POST /api/v1/addresses/{id}/cancel-move`
+**CLI:** `hoody addresses move cancel <address>`
 
 ---
 
-#### `disable` — Disable 2FA
+#### `check` — Check whether a name is free
 
 ```typescript
-client.api.auth.twoFactor.disable(data: ApiAuthTwoFactorDisableRequest)
+client.api.addresses.check(options: { label: string; domain?: string })
 ```
 
-**Body:** `{ password*: string, code*: string }`
+| Parameter | In | Description |
+|---|---|---|
+| `label` | query | The name, checked exactly as sent |
+| `domain` | query | A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. |
 
-**HTTP:** `DELETE /api/v1/users/auth/2fa`
-**CLI:** `hoody auth 2fa disable --password <password> --code <code>`
+**HTTP:** `GET /api/v1/addresses/availability`
+**CLI:** `hoody addresses check <label>`
 
 ---
 
-#### `disableTokenGate` — Set 2FA token gate preference
+#### `create` — Create an address
 
 ```typescript
-client.api.auth.twoFactor.disableTokenGate(data?: Omit<ApiAuthTwoFactorDisableTokenGateRequest, "enabled">)
+client.api.addresses.create(data: ApiAddressesCreateRequest, options?: { idempotencyKey?: string })
 ```
 
-**Body:** `{ password: string, otp_code: string }`
+| Parameter | In | Description |
+|---|---|---|
+| `idempotencyKey` | header `idempotency-key` | Makes the create safe to repeat. 1 to 128 printable characters, for example a UUID; a new key for each new address. The same key with the same body answers 200 with the address as it is now; with a different body 422 IDEMPOTENCY_KEY_REUSED; after the address was deleted 410 ADDRESS_DELETED (a token limited to realms gets 422 for every address it cannot read there). Omitted: a fresh key is sent, the same on every retry. |
 
-- `password` — Required from a signed-in session (JWT) setting enabled=false. A caller using HTTP Basic with the account password supplies the password and code through Basic authentication (username:password:otp) instead.
-- `otp_code` — TOTP code or backup code. Required from a signed-in session (JWT) setting enabled=false. A caller using HTTP Basic with the account password supplies the password and code through Basic authentication (username:password:otp) instead.
+**Body:** `{ computer_id*: string, target*: object, domain: string, label: string, enabled: bool }`
 
-**Fixed by the method:** the method sets `enabled: false`; do not pass `enabled`.
-
-**HTTP:** `PUT /api/v1/users/auth/2fa/token-gate`
-**CLI:** `hoody auth 2fa tokengate disable`
+**HTTP:** `POST /api/v1/addresses`
+**CLI:** `hoody addresses create --computer-id <computer-id>`
 
 ---
 
-#### `enableTokenGate` — Set 2FA token gate preference
+#### `delete` — Delete an address
 
 ```typescript
-client.api.auth.twoFactor.enableTokenGate(data?: Omit<ApiAuthTwoFactorEnableTokenGateRequest, "enabled">)
+client.api.addresses.delete(id: string)
 ```
 
-**Body:** `{ password: string, otp_code: string }`
-
-**Body fields described under `disableTokenGate`:** `password`, `otp_code`.
-
-**Fixed by the method:** the method sets `enabled: true`; do not pass `enabled`.
-
-**HTTP:** `PUT /api/v1/users/auth/2fa/token-gate`
-**CLI:** `hoody auth 2fa tokengate enable`
+**HTTP:** `DELETE /api/v1/addresses/{id}`
+**CLI:** `hoody addresses delete <address>`
 
 ---
 
-#### `getStatus` — Get 2FA Status
+#### `detach` — Change, move, turn on or off an address
 
 ```typescript
-client.api.auth.twoFactor.getStatus()
+client.api.addresses.detach(id: string, data?: Omit<ApiAddressesDetachRequest, "computer_id" | "target" | "enabled">)
 ```
 
-**HTTP:** `GET /api/v1/users/auth/2fa/status`
-**CLI:** `hoody auth 2fa status`
+**Fixed by the method:** the method sets `computer_id: null`; do not pass `computer_id`, `target`, `enabled`.
+
+**HTTP:** `PATCH /api/v1/addresses/{id}`
+**CLI:** `hoody addresses detach <address>`
 
 ---
 
-#### `rotateBackupCodes` — Regenerate Backup Codes
+#### `disable` — Change, move, turn on or off an address
 
 ```typescript
-client.api.auth.twoFactor.rotateBackupCodes(data: ApiAuthTwoFactorRotateBackupCodesRequest)
+client.api.addresses.disable(id: string, data?: Omit<ApiAddressesDisableRequest, "enabled" | "target" | "computer_id">)
 ```
 
-**Body:** `{ password*: string, code*: string }`
+**Fixed by the method:** the method sets `enabled: false`; do not pass `enabled`, `target`, `computer_id`.
 
-**HTTP:** `POST /api/v1/users/auth/2fa/backup-codes/regenerate`
-**CLI:** `hoody auth 2fa backupcodes rotate --password <password> --code <code>`
+**HTTP:** `PATCH /api/v1/addresses/{id}`
+**CLI:** `hoody addresses disable <address>`
 
 ---
 
-#### `startSetup` — Initialize 2FA Setup
+#### `enable` — Change, move, turn on or off an address
 
 ```typescript
-client.api.auth.twoFactor.startSetup(data: ApiAuthTwoFactorStartSetupRequest)
+client.api.addresses.enable(id: string, data?: Omit<ApiAddressesEnableRequest, "enabled" | "target" | "computer_id">)
 ```
 
-**Body:** `{ password*: string }`
+**Fixed by the method:** the method sets `enabled: true`; do not pass `enabled`, `target`, `computer_id`.
 
-**HTTP:** `POST /api/v1/users/auth/2fa/setup`
-**CLI:** `hoody auth 2fa setup start --password <password>`
+**HTTP:** `PATCH /api/v1/addresses/{id}`
+**CLI:** `hoody addresses enable <address>`
 
 ---
 
-#### `undoEnrollment` — Undo a two-factor enrollment ("this was not me")
+#### `get` — Get an address
 
 ```typescript
-client.api.auth.twoFactor.undoEnrollment(data: ApiAuthTwoFactorUndoEnrollmentRequest)
+client.api.addresses.get(id: string)
 ```
 
-**Body:** `{ token*: string }`
-
-**HTTP:** `POST /api/v1/auth/two-factor/undo`
-**CLI:** `hoody auth 2fa enrollment undo --link-token <link-token>`
+**HTTP:** `GET /api/v1/addresses/{id}`
+**CLI:** `hoody addresses get <address>`
 
 ---
 
-#### `verify` — Verify 2FA Code During Login
+#### `getLimits` — Get your address limits
 
 ```typescript
-client.api.auth.twoFactor.verify(data: ApiAuthTwoFactorVerifyRequest)
+client.api.addresses.getLimits()
 ```
 
-**Body:** `{ temp_token: string, code*: string, response_mode: "intent" | "tokens", client: string, observation: string }`
+**HTTP:** `GET /api/v1/addresses/limits`
+**CLI:** `hoody addresses limits get`
 
-**HTTP:** `POST /api/v1/users/auth/2fa/verify`
-**CLI:** `hoody auth 2fa verify --code <code> --temp-token <temp-token>`
+---
+
+#### `list` — List your addresses
+
+```typescript
+client.api.addresses.list(options?: { computer_id?: string; project_id?: string; domain?: string; limit?: number; cursor?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `computer_id` | query | Only addresses on this computer |
+| `project_id` | query | Only addresses in this project |
+| `domain` | query | Only addresses under this domain |
+| `limit` | query | Rows per page |
+| `cursor` | query | `next_cursor` of the previous page |
+
+**HTTP:** `GET /api/v1/addresses`
+**CLI:** `hoody addresses list`
+
+---
+
+#### `listAll` — List your addresses (collect all pages)
+
+```typescript
+client.api.addresses.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<ApiAddressesListResponse>[]>` — every item of `data.addresses`, by cursor.  |  **HTTP:** `GET /api/v1/addresses`
+**CLI:** `hoody addresses list`
+
+---
+
+#### `listIterator` — List your addresses (async iterator)
+
+```typescript
+client.api.addresses.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<ApiAddressesListResponse>, void, unknown>` — one item of `data.addresses` per step, by cursor.  |  **HTTP:** `GET /api/v1/addresses`
+**CLI:** `hoody addresses list`
+
+---
+
+#### `suggest` — Suggest a free name
+
+```typescript
+client.api.addresses.suggest(options?: { domain?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `domain` | query | A domain from GET /api/v1/addresses/limits. Left out: the first one your plan may use. |
+
+**HTTP:** `GET /api/v1/addresses/suggest`
+**CLI:** `hoody addresses suggest`
+
+---
+
+#### `update` — Change, move, turn on or off an address
+
+```typescript
+client.api.addresses.update(id: string, data: ApiAddressesUpdateRequest)
+```
+
+**Body:** `{ target: object, enabled: bool, computer_id: string|null }`
+
+**HTTP:** `PATCH /api/v1/addresses/{id}`
+**CLI:** `hoody addresses update <address>`
+
+---
+
+### `client.api.botUrls` (10) — Bot URLs
+
+**Shared parameters of `client.api.botUrls`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Bot URL id: `bu_` and 24 lowercase hexadecimal characters. A malformed id answers 404 BOT_URL_NOT_FOUND. |
+
+#### `create` — Create a Bot URL
+
+```typescript
+client.api.botUrls.create(data: ApiBotUrlsCreateRequest)
+```
+
+**Body:** `{ computer_id*: string, bot*: { realm*: string, id*: string, uid*: string }, label: string, cors: bool, iframable: bool, limits: { key_rpm: int, bot_rpm: int, key_concurrency: int, bot_concurrency: int } }`
+
+- `label` — Optional; 8-48 characters, lowercase a-z, digits and single hyphens.
+
+**HTTP:** `POST /api/v1/bot-urls`
+**CLI:** `hoody boturls create --computer-id <computer-id> --bot-realm <bot-realm> --bot-id <bot-id> --bot-uid <bot-uid>`
+
+---
+
+#### `delete` — Delete a Bot URL
+
+```typescript
+client.api.botUrls.delete(id: string)
+```
+
+**HTTP:** `DELETE /api/v1/bot-urls/{id}`
+**CLI:** `hoody boturls delete <id>`
+
+---
+
+#### `get` — Get a Bot URL
+
+```typescript
+client.api.botUrls.get(id: string)
+```
+
+**HTTP:** `GET /api/v1/bot-urls/{id}`
+**CLI:** `hoody boturls get <id>`
+
+---
+
+#### `list` — List your Bot URLs
+
+```typescript
+client.api.botUrls.list(options?: { project_id?: string; computer_id?: string; limit?: number; cursor?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Bot URLs per page |
+| `cursor` | query | `next_cursor` of the previous page |
+
+**HTTP:** `GET /api/v1/bot-urls`
+**CLI:** `hoody boturls list`
+
+---
+
+#### `listAll` — List your Bot URLs (collect all pages)
+
+```typescript
+client.api.botUrls.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<ApiBotUrlsListResponse>[]>` — every item of `data.bot_urls`, by cursor.  |  **HTTP:** `GET /api/v1/bot-urls`
+**CLI:** `hoody boturls list`
+
+---
+
+#### `listIterator` — List your Bot URLs (async iterator)
+
+```typescript
+client.api.botUrls.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<ApiBotUrlsListResponse>, void, unknown>` — one item of `data.bot_urls` per step, by cursor.  |  **HTTP:** `GET /api/v1/bot-urls`
+**CLI:** `hoody boturls list`
+
+---
+
+#### `panic` — Panic: turn a Bot URL off and revoke every key
+
+```typescript
+client.api.botUrls.panic(id: string)
+```
+
+**HTTP:** `POST /api/v1/bot-urls/{id}/panic`
+**CLI:** `hoody boturls panic <id>`
+
+---
+
+#### `repoint` — Point a Bot URL at another computer
+
+```typescript
+client.api.botUrls.repoint(id: string, data: ApiBotUrlsRepointRequest)
+```
+
+**Body:** `{ computer_id*: string, bot*: { realm*: string, id*: string, uid*: string }, otp_code: string }`
+
+- `otp_code` — Your current 2FA code (or a backup code). Needed when you are signed in with a login session and your account has 2FA with its API-key requirement on; a caller with an `hdy_` auth token sends none. A code that was already used is refused.
+
+**HTTP:** `POST /api/v1/bot-urls/{id}/repoint`
+**CLI:** `hoody boturls repoint <id> --computer-id <computer-id> --bot-realm <bot-realm> --bot-id <bot-id> --bot-uid <bot-uid>`
+
+---
+
+#### `suggestLabel` — Suggest a free Bot name
+
+```typescript
+client.api.botUrls.suggestLabel()
+```
+
+**HTTP:** `GET /api/v1/bot-urls/suggest-label`
+**CLI:** `hoody boturls label suggest`
+
+---
+
+#### `update` — Change Bot URL settings
+
+```typescript
+client.api.botUrls.update(id: string, data: ApiBotUrlsUpdateRequest)
+```
+
+**Body:** `{ enabled: bool, visitors_enabled: bool, cors: bool, iframable: bool, limits: { key_rpm: int, bot_rpm: int, key_concurrency: int, bot_concurrency: int }|null, otp_code: string }`
+
+- `visitors_enabled` — … Turning the Link off refuses every call, including questions from paired Bots. … After a switch change, the page, /SKILL.md and preflight answers may stay cached for up to 10 s. Calls already forwarded finish (event streams up to 25 s, a running chat turn up to its limit). While Visitors is off, refused visitor calls show no visitor caller in your logs.
+
+**Body fields described under `repoint`:** `otp_code`.
+
+**HTTP:** `PATCH /api/v1/bot-urls/{id}`
+**CLI:** `hoody boturls update <id>`
 
 ---
 
@@ -2909,6 +2816,132 @@ client.api.auth.tokens.updatePublicProfile(data: ApiAuthTokensUpdatePublicProfil
 
 **HTTP:** `PUT /api/v1/auth/tokens/me/public-profile`
 **CLI:** `hoody auth tokens publicprofiles update`
+
+---
+
+### `client.api.auth.twoFactor` (9) — Two-Factor Authentication
+
+#### `confirmSetup` — Complete 2FA Setup
+
+```typescript
+client.api.auth.twoFactor.confirmSetup(data: ApiAuthTwoFactorConfirmSetupRequest)
+```
+
+**Body:** `{ code*: string }`
+
+**HTTP:** `POST /api/v1/users/auth/2fa/verify-setup`
+**CLI:** `hoody auth 2fa setup confirm --code <code>`
+
+---
+
+#### `disable` — Disable 2FA
+
+```typescript
+client.api.auth.twoFactor.disable(data: ApiAuthTwoFactorDisableRequest)
+```
+
+**Body:** `{ password*: string, code*: string }`
+
+**HTTP:** `DELETE /api/v1/users/auth/2fa`
+**CLI:** `hoody auth 2fa disable --password <password> --code <code>`
+
+---
+
+#### `disableTokenGate` — Set 2FA token gate preference
+
+```typescript
+client.api.auth.twoFactor.disableTokenGate(data?: Omit<ApiAuthTwoFactorDisableTokenGateRequest, "enabled">)
+```
+
+**Body:** `{ password: string, otp_code: string }`
+
+- `password` — Required from a signed-in session (JWT) setting enabled=false. A caller using HTTP Basic with the account password supplies the password and code through Basic authentication (username:password:otp) instead.
+- `otp_code` — TOTP code or backup code. Required from a signed-in session (JWT) setting enabled=false. A caller using HTTP Basic with the account password supplies the password and code through Basic authentication (username:password:otp) instead.
+
+**Fixed by the method:** the method sets `enabled: false`; do not pass `enabled`.
+
+**HTTP:** `PUT /api/v1/users/auth/2fa/token-gate`
+**CLI:** `hoody auth 2fa tokengate disable`
+
+---
+
+#### `enableTokenGate` — Set 2FA token gate preference
+
+```typescript
+client.api.auth.twoFactor.enableTokenGate(data?: Omit<ApiAuthTwoFactorEnableTokenGateRequest, "enabled">)
+```
+
+**Body:** `{ password: string, otp_code: string }`
+
+**Body fields described under `disableTokenGate`:** `password`, `otp_code`.
+
+**Fixed by the method:** the method sets `enabled: true`; do not pass `enabled`.
+
+**HTTP:** `PUT /api/v1/users/auth/2fa/token-gate`
+**CLI:** `hoody auth 2fa tokengate enable`
+
+---
+
+#### `getStatus` — Get 2FA Status
+
+```typescript
+client.api.auth.twoFactor.getStatus()
+```
+
+**HTTP:** `GET /api/v1/users/auth/2fa/status`
+**CLI:** `hoody auth 2fa status`
+
+---
+
+#### `rotateBackupCodes` — Regenerate Backup Codes
+
+```typescript
+client.api.auth.twoFactor.rotateBackupCodes(data: ApiAuthTwoFactorRotateBackupCodesRequest)
+```
+
+**Body:** `{ password*: string, code*: string }`
+
+**HTTP:** `POST /api/v1/users/auth/2fa/backup-codes/regenerate`
+**CLI:** `hoody auth 2fa backupcodes rotate --password <password> --code <code>`
+
+---
+
+#### `startSetup` — Initialize 2FA Setup
+
+```typescript
+client.api.auth.twoFactor.startSetup(data: ApiAuthTwoFactorStartSetupRequest)
+```
+
+**Body:** `{ password*: string }`
+
+**HTTP:** `POST /api/v1/users/auth/2fa/setup`
+**CLI:** `hoody auth 2fa setup start --password <password>`
+
+---
+
+#### `undoEnrollment` — Undo a two-factor enrollment ("this was not me")
+
+```typescript
+client.api.auth.twoFactor.undoEnrollment(data: ApiAuthTwoFactorUndoEnrollmentRequest)
+```
+
+**Body:** `{ token*: string }`
+
+**HTTP:** `POST /api/v1/auth/two-factor/undo`
+**CLI:** `hoody auth 2fa enrollment undo --link-token <link-token>`
+
+---
+
+#### `verify` — Verify 2FA Code During Login
+
+```typescript
+client.api.auth.twoFactor.verify(data: ApiAuthTwoFactorVerifyRequest)
+```
+
+**Body:** `{ temp_token: string, code*: string, response_mode: "intent" | "tokens", client: string, observation: string }`
+
+**HTTP:** `POST /api/v1/users/auth/2fa/verify`
+**CLI:** `hoody auth 2fa verify --code <code> --temp-token <temp-token>`
 
 ---
 
@@ -3487,6 +3520,68 @@ client.api.proxy.aliases.update(id: string, data: ApiProxyAliasesUpdateRequest)
 
 ---
 
+### `client.api.servers.plans` (4) — Paid subserver plans you can buy (list)
+
+#### `list` — List subserver plans available to you
+
+```typescript
+client.api.servers.plans.list(options?: { locale?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `locale` | query | Language tag such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
+
+**HTTP:** `GET /api/v1/subserver-plans`
+**CLI:** `hoody servers plans list`
+
+---
+
+#### `listPublic` — List public subserver plans
+
+```typescript
+client.api.servers.plans.listPublic(options?: { locale?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `locale` | query | Language tag such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
+
+**HTTP:** `GET /api/v1/meta/subserver-plans`
+
+---
+
+#### `listRegions` — List the regions a paid subserver plan is sold in
+
+```typescript
+client.api.servers.plans.listRegions(options: { plan_id: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `plan_id` | query | Plan version id from GET /api/v1/subserver-plans. |
+
+**HTTP:** `GET /api/v1/subserver-subscriptions/regions`
+**CLI:** `hoody servers plans regions list <plan-id>`
+
+---
+
+#### `quote` — Quote a paid subserver purchase
+
+```typescript
+client.api.servers.plans.quote(options: { plan_id: string; region?: string; term_months?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `region` | query | Region code from GET /api/v1/subserver-subscriptions/regions. Leave out to let Hoody choose. |
+| `term_months` | query | Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE. |
+
+**HTTP:** `GET /api/v1/subserver-subscriptions/quote`
+**CLI:** `hoody servers plans quote <plan-id>`
+
+---
+
 ### `client.api.vault` (8) — Secure key-value vault
 
 **Shared parameters of `client.api.vault`:**
@@ -4035,68 +4130,6 @@ client.api.projects.permissions.update(id: string, permissionId: string, data: A
 
 ---
 
-### `client.api.servers.plans` (4) — Paid subserver plans you can buy (list)
-
-#### `list` — List subserver plans available to you
-
-```typescript
-client.api.servers.plans.list(options?: { locale?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `locale` | query | Language tag such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
-
-**HTTP:** `GET /api/v1/subserver-plans`
-**CLI:** `hoody servers plans list`
-
----
-
-#### `listPublic` — List public subserver plans
-
-```typescript
-client.api.servers.plans.listPublic(options?: { locale?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `locale` | query | Language tag such as en, fr or pt-BR. Overrides Accept-Language. Unknown or invalid values are served as en. |
-
-**HTTP:** `GET /api/v1/meta/subserver-plans`
-
----
-
-#### `listRegions` — List the regions a paid subserver plan is sold in
-
-```typescript
-client.api.servers.plans.listRegions(options: { plan_id: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `plan_id` | query | Plan version id from GET /api/v1/subserver-plans. |
-
-**HTTP:** `GET /api/v1/subserver-subscriptions/regions`
-**CLI:** `hoody servers plans regions list <plan-id>`
-
----
-
-#### `quote` — Quote a paid subserver purchase
-
-```typescript
-client.api.servers.plans.quote(options: { plan_id: string; region?: string; term_months?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `region` | query | Region code from GET /api/v1/subserver-subscriptions/regions. Leave out to let Hoody choose. |
-| `term_months` | query | Billing term in calendar months, one of the plan's billing_terms. Default 1 (monthly). A term the plan does not sell is refused with 409 BILLING_TERM_NOT_AVAILABLE. |
-
-**HTTP:** `GET /api/v1/subserver-subscriptions/quote`
-**CLI:** `hoody servers plans quote <plan-id>`
-
----
-
 ### `client.api.snapshots` (7) — Computer snapshots
 
 #### `create` — Create computer snapshot
@@ -4181,7 +4214,7 @@ client.api.snapshots.restore(id: string, name: string, options?: { expected_crea
 | Parameter | In | Description |
 |---|---|---|
 | `expected_created_at` | query | Act only on the snapshot you chose: its `created_at` as the snapshot list returned it (URL-encode it). A name can be reused after a delete; when the snapshot now holding this name was created at another time, the answer is 412 SNAPSHOT_REPLACED and nothing is done. Without it the snapshot is taken by name alone. |
-| `request_id` | query | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works), which makes the restore safe to retry for 24 hours on the same computer, from the same account. A repeat after the restore finished gets its first answer and restores nothing. While a restore for it is in progress, or its outcome is still being settled, a repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS (retry after a few seconds) and never starts another one. The same request_id for another snapshot or another expected_created_at instant is refused with 422 IDEMPOTENCY_KEY_REUSED; adding or dropping expected_created_at on a repeat counts as another request too. A restore that was refused, or proven not to have run, frees the request_id. When the answer of a restore was lost, a later repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS until the host's answer for it is recorded, then 200 if the host confirmed that restore, and a new restore only if the host reported it failed. If its outcome cannot be confirmed either way, a repeat gets 409 SNAPSHOT_RESTORE_OUTCOME_UNKNOWN and nothing is restored again while the request_id is held (24 hours): check the computer (`last_restore_request_id` or the snapshot state), then send the request again with a new request_id. A repeat may get 409 IDEMPOTENCY_REQUEST_IN_PROGRESS instead while another repeat is being answered, and if the host's answer is recorded later, a repeat gets that result. It is also stored with the restore receipt, so a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Without it every request restores. |
+| `request_id` | query | Your own id for this restore (8 to 64 letters, digits, `_` or `-`; a UUID works), which makes the restore safe to retry for 24 hours on the same computer, from the same account. A repeat after the restore finished gets its first answer and restores nothing. While a restore for it is in progress, or its outcome is still being settled, a repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS (retry after a few seconds) and never starts another one. The same request_id for another snapshot or another expected_created_at instant is refused with 422 IDEMPOTENCY_KEY_REUSED; adding or dropping expected_created_at on a repeat counts as another request too. A restore that was refused, or proven not to have run, frees the request_id. When the answer of a restore was lost, a later repeat gets 409 IDEMPOTENCY_REQUEST_IN_PROGRESS until the host's answer for it is recorded, then 200 if the host confirmed that restore, and a new restore only if the host reported it failed. If the computer was restored but did not start after it, the restore gets 409 SNAPSHOT_RESTORED_NOT_STARTED: start the computer, do not restore again. A repeat gets the same code, or at first 409 IDEMPOTENCY_REQUEST_IN_PROGRESS, and restores nothing while the request_id is held (24 hours). If its outcome cannot be confirmed either way, a repeat gets 409 SNAPSHOT_RESTORE_OUTCOME_UNKNOWN and nothing is restored again while the request_id is held (24 hours): check the computer (`last_restore_request_id` or the snapshot state), then send the request again with a new request_id. A repeat may get 409 IDEMPOTENCY_REQUEST_IN_PROGRESS instead while another repeat is being answered, and if the host's answer is recorded later, a repeat gets that result. It is also stored with the restore receipt, so a computer read tells you whether the last restore recorded is this one (`last_restore_request_id`). Without it every request restores. |
 | `id` | path | Unique identifier of the computer to restore |
 
 **Parameters described under `delete`:** `name`.
@@ -4925,6 +4958,38 @@ client.api.domains.orders.listIterator(/* the arguments of list */)
 
 ---
 
+### `client.api.firewall` (2) — Computer firewall rules — ingress (inbound) and egress (outbound)
+
+#### `listRules` — List computer firewall rules
+
+```typescript
+client.api.firewall.listRules(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Computer ID |
+
+**HTTP:** `GET /api/v1/computers/{id}/firewall/rules`
+**CLI:** `hoody --computer <computer> firewall rules list`
+
+---
+
+#### `reset` — Reset computer firewall
+
+```typescript
+client.api.firewall.reset(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Computer ID |
+
+**HTTP:** `POST /api/v1/computers/{id}/firewall/reset`
+**CLI:** `hoody --computer <computer> firewall reset`
+
+---
+
 ### `client.api.firewall.egress` (4) — Egress firewall rules
 
 **Shared parameters of `client.api.firewall.egress`:**
@@ -5057,6 +5122,171 @@ client.api.firewall.ingress.enable(id: string, data?: Omit<ApiFirewallIngressEna
 
 ---
 
+### `client.api.images` (11) — Computer image marketplace
+
+#### `buy` — Purchase image
+
+```typescript
+client.api.images.buy(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique identifier of the paid computer image to purchase |
+
+**HTTP:** `POST /api/v1/images/purchase/{id}`
+**CLI:** `hoody images buy <id>`
+
+---
+
+#### `getIcon` — Get image icon
+
+```typescript
+client.api.images.getIcon(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique identifier of the computer image to retrieve icon for |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/images/{id}/icon`
+**CLI:** `hoody images icon get <id>`
+
+---
+
+#### `getPublic` — Get public image details
+
+```typescript
+client.api.images.getPublic(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique identifier of the public computer image to retrieve details for |
+
+**HTTP:** `GET /api/v1/images/public/{id}`
+**CLI:** `hoody images get <id>`
+
+---
+
+#### `import` — Import free image
+
+```typescript
+client.api.images.import(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique identifier of the public computer image to import |
+
+**HTTP:** `POST /api/v1/images/import/{id}`
+**CLI:** `hoody images import <id>`
+
+---
+
+#### `listMine` — List user images
+
+```typescript
+client.api.images.listMine(options?: { page?: number; limit?: number; sort_by?: "created_at"; sort_order?: "asc" | "desc" })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | Page number for pagination - starts from 1 |
+| `limit` | query | Number of images to return per page - maximum 100 items |
+| `sort_by` | query | Field to sort user images by - currently only supports creation date |
+| `sort_order` | query | Sort direction - ascending or descending |
+
+**HTTP:** `GET /api/v1/images/user`
+**CLI:** `hoody images list --mine`
+
+---
+
+#### `listMineAll` — List user images (collect all pages)
+
+```typescript
+client.api.images.listMineAll(/* the arguments of listMine */)
+```
+
+**Returns:** `Promise<Item<ApiImagesListMineResponse>[]>` — every item of `data.images`, by page.  |  **HTTP:** `GET /api/v1/images/user`
+**CLI:** `hoody images list --mine`
+
+---
+
+#### `listMineIterator` — List user images (async iterator)
+
+```typescript
+client.api.images.listMineIterator(/* the arguments of listMine */)
+```
+
+**Returns:** `AsyncGenerator<Item<ApiImagesListMineResponse>, void, unknown>` — one item of `data.images` per step, by page.  |  **HTTP:** `GET /api/v1/images/user`
+**CLI:** `hoody images list --mine`
+
+---
+
+#### `listPublic` — List public images
+
+```typescript
+client.api.images.listPublic(options?: { os?: string; architecture?: string; min_price?: number; max_price?: number; min_rating?: number; max_rating?: number; search?: string; page?: number; limit?: number; sort_by?: "alias" | "added_date" | "price" | "rating"; sort_order?: "asc" | "desc" })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `os` | query | Filter images by operating system - e.g., debian (the platform currently carries debian/13 only) |
+| `architecture` | query | Filter images by CPU architecture - e.g., amd64, arm64, armhf |
+| `min_price` | query | Minimum price filter for paid images - 0 includes free images |
+| `max_price` | query | Maximum price filter for paid images - useful for budget constraints |
+| `min_rating` | query | Minimum average rating filter - filters images with rating >= this value (0-5 stars) |
+| `max_rating` | query | Maximum average rating filter - filters images with rating at most this value (0-5 stars) |
+| `search` | query | Search term matched as a substring against the image alias, image name and description |
+| `sort_by` | query | Field to sort images by - name, date added, price, or average rating |
+
+**Parameters described under `listMine`:** `page`, `limit`, `sort_order`.
+
+**HTTP:** `GET /api/v1/images/public`
+**CLI:** `hoody images list`
+
+---
+
+#### `listPublicAll` — List public images (collect all pages)
+
+```typescript
+client.api.images.listPublicAll(/* the arguments of listPublic */)
+```
+
+**Returns:** `Promise<Item<ApiImagesListPublicResponse>[]>` — every item of `data.images`, by page.  |  **HTTP:** `GET /api/v1/images/public`
+**CLI:** `hoody images list`
+
+---
+
+#### `listPublicIterator` — List public images (async iterator)
+
+```typescript
+client.api.images.listPublicIterator(/* the arguments of listPublic */)
+```
+
+**Returns:** `AsyncGenerator<Item<ApiImagesListPublicResponse>, void, unknown>` — one item of `data.images` per step, by page.  |  **HTTP:** `GET /api/v1/images/public`
+**CLI:** `hoody images list`
+
+---
+
+#### `rate` — Rate image
+
+```typescript
+client.api.images.rate(id: string, data: ApiImagesRateRequest)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique identifier of the computer image to rate |
+
+**Body:** `{ rating*: int }`
+
+**HTTP:** `POST /api/v1/images/rate/{id}`
+**CLI:** `hoody images rate <id> --rating <rating>`
+
+---
+
 ### `client.api.mail` (3) — Hoody Email: mailboxes, addresses, messages, sending, webhooks, forwarding and more
 
 #### `getSummary` — Unread counts and mail state for the Hub
@@ -5099,6 +5329,88 @@ client.api.mail.send(id: string, data: ApiMailSendRequest, options?: { idempoten
 
 **HTTP:** `POST /api/v1/mail/mailboxes/{id}/send`
 **CLI:** `hoody mail send --mailbox-id <mailbox-id> --subject <subject> --text <text> --to <to>` (or `--cc <cc>` or `--bcc <bcc>` instead of `--to`: one of them is required)
+
+---
+
+### `client.api.mail.account` (3) — The mail account: read, change settings, turn Hoody Email on
+
+#### `activate` — Turn on Hoody Email for the account
+
+```typescript
+client.api.mail.account.activate(data: ApiMailAccountActivateRequest)
+```
+
+**Body:** `{ subdomain_label: string, platform_domain_id: string }`
+
+**HTTP:** `POST /api/v1/mail/account/activate`
+**CLI:** `hoody mail account activate`
+
+---
+
+#### `get` — Get the mail account
+
+```typescript
+client.api.mail.account.get()
+```
+
+**HTTP:** `GET /api/v1/mail/account`
+**CLI:** `hoody mail account get`
+
+---
+
+#### `update` — Change account mail settings
+
+```typescript
+client.api.mail.account.update(data: ApiMailAccountUpdateRequest)
+```
+
+**Body:** `{ default_mailbox_id: string|null, subdomain_catch_all: bool, otp_code: string } (at least one of: default_mailbox_id | subdomain_catch_all required)`
+
+**HTTP:** `PATCH /api/v1/mail/account`
+**CLI:** `hoody mail account update`
+
+---
+
+### `client.api.mail.autoReply` (3) — The auto-reply (vacation) of a mailbox
+
+**Shared parameters of `client.api.mail.autoReply`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Mailbox ID. |
+
+#### `disable` — Turn the auto-reply off
+
+```typescript
+client.api.mail.autoReply.disable(id: string)
+```
+
+**HTTP:** `DELETE /api/v1/mail/mailboxes/{id}/auto-reply`
+**CLI:** `hoody mail autoreply disable --mailbox-id <mailbox-id>`
+
+---
+
+#### `get` — Read the auto-reply of a mailbox
+
+```typescript
+client.api.mail.autoReply.get(id: string)
+```
+
+**HTTP:** `GET /api/v1/mail/mailboxes/{id}/auto-reply`
+**CLI:** `hoody mail autoreply get --mailbox-id <mailbox-id>`
+
+---
+
+#### `set` — Set the auto-reply of a mailbox
+
+```typescript
+client.api.mail.autoReply.set(id: string, data: ApiMailAutoReplySetRequest)
+```
+
+**Body:** `{ enabled*: bool, subject*: string, body_text*: string, starts_at: string|null, ends_at: string|null, once_per_sender_days: int }`
+
+**HTTP:** `PUT /api/v1/mail/mailboxes/{id}/auto-reply`
+**CLI:** `hoody mail autoreply set --mailbox-id <mailbox-id> --enabled --subject <subject> --body-text <body-text>`
 
 ---
 
@@ -5517,6 +5829,41 @@ client.api.mail.sends.listIterator(/* the arguments of list */)
 
 ---
 
+### `client.api.pools.invitations` (3) — Pool invitation lifecycle
+
+#### `accept` — Accept invitation
+
+```typescript
+client.api.pools.invitations.accept(id: string)
+```
+
+**HTTP:** `POST /api/v1/pools/{id}/accept`
+**CLI:** `hoody pools invitations accept <id>`
+
+---
+
+#### `list` — List pending invitations
+
+```typescript
+client.api.pools.invitations.list()
+```
+
+**HTTP:** `GET /api/v1/pools/invitations/pending`
+**CLI:** `hoody pools invitations list`
+
+---
+
+#### `reject` — Reject invitation
+
+```typescript
+client.api.pools.invitations.reject(id: string)
+```
+
+**HTTP:** `POST /api/v1/pools/{id}/reject`
+**CLI:** `hoody pools invitations reject <id>`
+
+---
+
 ### `client.api.wallet` (6) — Balances, transactions, payments, and invoices
 
 #### `getBalances` — Get aggregate balances (general + AI)
@@ -5590,6 +5937,106 @@ client.api.wallet.listTransactionsIterator(/* the arguments of listTransactions 
 
 **Returns:** `AsyncGenerator<Item<ApiWalletListTransactionsResponse>, void, unknown>` — one item of `data.transactions` per step, by page.  |  **HTTP:** `GET /api/v1/wallet/transactions`
 **CLI:** `hoody wallet transactions list`
+
+---
+
+### `client.api.wallet.invoices` (7) — Invoices
+
+**Shared parameters of `client.api.wallet.invoices`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Document ID. |
+
+#### `create` — Create the document for a past transaction
+
+```typescript
+client.api.wallet.invoices.create(id: string, options?: { expected_profile_version?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `expected_profile_version` | query | The billing details revision you reviewed (0 when none are saved). Checked only when a new document is created. |
+| `id` | path | Wallet transaction ID. |
+
+**HTTP:** `POST /api/v1/wallet/invoices/generate/{id}`
+**CLI:** `hoody wallet invoices create <transaction>`
+
+---
+
+#### `download` — Download a billing document as PDF
+
+```typescript
+client.api.wallet.invoices.download(id: string)
+```
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/wallet/invoices/{id}/pdf`
+**CLI:** `hoody wallet invoices download <id>`
+
+---
+
+#### `get` — Get a billing document
+
+```typescript
+client.api.wallet.invoices.get(id: string)
+```
+
+**HTTP:** `GET /api/v1/wallet/invoices/{id}`
+**CLI:** `hoody wallet invoices get <id>`
+
+---
+
+#### `list` — List billing documents
+
+```typescript
+client.api.wallet.invoices.list(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy" })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `page` | query | Page number for pagination - starts from 1 |
+| `limit` | query | Number of documents to return per page - maximum 100 |
+| `sort_by` | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id, document_kind. Unrecognised values fall back to created_at. Ties are ordered by id. |
+| `filter` | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
+| `document_kind` | query | Only documents of this kind: `invoice` (a purchase), `wallet_receipt` (a wallet top-up), `credit_note` (a refund), `credit_advice` (a credit) or `legacy` (older documents). |
+
+**HTTP:** `GET /api/v1/wallet/invoices/`
+**CLI:** `hoody wallet invoices list`
+
+---
+
+#### `listAll` — List billing documents (collect all pages)
+
+```typescript
+client.api.wallet.invoices.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<ApiWalletInvoicesListResponse>[]>` — every item of `data.invoices`, by page.  |  **HTTP:** `GET /api/v1/wallet/invoices/`
+**CLI:** `hoody wallet invoices list`
+
+---
+
+#### `listIterator` — List billing documents (async iterator)
+
+```typescript
+client.api.wallet.invoices.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<ApiWalletInvoicesListResponse>, void, unknown>` — one item of `data.invoices` per step, by page.  |  **HTTP:** `GET /api/v1/wallet/invoices/`
+**CLI:** `hoody wallet invoices list`
+
+---
+
+#### `reissue` — Replace an invoice with one showing your billing details
+
+```typescript
+client.api.wallet.invoices.reissue(id: string, data: ApiWalletInvoicesReissueRequest)
+```
+
+**Body:** `{ expected_profile_version*: int }`
+
+**HTTP:** `POST /api/v1/wallet/invoices/{id}/reissue`
+**CLI:** `hoody wallet invoices reissue <id> --expected-profile-version <expected-profile-version>`
 
 ---
 
@@ -5750,200 +6197,41 @@ client.api.auth.email.verify(data: ApiAuthEmailVerifyRequest)
 
 ---
 
-### `client.api.firewall` (2) — Computer firewall rules — ingress (inbound) and egress (outbound)
+### `client.api.domains.tlds` (3) — The TLDs on sale and their prices
 
-#### `listRules` — List computer firewall rules
+#### `get` — Get one TLD
 
 ```typescript
-client.api.firewall.listRules(id: string)
+client.api.domains.tlds.get(tld: string)
 ```
 
 | Parameter | In | Description |
 |---|---|---|
-| `id` | path | Computer ID |
+| `tld` | path | The TLD, for example com (a leading dot is accepted). |
 
-**HTTP:** `GET /api/v1/computers/{id}/firewall/rules`
-**CLI:** `hoody --computer <computer> firewall rules list`
-
----
-
-#### `reset` — Reset computer firewall
-
-```typescript
-client.api.firewall.reset(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Computer ID |
-
-**HTTP:** `POST /api/v1/computers/{id}/firewall/reset`
-**CLI:** `hoody --computer <computer> firewall reset`
+**HTTP:** `GET /api/v1/domains/tlds/{tld}`
+**CLI:** `hoody domains tlds get <tld>`
 
 ---
 
-### `client.api.images` (11) — Computer image marketplace
-
-#### `buy` — Purchase image
+#### `list` — List the TLDs you can register
 
 ```typescript
-client.api.images.buy(id: string)
+client.api.domains.tlds.list()
 ```
 
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique identifier of the paid computer image to purchase |
-
-**HTTP:** `POST /api/v1/images/purchase/{id}`
-**CLI:** `hoody images buy <id>`
+**HTTP:** `GET /api/v1/domains/tlds`
+**CLI:** `hoody domains tlds list`
 
 ---
 
-#### `getIcon` — Get image icon
+#### `listPublic` — List the TLDs on sale
 
 ```typescript
-client.api.images.getIcon(id: string)
+client.api.domains.tlds.listPublic()
 ```
 
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique identifier of the computer image to retrieve icon for |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/images/{id}/icon`
-**CLI:** `hoody images icon get <id>`
-
----
-
-#### `getPublic` — Get public image details
-
-```typescript
-client.api.images.getPublic(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique identifier of the public computer image to retrieve details for |
-
-**HTTP:** `GET /api/v1/images/public/{id}`
-**CLI:** `hoody images get <id>`
-
----
-
-#### `import` — Import free image
-
-```typescript
-client.api.images.import(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique identifier of the public computer image to import |
-
-**HTTP:** `POST /api/v1/images/import/{id}`
-**CLI:** `hoody images import <id>`
-
----
-
-#### `listMine` — List user images
-
-```typescript
-client.api.images.listMine(options?: { page?: number; limit?: number; sort_by?: "created_at"; sort_order?: "asc" | "desc" })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `page` | query | Page number for pagination - starts from 1 |
-| `limit` | query | Number of images to return per page - maximum 100 items |
-| `sort_by` | query | Field to sort user images by - currently only supports creation date |
-| `sort_order` | query | Sort direction - ascending or descending |
-
-**HTTP:** `GET /api/v1/images/user`
-**CLI:** `hoody images list --mine`
-
----
-
-#### `listMineAll` — List user images (collect all pages)
-
-```typescript
-client.api.images.listMineAll(/* the arguments of listMine */)
-```
-
-**Returns:** `Promise<Item<ApiImagesListMineResponse>[]>` — every item of `data.images`, by page.  |  **HTTP:** `GET /api/v1/images/user`
-**CLI:** `hoody images list --mine`
-
----
-
-#### `listMineIterator` — List user images (async iterator)
-
-```typescript
-client.api.images.listMineIterator(/* the arguments of listMine */)
-```
-
-**Returns:** `AsyncGenerator<Item<ApiImagesListMineResponse>, void, unknown>` — one item of `data.images` per step, by page.  |  **HTTP:** `GET /api/v1/images/user`
-**CLI:** `hoody images list --mine`
-
----
-
-#### `listPublic` — List public images
-
-```typescript
-client.api.images.listPublic(options?: { os?: string; architecture?: string; min_price?: number; max_price?: number; min_rating?: number; max_rating?: number; search?: string; page?: number; limit?: number; sort_by?: "alias" | "added_date" | "price" | "rating"; sort_order?: "asc" | "desc" })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `os` | query | Filter images by operating system - e.g., debian (the platform currently carries debian/13 only) |
-| `architecture` | query | Filter images by CPU architecture - e.g., amd64, arm64, armhf |
-| `min_price` | query | Minimum price filter for paid images - 0 includes free images |
-| `max_price` | query | Maximum price filter for paid images - useful for budget constraints |
-| `min_rating` | query | Minimum average rating filter - filters images with rating >= this value (0-5 stars) |
-| `max_rating` | query | Maximum average rating filter - filters images with rating at most this value (0-5 stars) |
-| `search` | query | Search term matched as a substring against the image alias, image name and description |
-| `sort_by` | query | Field to sort images by - name, date added, price, or average rating |
-
-**Parameters described under `listMine`:** `page`, `limit`, `sort_order`.
-
-**HTTP:** `GET /api/v1/images/public`
-**CLI:** `hoody images list`
-
----
-
-#### `listPublicAll` — List public images (collect all pages)
-
-```typescript
-client.api.images.listPublicAll(/* the arguments of listPublic */)
-```
-
-**Returns:** `Promise<Item<ApiImagesListPublicResponse>[]>` — every item of `data.images`, by page.  |  **HTTP:** `GET /api/v1/images/public`
-**CLI:** `hoody images list`
-
----
-
-#### `listPublicIterator` — List public images (async iterator)
-
-```typescript
-client.api.images.listPublicIterator(/* the arguments of listPublic */)
-```
-
-**Returns:** `AsyncGenerator<Item<ApiImagesListPublicResponse>, void, unknown>` — one item of `data.images` per step, by page.  |  **HTTP:** `GET /api/v1/images/public`
-**CLI:** `hoody images list`
-
----
-
-#### `rate` — Rate image
-
-```typescript
-client.api.images.rate(id: string, data: ApiImagesRateRequest)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique identifier of the computer image to rate |
-
-**Body:** `{ rating*: int }`
-
-**HTTP:** `POST /api/v1/images/rate/{id}`
-**CLI:** `hoody images rate <id> --rating <rating>`
+**HTTP:** `GET /api/v1/meta/domain-tlds`
 
 ---
 
@@ -6055,49 +6343,6 @@ client.api.mail.addresses.update(id: string, data: ApiMailAddressesUpdateRequest
 
 **HTTP:** `PATCH /api/v1/mail/addresses/{id}`
 **CLI:** `hoody mail addresses update <id>`
-
----
-
-### `client.api.mail.autoReply` (3) — The auto-reply (vacation) of a mailbox
-
-**Shared parameters of `client.api.mail.autoReply`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Mailbox ID. |
-
-#### `disable` — Turn the auto-reply off
-
-```typescript
-client.api.mail.autoReply.disable(id: string)
-```
-
-**HTTP:** `DELETE /api/v1/mail/mailboxes/{id}/auto-reply`
-**CLI:** `hoody mail autoreply disable --mailbox-id <mailbox-id>`
-
----
-
-#### `get` — Read the auto-reply of a mailbox
-
-```typescript
-client.api.mail.autoReply.get(id: string)
-```
-
-**HTTP:** `GET /api/v1/mail/mailboxes/{id}/auto-reply`
-**CLI:** `hoody mail autoreply get --mailbox-id <mailbox-id>`
-
----
-
-#### `set` — Set the auto-reply of a mailbox
-
-```typescript
-client.api.mail.autoReply.set(id: string, data: ApiMailAutoReplySetRequest)
-```
-
-**Body:** `{ enabled*: bool, subject*: string, body_text*: string, starts_at: string|null, ends_at: string|null, once_per_sender_days: int }`
-
-**HTTP:** `PUT /api/v1/mail/mailboxes/{id}/auto-reply`
-**CLI:** `hoody mail autoreply set --mailbox-id <mailbox-id> --enabled --subject <subject> --body-text <body-text>`
 
 ---
 
@@ -6317,6 +6562,45 @@ client.api.mail.uploads.list(id: string)
 
 **HTTP:** `GET /api/v1/mail/mailboxes/{id}/attachments`
 **CLI:** `hoody mail uploads list --mailbox-id <mailbox-id>`
+
+---
+
+### `client.api.pools.members` (3) — Pool member management
+
+#### `invite` — Invite member
+
+```typescript
+client.api.pools.members.invite(id: string, data: ApiPoolsMembersInviteRequest)
+```
+
+**Body:** `{ username*: string, role*: "admin" | "user" }`
+
+**HTTP:** `POST /api/v1/pools/{id}/members`
+**CLI:** `hoody pools members invite <id> --username <username> --role <role>`
+
+---
+
+#### `remove` — Remove member
+
+```typescript
+client.api.pools.members.remove(id: string, userId: string)
+```
+
+**HTTP:** `DELETE /api/v1/pools/{id}/members/{userId}`
+**CLI:** `hoody pools members remove <id> <user-id>`
+
+---
+
+#### `setRole` — Update member role
+
+```typescript
+client.api.pools.members.setRole(id: string, userId: string, data: ApiPoolsMembersSetRoleRequest)
+```
+
+**Body:** `{ role*: "admin" | "user" }`
+
+**HTTP:** `PUT /api/v1/pools/{id}/members/{userId}`
+**CLI:** `hoody pools members role set <id> <user-id> --role <role>`
 
 ---
 
@@ -6591,6 +6875,34 @@ client.api.support.tickets.reply(id: string, data: ApiSupportTicketsReplyRequest
 **Body fields described under `create`:** `body`, `client_key`.
 
 **HTTP:** `POST /api/v1/support/tickets/{id}/messages`
+
+---
+
+### `client.api.wallet.billingProfile` (2) — Billing details printed on your invoices
+
+#### `get` — Get your billing details
+
+```typescript
+client.api.wallet.billingProfile.get()
+```
+
+**HTTP:** `GET /api/v1/wallet/billing-profile`
+**CLI:** `hoody wallet billingprofile get`
+
+---
+
+#### `update` — Save or clear your billing details
+
+```typescript
+client.api.wallet.billingProfile.update(data: ApiWalletBillingProfileUpdateRequest)
+```
+
+**Body:** `{ expected_version*: int, change_ref: string, clear: true, buyer_type: "individual" | "company", legal_name: string, attention: string|null, address_line1: string, address_line2: string|null, city: string, region: string|null, postal_code: string|null, country_code: string, tax_id: string|null, invoice_email: string|null }`
+
+- Omitted fields keep their saved value; `null` removes an optional field. `clear: true` removes every field and cannot be combined with them. The saved result must have `buyer_type`, `legal_name`, `address_line1`, `city` and `country_code`. An unknown field is refused, not ignored.
+
+**HTTP:** `PATCH /api/v1/wallet/billing-profile`
+**CLI:** `hoody wallet billingprofile update --expected-version <expected-version>`
 
 ---
 
@@ -6928,44 +7240,6 @@ client.api.botPeers.resume(id: string, data?: ApiBotPeersResumeRequest)
 
 ---
 
-### `client.api.domains.tlds` (3) — The TLDs on sale and their prices
-
-#### `get` — Get one TLD
-
-```typescript
-client.api.domains.tlds.get(tld: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `tld` | path | The TLD, for example com (a leading dot is accepted). |
-
-**HTTP:** `GET /api/v1/domains/tlds/{tld}`
-**CLI:** `hoody domains tlds get <tld>`
-
----
-
-#### `list` — List the TLDs you can register
-
-```typescript
-client.api.domains.tlds.list()
-```
-
-**HTTP:** `GET /api/v1/domains/tlds`
-**CLI:** `hoody domains tlds list`
-
----
-
-#### `listPublic` — List the TLDs on sale
-
-```typescript
-client.api.domains.tlds.listPublic()
-```
-
-**HTTP:** `GET /api/v1/meta/domain-tlds`
-
----
-
 ### `client.api.events` (8) — Account and computer events
 
 #### `clear` — Bulk delete events
@@ -7266,45 +7540,6 @@ client.api.ip.lookup(options: { ip: string })
 
 **HTTP:** `GET /api/v1/ip/lookup`
 **CLI:** `hoody ip lookup <ip>`
-
----
-
-### `client.api.mail.account` (3) — The mail account: read, change settings, turn Hoody Email on
-
-#### `activate` — Turn on Hoody Email for the account
-
-```typescript
-client.api.mail.account.activate(data: ApiMailAccountActivateRequest)
-```
-
-**Body:** `{ subdomain_label: string, platform_domain_id: string }`
-
-**HTTP:** `POST /api/v1/mail/account/activate`
-**CLI:** `hoody mail account activate`
-
----
-
-#### `get` — Get the mail account
-
-```typescript
-client.api.mail.account.get()
-```
-
-**HTTP:** `GET /api/v1/mail/account`
-**CLI:** `hoody mail account get`
-
----
-
-#### `update` — Change account mail settings
-
-```typescript
-client.api.mail.account.update(data: ApiMailAccountUpdateRequest)
-```
-
-**Body:** `{ default_mailbox_id: string|null, subdomain_catch_all: bool, otp_code: string } (at least one of: default_mailbox_id | subdomain_catch_all required)`
-
-**HTTP:** `PATCH /api/v1/mail/account`
-**CLI:** `hoody mail account update`
 
 ---
 
@@ -7741,7 +7976,7 @@ client.api.mail.requests.get(options: { route: string; key: string })
 
 | Parameter | In | Description |
 |---|---|---|
-| `route` | query | Which create: the operationId of the create call, one of `api.mail.mailboxes.create`, `api.mail.addresses.create`, `api.mail.domains.add`, `api.mail.hooks.create`, `api.mail.exports.create`, `api.mail.forwarding.destinations.add`, `api.mail.forwarding.rules.create`. |
+| `route` | query | Which create: the operationId of the create call, one of createMailbox, createMailAddress, addMailDomain, createMailHook, createMailExport, addMailForwardDestination, createMailForwardRule. |
 | `key` | query | The Idempotency-Key the create was sent with. |
 
 **HTTP:** `GET /api/v1/mail/requests`
@@ -8115,80 +8350,6 @@ client.api.pools.update(id: string, data: ApiPoolsUpdateRequest)
 
 **HTTP:** `PUT /api/v1/pools/{id}`
 **CLI:** `hoody pools update <id>`
-
----
-
-### `client.api.pools.invitations` (3) — Pool invitation lifecycle
-
-#### `accept` — Accept invitation
-
-```typescript
-client.api.pools.invitations.accept(id: string)
-```
-
-**HTTP:** `POST /api/v1/pools/{id}/accept`
-**CLI:** `hoody pools invitations accept <id>`
-
----
-
-#### `list` — List pending invitations
-
-```typescript
-client.api.pools.invitations.list()
-```
-
-**HTTP:** `GET /api/v1/pools/invitations/pending`
-**CLI:** `hoody pools invitations list`
-
----
-
-#### `reject` — Reject invitation
-
-```typescript
-client.api.pools.invitations.reject(id: string)
-```
-
-**HTTP:** `POST /api/v1/pools/{id}/reject`
-**CLI:** `hoody pools invitations reject <id>`
-
----
-
-### `client.api.pools.members` (3) — Pool member management
-
-#### `invite` — Invite member
-
-```typescript
-client.api.pools.members.invite(id: string, data: ApiPoolsMembersInviteRequest)
-```
-
-**Body:** `{ username*: string, role*: "admin" | "user" }`
-
-**HTTP:** `POST /api/v1/pools/{id}/members`
-**CLI:** `hoody pools members invite <id> --username <username> --role <role>`
-
----
-
-#### `remove` — Remove member
-
-```typescript
-client.api.pools.members.remove(id: string, userId: string)
-```
-
-**HTTP:** `DELETE /api/v1/pools/{id}/members/{userId}`
-**CLI:** `hoody pools members remove <id> <user-id>`
-
----
-
-#### `setRole` — Update member role
-
-```typescript
-client.api.pools.members.setRole(id: string, userId: string, data: ApiPoolsMembersSetRoleRequest)
-```
-
-**Body:** `{ role*: "admin" | "user" }`
-
-**HTTP:** `PUT /api/v1/pools/{id}/members/{userId}`
-**CLI:** `hoody pools members role set <id> <user-id> --role <role>`
 
 ---
 
@@ -8729,132 +8890,4 @@ client.api.users.update(id: string, data: ApiUsersUpdateRequest)
 
 **HTTP:** `PUT /api/v1/users/{id}`
 **CLI:** `hoody users update <id>`
-
----
-
-### `client.api.wallet.billingProfile` (2) — Billing details printed on your invoices
-
-#### `get` — Get your billing details
-
-```typescript
-client.api.wallet.billingProfile.get()
-```
-
-**HTTP:** `GET /api/v1/wallet/billing-profile`
-**CLI:** `hoody wallet billingprofile get`
-
----
-
-#### `update` — Save or clear your billing details
-
-```typescript
-client.api.wallet.billingProfile.update(data: ApiWalletBillingProfileUpdateRequest)
-```
-
-**Body:** `{ expected_version*: int, change_ref: string, clear: true, buyer_type: "individual" | "company", legal_name: string, attention: string|null, address_line1: string, address_line2: string|null, city: string, region: string|null, postal_code: string|null, country_code: string, tax_id: string|null, invoice_email: string|null }`
-
-- Omitted fields keep their saved value; `null` removes an optional field. `clear: true` removes every field and cannot be combined with them. The saved result must have `buyer_type`, `legal_name`, `address_line1`, `city` and `country_code`. An unknown field is refused, not ignored.
-
-**HTTP:** `PATCH /api/v1/wallet/billing-profile`
-**CLI:** `hoody wallet billingprofile update --expected-version <expected-version>`
-
----
-
-### `client.api.wallet.invoices` (7) — Invoices
-
-**Shared parameters of `client.api.wallet.invoices`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Document ID. |
-
-#### `create` — Create the document for a past transaction
-
-```typescript
-client.api.wallet.invoices.create(id: string, options?: { expected_profile_version?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `expected_profile_version` | query | The billing details revision you reviewed (0 when none are saved). Checked only when a new document is created. |
-| `id` | path | Wallet transaction ID. |
-
-**HTTP:** `POST /api/v1/wallet/invoices/generate/{id}`
-**CLI:** `hoody wallet invoices create <transaction>`
-
----
-
-#### `download` — Download a billing document as PDF
-
-```typescript
-client.api.wallet.invoices.download(id: string)
-```
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/wallet/invoices/{id}/pdf`
-**CLI:** `hoody wallet invoices download <id>`
-
----
-
-#### `get` — Get a billing document
-
-```typescript
-client.api.wallet.invoices.get(id: string)
-```
-
-**HTTP:** `GET /api/v1/wallet/invoices/{id}`
-**CLI:** `hoody wallet invoices get <id>`
-
----
-
-#### `list` — List billing documents
-
-```typescript
-client.api.wallet.invoices.list(options?: { page?: number; limit?: number; sort_by?: string; sort_order?: "asc" | "desc"; filter?: string; document_kind?: "invoice" | "wallet_receipt" | "credit_note" | "credit_advice" | "legacy" })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `page` | query | Page number for pagination - starts from 1 |
-| `limit` | query | Number of documents to return per page - maximum 100 |
-| `sort_by` | query | Field to sort by. One of: id, invoice_number, status, amount, currency, issue_date, due_date, paid_date, created_at, updated_at, user_id, transaction_id, document_kind. Unrecognised values fall back to created_at. Ties are ordered by id. |
-| `filter` | query | JSON object string filtering by the sortable fields, e.g. {"status":"paid"} or {"amount":{"gte":10}}. Operators: eq, ne, gt, gte, lt, lte, like, in. Unknown fields or operators are rejected with 400. |
-| `document_kind` | query | Only documents of this kind: `invoice` (a purchase), `wallet_receipt` (a wallet top-up), `credit_note` (a refund), `credit_advice` (a credit) or `legacy` (older documents). |
-
-**HTTP:** `GET /api/v1/wallet/invoices/`
-**CLI:** `hoody wallet invoices list`
-
----
-
-#### `listAll` — List billing documents (collect all pages)
-
-```typescript
-client.api.wallet.invoices.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<ApiWalletInvoicesListResponse>[]>` — every item of `data.invoices`, by page.  |  **HTTP:** `GET /api/v1/wallet/invoices/`
-**CLI:** `hoody wallet invoices list`
-
----
-
-#### `listIterator` — List billing documents (async iterator)
-
-```typescript
-client.api.wallet.invoices.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<ApiWalletInvoicesListResponse>, void, unknown>` — one item of `data.invoices` per step, by page.  |  **HTTP:** `GET /api/v1/wallet/invoices/`
-**CLI:** `hoody wallet invoices list`
-
----
-
-#### `reissue` — Replace an invoice with one showing your billing details
-
-```typescript
-client.api.wallet.invoices.reissue(id: string, data: ApiWalletInvoicesReissueRequest)
-```
-
-**Body:** `{ expected_profile_version*: int }`
-
-**HTTP:** `POST /api/v1/wallet/invoices/{id}/reissue`
-**CLI:** `hoody wallet invoices reissue <id> --expected-profile-version <expected-profile-version>`
 

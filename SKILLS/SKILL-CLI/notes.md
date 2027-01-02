@@ -1,4 +1,4 @@
-> _**CLI skill · `notes` namespace** · ~11,038 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `notes` namespace** · ~11,339 tokens · hoody-sdk v1.0.13_
 
 # `notes` — Find, write and share pages in Hoody Notes
 
@@ -46,7 +46,7 @@ hoody notes links Home/Roadmap
 
 - **Search** matches every word. Double quotes inside the query (`"release date"`) keep words together. Omit the type to include names, rows and comments. Use `path` and `excerpt` to choose a hit. For a long page, use its `blockId` when present with `hoody notes document get --node-id "$PAGE" --block-ids "$BLOCK"`. Follow `nextCursor` with the same query. If `partial` is true without a cursor, try later.
 - **Tree** shows places in the notebook. For `more: true`, start again at that item. Use the table itself for rows. **Recent** lists pages changed since the given time, newest first. Omit the time for the last ten.
-- **Links** lists pages that point here. Use `--direction out` for links from this page. An `unavailable` destination is gone or out of reach.
+- **Links** lists pages that point here. Use `--direction out` for links from this page. An `unavailable` destination is gone or out of reach. `hoody notes links` counts them (before 1.0.13 always 0); for their ids use `hoody notes nodes links list --node-id <pageId> --direction out -o json` (the list `unavailable`).
 
 **“This page” or “what I selected”** means the open tab. Views are listed by last use. Match the person and tab by `userId`, `label` and `focused`. If there is no clear match, ask which page they mean. A tab can have reporting off. Use its `nodeId` directly. For selected text, use `viewId` as `VIEW` in the second call.
 
@@ -73,7 +73,7 @@ hoody notes write Home/Runbook '## Deploy
 
 Release on Monday.
 
-- [ ] Run tests'
+- [ ] Run tests' &&
 hoody notes append Home/Runbook 'Watch the logs.'
 ```
 
@@ -139,7 +139,7 @@ Check `blockCounts` after a rewrite for blocks kept, added and removed. A commen
 - `409 block_busy` → someone is typing there. Edit and undo already wait up to 30 seconds. If still busy, tell the person. Leave the block alone.
 - Stale edit or undo → read the `409`. Check `now`. For `page_changed`, compare `before`, `after` and `now` in `blocks` when present. Read the page and make a fresh edit if still needed. Use `-o json` to see the details.
 - `outcome_unknown` → send exactly the printed command again, with the same file or stdin.
-- Version conflict (`page_changed` or `412 version_conflict`) → read again. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
+- Version conflict (`page_changed` or `412 version_conflict`) → read again into another file: `page.md` holds your draft. Is your change there already (an earlier try that worked)? Then you are done. Otherwise make it on the new text.
 
 ### 3. Move a page, delete it or bring it back
 
@@ -168,7 +168,7 @@ hoody notes trash list -o json
 hoody notes trash restore Archive/Roadmap
 ```
 
-What was underneath comes back too, with ids, versions and comments. For `trash_place_missing`, restore the parent first if it is in the trash. If it is gone, choose a new place with `--to <place>`. Check `droppedAliases` for addresses now taken by other pages.
+What was underneath comes back too, with ids, versions and comments. For `trash_place_missing`, restore the parent first if it is in the trash. If it is gone, choose a new place with `--to <place>`. A restore has no preview of who gains access. Check first who can read the new place: they will also read the page, its older versions, its comments and everything underneath. If that adds readers, ask the person first. Check `droppedAliases` for addresses now taken by other pages.
 
 **Permanent deletion** includes deleting a section, channel, message, table view, unfinished upload or notebook, deleting from the trash and emptying it. Show what will go and wait for explicit confirmation. A notebook includes its pages, files, comments and members. Always name its `--notebook-id`.
 
@@ -222,6 +222,7 @@ SEC=$(hoody notes nodes create --type section --attributes name=Releases --attri
 Use the Notes username the person gives you. Inviting needs a notebook owner or admin. It adds a new member as a guest here, leaves an existing member's role alone and sends no notification. Adding a collaborator needs the `admin` role on the section. Adding one twice can replace their role. Check first.
 
 ```bash
+set -o pipefail      # or a failed list would read as "has no role yet"
 WHO=$(hoody notes members invite --users username=kim,role=guest -o json | jq -er 'if .errors==[] then .users[0].id else error(.errors[0].error) end') &&
 HAS=$(hoody notes collaborators list --node-id "$SEC" -o json | jq -r --arg w "$WHO" '.collaborators[] | select(.userId==$w) | .role') &&
 if [ -n "$HAS" ]; then echo "Current role $HAS"
@@ -252,7 +253,7 @@ hoody notes versions get --node-id "$PAGE" --version-id "$VID" -o json
 hoody notes versions restore --node-id "$PAGE" --version-id "$VID"
 ```
 
-A rewrite saves the previous text at most once every five minutes. If the day is missing, say so. Restore only the chosen version. The restore saves the text it replaces as `backup`.
+Of several rewrites within five minutes, some may not have saved the text before them, so look at the list before you say what can come back. If the day is missing, say so. Restore only the chosen version. The restore saves the text it replaces as `backup`.
 
 ### 7. Import Markdown and export pages
 
@@ -272,8 +273,8 @@ hoody notes notebooks export --node-id "$PAGE" --format md --out-file "$OUT/note
 ```bash
 KIT=$(hoody notes open --url)
 NB="${KIT%/}/api/v1/notes/notebooks/$(hoody notes whoami -o json | jq -er .notebookId)"
-F=trace.jpg; S=$(stat -c %s "$F"); tus() { curl -sf "$@" -H 'Tus-Resumable: 1.0.0'; }
-FILE=$(curl -sf -X POST "$NB/nodes" -H 'Content-Type: application/json' -d "$(jq -n --arg p "$PAGE" --arg n "$F" --arg v "$(openssl rand -hex 11)03" --arg m "$(file -b --mime-type "$F")" --argjson s "$S" \
+F=trace.jpg; S=$(stat -c %s "$F"); tus() { curl -sSf "$@" -H 'Tus-Resumable: 1.0.0'; }
+FILE=$(curl -sSf -X POST "$NB/nodes" -H 'Content-Type: application/json' -d "$(jq -n --arg p "$PAGE" --arg n "$F" --arg v "$(openssl rand -hex 11)03" --arg m "$(file -b --mime-type "$F")" --argjson s "$S" \
   '{type:"file",parentId:$p,attributes:{subtype:"image",name:$n,originalName:$n,mimeType:$m,extension:".jpg",size:$s,version:$v,status:0}}')" | jq -er .id) &&
 tus -X POST "$NB/files/$FILE/tus" -H "Upload-Length: $S" &&
 tus -X PATCH "$NB/files/$FILE/tus" -H 'Upload-Offset: 0' -H 'Content-Type: application/offset+octet-stream' --data-binary @"$F" &&
@@ -299,7 +300,7 @@ hoody -o raw notes document get --node-id "$PAGE" --format html --ticket-stdin >
 - **Rename a page.** `hoody notes nodes update --node-id <id> --attributes name="<new name>"`. A change to `parentId` here can succeed without moving the page. Use the move workflow.
 - **Comments.** Use `hoody notes comments create` on a page. To tie it to one place, add the id of a block as `--anchor-type block --anchor-block-id <id>`. To reply, send the id of the first comment as `--parent-id`. A reply to a reply or to a closed thread gives `409`. `hoody notes comments resolve` closes a thread. You can edit only your own comments. To change, resolve or delete one, send the `version` you read as `--expected-version`. `409` there means it was changed since, so read it again. Deleting a comment deletes every reply under it, other people's too.
 - **Who you are.** With no token or username you normally act as `user`, an owner of the shared default notebook. Use `--kit-token <token>` to act as the user of a Notes token. A new `username` normally creates a member with the `owner` role unless a role is given on the first request. A known name keeps its stored role.
-- **ZIP export** holds only what the caller can read, excluding channels and messages. Tables become CSV files. A failure on the way cuts the connection, so test the archive (`unzip -t`). `--attachments false` leaves the files out.
+- **ZIP export** holds only what the caller can read, excluding channels and messages. Tables become CSV files. A failure on the way cuts the connection, so test the archive (`unzip -t`). Then look under "Not included" in its index page: a file that could not be read, or a page that is too large, is left out without an error. `--attachments false` leaves the files out.
 - **An upload over HTTP** needs `Tus-Resumable: 1.0.0` on every request (`412` without it), an `Upload-Length` equal to the node's `size`, a `subtype` of `image`, `video`, `audio`, `pdf` or `other`, and an `extension` that is empty or a dot with 1 to 16 ASCII letters or digits (such as `.gz`). After a break, `HEAD` on the same address tells the offset to go on from.
 
 ## Common errors
@@ -344,17 +345,17 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | Command | Category | Summary | SDK Link | Example |
 |---|---|---|---|---|
 | `hoody notes append` | write | Add Markdown at the end of a page | `notes.pages.append` | `hoody notes append "Work/Roadmap" --file notes.md` |
-| `hoody notes avatars download` | read | Download an avatar image by id | `notes.avatars.download` | `hoody notes avatars download --avatar-id abc-123` |
+| `hoody notes avatars download` | read | Download an avatar image by id | `notes.avatars.download` | `hoody notes avatars download --avatar-id abc-123 --out-file <out-file>` |
 | `hoody notes avatars upload` | write | Upload an avatar image and get its id (JPEG, PNG or WebP; scaled down to fit within 500x500, keeping its aspect ratio and never enlarged) | `notes.avatars.upload` | `hoody notes avatars upload --input ./local-file` |
-| `hoody notes collaborators add` | write | Add a collaborator to a node | `notes.collaborators.add` | `hoody notes collaborators add --notebook-id abc-123 --node-id abc-123 --collaborator-id abc-123 --role admin` |
+| `hoody notes collaborators add` | write | Add a collaborator to a node | `notes.collaborators.add` | `hoody notes collaborators add --notebook-id abc-123 --node-id abc-123 --collaborator-id abc-123 --role viewer` |
 | `hoody notes collaborators list` | read | List collaborators on a node | `notes.collaborators.list` | `hoody notes collaborators list --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes collaborators remove` | destructive | Remove a collaborator from a node | `notes.collaborators.remove` | `hoody notes collaborators remove --notebook-id abc-123 --node-id abc-123 --collaborator-id abc-123` |
-| `hoody notes collaborators role set` | write | Update a collaborator's role on a node | `notes.collaborators.setRole` | `hoody notes collaborators role set --notebook-id abc-123 --node-id abc-123 --collaborator-id abc-123 --role admin` |
+| `hoody notes collaborators role set` | write | Update a collaborator's role on a node | `notes.collaborators.setRole` | `hoody notes collaborators role set --notebook-id abc-123 --node-id abc-123 --collaborator-id abc-123 --role viewer` |
 | `hoody notes comments anchors list` | read | List comment anchors (the inline document positions threads are pinned to) | `notes.comments.listAnchors` | `hoody notes comments anchors list --limit 500 --offset 0 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes comments anchors set` | write | Move a comment thread to a new anchor in the document. Re-anchoring is off by default and then answers 409 | `notes.comments.setAnchor` | `hoody notes comments anchors set --notebook-id abc-123 --node-id abc-123 --comment-id abc-123 --anchor-type document --expected-version 10` |
 | `hoody notes comments create` | write | Create a new comment (optionally anchored to a document location) | `notes.comments.create` | `hoody notes comments create --notebook-id abc-123 --node-id abc-123 --content Hello` |
 | `hoody notes comments delete` | destructive | Delete a comment | `notes.comments.delete` | `hoody notes comments delete --expected-version 10 --notebook-id abc-123 --node-id abc-123 --comment-id abc-123` |
-| `hoody notes comments list` | read | List comments on a node | `notes.comments.list` | `hoody notes comments list --count open --limit 100 --notebook-id abc-123 --node-id abc-123` |
+| `hoody notes comments list` | read | List comments on a node | `notes.comments.list` | `hoody notes comments list --limit 100 --offset 0 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes comments resolve` | action | Mark a comment thread resolved | `notes.comments.resolve` | `hoody notes comments resolve --notebook-id abc-123 --node-id abc-123 --comment-id abc-123 --expected-version 10` |
 | `hoody notes comments update` | write | Edit a comment's body | `notes.comments.update` | `hoody notes comments update --notebook-id abc-123 --node-id abc-123 --comment-id abc-123 --content Hello --expected-version 10` |
 | `hoody notes delete` | destructive | Move a page, folder, database, database entry or file to the trash, with everything in it | `notes.nodes.delete` | `hoody notes delete "Work/Draft"` |
@@ -362,32 +363,32 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody notes document blocks export` | read | Render a drawing block from a node's document as SVG | `notes.document.exportBlock` | `hoody notes document blocks export --scale 10 --notebook-id abc-123 --node-id abc-123 --block-id abc-123` |
 | `hoody notes document edit` | write | Change words or block settings on a page by ID in one request. `hoody notes edit` also takes a path and waits while somebody is typing | `notes.document.edit` | `hoody notes document edit --notebook-id abc-123 --node-id abc-123 --label my-label --edits @edits.json` |
 | `hoody notes document exporttickets create` | action | Mint a ticket for an HTML export of a node's document, valid for three uses within two minutes | `notes.document.createExportTicket` | `hoody notes document exporttickets create --notebook-id abc-123 --node-id abc-123 --include-comments none --include-background` |
-| `hoody notes document get` | read | Get document content for a node (rich-text body) | `notes.document.get` | `hoody notes document get --lines 100 --format json --notebook-id abc-123 --node-id abc-123` |
+| `hoody notes document get` | read | Get document content for a node (rich-text body) | `notes.document.get` | `hoody notes document get --lines 1-100 --format json --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes document repair` | write | Repair a page whose blocks do not fit together. --dry-run only says what is wrong | `notes.document.repair` | `hoody notes document repair --notebook-id abc-123 --node-id abc-123 --dry-run` |
 | `hoody notes document set` | write | Create or replace a node's document content (full overwrite) | `notes.document.set` | `hoody notes document set --notebook-id abc-123 --node-id abc-123 --content @doc.json` |
 | `hoody notes document undo` | write | Take back a page edit or undo the last undo by ID in one request. `hoody notes undo` also takes a path and waits while somebody is typing | `notes.document.undoEdit` | `hoody notes document undo --notebook-id abc-123 --node-id abc-123 --edit-id abc-123` |
 | `hoody notes document update` | write | Merge changes into a node's document content | `notes.document.update` | `hoody notes document update --notebook-id abc-123 --node-id abc-123 --content @doc.json` |
 | `hoody notes edit` | write | Change words or block settings on a page. Wait up to 30 seconds while somebody is typing or an answer is lost | `notes.pages.edit` | `hoody notes edit "Work/Roadmap" --find Monday --replace Tuesday` |
-| `hoody notes files download` | read | Download a file attachment by id | `notes.files.download` | `hoody notes files download --notebook-id abc-123 --file-id abc-123` |
+| `hoody notes files download` | read | Download a file attachment by id | `notes.files.download` | `hoody notes files download --notebook-id abc-123 --file-id abc-123 --out-file <out-file>` |
 | `hoody notes files list` | read | List file attachments in a notebook | `notes.files.list` | `hoody notes files list --limit 50 --offset 0 --notebook-id abc-123` |
 | `hoody notes health` | read | Show Notes service health and runtime info | `notes.kit.getHealth` | `hoody notes health` |
 | `hoody notes links` | read | List the pages that link to a page, or what the page links to | `notes.nodes.listLinks` | `hoody notes links "Work/Roadmap" --direction out` |
-| `hoody notes members invite` | write | Invite users to a notebook by username and assign their role | `notes.members.invite` | `hoody notes members invite --notebook-id abc-123 --users username=alice,role=owner` |
-| `hoody notes members role set` | write | Update a user's role on a notebook (owner/admin/collaborator/guest/none) | `notes.members.setRole` | `hoody notes members role set --notebook-id abc-123 --user-id abc-123 --role owner` |
+| `hoody notes members invite` | write | Invite users to a notebook by username and assign their role | `notes.members.invite` | `hoody notes members invite --notebook-id abc-123 --users username=alice,role=guest` |
+| `hoody notes members role set` | write | Update a user's role on a notebook (owner/admin/collaborator/guest/none) | `notes.members.setRole` | `hoody notes members role set --notebook-id abc-123 --user-id abc-123 --role guest` |
 | `hoody notes move` | write | Move a page, folder, database or file into another place, with everything in it | `notes.pages.move` | `hoody notes move "Inbox/Roadmap" --to "Work/Plans"` |
 | `hoody notes nodes children list` | read | List immediate child nodes of a node | `notes.nodes.listChildren` | `hoody notes nodes children list --limit 50 --offset 0 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes create` | write | Create a node inside a notebook (type: page/folder/database/etc.) | `notes.nodes.create` | `hoody notes nodes create --notebook-id abc-123 --type page --parent-id abc-123 --attributes name=Runbook` |
-| `hoody notes nodes delete` | destructive | Delete a node and its descendants | `notes.nodes.delete` | `hoody notes nodes delete --notebook-id abc-123 --node-id abc-123` |
+| `hoody notes nodes delete` | destructive | Delete a node and all in it: a page, folder, database, record or finished file to the trash, any other (a section with its pages) for good. A script gets no question | `notes.nodes.delete` | `hoody notes nodes delete --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes get` | read | Get a node by id | `notes.nodes.get` | `hoody notes nodes get --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes links list` | read | List the links to a node, or from a page, by node id. `hoody notes links` does the same by path | `notes.nodes.listLinks` | `hoody notes nodes links list --direction in --limit 20 --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes list` | read | List nodes in a notebook (pages, folders, databases) | `notes.nodes.list` | `hoody notes nodes list --limit 50 --offset 0 --notebook-id abc-123` |
 | `hoody notes nodes markopened` | action | Record that the current user has opened a node | `notes.nodes.markOpened` | `hoody notes nodes markopened --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes markseen` | action | Record that the current user has seen a node | `notes.nodes.markSeen` | `hoody notes nodes markseen --notebook-id abc-123 --node-id abc-123` |
 | `hoody notes nodes resolve` | read | Resolve a page-style node by its URL alias (slug) | `notes.nodes.resolve` | `hoody notes nodes resolve --notebook-id abc-123 --alias my-resource` |
-| `hoody notes nodes update` | write | Update a node (rename, change attributes) | `notes.nodes.update` | `hoody notes nodes update --notebook-id abc-123 --node-id abc-123 --attributes key=hello` |
+| `hoody notes nodes update` | write | Update a node (rename, change attributes). An attribute the node type does not know is dropped without an error | `notes.nodes.update` | `hoody notes nodes update --notebook-id abc-123 --node-id abc-123 --attributes name=Runbook` |
 | `hoody notes notebooks create` | write | Create a new notebook | `notes.notebooks.create` | `hoody notes notebooks create --name my-resource --description 'My description' --avatar 019d3a7c5e2b4f81a0c3d716` |
 | `hoody notes notebooks delete` | destructive | Delete a notebook (irreversible — deletes all nodes/documents/comments inside) | `notes.notebooks.delete` | `hoody notes notebooks delete --notebook-id abc-123` |
-| `hoody notes notebooks export` | read | Download a ZIP of a notebook, section, folder, page or database as Markdown or HTML | `notes.notebooks.export` | `hoody notes notebooks export --node-id 64f1a2b3c4d5e6f7a8b9c0d1 --format md --notebook-id abc-123` |
+| `hoody notes notebooks export` | read | Download a ZIP of a notebook, section, folder, page or database as Markdown or HTML | `notes.notebooks.export` | `hoody notes notebooks export --node-id 64f1a2b3c4d5e6f7a8b9c0d1 --format md --notebook-id abc-123 --out-file <out-file>` |
 | `hoody notes notebooks get` | read | Get notebook details | `notes.notebooks.get` | `hoody notes notebooks get --notebook-id abc-123` |
 | `hoody notes notebooks list` | read | List notebooks the current user has access to | `notes.notebooks.list` | `hoody notes notebooks list` |
 | `hoody notes notebooks update` | write | Update notebook settings (name, description, avatar) | `notes.notebooks.update` | `hoody notes notebooks update --notebook-id abc-123 --name my-resource --description 'My description' --avatar 019d3a7c5e2b4f81a0c3d716` |
@@ -401,11 +402,11 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody notes records delete` | destructive | Delete a database record | `notes.records.delete` | `hoody notes records delete --notebook-id abc-123 --database-id abc-123 --record-id abc-123` |
 | `hoody notes records get` | read | Get a database record by id | `notes.records.get` | `hoody notes records get --notebook-id abc-123 --database-id abc-123 --record-id abc-123` |
 | `hoody notes records list` | read | List records in a database node | `notes.records.list` | `hoody notes records list --filters @filters.json --sorts @sorts.json --notebook-id abc-123 --database-id abc-123` |
-| `hoody notes records search` | read | Search records in a database node | `notes.records.search` | `hoody notes records search --exclude '[]' --notebook-id abc-123 --database-id abc-123` |
-| `hoody notes records update` | write | Update a database record's fields | `notes.records.update` | `hoody notes records update --notebook-id abc-123 --database-id abc-123 --record-id abc-123 --name my-resource --avatar 019d3a7c5e2b4f81a0c3d716` |
+| `hoody notes records search` | read | Search records in a database node | `notes.records.search` | `hoody notes records search --query Roadmap --notebook-id abc-123 --database-id abc-123` |
+| `hoody notes records update` | write | Update a database record's fields | `notes.records.update` | `hoody notes records update --notebook-id abc-123 --database-id abc-123 --record-id abc-123 --fields 'priority={"type":"number","value":3}'` |
 | `hoody notes search` | read | Find pages, database entries and comments by their text, and everything else by its name | `notes.nodes.search` | `hoody notes search <q> --type page --limit 20 --notebook-id abc-123` |
-| `hoody notes trash delete` | destructive | Delete something in the trash for good | `notes.trash.delete` | `hoody notes trash delete "Work/Draft"` |
-| `hoody notes trash empty` | destructive | Delete everything in the trash of a notebook for good | `notes.trash.empty` | `hoody notes trash empty --notebook-id <id>` |
+| `hoody notes trash delete` | destructive | Delete something in the trash for good. It asks first; a script needs --yes, only after the person agreed | `notes.trash.delete` | `hoody notes trash delete "Work/Draft"` |
+| `hoody notes trash empty` | destructive | Delete for good what you may erase in a notebook's trash; after an error some may be gone. A script needs --yes, only after the person agreed | `notes.trash.empty` | `hoody notes trash empty --notebook-id <id>` |
 | `hoody notes trash list` | read | List what is in the trash, the last deleted first | `notes.trash.list` | `hoody notes trash list --limit 50 --notebook-id abc-123` |
 | `hoody notes trash restore` | write | Bring something back from the trash, to where it was or to another place | `notes.trash.restore` | `hoody notes trash restore "Work/Draft"` |
 | `hoody notes tree` | read | Show what is where in the notebook: sections, pages, folders, databases, files and channels | `notes.nodes.getTree` | `hoody notes tree "Work" --depth 2` |
@@ -419,5 +420,5 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody notes views list` | read | List the open Notes tabs, the last used first, with the page and the selection of each | `notes.views.list` | `hoody notes views list --label my-label --notebook-id abc-123` |
 | `hoody notes views show` | action | Ask an open Notes tab to show a page, and to scroll to a block of it. It waits while somebody types there, and gives up after 10 seconds | `notes.views.show` | `hoody notes views show --notebook-id abc-123 --view-id 64f1a2b3c4d5e6f7a8b9c0d1 --node-id abc-123` |
 | `hoody notes whoami` | read | Get current Notes identity (user id, username, role, default notebook id) | `notes.whoami` | `hoody notes whoami` |
-| `hoody notes write` | write | Set the whole text of a page from Markdown. The page is created when its place exists. A page changed since you read it is left as it is | `notes.pages.write` | `hoody notes write "Work/Roadmap" --file roadmap.md` |
+| `hoody notes write` | write | Set the whole text of a page from Markdown, or create it. To change text it needs the version you read (`hoody notes read --edit`, --if-match); --replace overwrites whatever is there | `notes.pages.write` | `hoody notes write "Work/Roadmap" --file roadmap.md` |
 

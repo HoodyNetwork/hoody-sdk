@@ -1,4 +1,4 @@
-> _**HTTP skill · `display` namespace** · ~12,263 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `display` namespace** · ~12,417 tokens · hoody-sdk v1.0.13_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -36,18 +36,18 @@ Takes a number that is free, here 10, for the terminal and its display:
 
 ```bash
 T="https://${P}-${C}-terminal-10.${N}.computers.hoody.com/api/v1"; D="https://${P}-${C}-display-10.${N}.computers.hoody.com"
-curl -sf "$T/system/displays" | jq -e 'all(.[]; (.display|tostring) != "10")' &&   # false: display 10 is in use, take another number everywhere
+curl -sSf "$T/system/displays" | jq -e 'all(.[]; (.display|tostring) != "10")' &&   # false: display 10 is in use, take another number everywhere
 curl -sS --fail-with-body -X POST "$T/terminal/create" -H 'Content-Type: application/json' \
   -d '{"terminal_id":"10","display":"10","exclusive":true}' &&   # 409 SESSION_EXISTS: the same
-curl -sf -X POST "$T/terminal/execute?terminal_id=10" -H 'Content-Type: application/json' -d '{"command":"gimp &","wait":true}' &&
-curl -sf -X POST "$D/api/v1/display/input/wait-until" -H 'Content-Type: application/json' \
+curl -sSf -X POST "$T/terminal/execute?terminal_id=10" -H 'Content-Type: application/json' -d '{"command":"gimp &","wait":true}' &&
+curl -sSf -X POST "$D/api/v1/display/input/wait-until" -H 'Content-Type: application/json' \
   -d '{"condition":"window-present","match":"class","pattern":"gimp","timeoutMs":25000}' | jq -e .success &&   # false: no window yet, it stops here
-curl -sf "$D/api/v1/display/screenshot?region=0,0,1280,800" -o /tmp/gimp.png &&
+curl -sSf "$D/api/v1/display/screenshot?region=0,0,1280,800" -o /tmp/gimp.png &&
 echo "$D"   # the link for the person
 ```
 
-- **It stopped because no window came?** `gimp &` gives the shell back at once, so its command does not fail when the program does. Do not hand out the link yet. Read what the program wrote in its terminal: `curl -sf "$T/terminal/snapshot?terminal_id=10" | jq -r '.lines[]'`. `command not found`: it is not installed, ask before you install it. No message: it may be slow or its window has another class; look at `GET /api/v1/display/windows` and go on from the wait step (the steps before it are done). Do not start it a second time before that.
-- **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
+- **It stopped because no window came?** `gimp &` gives the shell back at once, so its command does not fail when the program does. Do not hand out the link yet. Read what the program wrote in its terminal: `curl -sSf "$T/terminal/snapshot?terminal_id=10" | jq -r '.lines[]'`. `command not found`: it is not installed, ask before you install it. No message: it may be slow or its window has another class; look at `GET /api/v1/display/windows` and go on from the wait step (the steps before it are done). Do not start it a second time before that.
+- **Whoever has the link sees the screen, clicks, types and reads the clipboard,** and, without access rules, can reach the whole computer (terminal, files) from it. Give it only to people the person trusts with all of that.
 - The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `GET /api/v1/display/window/{windowId}/geometry` says where it is (workflow 3 finds its id), or look at the whole screen once with `maxWidth=1600` in place of the `region`.
 - One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
 - A whole desktop instead of one program: see "Open a program on "desktop 1"" below.
@@ -58,43 +58,43 @@ echo "$D"   # the link for the person
 Desktop N is display and terminal `1600 + N`: desktop 1 is **1601**, never display 1. The first call starts the desktop, or leaves a running one as it is.
 
 ```bash
-T="https://${P}-${C}-terminal-1601.${N}.computers.hoody.com/api/v1"; D="https://${P}-${C}-display-1601.${N}.computers.hoody.com/api/v1/display"
+T="https://${P}-${C}-terminal-1601.${N}.computers.hoody.com/api/v1"; D="https://${P}-${C}-display-1601.${N}.computers.hoody.com"
 curl -sS --fail-with-body -X POST "$T/terminal/create" -H 'Content-Type: application/json' \
   -d '{"terminal_id":"1601","display":"1601","desktop":true,"desktop_env":"xfce"}' &&
-curl -sf -X POST "$D/input/wait-until" -H 'Content-Type: application/json' \
+curl -sSf -X POST "$D/api/v1/display/input/wait-until" -H 'Content-Type: application/json' \
   -d '{"condition":"window-present","match":"class","pattern":"xfce4-panel|mate-panel","timeoutMs":25000}' | jq -e .success &&   # the desktop is up
-curl -sf -X POST "$T/terminal/execute?terminal_id=1601" -H 'Content-Type: application/json' -d '{"command":"soffice --calc /home/user/table.ods &","wait":true}' &&
-curl -sf -X POST "$D/input/wait-until" -H 'Content-Type: application/json' \
+curl -sSf -X POST "$T/terminal/execute?terminal_id=1601" -H 'Content-Type: application/json' -d '{"command":"soffice --calc /home/user/table.ods &","wait":true}' &&
+curl -sSf -X POST "$D/api/v1/display/input/wait-until" -H 'Content-Type: application/json' \
   -d '{"condition":"window-present","match":"name","pattern":"table\\.ods","timeoutMs":25000}' | jq -e .success &&   # its window is there
 echo "https://${P}-${C}-desktop-1.${N}.computers.hoody.com"   # the link for the person
 ```
 
 - Never start a screen of your own for it (`Xvfb`, `startxfce4`).
 - Never delete terminal 1601 or stop display 1601 to tidy up: that closes programs the person may be using, and unsaved work is lost. End only the program you started, by its pid.
-- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. With `display_ready: false`, delete terminal 1601 and run the first call again. Otherwise ask the person first: programs may be running there.
+- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. Ask the person first, also with `display_ready: false`: programs may be running in its shell. Then delete terminal 1601 and run the first call again.
 - Say that it is open on desktop 1 only when the last wait answered `true`. Otherwise say that it is not, and what you did try.
 - No window? Take a screenshot of display 1601: the program may be asking something first. Or it was already open on another screen and opened the file there (LibreOffice does).
 
 ### 2. See, act, see again
 
 ```bash
-curl -sf "$D/api/v1/display/screenshot" -o /tmp/before.png   # or ?base64=true: JSON with .image.data
+curl -sSf "$D/api/v1/display/screenshot" -o /tmp/before.png   # or ?base64=true: JSON with .image.data
 # Look at the picture first, then put a point of your own window in place of 120, 80:
-curl -sf -X POST "$D/api/v1/display/input/click-at" -H 'Content-Type: application/json' -d '{"x":120,"y":80}' &&
-curl -sf -X POST "$D/api/v1/display/input/type-at" -H 'Content-Type: application/json' -d '{"x":120,"y":80,"text":"hello world\n"}' &&   # clicks there, types, \n presses Return
-curl -sf "$D/api/v1/display/screenshot" -o /tmp/after.png
+# Only a click: the same call to /input/click-at with {"x":120,"y":80}. Not before typing: type-at clicks the point itself
+curl -sSf -X POST "$D/api/v1/display/input/type-at" -H 'Content-Type: application/json' -d '{"x":120,"y":80,"text":"hello world\n"}' &&   # clicks there, types, \n presses Return
+curl -sSf "$D/api/v1/display/screenshot" -o /tmp/after.png
 ```
 
 - **A pixel of a full PNG screenshot is a click coordinate.** With a `region`, add its `x1` and `y1`. A scaled image needs its `source` rectangle (Example 2).
 - A `200` means that the click was delivered, not that the program acted on it: look again. There is no cheap change check: every capture is a full new one, and its `timestamp` is only the time in seconds.
-- `POST /api/v1/display/keyboard/type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key) when a program drops characters.
+- `POST /api/v1/display/keyboard/type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key; in all at most 4 s per line and 25 s per request, else a 400) when a program drops characters.
 
 ### 3. Find a window, focus it, press keys
 
 ```bash
-WID=$(curl -sf -X POST "$D/api/v1/display/window/search" -H 'Content-Type: application/json' -d '{"pattern":"Notes","name":true}' | jq -er '.windows | select(length == 1)[0]') &&   # goes on only with exactly one match
-curl -sf -X POST "$D/api/v1/display/window/focus" -H 'Content-Type: application/json' -d "{\"windowId\":$WID,\"sync\":true}" | jq -e '.details.inputFocus' &&   # false or an error: do not type
-curl -sf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/json' -d '{"keys":["ctrl+Home"]}'   # goes to that window
+WID=$(curl -sSf -X POST "$D/api/v1/display/window/search" -H 'Content-Type: application/json' -d '{"pattern":"Notes","name":true}' | jq -er '.windows | select(length == 1)[0]') &&   # goes on only with exactly one match
+curl -sSf -X POST "$D/api/v1/display/window/focus" -H 'Content-Type: application/json' -d "{\"windowId\":$WID,\"sync\":true}" | jq -e '.details.inputFocus' &&   # false or an error: do not type
+curl -sSf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/json' -d '{"keys":["ctrl+Home"]}'   # goes to that window
 ```
 
 - `pattern` is a regular expression; `name` (the title), `class` and `classname` pick what it is matched against. No match, or several: `GET /api/v1/display/windows` shows the windows (at most 200) with their ids, titles and places; take the id from there.
@@ -112,9 +112,9 @@ curl -sf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/
 ### 5. Clipboard hand-off
 
 ```bash
-curl -sf -X POST "$D/api/v1/display/clipboard" -H 'Content-Type: application/json' -d '{"text":"pasted text"}' &&
-curl -sf "$D/api/v1/display/clipboard" | jq -er .text &&   # check that it is there: a write can fail
-curl -sf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/json' -d '{"keys":["ctrl+v"]}'   # into the window with the focus (workflow 3)
+curl -sSf -X POST "$D/api/v1/display/clipboard" -H 'Content-Type: application/json' -d '{"text":"pasted text"}' &&
+curl -sSf "$D/api/v1/display/clipboard" | jq -e '.text == "pasted text"' &&   # false: the write failed, it stops here
+curl -sSf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/json' -d '{"keys":["ctrl+v"]}'   # into the window with the focus (workflow 3)
 ```
 
 - A program that pastes from the primary selection needs `selection` `primary` in `POST /api/v1/display/clipboard` and `GET /api/v1/display/clipboard`, and the keys `shift+Insert`.
@@ -159,7 +159,7 @@ curl -sf -X POST "$D/api/v1/display/keyboard/key" -H 'Content-Type: application/
 ## Common errors
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
-- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
+- `503 DISPLAY_NOT_AVAILABLE` — the display does not run or did not answer in time. A computer has none until a terminal session starts one (workflow 1). `details` can say more: `state` `x-live` means that programs and input work, but the viewer and screenshots do not; `reason` `dependency_missing` means that software is missing on the computer, and trying again does not help. When the message says that the display is still starting, try again in a few seconds.
 - `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. If it timed out (`details.help` says so), try again in a few seconds; if it happens again, open the display once in a browser, which makes its screen smaller. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
 - `404 SCREENSHOT_NOT_FOUND` on `GET /api/v1/display/screenshot/{timestamp}` or `GET /api/v1/display/screenshot/last` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `GET /api/v1/display/screenshot`: `GET /api/v1/display/screenshot/last` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
@@ -206,7 +206,7 @@ curl -sX POST "$D/api/v1/display/input/batch" \
 
 ```bash
 D="https://${P}-${C}-display-10.${N}.computers.hoody.com"
-curl -sf "$D/api/v1/display/screenshot?base64=true&maxWidth=800&format=jpeg&quality=70" > /tmp/small.json
+curl -sSf "$D/api/v1/display/screenshot?base64=true&maxWidth=800&format=jpeg&quality=70" > /tmp/small.json
 # Point (400, 200) on the image, as a screen point:
 jq '.image as $i | {x: ($i.source.x + ((400 + 0.5) * $i.source.width / $i.width | floor)), y: ($i.source.y + ((200 + 0.5) * $i.source.height / $i.height | floor))}' /tmp/small.json
 ```

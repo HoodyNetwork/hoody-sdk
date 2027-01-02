@@ -1,4 +1,4 @@
-> _**HTTP skill · `browser` namespace** · ~43,566 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `browser` namespace** · ~44,258 tokens · hoody-sdk v1.0.13_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -40,36 +40,36 @@ Takes an empty slot, opens the page, saves a picture and the text, and stops onl
 ```bash
 KIT="https://${P}-${C}-browser-4.${N}.computers.hoody.com/api/v1/browser"
 if [ "$(curl -s -o /dev/null -w '%{http_code}' "$KIT/metadata?start=false")" = 404 ]; then   # nothing runs on slot 4
-  GEN=$(curl -sf "$KIT/start?showBrowser=false&exclusive=true" | jq -er .instanceGeneration) &&
-  curl -sf "$KIT/browse?url=https%3A%2F%2Fexample.com&instanceGeneration=$GEN" &&
-  curl -sf "$KIT/screenshot?fullPage=true&instanceGeneration=$GEN" -o page.png &&
-  curl -sf "$KIT/text?instanceGeneration=$GEN" -o page.txt; RC=$?
+  GEN=$(curl -sSf "$KIT/start?showBrowser=false&exclusive=true" | jq -er .instanceGeneration) &&
+  curl -sSf "$KIT/browse?url=https%3A%2F%2Fexample.com&instanceGeneration=$GEN" &&
+  curl -sSf "$KIT/screenshot?fullPage=true&instanceGeneration=$GEN" -o page.png &&
+  curl -sSf "$KIT/text?instanceGeneration=$GEN" -o page.txt; RC=$?
   [ -n "$GEN" ] && curl -s "$KIT/stop?expectedGeneration=$GEN"
   [ "$RC" = 0 ] || { echo 'a step failed: do not use the files' >&2; false; }
 else echo 'slot 4 is in use or did not answer 404: take another number'; fi
 ```
 
-Keep only the reads you need, or use `$KIT/html`, `$KIT/markdown` or `$KIT/pdf` (`-o page.pdf`), each with `?instanceGeneration=$GEN`.
+Keep only the reads you need, or use `$KIT/html`, `$KIT/markdown` (JSON, the text is in `.markdown`) or `$KIT/pdf` (`-o page.pdf`), each with `?instanceGeneration=$GEN`.
 
-- **A page you built: two pictures, phone and desktop.** Start with `&viewport=%7B%22width%22%3A390%2C%22height%22%3A844%7D`, take the first, make it wide with `POST $KIT/viewport` and `{"viewport":{"width":1440,"height":900}}`, take the second. Look at both yourself: nothing cut off, nothing on top of something else, no scrolling sideways.
+- **A page you built: two pictures, phone and desktop.** Phone: start with `&viewport=%7B%22width%22%3A390%2C%22height%22%3A844%7D&isMobile=true&hasTouch=true` (not in Firefox). Desktop: another free slot, 1440 x 900, without these two. Look at both: nothing cut off or covered, no scrolling sideways.
 - Leave the stop out to keep working in the same browser: it ends by itself after 1 h without use. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
 - On a slot that already runs one, `GET /api/v1/browser/start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `stealth=false` or `browser=firefox`, repeat that option. For other options take another slot. With `exclusive=true` the start answers 409 `INSTANCE_EXISTS` instead and changes nothing, so a browser you get is yours. An older browser service ignores it without a word: always look first too, as above.
-- `POST /api/v1/browser/browse` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists=true` (reuses a tab already on that URL). A `url` on `GET /api/v1/browser/screenshot`, `GET /api/v1/browser/pdf` or `GET /api/v1/browser/markdown` replaces the page in the active tab.
+- `POST /api/v1/browser/browse` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists=true` (takes a tab already on that URL and loads it again: what was typed there is lost). A `url` on `GET /api/v1/browser/screenshot`, `GET /api/v1/browser/pdf` or `GET /api/v1/browser/markdown` replaces the page in the active tab.
 - No display (503 `DISPLAY_UNAVAILABLE`, or 400 `display is required`): start headless, as above.
 
 **The page that is open already as a PDF** (the person is signed in there): use that browser and send no address, because an address replaces the page. The slot is the number in the browser's link (`browser-<n>`). Not known? Read the tabs of 1, 2, 3 and so on, as in the first line below: 404 means that no browser runs there. Then take the `id` of the tab with the right `url`, and do not stop the browser afterwards.
 
 ```bash
 KIT="https://${P}-${C}-browser-1.${N}.computers.hoody.com/api/v1/browser"
-curl -s "$KIT/tabs?start=false" | jq .      # id, url, isActive of every tab
-curl -sf "$KIT/pdf?start=false&tabId=<id>&printBackground=true" -o page.pdf
+curl -sSf "$KIT/tabs?start=false" | jq .      # id, url, isActive of every tab
+curl -sSf "$KIT/pdf?start=false&tabId=<id>&printBackground=true" -o page.pdf
 ```
 
 ### 2. Authenticated scraping
 
 Type name and password into the form (workflow 6), let the person sign in (workflow 4), or set a session cookie you were given (Example 1, one runnable script). For each of them:
 
-1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program: a browser with a window also stands on a display of its own (`display-<500+X>`), which stays open, and whoever can open the terminal still gets at the browser. To shut those too: `SKILL-HTTP.md § How to gate`, "Close the tools, open nothing wider". Your own calls then need it too: `curl -u <user>:<password>`.
+1. Whoever can open the slot's `browser-X` or `cdp-X` URL can use the login. If others can open this computer's URLs, set a password first, with the person's yes: `api` skill, workflow 2, step a, with the program `browser` and access `true` in place of `http` and its ports. It covers `browser-X` and `cdp-X` of every slot, no other program: a browser with a window also stands on a display of its own (`display-<500+X>`), which stays open, and whoever can open the terminal still gets at the browser. To shut those too: `SKILL-HTTP.md § How to gate`, "Close the tools, open nothing wider". Your own calls then need it too: `curl -K <(printf 'user = "%s"\n' "$(sed 's/[\\"]/\\&/g' <file with user:password>)")`.
 2. Start on an empty slot (workflow 1) and add `useRemoteDebuggingPort=false`, which turns `cdp-X` off. For a cookie taken from another browser also use its `userAgent`, `viewport` and `locale`.
 3. Send the start's `instanceGeneration` on every call: after an idle stop (1 h) a call without it starts a fresh browser that is not signed in.
 4. When the job is done, also after a failed step, end the browser you started for it with `GET /api/v1/browser/stop`: the login goes with it. In a browser that stays, `DELETE /api/v1/browser/cookies` empties the whole cookie jar, other sites included, and the open page stays open.
@@ -83,17 +83,17 @@ Type name and password into the form (workflow 6), let the person sign in (workf
 In the block of workflow 1, add `&stealth=false` to the start and put these in place of the screenshot and text lines:
 
 ```bash
-  curl -sf "$KIT/console?instanceGeneration=$GEN&type=error" &&   # without type: everything
-  curl -sf "$KIT/network?instanceGeneration=$GEN" &&
-  curl -sf -X POST "$KIT/eval?instanceGeneration=$GEN" -H 'Content-Type: application/json' -d '{"script":"document.title"}'; RC=$?   # { "result": … }
+  curl -sSf "$KIT/console?instanceGeneration=$GEN&type=error" &&   # without type: everything
+  curl -sSf "$KIT/network?instanceGeneration=$GEN" &&
+  curl -sSf -X POST "$KIT/eval?instanceGeneration=$GEN" -H 'Content-Type: application/json' -d '{"script":"document.title"}'; RC=$?   # { "result": … }
 ```
 
 A raw `text/plain` body also works, and `GET /api/v1/browser/eval?script=` takes the script in the query.
 
 - `POST /api/v1/browser/eval`: a script may take 30 s at most (504 `TIMEOUT`, `details.phase` `evaluate`).
 - `GET /api/v1/browser/console` and `GET /api/v1/browser/network` each keep the last 500 entries. `since=<ISO time>` filters; page with `limit` and `after=<nextCursor>`. `clear=true` empties the log for every reader.
-- **Read the JSON a page got instead of reading it off the page.** Find the request with `GET /api/v1/browser/network` (`resourceType=xhr,fetch`, `urlPrefix=<address>`), then read it by its `requestId` with `GET /api/v1/browser/network/{requestId}` and `body=response`. Nothing is sent to the site. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
-- `POST /api/v1/browser/network/rules` blocks requests, answers them itself or changes their headers; `POST /api/v1/browser/network/conditions` takes the browser offline or slows it down. Both hold for every tab until they are removed (`DELETE /api/v1/browser/network/rules`, `{"reset": true}`) or the browser stops: remove them after a test. If others use this browser, give your own context (`contextId`) both when you set and when you remove: without it you change every tab, and removing takes away the others' rules and slowdowns too.
+- **Read the JSON a page got instead of reading it off the page.** Find the request with `GET /api/v1/browser/network` (`resourceType=xhr,fetch`, `urlPrefix=<address>`), then read it by its `requestId` with `GET /api/v1/browser/network/{requestId}` and `body=response`. Nothing is sent to the site. Look at `responseBody.truncated`: a body is cut at 100,000 characters, `maxChars` allows up to 1000000. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
+- `POST /api/v1/browser/network/rules` blocks requests, answers them itself or changes their headers; `POST /api/v1/browser/network/conditions` takes the browser offline or slows it down. Both hold for every tab until they are removed (`DELETE /api/v1/browser/network/rules`, `{"reset": true}`) or the browser stops: remove them after a test. If others use this browser, give your own context (`contextId`) both when you set and when you remove (in `POST /api/v1/browser/network/rules` it goes into each rule: `"scope":{"contextId":"…"}`): without it you change every tab, and removing takes away the others' rules and slowdowns too.
 - `GET /api/v1/browser/performance` says how fast the page in a tab loaded and why it is slow. With `reload=true` it loads the page again: what was typed there and not saved is lost.
 
 ### 4. Hand a step to a person (login, CAPTCHA)
@@ -103,9 +103,9 @@ Opens the page in a browser with a window on an empty slot and prints the link f
 ```bash
 KIT="https://${P}-${C}-browser-4.${N}.computers.hoody.com/api/v1/browser"
 if [ "$(curl -s -o /dev/null -w '%{http_code}' "$KIT/metadata?start=false")" = 404 ]; then   # nothing runs on slot 4
-  GEN=$(curl -sf "$KIT/start?useRemoteDebuggingPort=false&exclusive=true" | jq -er .instanceGeneration) &&
-  curl -sf "$KIT/browse?url=https%3A%2F%2Fexample.com%2Flogin&instanceGeneration=$GEN" &&
-  curl -sf -X POST "$KIT/handoff" -H 'Content-Type: application/json' \
+  GEN=$(curl -sSf "$KIT/start?useRemoteDebuggingPort=false&exclusive=true" | jq -er .instanceGeneration) &&
+  curl -sSf "$KIT/browse?url=https%3A%2F%2Fexample.com%2Flogin&instanceGeneration=$GEN" &&
+  curl -sSf -X POST "$KIT/handoff" -H 'Content-Type: application/json' \
     -d '{"instanceGeneration":"'"$GEN"'","reason":"verification","private":true,"expiresInMs":1800000}' | jq -r --arg host "${KIT%/api/*}" '$host + .handoffUrl' ||
   echo 'no link: a step failed, or somebody just took slot 4 (GEN is empty): take another number' >&2
 else echo 'slot 4 is in use or did not answer 404: take another number'; fi
@@ -114,15 +114,15 @@ else echo 'slot 4 is in use or did not answer 404: take another number'; fi
 Then:
 
 ```bash
-curl -sf "$KIT/handoff"   # state "ready": the person still has it; go on only at "completed"
-curl -sf "$KIT/snapshot?instanceGeneration=$GEN&mode=interactive"   # the first call afterwards
+curl -sSf "$KIT/handoff"   # state "ready": the person still has it; go on only at "completed"
+curl -sSf "$KIT/snapshot?instanceGeneration=$GEN&mode=interactive"   # the first call afterwards
 ```
 
-- `expired` (time over), `closed` and `crashed` also end it, but nobody pressed Done: ask the person, take the snapshot and start a new handoff. `completed` only says that Done was pressed: see in the snapshot that the login is there.
+- `expired` (time over), `closed` and `crashed` also end it, but nobody pressed Done: ask the person, take the snapshot and start a new handoff. If no working tab is left, open one with `POST /api/v1/browser/tab/new` before the snapshot: `POST /api/v1/browser/browse` is still refused then. `completed` only says that Done was pressed: see in the snapshot that the login is there.
 - Give the link only to that person: whoever can open it controls the browser, the new login included.
-- `"private":true` is for a password: you cannot read the page meanwhile and nothing of that time is logged. Afterwards that page still refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page. Leave it out for a CAPTCHA alone.
+- `"private":true` is for a password: you cannot read the page meanwhile and nothing of that tab, or of one opened meanwhile, is logged (other open tabs still are). Afterwards that page still refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page. Leave it out for a CAPTCHA alone.
 - Without `expiresInMs` it ends after 10 minutes; 30 is the most. When the person says they are done but did not press Done: `POST /api/v1/browser/handoff/complete` with `{"handoffId":"…"}`.
-- Until `GET /api/v1/browser/handoff` says that it has ended, calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`; after it they are refused until you have taken the snapshot, and older refs are void.
+- Until `GET /api/v1/browser/handoff` says that it has ended, calls that change something in the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`; after it the same calls are refused until you have taken the snapshot (only a new tab may be opened, when none works), and older refs are void. `GET /api/v1/browser/stop`, `GET /api/v1/browser/restart` and `GET /api/v1/browser/shutdown` are not refused, during it or after it: they end the browser with what the person is doing in it.
 
 ### 5. Dedicated project browser — suggest it to the user
 
@@ -140,7 +140,7 @@ For a website project or business research, **offer** the user a recorded browse
 In a browser you started and navigated (workflow 1 without its picture and stop; for a login see workflow 2 first). Look at the fields, then send the whole form as one call:
 
 ```bash
-VIEW=$(curl -sf "$KIT/snapshot?instanceGeneration=$GEN&mode=interactive")
+VIEW=$(curl -sSf "$KIT/snapshot?instanceGeneration=$GEN&mode=interactive")
 SNAP=$(jq -r .snapshotId <<<"$VIEW"); jq -r .snapshot <<<"$VIEW"
 # SITE_PASSWORD is an exported variable: the password itself never stands in a command
 jq -n --arg g "$GEN" '{instanceGeneration:$g,timeoutMs:30000,steps:[
@@ -175,16 +175,16 @@ curl -s -X POST "$KIT/wait" -H 'Content-Type: application/json' \
 A download is cancelled unless the action that starts it asks for it:
 
 ```bash
-ART=$(curl -sf -X POST "$KIT/action" -H 'Content-Type: application/json' \
-  -d '{"instanceGeneration":"'"$GEN"'","action":"click","target":{"text":"Export CSV"},"expect":[{"kind":"download"}]}' | jq -er '.expected[0].artifact.artifactId') &&
-curl -sf "$KIT/artifacts/$ART/content" -o report.csv
+ART=$(curl -sSf -X POST "$KIT/action" -H 'Content-Type: application/json' \
+  -d '{"instanceGeneration":"'"$GEN"'","action":"click","target":{"text":"Export CSV"},"expect":[{"kind":"download"}]}' | jq -er '.expected[0] | .artifact.artifactId // error(.reason)') &&
+curl -sSf "$KIT/artifacts/$ART/content" -o report.csv
 ```
 
 Upload: store the file, then put it into the page's file input.
 
 ```bash
 ART=$(base64 -w0 form.pdf | jq -R '{name:"form.pdf",contentBase64:.}' |
-  curl -sf -X POST "$KIT/artifacts" -H 'Content-Type: application/json' --data-binary @- | jq -er .artifactId) &&
+  curl -sSf -X POST "$KIT/artifacts" -H 'Content-Type: application/json' --data-binary @- | jq -er .artifactId) &&
 curl -s -X POST "$KIT/action" -H 'Content-Type: application/json' \
   -d '{"instanceGeneration":"'"$GEN"'","action":"upload","target":{"label":"CV"},"files":[{"artifactId":"'"$ART"'"}]}'
 ```
@@ -219,7 +219,7 @@ The file holds the cookies and what the sites stored: whoever has it is signed i
 ```bash
 KIT="https://${P}-${C}-browser-4.${N}.computers.hoody.com/api/v1/browser"   # slot 4
 F="$HOME/logins-$(date +%F-%H%M%S).json"
-(umask 077; curl -sf "$KIT/storage-state?start=false" -o "$F") &&
+(umask 077; curl -sSf "$KIT/storage-state?start=false" -o "$F") &&
   jq '{cookies: (.cookies | length), sites: ([.cookies[].domain] | unique | length)}' "$F"
 ```
 
@@ -230,8 +230,8 @@ F="<the file>"
 curl -sS --fail-with-body -X POST "$KIT/storage-state?start=false" -H 'Content-Type: application/json' --data-binary @"$F"
 ```
 
-- Look at the open tabs before you load. If one of these sites is open there, say so and wait: loading would answer 409 `STORAGE_ORIGIN_IN_USE` and write nothing.
-- A site that keeps its sign-in in a database of the browser needs `&indexedDB=true` when you save. In Firefox only the cookies can be loaded.
+- Look at the open tabs before you load. If one of these sites is open there, say so and wait: loading replaces its cookies, and so the sign-in, under the open page. Only when the file also holds localStorage or IndexedDB of that site does it answer 409 `STORAGE_ORIGIN_IN_USE` normally before it writes anything.
+- A site that keeps its sign-in in a database of the browser needs `&indexedDB=true` when you save; one that keeps it in sessionStorage needs `&sessionStorage=true` while its tab is open (look in the file: the site must stand in `sessionStorage`; a tab that could not be read stands in `skipped`). Loading that file opens an empty tab for each such entry and names it in `tabs` of the answer: open the site in the tab with that `tabId`, in any other tab it is not signed in. Firefox takes only cookies: a file that also holds localStorage, IndexedDB or sessionStorage is refused whole (501 `NOT_SUPPORTED`), so send only its `cookies` there.
 
 ### Test a site like a new visitor
 
@@ -241,9 +241,9 @@ For "Test my app like a new visitor" take an empty slot (workflow 1), so no sign
 
 - The `browser-X` hostname selects the instance: the proxy derives `browser_port` and `display` from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. Choose the slot with the `browser-X` host.
 - **Many calls start a browser with default options when none runs on the slot**, unless you pass `start=false` or an `instanceGeneration`. So `GET /api/v1/browser/metadata?start=false` and `GET /api/v1/browser/tabs?start=false` only look at what runs there (404: nothing). `GET /api/v1/browser/snapshot`, `POST /api/v1/browser/action`, `POST /api/v1/browser/wait`, `GET /api/v1/browser/stop`, `GET /api/v1/browser/shutdown`, `GET /api/v1/browser/devtools-url` and `GET /api/v1/browser/viewport`/`POST /api/v1/browser/viewport` never start one, nor do the history, health and metrics calls.
-- A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`; every other difference except `stealth` is ignored without a word.
-- `GET /api/v1/browser/restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost, except those of a browser started with a checkpoint (`checkpointId`), which keeps its logins.
-- **End a browser only with `GET /api/v1/browser/stop` and the generation its start gave you** (`expectedGeneration=$GEN`; check first that `GEN` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays; the logins of a checkpoint stay for the next start with it. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
+- A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`, and one for another engine (Firefox or Chromium without stealth on a running stealth Chromium, or the other way round) with 409 `INSTANCE_BACKEND_MISMATCH`; every other difference is ignored without a word.
+- `GET /api/v1/browser/restart` keeps the options the browser was started with unless you send new ones (a change between stealth Chromium and any other engine is 409 `INSTANCE_BACKEND_MISMATCH`: stop it, then start anew), but it is a new browser: tabs, cookies and logins are lost, except those of a browser started with a checkpoint (`checkpointId`), which keeps its stored logins (never one that sits in sessionStorage; in Chromium not one in a session cookie, a cookie without an end date; in Firefox only cookies and localStorage are kept).
+- **End a browser only with `GET /api/v1/browser/stop` and the generation its start gave you** (`expectedGeneration=$GEN`; check first that `GEN` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays; the stored logins of a checkpoint stay for the next start with it, with the exceptions named above. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
 - `GET /api/v1/browser/stop` waits a bounded time for the end and answers 200 even when it did not see it: the slot then refuses a start with 502 `INSTANCE_QUARANTINED` for a while. `GET /api/v1/browser/shutdown` does not wait and has no guard: do not use it.
 - `stealth=true` is ignored on Firefox: the stealth engine is Chromium-only.
 - Extensions need a headful instance and run on a persistent profile.
@@ -272,10 +272,11 @@ Branch on the code, not on the message.
 - `VALIDATION_ERROR` 400 — malformed viewport or geolocation, history `limit` not 1–500 or `offset` below 0, and `display is required when showBrowser=true (no DISPLAY detected)`, which happens only off the `browser-X` route.
 - `NOT_FOUND` 404 — no instance on the slot, and this call does not start one.
 - `INSTANCE_BACKEND_MISMATCH` 409 — `stealth` differs from the running instance's engine: repeat the option it was started with, or take another slot. Stopping it instead loses its tabs, cookies and logins.
-- `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); re-read `GET /api/v1/browser/metadata`.
+- `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); look with `GET /api/v1/browser/metadata` and `start=false` (404: your browser is gone; without that option a fresh one starts, not signed in).
+- `BROWSER_DISCONNECTED` 502 — the tab or the whole browser closed while the call ran. Look which with `GET /api/v1/browser/tabs` and `start=false` (404: the browser is gone, with its tabs; only a checkpoint may have kept its logins). A click or a submit may have gone through: check before you repeat it.
 - `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran (see Quirks).
 - `TIMEOUT` 504 from `GET /api/v1/browser/snapshot`, `POST /api/v1/browser/action` or `POST /api/v1/browser/wait` — the call spent its own budget (default 10000 ms, max 30000). `details.phase` says where; `details.outcome` `not-started` means nothing was sent. For `POST /api/v1/browser/wait` this is how a condition that never held is reported, without `details.outcome`.
-- `TIMEOUT` 504 with `details.outcome` `unknown` and any `details.phase` but `navigation` (next line) — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `GET /api/v1/browser/metadata` with `start=false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
+- `TIMEOUT` 504 with `details.outcome` `unknown` and `details.phase` `launch`, `proxy` or `server` — the service stopped waiting (after 600 s by default, for a call with a time budget of its own about 5 s after that budget), and the work may still go on: with `details.phase` `launch` the instance may still come up (check `GET /api/v1/browser/metadata` with `start=false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. With another phase (`action`, `upload`, `engine`) the call's own time ran out after the work had begun: look first here too. A 408 means the request's body never arrived in full.
 - `TIMEOUT` 504 with `details.phase` `navigation` from `POST /api/v1/browser/browse`, or from a screenshot, PDF or markdown call that carries a URL — the site did not answer or finish within 30 s, the most there is. A page that had not arrived does not arrive later, and the tab keeps the page it had: do not read it as the new one, call again. When only the page's files are slow, `POST /api/v1/browser/browse` with `waitUntil=domcontentloaded` does not wait for them.
 - `STALE_SNAPSHOT` 409 — a newer snapshot or a navigation replaced the ref's snapshot, or its iframe loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action.
 - `TAB_BUSY` 409 — another operation holds that tab (`POST /api/v1/browser/action`, `GET /api/v1/browser/snapshot`, `POST /api/v1/browser/browse`, `POST /api/v1/browser/tab/close`, or a screenshot, PDF or markdown call that carries a URL); `details.op` names it; wait for it. `POST /api/v1/browser/wait` never holds the tab.
@@ -311,37 +312,37 @@ Each cookie needs `name`, `value`, and either an absolute http(s) `url` or both 
 KIT="https://${P}-${C}-browser-2.${N}.computers.hoody.com/api/v1/browser"   # slot 2
 # Only on an empty slot (404): start on a running slot makes no new instance (it hands that one back, or refuses).
 if [ "$(curl -s -o /dev/null -w '%{http_code}' "$KIT/metadata?start=false")" = 404 ]; then
-  GEN=$(curl -sf "$KIT/start?showBrowser=false&stealth=false&useRemoteDebuggingPort=false&exclusive=true" | jq -er .instanceGeneration) && [ -n "$GEN" ] &&
+  GEN=$(curl -sSf "$KIT/start?showBrowser=false&stealth=false&useRemoteDebuggingPort=false&exclusive=true" | jq -er .instanceGeneration) && [ -n "$GEN" ] &&
   unset SESSION_TOKEN && read -rs SESSION_TOKEN &&   # the cookie value: not echoed, not in argv, not exported
   SESSION_TOKEN="$SESSION_TOKEN" jq -n '{cookies:[{name:"sessionid",value:env.SESSION_TOKEN,url:"https://app.example.com"}]}' \
-    | curl -sf -X POST "$KIT/cookies?instanceGeneration=$GEN" \
+    | curl -sSf -X POST "$KIT/cookies?instanceGeneration=$GEN" \
         -H 'Content-Type: application/json' --data-binary @- &&
-  curl -sf "$KIT/browse?url=https%3A%2F%2Fapp.example.com%2Fdashboard&instanceGeneration=$GEN" &&
-  curl -sf "$KIT/text?instanceGeneration=$GEN" | head -c 400 ||
+  curl -sSf "$KIT/browse?url=https%3A%2F%2Fapp.example.com%2Fdashboard&instanceGeneration=$GEN" &&
+  curl -sSf "$KIT/text?instanceGeneration=$GEN" | head -c 400 ||
   true   # a failed step (or head closing the pipe) still reaches the lines below, also under set -e
   unset SESSION_TOKEN
-  [ -n "$GEN" ] && curl -sX DELETE "$KIT/cookies?instanceGeneration=$GEN"   # → {"cleared": true}
-  [ -n "$GEN" ] && curl -s "$KIT/stop?expectedGeneration=$GEN"   # the logged-in page is still open: end it too
+  [ -n "$GEN" ] && curl -sS -X DELETE "$KIT/cookies?instanceGeneration=$GEN" || true   # → {"cleared": true}
+  [ -n "$GEN" ] && curl -sS "$KIT/stop?expectedGeneration=$GEN"   # the logged-in page is still open: end it too
 else echo 'slot 2 is in use or did not answer 404: use a free slot'
 fi
 ```
 
 ### 2. `POST /api/v1/browser/browse` with explicit viewport, locale, and User-Agent
 
-**Goal:** look like a phone in France to a site that answers by place or device. These settings apply only when `GET /api/v1/browser/start` creates the instance, so use an empty slot: look first that nothing runs on slot 3, as in workflow 1 (an older browser service ignores the exclusive option below).
+**Goal:** look like a phone in France to a site that goes by language, time zone, the browser's location or the device. One that goes by the IP address still sees the computer's. These settings apply only when `GET /api/v1/browser/start` creates the instance, so use an empty slot: look first that nothing runs on slot 3, as in workflow 1 (an older browser service ignores the exclusive option below).
 
 ```bash
 KIT="https://${P}-${C}-browser-3.${N}.computers.hoody.com/api/v1/browser"   # slot 3
-curl -sf "$KIT/start?showBrowser=false&stealth=true&exclusive=true\
-&viewport=%7B%22width%22%3A390%2C%22height%22%3A844%7D\
+curl -sSf "$KIT/start?showBrowser=false&stealth=true&exclusive=true\
+&viewport=%7B%22width%22%3A390%2C%22height%22%3A844%7D&isMobile=true&hasTouch=true\
 &locale=fr-FR\
 &timezoneId=Europe%2FParis\
 &userAgent=Mozilla%2F5.0%20(iPhone%3B%20CPU%20iPhone%20OS%2017_4%20like%20Mac%20OS%20X)%20AppleWebKit%2F605.1.15%20(KHTML%2C%20like%20Gecko)%20Version%2F17.4%20Mobile%2F15E148%20Safari%2F604.1\
 &geolocation=%7B%22latitude%22%3A48.8566%2C%22longitude%22%3A2.3522%2C%22accuracy%22%3A20%7D" >/dev/null &&
-curl -sf -X POST "$KIT/browse" \
+curl -sSf -X POST "$KIT/browse" \
   -H 'Content-Type: application/json' \
   -d '{"url":"https://httpbin.org/headers","active":true,"onlyIfNotExists":false}' &&
-curl -sf "$KIT/text" | head -c 500
+curl -sSf "$KIT/text" | head -c 500
 ```
 
 ### 3. Inspect browsing history (filter by domain; delete older entries only on request)
@@ -352,9 +353,9 @@ curl -sf "$KIT/text" | head -c 500
 KIT="https://${P}-${C}-browser-1.${N}.computers.hoody.com/api/v1/browser"
 # Slot 1's navs in the last hour, max 50:
 SINCE=$(date -u -d '1 hour ago' +%FT%TZ)
-curl -sf "$KIT/history?since=$SINCE&limit=50" | jq '{total, has_more, sample: .entries[0]}'
+curl -sSf "$KIT/history?since=$SINCE&limit=50" | jq '{total, has_more, sample: .entries[0]}'
 # Just one domain:
-curl -sf "$KIT/history?domain=httpbin.org&limit=20" | jq '.entries | length'
+curl -sSf "$KIT/history?domain=httpbin.org&limit=20" | jq '.entries | length'
 # Only if the user asked for it: drop slot 1's entries older than 7 days, for every domain.
 # BEFORE=$(date -u -d '7 days ago' +%FT%TZ)
 # curl -sX DELETE "$KIT/history?before=$BEFORE&browser_id=1" | jq .   # → {"deleted": <n>}
@@ -379,7 +380,8 @@ module.exports = async (req, res) => {
 
   const gen = (await hoody.browser.instances.start({ showBrowser: false, exclusive: true }, slot)).data.instanceGeneration;
   try {
-    await hoody.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+    const nav = await hoody.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+    if (nav.data.httpStatus >= 400) throw new Error(`the site answered ${nav.data.httpStatus}`);
     const shot = await hoody.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
     const file = `/home/user/page-shots/${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.png`; // full path: this runs as root; the time keeps an earlier picture of the day
     fs.mkdirSync('/home/user/page-shots', { recursive: true });

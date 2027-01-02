@@ -1,10 +1,10 @@
-> _**SDK skill · `files` namespace** · ~37,968 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `files` namespace** · ~38,688 tokens · hoody-sdk v1.0.13_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
 ## Purpose
 
-Read, write, search, copy, move and delete files of a computer by absolute path (`/home/user/main.py`), download a URL into a folder, unpack archives, and attach remote storage. **Every text file written through `files` keeps its old versions** (up to 2 MiB per version, 90 days or 2 GiB in all by default), so a bad save can be taken back. **Only writes made through `files` are recorded:** the agent's own file tools, a terminal, `exec` scripts and other programs write to the disk directly, and history never sees those changes.
+Read, write, search, copy, move and delete files of a computer by absolute path (`/home/user/main.py`), download a URL into a folder, unpack archives, and attach remote storage. **Text files written through `files` keep their old versions** (up to 2 MiB per version, 90 days or 2 GiB in all by default), so a bad save can be taken back, **but not in `.git`, `/ramdisk`, `/dev/shm` or, by default, below a folder named `build`, `dist`, `out`, `env`, `vendor`, `target`, `node_modules` or the like** (Quirks). **Only writes made through `files` are recorded:** the agent's own file tools, a terminal, `exec` scripts and other programs write to the disk directly, and history never sees those changes. **So the first `files` write over such a text, or its deletion, cannot be taken back: copy the file first.**
 
 ## When to use
 
@@ -56,11 +56,11 @@ const g = await client.files.glob('/home/user', { pattern: '**/*.md' });   // g.
 const m = await client.files.grep('/home/user', { pattern: 'TODO', ignore_case: true, glob: '*.md', context: 2 });   // m.data!.matches
 ```
 
-`*.md` in glob finds only the top folder's files, `**/*.md` those at any depth. The grep pattern is a regular expression unless `fixed_string: true` is set. Both skip hidden names and what `.gitignore` excludes: add `hidden: true` and `no_ignore: true` to look there too. Glob gives the newest change first; the time is in `modified` (Unix seconds, may be null). Glob returns 1000 entries unless you raise `max_results` (at most 10000); `truncated: true` means files can be missing: this limit, the one of 100000 files looked at, or the time of 30 s was reached; then search a smaller folder. Grep gives at most 50 matches per file and 500 in all; `max_count` and `max_matches` raise that to 1000 and 10000. It skips files over 10 MiB.
+`*.md` in glob finds only the top folder's files, `**/*.md` those down to 50 levels (`max_depth`, at most 100; deeper files are missing without `truncated`). The grep pattern is a regular expression unless `fixed_string: true` is set. Both skip hidden names and what `.gitignore` excludes: add `hidden: true` and `no_ignore: true` to look there too. A `.git` folder below the searched one is always skipped, without a word: to search it, start in it. Glob gives the newest change first; the time is in `modified` (Unix seconds, may be null). Glob returns 1000 entries unless you raise `max_results` (at most 10000); `truncated: true` means files can be missing: this limit, the one of 100000 files looked at, or the time of 30 s was reached; then search a smaller folder. Grep gives at most 50 matches per file and 500 in all; `max_count` and `max_matches` raise that to 1000 and 10000. It skips files over 10 MiB.
 
 ### 3. Copy, move, make a folder, delete
 
-**There is no trash, and deleting a folder deletes everything under it: always show a list with size and age first and wait for the yes, also for what you built. Only your own test entries, temporary files and new files you made in this job that nobody uses yet go without asking, never a page that was there before.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
+**There is no trash, and deleting a folder deletes everything under it: always show a list with size and age first and wait for the yes, also for what you built. Only your own test entries, temporary files and new files you made in this job that nobody uses yet go without asking, never a page that was there before.** (Deleted by mistake? Workflow 4 can bring back a text file if history kept its content.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
 
 ```typescript
 await client.files.mkdir('/home/user/archive');      // fine when it is there already
@@ -71,7 +71,7 @@ await client.files.move('/home/user/app.toml', { move_to: '/home/user/archive/ap
 // await client.files.delete('/home/user/archive/app.toml', { expect_type: 'file' });      // refused when a folder is there by now
 ```
 
-If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. A folder delete that fails partway leaves the rest in place: check with `files.stat` afterwards (404: not found through this API; any other error is a failed check).
+If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. To delete a folder, expect the type `dir` instead of `file`. A folder delete that fails partway leaves the rest in place: check with `files.stat` afterwards (404: not found through this API; any other error is a failed check).
 
 ### 4. Bring an old version of a file back
 
@@ -86,9 +86,11 @@ const diff = await client.files.get(path, { diff: '', from_seq: 3 });      // wh
 // await client.files.upload(path, old);
 ```
 
-The list is oldest first, 100 revisions a page (`limit` up to 1000): while `has_more` is true, ask again with `after_id` set to `next_after_id`. **A text file that was deleted** comes back the same way: its history stays readable under its old path. Take the last good revision and only upload it; leave out the copy before that, because there is no file to copy. No history means the file was not written through `files`, lies in an excluded folder (`.git`, `node_modules`, `/ramdisk`, …) or is too old. Of a binary version, or one over 2 MiB, the list has the entry but not the content (`422`). In both cases a snapshot of the computer is the other way back.
+The list is oldest first, 100 revisions a page (`limit` up to 1000): while `has_more` is true, ask again with `after_id` set to `next_after_id`. **A text file that was deleted** comes back the same way: its history stays readable under its old path. Take the last good revision and only upload it; leave out the copy before that, because there is no file to copy. No history means the file was not written through `files`, lies in an excluded folder (`.git`, `build`, `dist`, `node_modules`, `/ramdisk`, …) or is too old. Of a binary version, or one over 2 MiB, the list has the entry but not the content (`422`). In both cases a snapshot of the computer is the other way back.
 
 ### 5. Download a URL, unpack, zip
+
+A zip made here holds what is in the folder, without the folder itself: unpack it into a new folder.
 
 ```typescript
 await client.files.mkdir('/home/user/inbox');      // the folder must exist
@@ -100,7 +102,7 @@ const zip = await client.files.zip('/home/user/project');      // a folder as on
 ```
 
 - A download never replaces a file: a taken name is saved as `pack-1.zip`, so use the name in the answer. It runs on when you stop waiting (up to 12 hours): do not start it again, look at `client.files.downloads.listByDirectory(dir, { downloads: '' })` and `client.files.downloads.listHistory({ download_history: '' })`.
-- **Unpacking into a folder that exists replaces files of the same name, and history does not record it:** use a new folder. The destination is relative to the archive's folder; an absolute one is a 400. A folder name in the archive ends in `/`; there are no wildcards.
+- **Unpacking into a folder that exists replaces files of the same name, and history does not record it:** use a new folder. The destination is relative to the archive's folder; an absolute one is a 400. A folder name in the archive ends in `/`; there are no wildcards. Links in the archive are never created, and a pipe, a device or a second entry with the same path is left out too, although the answer says `success: true`: look at `skipped_count` and `skipped` in its `data`.
 
 ### 6. Give someone else a file or a folder
 
@@ -118,11 +120,11 @@ const link = `https://${c!.project_id}-${computerId}-files-1.${c!.server_name}.c
 For a way that limits one request body: the first part creates, the others append.
 
 ```typescript
-import { readFile } from 'node:fs/promises';
-const data = await readFile('./big.bin'), step = 8 * 1024 * 1024;
-await client.files.upload('/home/user/big.bin', data.subarray(0, step), { ifNoneMatch: '*' });      // 412: stop and look: the name is taken, perhaps by an earlier try of this call
-for (let i = step; i < data.length; i += step) await client.files.append('/home/user/big.bin', data.subarray(i, i + step));
-const size = (await client.files.stat('/home/user/big.bin')).data!.size;      // must equal data.length
+import { openAsBlob } from 'node:fs';
+const data = await openAsBlob('./big.bin'), step = 8 * 1024 * 1024;      // read from the disk part by part, not into memory
+await client.files.upload('/home/user/big.bin', data.slice(0, step), { ifNoneMatch: '*' });      // 412: stop and look: the name is taken, perhaps by an earlier try of this call
+for (let i = step; i < data.size; i += step) await client.files.append('/home/user/big.bin', data.slice(i, i + step));
+const size = (await client.files.stat('/home/user/big.bin')).data!.size;      // must equal data.size
 ```
 
 **After a broken append, do not send the part again:** read the size with `files.stat` and append only the bytes after it. The same size does not prove the same content: compare the SHA-256 of both files, here `client.files.get('/home/user/big.bin', { hash: '' })` (`.data.hash`).
@@ -136,7 +138,7 @@ const test = await client.files.backends.test(bid);
 if (test.data.status !== 'connected') throw new Error(test.data.message);      // no error is thrown for "disconnected"
 await client.files.get('/reports', { backend: bid });      // read it directly
 const mnt = await client.files.mounts.create({ backend_id: bid, label: 'my-sftp', mount_path: '/hoody/mounts/permanent/my-sftp' });      // or as a folder
-// To end it: await client.files.mounts.delete(mnt.data.data!.id!); await client.files.backends.delete(bid);
+// To end it: await client.files.mounts.delete(mnt.data.data!.id!); then await client.files.backends.delete(bid), but only if client.files.mounts.list() names no other mount with this backend_id: the same login always has the same id, and deleting it ends all its mounts
 ```
 
 Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and puts the JSON it prints into a private file that you name, never into the chat. Send all of it from that file, as one string, as `token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
@@ -147,15 +149,15 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 
 ## Quirks & gotchas
 
-- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
+- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `build`, `dist`, `out`, `vendor`, `deps`, `obj`, `coverage`, `.cache`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
 - **Is history behind the disk?** `head_matches_disk` in the history answer (the header `X-Journal-Head-Matches-Disk` on reads of an old version and on diffs) is `false` when the file on disk is not the newest recorded version, for example after a program changed it. No flag means unknown. A diff compares with the file as it is on disk now; add `to_seq` or `to_ts` to compare two recorded versions.
-- **Revision numbers (`seq`) count per path**, and history follows renames. `revisions` in `files.stat` is the latest number, not how many are still kept.
+- **Revision numbers (`seq`) count per path**, and history follows renames: after a rename, a copy or a move over another file, one number can stand for several versions in the list (a newer `files` then answers 409 and names their times, an older one opens one of them). If a number stands there twice, take the `ts` of the version you mean: `at` instead of `revision`, `from_ts` instead of `from_seq`, both as a string. `revisions` in `files.stat` is the latest number, not how many are still kept.
 - **grep finds nothing after a NUL byte:** it stops there and skips the whole read block (about 64 KiB) that holds it, so a small file with a NUL gives no match.
 - **Which operations work on a remote backend.** Read, stat, upload (not append), delete and make a folder. Lines, glob, grep, realpath, history, append, copy, move, extract and URL download are for local files only (`400`). Only `files.get`, `files.stat`, `files.upload`, `files.delete` and `files.mkdir` have the `backend` option (`files.list` has not). Do not force it onto another call with a cast: `archives.extract` with `owner`, and `downloads.create` with `owner` or `id`, then throw a `ValidationError`, and any other call drops it and works on the local files. History records local files only.
-- **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it. The SDK never sends an append twice once it may have reached the kit: any answer or a lost connection is final. `files.writeChunk(path, bytes)` appends over the WebDAV route instead, to a file that exists; do not pass `updateRange` (it throws) or the type `application/json`.
+- **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it. An append over the WebDAV route (`files.writeChunk`) writes as the bytes come: part of a body that broke off stays in the file. The SDK never sends an append twice once it may have reached the kit: any answer or a lost connection is final. `files.writeChunk(path, bytes)` appends over the WebDAV route instead, to a file that exists; do not pass `updateRange` (it throws) or the type `application/json`.
 - **Extract writes to disk, it does not return the file.** Without a destination it makes a folder named after the archive beside it (`hello.zip` → `hello/`, `x.tar.gz` → `x/`). An entry keeps its path inside the archive: read it afterwards from `<dest>/<entry>`.
 - **A folder zip has limits:** local folders only (`501` for a backend), at most 1000000 files and 50 levels (`422 ARCHIVE_TOO_LARGE` before anything is sent). A file that could not be read is named in `__hoody-files_zip_errors__.txt` at the end of the zip, so look for that entry. Paths outside your access rules are left out. Where archive downloads are off, `GET /api/v1/files/<dir>?zip` answers `403 Archive download not allowed` and `files.zip` `404`.
-- **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A path that exists already is `409 Mount path already exists and is not a symlink`.
+- **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A file or folder that is there already gives `409 Mount path already exists and is not a symlink`, a path another mount holds a 409 too; **any other symlink there is replaced**.
 - **The computer's files as a drive on the person's machine.** Windows *Map network drive* and macOS Finder *Connect to Server* open `https://{P}-{C}-files-1.{N}.computers.hoody.com/`. Deleting something in that drive deletes it on the computer. The built-in Windows and macOS clients keep no conflict copies, nor do mounts of other storage types: the last upload wins, so keep one writer per file.
 
 ## Common errors
@@ -167,9 +169,9 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 - 400 `Missing query parameter or request body` -- PATCH needs an op or a body.
 - 404 `Entry not found in archive` -- the entry name must be exact, a folder ends in `/`.
 - 404 for a path in `/etc/supervisor/conf.d` does not mean that the program is missing: `files` never shows program configurations. Read and change programs with the `daemon` namespace; a configuration somebody put there by hand only in a terminal.
-- 409 `DESTINATION_EXISTS`: nothing was moved or copied. Workflow 3 says what to do; never retry a move with an overwrite option. A folder copied onto another with overwrite on keeps the other's extra files.
+- 409 `DESTINATION_EXISTS`: nothing was moved or copied. Workflow 3 says what to do; never retry a move with an overwrite option. A folder copied onto another with overwrite on keeps the other's extra files. 409 `COPY_INCOMPLETE` is different: such a folder copy stopped partway, and what it had copied or replaced by then stays. Look at the destination before you try again.
 - Other codes in `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403 (a path rule, or the system refused the write), `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `INVALID_PARAMETER` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (WebDAV `Overwrite: F`), `DIRECTORY_EXISTS` 405, `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400, `REMOTE_UPLOAD_FAILED` 502, `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, and 409 `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` for a path in use or held by a mount. Many refusals carry no `code`: then go by the status.
-- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). The call does not throw on a 202: look at `statusCode` of what `files.upload` returns (the flag itself is `up.data.data.stored`, one level deeper than you expect). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `client.files.backends.get(id)` is there and no longer names the file; a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `uploads: 'discard'` deletes these files, which can be the only copy: only when the person says so.
+- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). The call does not throw on a 202: look at `statusCode` of what `files.upload` returns (the flag itself is `up.data.data.stored`, one level deeper than you expect). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `client.files.backends.get(id)` is there and no longer names the file, and `client.files.uploads.list()` shows no held upload that could be it, and `client.files.uploads.listUnreadable()` is empty (after a restart an unsent file stands only in these two); a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `uploads: 'discard'` deletes these files, which can be the only copy: only when the person says so.
 - 429 `JOB_COUNT_LIMIT`: too many downloads or extractions at once; try again after one ends.
 - 409 `PERMISSIONS_NOT_APPLIED` or `OWNER_NOT_APPLIED`: the storage keeps no permissions or owner, as on a mount of remote storage. A chmod, or an upload that asked for narrower permissions, changed nothing; an upload that asked for broader ones did write its body, so read the message before you send it again.
 - A file `.hoody-download-<id>.part` in a folder is a URL download that is running or was cut off; the real name appears only when it is complete. A cancelled or failed one is normally cleaned up, but look for leftovers.
@@ -197,7 +199,7 @@ cursor = next_after_id ?? entries.at(-1)?.id ?? cursor;
 const s = await client.files.journal.getStats();
 ```
 
-`op` is one of `create`, `write`, `append`, `delete`, `touch`, `moved_from`, `moved_to`, `copied_from`, `copied_to`, `dir_moved_from`, `dir_moved_to`, `dir_copied_from`, `dir_copied_to`, `dir_deleted` (one entry for the folder, none per child), `mkdir`, `chmod`, `chown`, `gap`. In the stats, `writer_healthy: false`, `parse_failures` or `skipped_overflow` above 0 mean that entries are missing.
+`op` is one of `create`, `write`, `append`, `delete`, `touch`, `moved_from`, `moved_to`, `copied_from`, `copied_to`, `dir_moved_from`, `dir_moved_to`, `dir_copied_from`, `dir_copied_to`, `dir_deleted` (one entry for the folder, none per child), `mkdir`, `chmod`, `chown`, `gap`. In the stats, `writer_healthy: false`, or `entries_skipped_total`, `parse_failures` or `skipped_overflow` above 0 mean that entries are missing.
 
 ## Reference
 
@@ -213,8 +215,9 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.files.backends`: createAzureblob, createAzurefiles, createB2, createBox, createCloudinary, createDrive, createDropbox, createFichier, createFilefabric, createFilescom, createFtp, createGofile, createGoogleCloudStorage, createGooglePhotos, createHdfs, createHidrive, createHttp, createIclouddrive, createImagekit, createInternetarchive, createJottacloud, createKoofr, createLinkbox, createMailru, createMega, createNetstorage, createOnedrive, createOpendrive, createOracleobjectstorage, createPcloud, createPikpak, createPixeldrain, createPremiumizeme, createProtondrive, createPutio, createQingstor, createQuatrix, createS3, createSeafile, createSftp, createSharefile, createSia, createSmb, createSugarsync, createSwift, createUlozto, createWebdav, createYandex, createZoho, delete, get, list, test, update
 - `client.files.journal`: flush, getStats, list, listAll, listIterator
 - `client.files.downloads`: cancel, create, get, list, listByDirectory, listHistory
-- `client.files.archives`: extract, extractMember, preview, readMember
 - `client.files.mounts`: create, delete, get, list, update
+- `client.files.archives`: extract, extractMember, preview, readMember
+- `client.files.uploads`: delete, deleteUnreadable, deliver, download, list, listFiles, listUnreadable, stop
 - `client.files.backends.providers`: getSchema, list
 - `client.files.extractions`: cancel, list, listByDirectory, listHistory
 - `client.files.ftp`: get
@@ -223,7 +226,6 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 - `client.files.s3`: get
 - `client.files.ssh`: get, upload
 - `client.files.ui`: getPage
-- `client.files.uploads`: delete, deleteUnreadable, deliver, download, list, listFiles, listUnreadable, stop
 - `client.files.webdav`: copy, get, getOptions, getProperties, lock, move, unlock, updateProperties
 
 **Shared parameters.** A parameter row that repeats is printed once. When a signature shows a parameter with a row that the method's own table does not list, its row is in the "Shared parameters" table of the method's service section: same wire location and description. A row in a method's own table always describes that method. An SDK helper (marked as one) has no table and takes nothing from these lists.
@@ -341,11 +343,11 @@ client.files.get(path: string, options?: { backend?: string; hash?: boolean | ""
 | `lines` | query | Extract specific lines from a file. Formats: '10-50' (range, 1-indexed inclusive), '100' (single line), '-20' (last 20 lines / tail), '50-' (line 50 to end). Returns text/plain with X-Line-Range header, which names the lines that were sent; it is absent for the last lines of a file so large (over 256 MB before them) that they were not counted. X-Total-Lines header included when naturally known (scan reached EOF). Max 100,000 lines or 64MB per request. |
 | `history` | query | List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `at` | query | Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
-| `revision` | query | Read file content by stable per-path sequence number. The numbers belong to a path: the history of a renamed file also lists the entries of its earlier path, whose numbers start at 1 too. Read such an entry at the `path` it names, or with ?at and its `ts`. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
+| `revision` | query | Read file content by its number in ?history (`seq`). A renamed or copied file goes on counting, so each number stands for one version, also under the file's earlier names. Where a number stands for several versions (a file moved over another one brings its own numbers; a journal written by an earlier version of this program), the answer is 409 and names the time of each: read the one you mean with ?at. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `diff` | query | Compute unified diff between two versions. Requires from_seq or from_ts. With to_seq or to_ts it compares two recorded versions; with neither it compares with the file as it is on disk now (410 when the file no longer exists, 422 when it is over the journal's size limit). Mutually exclusive with history/at/revision. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
-| `from_seq` | query | Source revision seq number for ?diff. Mutually exclusive with from_ts. |
+| `from_seq` | query | Source revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with from_ts. |
 | `from_ts` | query | Source timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with from_seq. |
-| `to_seq` | query | Target revision seq number for ?diff. Mutually exclusive with to_ts. Default: current file on disk. |
+| `to_seq` | query | Target revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with to_ts. Default: current file on disk. |
 | `to_ts` | query | Target timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with to_seq. |
 | `after_id` | query | Cursor for ?history pagination. Returns entries with id > after_id. |
 | `limit` | query | Max entries to return for ?history. |
@@ -516,7 +518,7 @@ client.files.touch(path: string, options?: { type?: string; touch?: (boolean | "
 | Parameter | In | Description |
 |---|---|---|
 | `path` | path | File path to touch |
-| `touch` | query | Flag to indicate touch operation |
+| `touch` | query | Flag to indicate touch operation. `true` and `1` mean the same as no value, `false` and `0` a plain upload; any other value is refused with 400 and nothing is written |
 | `type` | query | Names a remote backend type (an Hoody backend name such as sftp, webdav, ftp or s3). The request is then not a local touch: it is a remote request, which takes the connection parameters of an SSH upload, PUT /{path}?type=ssh (server, user, pass and the others) and needs remote access and uploads enabled. A remote connection has no touch: the request is refused with 400 and changes nothing, except with `touch=false` or `touch=0`, which is an upload of the request body. |
 
 **Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `PUT /{path}?touch`
@@ -553,7 +555,7 @@ client.files.upload(path: string, data: Blob | ArrayBuffer | Uint8Array | Readab
 | Parameter | In | Description |
 |---|---|---|
 | `backend` | query | Backend ID for remote upload |
-| `append` | query | Append body to end of existing file (create if missing) instead of overwriting |
+| `append` | query | Append body to end of existing file (create if missing) instead of overwriting. `true` and `1` mean the same as no value, `false` and `0` an upload that does not append; any other value is refused with 400 and nothing is written |
 | `chmod` | query | Permission bits the local file ends with, in octal (`644`, `0600`, `0o755`, `000`), whatever the server's umask; the response gives them in `mode`, read back from the file. Where the filesystem keeps no permission bits of its own (a mount of a remote storage without them), the upload is answered 409 PERMISSIONS_NOT_APPLIED instead: nothing is changed when the bits asked for are narrower than the file's, and otherwise the body is written whole under the file's bits. Requires both upload and chmod to be enabled (403 otherwise). setuid, setgid and sticky bits are refused, as are values above 777. Refused with 400 together with `backend` or `append`, and when the path names something other than a regular file (a directory, a pipe, a device, a socket). Each of these refusals comes before the body is read: nothing is created or changed. |
 | `owner` | query | Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. |
 | `ifMatch` | header `If-Match` | Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. |
@@ -1693,77 +1695,6 @@ client.files.downloads.listHistory(options?: { download_history?: (boolean | "")
 
 ---
 
-### `client.files.archives` (4) — Archive operations - extract, preview, download directories as ZIP
-
-#### `extract` — Extract archive
-
-```typescript
-client.files.archives.extract(path: string, options: { extract?: string; dest?: string; owner: string })  // → Promise<FilesArchivesExtractResponse>
-client.files.archives.extract(archive: string, options?: { dest?: string; extract?: string })  // → Promise<{ statusCode: number; message: string; data: { destination?: string; error?: string | null; extracted_bytes?: number; extracted_files?: number; extraction_id?: string; message?: string; replaced?: string[]; replaced_count?: number; selective?: boolean; selective_path?: string | null; skipped?: { path: string; reason: string }[]; skipped_count?: number; success?: boolean } }>
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `extract` | query | Empty for full extraction; path for selective (e.g. "src/" or "lib/") |
-| `dest` | query | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
-| `owner` | query | Required: form 1: Yes; form 2: —. Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
-
-**Returns:** see each form above  |  **HTTP:** `GET /{archive}?extract` (with `owner`: `POST /api/v1/files/{path}?extract&owner=<owner>`)
-**CLI:** `hoody files archives extract <archive> --member <member>`
-
----
-
-#### `extractMember` — Extract file from archive
-
-```typescript
-client.files.archives.extractMember(archive: string, options: { extract: string; dest?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `archive` | path | Path to archive file |
-| `extract` | query | Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") |
-
-**Parameters described under `extract`:** `dest`.
-
-**HTTP:** `GET /{archive}?extract_file`
-**CLI:** `hoody files archives members extract <archive> <member>`
-
----
-
-#### `preview` — Preview archive contents or read file
-
-```typescript
-client.files.archives.preview(archive: string, options?: { preview?: string; contents?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `archive` | path | Path to archive file |
-| `preview` | query | Empty value lists archive contents; non-empty value reads a specific file from the archive (alias: ?contents) |
-| `contents` | query | Alias for ?preview |
-
-**HTTP:** `GET /{archive}?preview`
-**CLI:** `hoody files archives preview <archive>`
-
----
-
-#### `readMember` — View file from archive
-
-```typescript
-client.files.archives.readMember(archive: string, options: { preview: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `archive` | path | Path to archive file |
-| `preview` | query | Path of the file inside the archive to view (e.g. "src/" or "README.md") |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /{archive}?view_file`
-**CLI:** `hoody files archives members read <archive> <member>`
-
----
-
 ### `client.files.mounts` (5) — Mount management - create, list, and remove FUSE filesystem mounts for remote backends
 
 #### `create` — Create persistent FUSE mount
@@ -1836,6 +1767,191 @@ client.files.mounts.update(id: string, data: FilesMountsUpdateRequest, options?:
 
 **HTTP:** `PATCH /api/v1/mounts/{id}`
 **CLI:** `hoody files mounts update <id>`
+
+---
+
+### `client.files.archives` (4) — Archive operations - extract, preview, download directories as ZIP
+
+#### `extract` — Extract archive
+
+```typescript
+client.files.archives.extract(path: string, options: { extract?: string; dest?: string; owner: string })  // → Promise<FilesArchivesExtractResponse>
+client.files.archives.extract(archive: string, options?: { dest?: string; extract?: string })  // → Promise<{ statusCode: number; message: string; data: { destination?: string; error?: string | null; extracted_bytes?: number; extracted_files?: number; extraction_id?: string; message?: string; replaced?: string[]; replaced_count?: number; selective?: boolean; selective_path?: string | null; skipped?: { path: string; reason: string }[]; skipped_count?: number; success?: boolean } }>
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `extract` | query | Empty for full extraction; path for selective (e.g. "src/" or "lib/") |
+| `dest` | query | Destination folder, relative to the folder holding the archive. By default, the archive's name is used with its last extension removed, and then a `.tar` left at its end removed too: `release` for `release.zip`, `release.tar.gz` or `release.tar.zip`. Absolute paths and `..` components are refused with 400. |
+| `owner` | query | Required: form 1: Yes; form 2: —. Create-time owner for newly-created inodes as user[:group] or uid[:gid]. Requires the deployment to have enabled chown, and must resolve to one of the owners it permits; refuses root (uid/gid 0). A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → the server default create owner. Applies to mkdir/extract/download_from/copy_to. |
+
+**Returns:** see each form above  |  **HTTP:** `GET /{archive}?extract` (with `owner`: `POST /api/v1/files/{path}?extract&owner=<owner>`)
+**CLI:** `hoody files archives extract <archive> --member <member>`
+
+---
+
+#### `extractMember` — Extract file from archive
+
+```typescript
+client.files.archives.extractMember(archive: string, options: { extract: string; dest?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `archive` | path | Path to archive file |
+| `extract` | query | Path of the file or directory inside the archive to extract (e.g. "src/" or "lib/") |
+
+**Parameters described under `extract`:** `dest`.
+
+**HTTP:** `GET /{archive}?extract_file`
+**CLI:** `hoody files archives members extract <archive> <member>`
+
+---
+
+#### `preview` — Preview archive contents or read file
+
+```typescript
+client.files.archives.preview(archive: string, options?: { preview?: string; contents?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `archive` | path | Path to archive file |
+| `preview` | query | Empty value lists archive contents; non-empty value reads a specific file from the archive (alias: ?contents) |
+| `contents` | query | Alias for ?preview |
+
+**HTTP:** `GET /{archive}?preview`
+**CLI:** `hoody files archives preview <archive>`
+
+---
+
+#### `readMember` — View file from archive
+
+```typescript
+client.files.archives.readMember(archive: string, options: { preview: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `archive` | path | Path to archive file |
+| `preview` | query | Path of the file inside the archive to view (e.g. "src/" or "README.md") |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /{archive}?view_file`
+**CLI:** `hoody files archives members read <archive> <member>`
+
+---
+
+### `client.files.uploads` (8) — Held upload data
+
+**Shared parameters of `client.files.uploads`:**
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Pending upload ID: 32 lowercase hex characters, as the listing gives it |
+
+#### `delete` — Discard a pending upload
+
+```typescript
+client.files.uploads.delete(id: string)
+```
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/pending-uploads/{id}`
+**CLI:** `hoody files uploads delete <id>`
+
+---
+
+#### `deleteUnreadable` — Delete an unreadable pending upload
+
+```typescript
+client.files.uploads.deleteUnreadable(id: string)
+```
+
+**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/pending-uploads/unreadable/{id}`
+**CLI:** `hoody files uploads unreadable delete <id>`
+
+---
+
+#### `deliver` — Deliver a pending upload
+
+```typescript
+client.files.uploads.deliver(id: string, data?: FilesUploadsDeliverRequest)
+```
+
+**Body:** `{ backend_id: string, paths: string[], paths_b64: string[] }`
+
+**HTTP:** `POST /api/v1/pending-uploads/{id}/deliver`
+**CLI:** `hoody files uploads deliver <id>`
+
+---
+
+#### `download` — Download a held file
+
+```typescript
+client.files.uploads.download(id: string, options?: { path?: string; path_b64?: string; range?: string; ifRange?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `path` | query | A path from the item's files, exactly as listed. Give this or path_b64, not both. |
+| `path_b64` | query | A path_b64 from the item's files, exactly as listed. Give this or path, not both. |
+| `range` | header `Range` | Ask for part of the held file, as 'bytes=first-last', 'bytes=first-' or 'bytes=-suffix_length', as for a file download. One satisfiable range answers 206 with Content-Range; several answer 206 as multipart/byteranges. Ranges that cannot be satisfied are dropped from a list, and 416 comes only when none is left. A malformed header is ignored (200, whole file). |
+| `ifRange` | header `If-Range` | Honour Range only if the held file still has this ETag, exactly; otherwise answer 200 with the whole file. |
+
+**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/pending-uploads/{id}/file`
+**CLI:** `hoody files uploads download <id>`
+
+---
+
+#### `list` — List pending uploads
+
+```typescript
+client.files.uploads.list(options?: { backend_id?: string })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `backend_id` | query | Only items of this backend |
+
+**HTTP:** `GET /api/v1/pending-uploads`
+**CLI:** `hoody files uploads list`
+
+---
+
+#### `listFiles` — List a pending upload's files
+
+```typescript
+client.files.uploads.listFiles(id: string, options?: { cursor?: string; limit?: number })
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `cursor` | query | next_cursor from the previous page. Omit it for the first page. |
+| `limit` | query | Largest number of files on the page |
+
+**HTTP:** `GET /api/v1/pending-uploads/{id}/files`
+**CLI:** `hoody files uploads files list <id>`
+
+---
+
+#### `listUnreadable` — List unreadable pending uploads
+
+```typescript
+client.files.uploads.listUnreadable()
+```
+
+**HTTP:** `GET /api/v1/pending-uploads/unreadable`
+**CLI:** `hoody files uploads unreadable list`
+
+---
+
+#### `stop` — Stop a running upload
+
+```typescript
+client.files.uploads.stop(id: string)
+```
+
+**HTTP:** `POST /api/v1/pending-uploads/{id}/stop`
+**CLI:** `hoody files uploads stop <id>`
 
 ---
 
@@ -2082,11 +2198,11 @@ client.files.ui.getPage(path: string, options?: { json?: boolean | ""; simple?: 
 | `contentType` | query `content-type` | Override Content-Type header for file downloads |
 | `history` | query | List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `at` | query | Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
-| `revision` | query | Read file content by stable per-path sequence number. The numbers belong to a path: the history of a renamed file also lists the entries of its earlier path, whose numbers start at 1 too. Read such an entry at the `path` it names, or with ?at and its `ts`. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
+| `revision` | query | Read file content by its number in ?history (`seq`). A renamed or copied file goes on counting, so each number stands for one version, also under the file's earlier names. Where a number stands for several versions (a file moved over another one brings its own numbers; a journal written by an earlier version of this program), the answer is 409 and names the time of each: read the one you mean with ?at. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
 | `diff` | query | Compute unified diff between two versions. Requires from_seq or from_ts. With to_seq or to_ts it compares two recorded versions; with neither it compares with the file as it is on disk now (410 when the file no longer exists, 422 when it is over the journal's size limit). Mutually exclusive with history/at/revision. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded. |
-| `from_seq` | query | Source revision seq number for ?diff. Mutually exclusive with from_ts. |
+| `from_seq` | query | Source revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with from_ts. |
 | `from_ts` | query | Source timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with from_seq. |
-| `to_seq` | query | Target revision seq number for ?diff. Mutually exclusive with to_ts. Default: current file on disk. |
+| `to_seq` | query | Target revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with to_ts. Default: current file on disk. |
 | `to_ts` | query | Target timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with to_seq. |
 | `after_id` | query | Cursor for ?history pagination. Returns entries with id > after_id. |
 | `limit` | query | Max entries to return for ?history. |
@@ -2103,120 +2219,6 @@ client.files.ui.getPage(path: string, options?: { json?: boolean | ""; simple?: 
 | `embedBg` | query | HTML page only: transparent lets the background of the embedding page show through. |
 
 **Returns:** `Promise<(ApiResponse<ArrayBuffer> | FilesUiGetPageResponse) & { etag?: string }>` — the response Content-Type picks the branch, always under `.data`: JSON gives the parsed value, a binary type (or a non-text body sent as an attachment) an `ArrayBuffer`, and any other type, such as an HTML or plain-text body, a string, which the declared type does not list (narrow it before use)  |  **HTTP:** `GET /{path}`
-
----
-
-### `client.files.uploads` (8) — Held upload data
-
-**Shared parameters of `client.files.uploads`:**
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Pending upload ID: 32 lowercase hex characters, as the listing gives it |
-
-#### `delete` — Discard a pending upload
-
-```typescript
-client.files.uploads.delete(id: string)
-```
-
-**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/pending-uploads/{id}`
-**CLI:** `hoody files uploads delete <id>`
-
----
-
-#### `deleteUnreadable` — Delete an unreadable pending upload
-
-```typescript
-client.files.uploads.deleteUnreadable(id: string)
-```
-
-**Returns:** `Promise<ApiResponse<unknown>>`  |  **HTTP:** `DELETE /api/v1/pending-uploads/unreadable/{id}`
-**CLI:** `hoody files uploads unreadable delete <id>`
-
----
-
-#### `deliver` — Deliver a pending upload
-
-```typescript
-client.files.uploads.deliver(id: string, data?: FilesUploadsDeliverRequest)
-```
-
-**Body:** `{ backend_id: string, paths: string[], paths_b64: string[] }`
-
-**HTTP:** `POST /api/v1/pending-uploads/{id}/deliver`
-**CLI:** `hoody files uploads deliver <id>`
-
----
-
-#### `download` — Download a held file
-
-```typescript
-client.files.uploads.download(id: string, options?: { path?: string; path_b64?: string; range?: string; ifRange?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `path` | query | A path from the item's files, exactly as listed. Give this or path_b64, not both. |
-| `path_b64` | query | A path_b64 from the item's files, exactly as listed. Give this or path, not both. |
-| `range` | header `Range` | Ask for part of the held file, as 'bytes=first-last', 'bytes=first-' or 'bytes=-suffix_length', as for a file download. One satisfiable range answers 206 with Content-Range; several answer 206 as multipart/byteranges. Ranges that cannot be satisfied are dropped from a list, and 416 comes only when none is left. A malformed header is ignored (200, whole file). |
-| `ifRange` | header `If-Range` | Honour Range only if the held file still has this ETag, exactly; otherwise answer 200 with the whole file. |
-
-**Returns:** `Promise<ApiResponse<ArrayBuffer>>`  |  **HTTP:** `GET /api/v1/pending-uploads/{id}/file`
-**CLI:** `hoody files uploads download <id>`
-
----
-
-#### `list` — List pending uploads
-
-```typescript
-client.files.uploads.list(options?: { backend_id?: string })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `backend_id` | query | Only items of this backend |
-
-**HTTP:** `GET /api/v1/pending-uploads`
-**CLI:** `hoody files uploads list`
-
----
-
-#### `listFiles` — List a pending upload's files
-
-```typescript
-client.files.uploads.listFiles(id: string, options?: { cursor?: string; limit?: number })
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `cursor` | query | next_cursor from the previous page. Omit it for the first page. |
-| `limit` | query | Largest number of files on the page |
-
-**HTTP:** `GET /api/v1/pending-uploads/{id}/files`
-**CLI:** `hoody files uploads files list <id>`
-
----
-
-#### `listUnreadable` — List unreadable pending uploads
-
-```typescript
-client.files.uploads.listUnreadable()
-```
-
-**HTTP:** `GET /api/v1/pending-uploads/unreadable`
-**CLI:** `hoody files uploads unreadable list`
-
----
-
-#### `stop` — Stop a running upload
-
-```typescript
-client.files.uploads.stop(id: string)
-```
-
-**HTTP:** `POST /api/v1/pending-uploads/{id}/stop`
-**CLI:** `hoody files uploads stop <id>`
 
 ---
 

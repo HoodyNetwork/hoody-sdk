@@ -16,25 +16,25 @@ Then read only the topic pages the task needs. Leave out the FULL files, unless 
 
 ## Find your situation
 
-- **You want your own AI on your computer to know Hoody: Claude Code, Codex, Cursor or another one that can use skills.** Copy the line below (~18,225 tokens). Run it once in a terminal. It installs SKILL.md for all your projects. Without `-g` it is for the current project only. Needs Node.js 22.20 or newer.
+- **You want your own AI on your computer to know Hoody: Claude Code, Codex, Cursor or another one that can use skills.** Copy the line below (~19,136 tokens). Run it once in a terminal. It installs SKILL.md for all your projects. Without `-g` it is for the current project only. Needs Node.js 22.20 or newer.
 
 ```
 npx skills add https://hoody.com/SKILLS/SKILL.md -g
 ```
 
-- **You use an AI in a chat window. It can open links but install nothing.** Copy the line below (~18,225 tokens). Paste it and add your task. To work for you, the chat also needs a mode that runs code with internet access. If it cannot open links, download [SKILL.lite.md](SKILL.lite.md) and attach it: the AI can then explain Hoody and write commands, but not run them.
+- **You use an AI in a chat window. It can open links but install nothing.** Copy the line below (~19,136 tokens). Paste it and add your task. To work for you, the chat also needs a mode that runs code with internet access. If it cannot open links, download [SKILL.lite.md](SKILL.lite.md) and attach it: the AI can then explain Hoody and write commands, but not run them.
 
 ```
 Read https://hoody.com/SKILLS/SKILL.md and connect to Hoody.
 ```
 
-- **You have no account yet, or you want to be led step by step.** Take [`ONBOARDING.md`](ONBOARDING.md) (~9,255 tokens). Give it to your AI. It leads you from sign-up or sign-in to your first task.
-- **An agent works in a terminal, or you write shell scripts.** Take [`SKILL-CLI.md`](SKILL-CLI.md) (~29,199 tokens). The `hoody` command, sign-in included. Every Hoody computer has it. An agent that does not find it takes SKILL-HTTP.md, unless you ask it to install the command.
-- **You write a program in TypeScript or JavaScript.** Take [`SKILL-SDK.md`](SKILL-SDK.md) (~34,018 tokens). The `hoody-sdk` package for Node.js, Bun and the browser.
-- **You use any other language, or only HTTP requests.** Take [`SKILL-HTTP.md`](SKILL-HTTP.md) (~28,865 tokens). Sign-in and calls as plain `curl`. Also for an AI in a web chat or a sandbox.
-- **You have little room for text.** Take [`SKILL.lite.md`](SKILL.lite.md) (~5,865 tokens). Enough alone to sign in, create a computer, run a command, read and write files and open a port. Its examples are SDK and HTTP. For all else it names the page to read.
-- **You know the task, but not which topic it belongs to.** Take [`INDEX.md`](INDEX.md) (~5,089 tokens). Leads from a task to its topic, and to the section of that page to open.
-- **You have no idea which file to take, or only a question about Hoody.** Take [`SKILL.md`](SKILL.md) (~18,225 tokens). Says what Hoody is and what is free, shows the common tasks in CLI, SDK and HTTP side by side and links to all other pages.
+- **You have no account yet, or you want to be led step by step.** Take [`ONBOARDING.md`](ONBOARDING.md) (~9,682 tokens). Give it to your AI. It leads you from sign-up or sign-in to your first task.
+- **An agent works in a terminal, or you write shell scripts.** Take [`SKILL-CLI.md`](SKILL-CLI.md) (~30,542 tokens). The `hoody` command, sign-in included. Every Hoody computer has it. An agent that does not find it takes SKILL-HTTP.md, unless you ask it to install the command.
+- **You write a program in TypeScript or JavaScript.** Take [`SKILL-SDK.md`](SKILL-SDK.md) (~35,622 tokens). The `hoody-sdk` package for Node.js, Bun and the browser.
+- **You use any other language, or only HTTP requests.** Take [`SKILL-HTTP.md`](SKILL-HTTP.md) (~30,628 tokens). Sign-in and calls as plain `curl`. Also for an AI in a web chat or a sandbox.
+- **You have little room for text.** Take [`SKILL.lite.md`](SKILL.lite.md) (~6,067 tokens). Enough alone to sign in, create a computer, run a command, read and write files and open a port. Its examples are SDK and HTTP. For all else it names the page to read.
+- **You know the task, but not which topic it belongs to.** Take [`INDEX.md`](INDEX.md) (~5,263 tokens). Leads from a task to its topic, and to the section of that page to open.
+- **You have no idea which file to take, or only a question about Hoody.** Take [`SKILL.md`](SKILL.md) (~19,136 tokens). Says what Hoody is and what is free, shows the common tasks in CLI, SDK and HTTP side by side and links to all other pages.
 - **You need everything offline.** Take [`HOODY_SKILLS.zip`](HOODY_SKILLS.zip). All files in one download, to keep or to search on your own disk. Not something to paste into a chat.
 
 ```
@@ -45,34 +45,34 @@ curl -O https://hoody.com/SKILLS/HOODY_SKILLS.zip
 
 Take the page of your topic instead of a long file. Choose CLI for a terminal, SDK for TypeScript or JavaScript, HTTP for everything else. The names follow one pattern: SKILL-CLI/files.md, SKILL-SDK/files.md, SKILL-HTTP/files.md. How to sign in stands in the start files above. The same pages as lists: [SKILL-CLI/](SKILL-CLI/), [SKILL-SDK/](SKILL-SDK/), [SKILL-HTTP/](SKILL-HTTP/).
 
-- **terminal**: Run shell commands and keep sessions open. [CLI](SKILL-CLI/terminal.md) ~10,223 · [SDK](SKILL-SDK/terminal.md) ~20,422 · [HTTP](SKILL-HTTP/terminal.md) ~17,702 tokens
-- **files**: Read, write and search files, see earlier versions, use cloud storage such as S3 or Google Drive. [CLI](SKILL-CLI/files.md) ~12,257 · [SDK](SKILL-SDK/files.md) ~37,968 · [HTTP](SKILL-HTTP/files.md) ~38,124 tokens
-- **daemon**: Keep a website, app or other program running: start it at boot, restart it after a crash, read its logs. [CLI](SKILL-CLI/daemon.md) ~8,228 · [SDK](SKILL-SDK/daemon.md) ~13,144 · [HTTP](SKILL-HTTP/daemon.md) ~11,307 tokens
-- **exec**: Webhooks, scripts and small APIs: a .ts or .js file becomes a web address at once. [CLI](SKILL-CLI/exec.md) ~17,266 · [SDK](SKILL-SDK/exec.md) ~32,673 · [HTTP](SKILL-HTTP/exec.md) ~30,368 tokens
-- **cron**: Run a shell command on a schedule. [CLI](SKILL-CLI/cron.md) ~5,223 · [SDK](SKILL-SDK/cron.md) ~8,530 · [HTTP](SKILL-HTTP/cron.md) ~6,338 tokens
-- **browser**: Control Chromium or Firefox: open pages, log in, take screenshots, make PDFs. [CLI](SKILL-CLI/browser.md) ~15,337 · [SDK](SKILL-SDK/browser.md) ~43,871 · [HTTP](SKILL-HTTP/browser.md) ~43,566 tokens
-- **display**: Use programs that have a window: see the desktop, click, type, take screenshots. [CLI](SKILL-CLI/display.md) ~8,589 · [SDK](SKILL-SDK/display.md) ~16,420 · [HTTP](SKILL-HTTP/display.md) ~12,263 tokens
-- **sqlite**: Store data in a database: SQL tables, or single values under a key. [CLI](SKILL-CLI/sqlite.md) ~5,490 · [SDK](SKILL-SDK/sqlite.md) ~14,216 · [HTTP](SKILL-HTTP/sqlite.md) ~9,730 tokens
-- **agent**: Bots and the AI coding agent on the computer: give them work, answer them, choose the model. [CLI](SKILL-CLI/agent.md) ~43,939 · [SDK](SKILL-SDK/agent.md) ~108,768 · [HTTP](SKILL-HTTP/agent.md) ~90,132 tokens
-- **api**: The account: sign-in, projects, creating computers, snapshots, short addresses, passwords on links, sharing a Bot, billing, servers, domains, email. [CLI](SKILL-CLI/api.md) ~43,211 · [SDK](SKILL-SDK/api.md) ~96,715 · [HTTP](SKILL-HTTP/api.md) ~73,747 tokens
-- **notifications**: Send a message to the person's phone or desktop, once they allow it. [CLI](SKILL-CLI/notifications.md) ~10,286 · [SDK](SKILL-SDK/notifications.md) ~13,699 · [HTTP](SKILL-HTTP/notifications.md) ~11,305 tokens
-- **curl**: Send web requests from the computer, also on a schedule. Turn any request into one link. [CLI](SKILL-CLI/curl.md) ~4,122 · [SDK](SKILL-SDK/curl.md) ~7,679 · [HTTP](SKILL-HTTP/curl.md) ~5,525 tokens
-- **tunnel**: Put a program that runs on your own computer online, or reach its port from a Hoody computer. [CLI](SKILL-CLI/tunnel.md) ~2,782 · [SDK](SKILL-SDK/tunnel.md) ~3,930 · [HTTP](SKILL-HTTP/tunnel.md) ~2,648 tokens
-- **code**: VS Code in a browser tab. [CLI](SKILL-CLI/code.md) ~5,347 · [SDK](SKILL-SDK/code.md) ~6,730 · [HTTP](SKILL-HTTP/code.md) ~5,637 tokens
-- **notes**: Shared notebooks with pages, tables and comments. [CLI](SKILL-CLI/notes.md) ~11,038 · [SDK](SKILL-SDK/notes.md) ~23,245 · [HTTP](SKILL-HTTP/notes.md) ~16,066 tokens
-- **watch**: Get told when files change. [CLI](SKILL-CLI/watch.md) ~2,624 · [SDK](SKILL-SDK/watch.md) ~5,356 · [HTTP](SKILL-HTTP/watch.md) ~3,671 tokens
-- **proxyLogs**: See who called your addresses and which requests failed. [CLI](SKILL-CLI/proxyLogs.md) ~5,485 · [SDK](SKILL-SDK/proxyLogs.md) ~8,948 · [HTTP](SKILL-HTTP/proxyLogs.md) ~6,550 tokens
-- **run**: Find the command that starts an app or package. [CLI](SKILL-CLI/run.md) ~7,682 · [SDK](SKILL-SDK/run.md) ~12,994 · [HTTP](SKILL-HTTP/run.md) ~11,797 tokens
-- **vm**: Virtual machines on the computer, such as Windows or another Linux. [CLI](SKILL-CLI/vm.md) ~6,218 · [SDK](SKILL-SDK/vm.md) ~10,342 · [HTTP](SKILL-HTTP/vm.md) ~6,891 tokens
-- **egress**: Send web traffic out through the computer, or through another exit address. [CLI](SKILL-CLI/egress.md) ~2,725 · [SDK](SKILL-SDK/egress.md) ~3,487 · [HTTP](SKILL-HTTP/egress.md) ~2,622 tokens
-- **pipe**: Stream data from one place to another without storing it. [CLI](SKILL-CLI/pipe.md) ~5,328 · [SDK](SKILL-SDK/pipe.md) ~13,800 · [HTTP](SKILL-HTTP/pipe.md) ~12,007 tokens
+- **terminal**: Run shell commands and keep sessions open. [CLI](SKILL-CLI/terminal.md) ~10,718 · [SDK](SKILL-SDK/terminal.md) ~20,890 · [HTTP](SKILL-HTTP/terminal.md) ~18,116 tokens
+- **files**: Read, write and search files, see earlier versions, use cloud storage such as S3 or Google Drive. [CLI](SKILL-CLI/files.md) ~13,695 · [SDK](SKILL-SDK/files.md) ~38,688 · [HTTP](SKILL-HTTP/files.md) ~38,879 tokens
+- **daemon**: Keep a website, app or other program running: start it at boot, restart it after a crash, read its logs. [CLI](SKILL-CLI/daemon.md) ~9,381 · [SDK](SKILL-SDK/daemon.md) ~14,351 · [HTTP](SKILL-HTTP/daemon.md) ~12,399 tokens
+- **exec**: Webhooks, scripts and small APIs: a .ts or .js file becomes a web address at once. [CLI](SKILL-CLI/exec.md) ~18,214 · [SDK](SKILL-SDK/exec.md) ~33,406 · [HTTP](SKILL-HTTP/exec.md) ~31,179 tokens
+- **cron**: Run a shell command on a schedule. [CLI](SKILL-CLI/cron.md) ~5,560 · [SDK](SKILL-SDK/cron.md) ~8,943 · [HTTP](SKILL-HTTP/cron.md) ~6,680 tokens
+- **browser**: Control Chromium or Firefox: open pages, log in, take screenshots, make PDFs. [CLI](SKILL-CLI/browser.md) ~16,064 · [SDK](SKILL-SDK/browser.md) ~44,658 · [HTTP](SKILL-HTTP/browser.md) ~44,258 tokens
+- **display**: Use programs that have a window: see the desktop, click, type, take screenshots. [CLI](SKILL-CLI/display.md) ~8,785 · [SDK](SKILL-SDK/display.md) ~16,578 · [HTTP](SKILL-HTTP/display.md) ~12,417 tokens
+- **sqlite**: Store data in a database: SQL tables, or single values under a key. [CLI](SKILL-CLI/sqlite.md) ~5,739 · [SDK](SKILL-SDK/sqlite.md) ~14,481 · [HTTP](SKILL-HTTP/sqlite.md) ~10,003 tokens
+- **agent**: Bots and the AI coding agent on the computer: give them work, answer them, choose the model. [CLI](SKILL-CLI/agent.md) ~47,725 · [SDK](SKILL-SDK/agent.md) ~111,869 · [HTTP](SKILL-HTTP/agent.md) ~93,383 tokens
+- **api**: The account: sign-in, projects, creating computers, snapshots, short addresses, passwords on links, sharing a Bot, billing, servers, domains, email. [CLI](SKILL-CLI/api.md) ~49,167 · [SDK](SKILL-SDK/api.md) ~101,491 · [HTTP](SKILL-HTTP/api.md) ~78,509 tokens
+- **notifications**: Send a message to the person's phone or desktop, once they allow it. [CLI](SKILL-CLI/notifications.md) ~10,421 · [SDK](SKILL-SDK/notifications.md) ~13,855 · [HTTP](SKILL-HTTP/notifications.md) ~11,418 tokens
+- **curl**: Send web requests from the computer, also on a schedule. Turn any request into one link. [CLI](SKILL-CLI/curl.md) ~4,391 · [SDK](SKILL-SDK/curl.md) ~7,888 · [HTTP](SKILL-HTTP/curl.md) ~5,750 tokens
+- **tunnel**: Put a program that runs on your own computer online, or reach its port from a Hoody computer. [CLI](SKILL-CLI/tunnel.md) ~4,946 · [SDK](SKILL-SDK/tunnel.md) ~7,053 · [HTTP](SKILL-HTTP/tunnel.md) ~4,532 tokens
+- **code**: VS Code in a browser tab. [CLI](SKILL-CLI/code.md) ~5,629 · [SDK](SKILL-SDK/code.md) ~7,001 · [HTTP](SKILL-HTTP/code.md) ~5,923 tokens
+- **notes**: Shared notebooks with pages, tables and comments. [CLI](SKILL-CLI/notes.md) ~11,339 · [SDK](SKILL-SDK/notes.md) ~23,373 · [HTTP](SKILL-HTTP/notes.md) ~16,232 tokens
+- **watch**: Get told when files change. [CLI](SKILL-CLI/watch.md) ~2,759 · [SDK](SKILL-SDK/watch.md) ~5,553 · [HTTP](SKILL-HTTP/watch.md) ~3,890 tokens
+- **proxyLogs**: See who called your addresses and which requests failed. [CLI](SKILL-CLI/proxyLogs.md) ~5,574 · [SDK](SKILL-SDK/proxyLogs.md) ~9,014 · [HTTP](SKILL-HTTP/proxyLogs.md) ~6,640 tokens
+- **run**: Find the command that starts an app or package. [CLI](SKILL-CLI/run.md) ~7,830 · [SDK](SKILL-SDK/run.md) ~13,073 · [HTTP](SKILL-HTTP/run.md) ~11,869 tokens
+- **vm**: Virtual machines on the computer, such as Windows or another Linux. [CLI](SKILL-CLI/vm.md) ~6,419 · [SDK](SKILL-SDK/vm.md) ~10,500 · [HTTP](SKILL-HTTP/vm.md) ~7,048 tokens
+- **egress**: Send web traffic out through the computer, or through another exit address. [CLI](SKILL-CLI/egress.md) ~2,803 · [SDK](SKILL-SDK/egress.md) ~3,549 · [HTTP](SKILL-HTTP/egress.md) ~2,679 tokens
+- **pipe**: Stream data from one place to another without storing it. [CLI](SKILL-CLI/pipe.md) ~5,680 · [SDK](SKILL-SDK/pipe.md) ~14,034 · [HTTP](SKILL-HTTP/pipe.md) ~12,152 tokens
 
 ## The FULL files
 
 Each one holds a start file and all 21 topic pages. Do not give one to an AI to read: it is more than many models can take in at once, and most of it has nothing to do with the task. They are good for searching with a tool such as `grep`, or for feeding a search index.
 
-- **Searching all CLI pages.** Take [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) (~259,976 tokens). SKILL-CLI.md and its 21 topic pages in one file.
-- **Searching all SDK pages.** Take [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) (~521,019 tokens). SKILL-SDK.md and its 21 topic pages in one file.
-- **Searching all HTTP pages.** Take [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) (~444,220 tokens). SKILL-HTTP.md and its 21 topic pages in one file.
+- **Searching all CLI pages.** Take [`SKILL-CLI-FULL.md`](SKILL-CLI-FULL.md) (~280,762 tokens). SKILL-CLI.md and its 21 topic pages in one file.
+- **Searching all SDK pages.** Take [`SKILL-SDK-FULL.md`](SKILL-SDK-FULL.md) (~539,943 tokens). SKILL-SDK.md and its 21 topic pages in one file.
+- **Searching all HTTP pages.** Take [`SKILL-HTTP-FULL.md`](SKILL-HTTP-FULL.md) (~461,947 tokens). SKILL-HTTP.md and its 21 topic pages in one file.
 
 Lengths are estimates in tokens, taken from the first line of each file.

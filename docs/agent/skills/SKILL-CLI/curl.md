@@ -1,4 +1,4 @@
-> _**CLI skill · `curl` namespace** · ~4,122 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `curl` namespace** · ~4,391 tokens · hoody-sdk v1.0.13_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -38,8 +38,8 @@ hoody curl run --url https://api.example.com/items --method POST --json '{"name"
 ```
 `--header NAME=VALUE` and `--form NAME=VALUE` repeat, one per header or field; `--form` encodes the values. `--json` takes `@file` too. Basic login: `--auth-user "$U" --auth-password "$PW" --auth-method basic`.
 
-- **Without `response` `json` you get only the target's body, not its status.** With it: `{ success, job_id, status_code, headers, body, is_binary, timing, metadata }`, where `body` is text.
-- **The CLI gives up after 30 s, but the request goes on to its end:** do not send a POST a second time. Send anything slower as a job (workflow 3).
+- **Without `response` `json` you get only the target's body, not its status.** With it: `{ success, job_id, status_code, headers, body, is_binary, timing, metadata }`, where `body` is text, or base64 when `is_binary` is true.
+- **The CLI gives up after 30 s, or 5 s after the request's own `--timeout <seconds>` when that is later, but the request can go on to its end:** do not send a POST a second time. Send anything slow with `--timeout` or as a job (workflow 3).
 
 ### 2. Log in, then go on with the same login
 
@@ -58,15 +58,18 @@ The login page again instead of the data means that the login failed. If the for
 ### 3. A long request or download in the background
 
 ```bash
-JID=$(hoody curl run --url https://example.com/big.iso --mode async --save --save-path big.iso --timeout 7200 -o json | jq -er .job_id) || exit 1
+S=; JID=$(hoody curl run --url https://example.com/big.iso --mode async --save --save-path big.iso --timeout 7200 -o json | jq -er .job_id) &&
 while S=$(hoody curl jobs list -o json | jq -r --arg id "$JID" '.items[] | select(.id == $id) | .status'); do
-  case "$S" in completed) break ;; failed|cancelled|'') echo "job: ${S:-unknown}" >&2; exit 1 ;; esac; sleep 5
+  case "$S" in completed) break ;; failed|cancelled|'') echo "job: ${S:-unknown}" >&2; break ;; esac; sleep 5
 done
-hoody curl storage get "by-job/$JID/big.iso" --out-file ./big.iso      # the stored copy stays until: hoody curl storage delete "by-job/$JID/big.iso" -y
+[ "$S" = completed ] && CODE=$(hoody curl jobs list -o json | jq -r --arg id "$JID" '.items[] | select(.id == $id) | .status_code // empty') &&
+{ [ -n "$CODE" ] || CODE=$(hoody curl jobs get "$JID" -o json | jq -r '.response.status_code // empty'); } &&      # only where the list has no status_code: this reads the whole file
+{ [ "$CODE" = 200 ] || { echo "the target answered HTTP ${CODE:-status unknown, the saved file can still be whole}" >&2; false; }; } &&      # completed can also be a saved error page
+hoody curl storage get "by-job/$JID/big.iso" --out-file ./big.iso      # the stored copy stays until you delete its job or run: hoody curl storage delete "by-job/$JID/big.iso" -y
 ```
-Without `--save`, `hoody curl jobs result get "$JID" --out-file ./result` gives the body. `hoody curl jobs cancel "$JID"` stops a job; `hoody curl jobs stream --job-id "$JID"` follows it.
+Without `--save`, `hoody curl jobs result get "$JID" --out-file ./result` gives the body. `hoody curl jobs cancel "$JID"` stops a job; `hoody curl jobs stream --job-id "$JID" --since 0` follows it, but does not end with the job: to wait, use the loop above.
 
-A POST goes the same way, with the method and JSON body of workflow 1. Retries after a transfer error, only for a request that may arrive twice: `--retry-count` (at most 5) and `--retry-delay` (seconds, at most 60; the nth retry waits n times that). A job that ends `completed` can still hold an HTTP error of the target: its status is `response.status_code` in `hoody curl jobs get`. Finished jobs are kept 7 days, saved files until you delete them.
+A POST goes the same way, with the method and JSON body of workflow 1. Retries after a transfer error, only for a request that may arrive twice: `--retry-count` (at most 5) and `--retry-delay` (seconds, at most 60; the nth retry waits n times that, all waits together at most 300 s). A job that ends `completed` can still hold an HTTP error of the target: its status is `status_code` in `hoody curl jobs list` or, where that is missing, `response.status_code` in `hoody curl jobs get`. Finished jobs are kept 7 days, saved files until you delete them or their job.
 
 ### 4. A request on a schedule
 
@@ -74,8 +77,8 @@ A POST goes the same way, with the method and JSON body of workflow 1. Retries a
 
 ```bash
 SID=$(hoody curl schedules create --cron '0 0 7 * * *' --request-url https://example.com/ping --request-job-name morning-ping -o json \
-  | jq -er 'select(.message == "Schedule created") | .schedule_id') || exit 1      # every day at 07:00 UTC; stops when the same one was there before: leave that alone
-hoody curl schedules get "$SID"                  # next_run
+  | jq -er 'select(.message == "Schedule created") | .schedule_id') &&      # every day at 07:00 UTC; ends here when the same one was there before: leave that alone
+hoody curl schedules get "$SID" &&               # next_run
 hoody curl jobs list -o json | jq -c --arg s "$SID" '.items[] | select(.schedule_id == $s) | {id, status, created_at}'      # what ran
 # pause (--enabled goes on): hoody curl schedules update "$SID" --no-enabled
 # for good: hoody curl schedules delete "$SID" -y
@@ -86,7 +89,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ### 5. Any request as one URL that can be opened
 
-`GET /api/v1/curl/request?url=<target, URL-encoded>&method=<verb>` on the kit URL runs the request and answers the JSON envelope. Body and headers go into the query: `json=`, `data=` (as written) or `data_base64=` (URL-safe base64, wins over both), and `header=Name: Value`, repeatable. A body without a `method` makes it a POST: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https%3A%2F%2Fapi.example.com%2Fevents&json=%7B%22event%22%3A%22X%22%7D&header=X-Request-Id:%20evt-1`
+`GET /api/v1/curl/request?url=<target, URL-encoded>&method=<verb>` on the kit URL runs the request and answers the JSON envelope. Body and headers go into the query, each value URL-encoded (a bare `&`, `+` or `#` changes it): `json=`, `data=` or `data_base64=` (URL-safe base64, wins over both), and `header=Name: Value`, repeatable. A body without a `method` makes it a POST: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https%3A%2F%2Fapi.example.com%2Fevents&json=%7B%22event%22%3A%22X%22%7D&header=X-Request-Id:%20evt-1`
 
 - **Whoever has such a URL can change it and send any request from this computer, and can read the tokens in it.** Use it for your own callers only, never in a chat or an email. Every opening runs the request again, a link preview too.
 - To give it to an outside service: only on the person's explicit yes to this exposure, and only after a password group for `curl` is set and a call without the password was refused (`SKILL-CLI.md § Proxy URLs`, "How to gate"). Example 1 pins one request behind an alias.
@@ -95,7 +98,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ## Quirks & gotchas
 
-- **Defaults:** `mode` is `sync`. `response` is `transparent` (only the target's body) for `curl run`, `json` for the GET URL. Redirects are followed in the GET URL unless `follow_redirects=false`.
+- **Defaults:** `mode` is `sync`. `response` is `transparent` (the target's own answer) for `curl run`, `json` for the GET URL. Redirects are followed in the GET URL unless `follow_redirects=false`.
 - **Cron:** a seventh field (year) and `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly` work; `@every 15m` does not. Every 15 minutes is `0 */15 * * * *`. The `cron` namespace uses the usual five fields instead.
 - **Schedules:** an update changes `cron`, `request` or `enabled`; what you do not send keeps its value, but `request` is replaced as a whole, so send all of its fields. One created paused has no `next_run` and does not run until enabled. Any other field is `400 INVALID_PARAMETER`.
 - **The computer itself is blocked as a target:** `localhost`, loopback and link-local addresses answer `400 destination blocked`. For a program on this computer use its Hoody URL.
@@ -111,8 +114,8 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ## Common errors
 
-- `504`: the target took too long; raise `timeout` (seconds, 1 to 7200). It holds for background jobs too.
-- Any other status of a transparent answer is the target's own (a `408` or `410` too).
+- `504` with the code `UPSTREAM_TIMEOUT`: the target took too long; raise `timeout` (seconds, 1 to 7200). It holds for background jobs too. `502` with `DNS_RESOLUTION_FAILED` or `UPSTREAM_ERROR`: the target was not reached or broke off.
+- Without such a `code` of this kit, the status of a transparent answer is the target's own (a `408`, `410`, `502` or `504` too).
 - `404 JOB_RESULT_NOT_READY`: still running, or finished without an answer of the target; look at the job's `status` and `error`.
 - `400 Invalid cron expression`: workflow 4, six fields.
 - `503 queue full`: too much at once; wait and try again.
@@ -157,12 +160,12 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody curl schedules delete` | destructive | Delete a schedule | `curl.schedules.delete` | `hoody curl schedules delete 770e8400-e29b-41d4-a716-446655440000` |
 | `hoody curl schedules get` | read | Get schedule details | `curl.schedules.get` | `hoody curl schedules get 770e8400-e29b-41d4-a716-446655440000` |
 | `hoody curl schedules list` | read | List all scheduled jobs | `curl.schedules.list` | `hoody curl schedules list --page 1 --limit 50` |
-| `hoody curl schedules update` | write | Change a schedule's cron expression, enabled state or request. Omitted fields keep their stored value; passing any request flag, such as --request-url, replaces the whole stored request | `curl.schedules.update` | `hoody curl schedules update 770e8400-e29b-41d4-a716-446655440000 --cron '0 */5 * * * *' --enabled` |
+| `hoody curl schedules update` | write | Change a schedule's cron expression, enabled state or request. Omitted fields keep their stored value; passing any request flag, such as --request-url, replaces the whole stored request | `curl.schedules.update` | `hoody curl schedules update 770e8400-e29b-41d4-a716-446655440000 --cron '0 */5 * * * *'` |
 | `hoody curl sessions cookies list` | read | Get session cookies only | `curl.sessions.listCookies` | `hoody curl sessions cookies list user-session-123` |
 | `hoody curl sessions delete` | destructive | Delete a session | `curl.sessions.delete` | `hoody curl sessions delete user-session-123` |
 | `hoody curl sessions get` | read | Get session details | `curl.sessions.get` | `hoody curl sessions get user-session-123` |
 | `hoody curl sessions list` | read | List all cookie sessions | `curl.sessions.list` | `hoody curl sessions list --page 1 --limit 50` |
 | `hoody curl storage delete` | destructive | Delete a saved file | `curl.storage.delete` | `hoody curl storage delete by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf` |
-| `hoody curl storage get` | read | Download a saved file | `curl.storage.get` | `hoody curl storage get by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf` |
+| `hoody curl storage get` | read | Download a saved file | `curl.storage.get` | `hoody curl storage get by-job/550e8400-e29b-41d4-a716-446655440000/report.pdf --out-file <out-file>` |
 | `hoody curl storage list` | read | List all saved downloads | `curl.storage.list` | `hoody curl storage list --page 1 --limit 50` |
 

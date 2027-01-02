@@ -1,4 +1,4 @@
-> _**CLI skill · `display` namespace** · ~8,589 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `display` namespace** · ~8,785 tokens · hoody-sdk v1.0.13_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -44,7 +44,7 @@ hoody --computer "$C" display open 10 --url   # prints the link for the person a
 ```
 
 - **It stopped because no window came?** `gimp &` gives the shell back at once, so its command does not fail when the program does. Do not hand out the link yet. Read what the program wrote in its terminal: `hoody --computer "$C" terminal sessions snapshot get 10`. `command not found`: it is not installed, ask before you install it. No message: it may be slow or its window has another class; look at `hoody display windows list` and go on from the wait step (the steps before it are done). Do not start it a second time before that.
-- **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
+- **Whoever has the link sees the screen, clicks, types and reads the clipboard,** and, without access rules, can reach the whole computer (terminal, files) from it. Give it only to people the person trusts with all of that.
 - The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `hoody display windows geometry get` says where it is (workflow 3 finds its id), or look at the whole screen once with `--max-width 1600` in place of the `region`.
 - One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
 - A whole desktop instead of one program: see "Open a program on "desktop 1"" below.
@@ -64,7 +64,7 @@ hoody --computer "$C" open desktop 1 --url   # only prints the link for the pers
 
 - Never start a screen of your own for it (`Xvfb`, `startxfce4`).
 - Never delete terminal 1601 or stop display 1601 to tidy up: that closes programs the person may be using, and unsaved work is lost. End only the program you started, by its pid.
-- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. With `display_ready: false`, delete terminal 1601 and run the first call again. Otherwise ask the person first: programs may be running there.
+- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. Ask the person first, also with `display_ready: false`: programs may be running in its shell. Then delete terminal 1601 and run the first call again.
 - Say that it is open on desktop 1 only when the last wait answered `true`. Otherwise say that it is not, and what you did try.
 - No window? Take a screenshot of display 1601: the program may be asking something first. Or it was already open on another screen and opened the file there (LibreOffice does).
 
@@ -73,14 +73,14 @@ hoody --computer "$C" open desktop 1 --url   # only prints the link for the pers
 ```bash
 hoody --computer "$C" display screenshots capture --display-id 10 --out-file /tmp/before.png   # or --base64 -o json: .image.data
 # Look at the picture first, then put a point of your own window in place of 120, 80:
-hoody --computer "$C" display input click --display-id 10 --x 120 --y 80 &&
+# Only a click: hoody --computer "$C" display input click --display-id 10 --x 120 --y 80. Not before typing: type clicks the point itself
 hoody --computer "$C" display input type --display-id 10 --x 120 --y 80 --text $'hello world\n' &&   # clicks there, types, \n presses Return
 hoody --computer "$C" display screenshots capture --display-id 10 --out-file /tmp/after.png
 ```
 
 - **A pixel of a full PNG screenshot is a click coordinate.** With a `region`, add its `x1` and `y1`. A scaled image needs its `source` rectangle (Example 2).
 - A `200` means that the click was delivered, not that the program acted on it: look again. There is no cheap change check: every capture is a full new one, and its `timestamp` is only the time in seconds.
-- `hoody display keyboard type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key) when a program drops characters.
+- `hoody display keyboard type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key; in all at most 4 s per line and 25 s per request, else a 400) when a program drops characters.
 
 ### 3. Find a window, focus it, press keys
 
@@ -106,7 +106,7 @@ hoody --computer "$C" display keyboard press --display-id 10 --keys ctrl+Home   
 
 ```bash
 hoody --computer "$C" display clipboard set --display-id 10 --text 'pasted text' &&
-hoody --computer "$C" display clipboard get --display-id 10 &&   # check that it is there: a write can fail
+hoody --computer "$C" display clipboard get --display-id 10 -o json | jq -e '.text == "pasted text"' &&   # false: the write failed, it stops here
 hoody --computer "$C" display keyboard press --display-id 10 --keys ctrl+v   # into the window with the focus (workflow 3)
 ```
 
@@ -153,7 +153,7 @@ hoody --computer "$C" display keyboard press --display-id 10 --keys ctrl+v   # i
 ## Common errors
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
-- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
+- `503 DISPLAY_NOT_AVAILABLE` — the display does not run or did not answer in time. A computer has none until a terminal session starts one (workflow 1). `details` can say more: `state` `x-live` means that programs and input work, but the viewer and screenshots do not; `reason` `dependency_missing` means that software is missing on the computer, and trying again does not help. When the message says that the display is still starting, try again in a few seconds.
 - `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. If it timed out (`details.help` says so), try again in a few seconds; if it happens again, open the display once in a browser, which makes its screen smaller. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
 - `404 SCREENSHOT_NOT_FOUND` on `hoody display screenshots get` or `hoody display screenshots latest get` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `hoody display screenshots capture`: `hoody display screenshots latest get` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).
@@ -228,14 +228,14 @@ hoody --computer "$C" display windows raise 4194307 --display-id 10 --sync
 | `hoody display geometry get` | read | Get display dimensions | `display.getGeometry` | `hoody display geometry get --display-id 10` |
 | `hoody display get` | read | Get display information and screenshots | `display.get` | `hoody display get --display-id 10` |
 | `hoody display health` | read | Service health check | `display.kit.getHealth` | `hoody display health` |
-| `hoody display input act` | write | Execute one action with optional screenshot | `display.input.act` | `hoody display input act --display-id 10 --action mouse/click --screenshot-delay 100` |
+| `hoody display input act` | write | Do one mouse or keyboard action and take a screenshot. The picture is only in -o json (`screenshot.image.data`) | `display.input.act` | `hoody display input act --display-id 10 --action mouse/click --screenshot-delay 100` |
 | `hoody display input batch act` | write | Execute a sequence of actions | `display.input.actMany` | `hoody display input batch act --display-id 10 --actions @actions.json` |
 | `hoody display input click` | write | Move cursor and click | `display.input.click` | `hoody display input click --display-id 10 --x 10 --y 10 --button 1` |
-| `hoody display input drag` | write | Drag from one position to another | `display.input.drag` | `hoody display input drag --display-id 10 --start-x 10 --start-y 10 --end-x 10 --end-y 10 --button 1` |
+| `hoody display input drag` | write | Drag from one position to another | `display.input.drag` | `hoody display input drag --display-id 10 --start-x 100 --start-y 100 --end-x 400 --end-y 100 --button 1` |
 | `hoody display input reset` | write | Emergency release all inputs | `display.input.reset` | `hoody display input reset --display-id 10` |
-| `hoody display input select` | write | Select a range via click + shift-click | `display.input.select` | `hoody display input select --display-id 10 --x 10 --y 10 --end-x 10 --end-y 10` |
+| `hoody display input select` | write | Select a range via click + shift-click | `display.input.select` | `hoody display input select --display-id 10 --x 100 --y 100 --end-x 400 --end-y 100` |
 | `hoody display input type` | write | Move, click, and type in one operation | `display.input.type` | `hoody display input type --display-id 10 --x 10 --y 10 --text Hello` |
-| `hoody display input wait` | write | Wait for a duration with optional screenshot | `display.input.wait` | `hoody display input wait --display-id 10 --ms 100 --screenshot` |
+| `hoody display input wait` | write | Wait for a duration. With --screenshot the picture is only in -o json (`screenshot.image.data`) | `display.input.wait` | `hoody display input wait --display-id 10 --ms 100 --screenshot` |
 | `hoody display keyboard down` | write | Hold a key down | `display.keyboard.down` | `hoody display keyboard down --display-id 10 --key Shift_L --hold-ms 100` |
 | `hoody display keyboard press` | write | Press key combinations | `display.keyboard.press` | `hoody display keyboard press --display-id 10 --keys ctrl+l --clear-modifiers` |
 | `hoody display keyboard type` | write | Type a string of text | `display.keyboard.type` | `hoody display keyboard type --display-id 10 --text Hello --clear-modifiers` |
@@ -268,7 +268,7 @@ hoody --computer "$C" display windows raise 4194307 --display-id 10 --sync
 | `hoody display windows minimize` | write | Minimize a window | `display.windows.minimize` | `hoody display windows minimize 100 --display-id 10 --sync` |
 | `hoody display windows move` | write | Move a window | `display.windows.move` | `hoody display windows move 100 --display-id 10 --x 10 --y 10 --sync` |
 | `hoody display windows raise` | write | Raise a window to the top | `display.windows.raise` | `hoody display windows raise 100 --display-id 10 --sync` |
-| `hoody display windows resize` | write | Resize a window | `display.windows.resize` | `hoody display windows resize 100 --display-id 10 --width 10 --height 10 --sync` |
+| `hoody display windows resize` | write | Resize a window | `display.windows.resize` | `hoody display windows resize 100 --display-id 10 --width 800 --height 600 --sync` |
 | `hoody display windows restore` | write | Restore (un-minimize) a window | `display.windows.restore` | `hoody display windows restore 100 --display-id 10 --sync` |
 | `hoody display windows search` | read | Search for windows by pattern | `display.windows.search` | `hoody display windows search --display-id 10 --pattern Firefox --name` |
 | `hoody display windows stream` | read | Follow window changes as they happen (Server-Sent Events) | `display.windows.stream` | `hoody display windows stream --display-id 10` |

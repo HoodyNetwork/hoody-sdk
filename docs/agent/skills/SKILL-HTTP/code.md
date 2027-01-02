@@ -1,4 +1,4 @@
-> _**HTTP skill · `code` namespace** · ~5,637 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `code` namespace** · ~5,923 tokens · hoody-sdk v1.0.13_
 
 # `code` — VS Code in the browser, per computer
 
@@ -53,7 +53,7 @@ echo "https://${P}-${C}-code-1.${N}.computers.hoody.com/?folder=/home/user/myrep
 
 ### 3. Stage a VSIX, apply it, confirm it installed
 
-**Has `code` a password** (Example 4)? Then every call here needs it, the one for the page's frame too: add `-u "<user>:<password>"` to each `curl`.
+**Has `code` a password** (Example 4)? Then every call here needs it, the one for the page's frame too: add `-K <(printf 'user = "%s"\n' "$(sed 's/[\\"]/\\&/g' <file with user:password>)")` to each `curl`.
 
 ```bash
 KIT="https://${P}-${C}-code-1.${N}.computers.hoody.com"
@@ -68,12 +68,12 @@ curl -sS --fail-with-body -X POST "$KIT/api/v1/code/extensions/install" \
 # 2. restart the instance. The page's frame does the installing
 FRAME=$(curl -sS "$KIT/?restart=true" | grep -o '//[^"]*/api/v1/code/' | head -1) && curl -sS -o /dev/null -w '%{http_code}\n' "https:${FRAME:?no editor page}" &&   # 302: loaded
 # 3. confirm: status "running" and installedVersion equal to a stagedVersion that is not null
-curl -sf "$KIT/api/v1/code/extensions/list" \
+curl -sSf "$KIT/api/v1/code/extensions/list" \
   | jq '[.observed.extensions[]? | select(.logicalKey == "acme.internal-tools") | {status, stagedVersion, installedVersion}]'
 ```
 
 - A person can do step 2 in a browser: open the URL with `restart=true`, once.
-- `stale` is normal after step 1 and in the first moments after step 2: ask again. `failed` usually means that nobody has loaded the page's frame yet: do that as in step 2, but without `restart=true` in the URL, and ask again. `observed.status` `unavailable`: nothing can be concluded. The version numbers do not show that the extension activated.
+- `stale` is normal after step 1 and in the first moments after step 2: ask again. `failed` usually means that nobody has loaded the page's frame yet: do that as in step 2, but without `restart=true` in the URL, and ask again. Still `failed`, with an `installedVersion` newer than the `stagedVersion`: the editor keeps the newer one, and staging an older one changes nothing. Still `failed` otherwise: the extension may need a newer VS Code than this editor has (`GET /api/v1/code/version`, `editor.vscodeVersion`). Starting again does not help then: stage an older version of it, with `"allowDowngrade":true`. `observed.status` `unavailable`: nothing can be concluded. The version numbers do not show that the extension activated.
 - The staged file is shared: every other instance installs it at its own next start.
 - Without the API: put the `.vsix` on the computer with the `files` skill, then in the editor Extensions view → `…` → "Install from VSIX…".
 
@@ -99,7 +99,7 @@ A `200` means the instance was stopped, or its start was cancelled before a proc
 - The query string on the entry path is capped at 8192 bytes; a longer one is answered `400` and starts nothing.
 - The page embeds the editor from a separate host of the computer. That host is editor transport, not part of the kit API: use the `code-N` URL.
 - Staging is not installation. The editor installs staged extensions only while an instance starts, and the stage directory is shared, so one stage reaches every instance at its next start.
-- A stage that lands while an instance is starting can be installed with one version's details and another's contents. `GET /api/v1/code/extensions/list` reads only the installed version number, so it may not reveal that pairing; restarting the instance installs whatever is staged then. Stage before starting an instance.
+- A stage that lands while an instance is starting can be installed with one version's details and another's contents. `GET /api/v1/code/extensions/list` reads only the installed version number, so it may not reveal that pairing; restarting the instance installs whatever is staged then, unless a newer version is installed. Stage before starting an instance.
 - `GET /api/v1/code/extensions/list` keeps `desired` (what is staged) and `observed` (what this instance appears to have) apart. A section that could not be read reports `status: "unavailable"` and has no `extensions` key at all, and `partial` is then true.
 - An observed entry's `status` is `running` (the instance is running and its installed version equals the staged version, or the extension is installed with nothing staged for it), `stale` (normal between a stage and the next start), `failed` (started after the stage and still lacks it), `stopped` or `unavailable`. `running` is a version comparison, not proof that the extension activated. Match entries on `logicalKey`, the lowercased `publisher.name`.
 - For extensions there are only `list` and `install`: no call removes or unstages one.
@@ -116,7 +116,7 @@ A `200` means the instance was stopped, or its start was cancelled before a proc
 - `400` HTML page from the entry path: exactly one of `folder` and `id` carried a value, `id` is not an unsigned decimal integer or was sent twice, `id` exceeds `65535 - basePort`, or the query is over 8192 bytes. On a `code-N` host the edge fills `id`, and fills the default `folder` only when the `folder` key is absent, so an explicit empty `?folder=` still gets this `400`.
 - `409` from the entry path: the instance's port is held by a process the orchestrator did not start. Retrying does not help until it is released.
 - `503` from the entry path: the instance failed to start, was cancelled or did not become ready in time, exited or stopped before it was ready, or the orchestrator is shutting down. Worth retrying once the condition clears.
-- `POST /api/v1/code/extensions/install` errors carry a stable `error` code: `destination-refused` (`403`, the URL is outside the fetch policy; do not publish a private file to get around it, install it as at the end of workflow 3), `downgrade-refused` (`409`), `not-a-vsix` (`422`), `upstream-error` (`502`, may be retried), `upstream-timeout` (`504`), `installs-at-capacity` (`503`, honour `Retry-After`), `insufficient-storage` (`507`), `extension-too-large` (`413`, the archive is over the size limit). Branch on `error`, not on the message.
+- `POST /api/v1/code/extensions/install` errors carry a stable `error` code: `destination-refused` (`403`, the URL is outside the fetch policy; do not publish a private file to get around it, install it as at the end of workflow 3), `downgrade-refused` (`409`), `not-a-vsix` (`422`), `editor-too-old` (`422`, newer `code` programs only: the extension needs a newer VS Code, nothing was staged; take an older version of it), `upstream-error` (`502`, may be retried), `upstream-timeout` (`504`), `installs-at-capacity` (`503`, honour `Retry-After`), `insufficient-storage` (`507`), `extension-too-large` (`413`, the archive is over the size limit). Branch on `error`, not on the message.
 - Either extensions operation can return `invalid-selector` (`400`, an `id` the service cannot parse) or `internal-error` (`500`). Only `POST /api/v1/code/extensions/install` reads a request body, so only it returns `invalid-request` (`400`, malformed body or `url`), `unsupported-media-type` (`415`, body not sent as `application/json`) and `request-too-large` (`413`, body over the limit).
 - `404` with `error: "unknown-instance"` from either extensions operation means the service has no extensions directory configured, despite the code's name; retrying with another instance id does not help. An instance that was never started answers 200, not 404: `instance.state` is `stopped` and `observed.status` is `unavailable`.
 - `503` from `GET /api/v1/code/extensions/list` carries the normal result body with `desired.status: "unavailable"`: the staged set could not be read. `observed` is then normally `unavailable` too (a `reason`, no `extensions`), because it is compared with the staged set: it says nothing about what is installed.
@@ -147,8 +147,8 @@ Name the extension as `publisher.name`, no version. The entry page forwards the 
 
 ```bash
 KIT="https://${P}-${C}-code-1.${N}.computers.hoody.com"
-curl -sf "$KIT/status" | jq '{basePort: .orchestrator.basePort, instances: [.instances[] | {id, port, folder, uptime}]}'
-curl -sf "$KIT/api/v1/code/version" | jq '{orchestrator: .orchestrator.version, editor: .editor.version, vscode: .editor.vscodeVersion, status: .editor.status}'
+curl -sSf "$KIT/status" | jq '{basePort: .orchestrator.basePort, instances: [.instances[] | {id, port, folder, uptime}]}'
+curl -sSf "$KIT/api/v1/code/version" | jq '{orchestrator: .orchestrator.version, editor: .editor.version, vscode: .editor.vscodeVersion, status: .editor.status}'
 ```
 
 An instance that has not been opened since the service started is simply absent from `instances`.
@@ -159,15 +159,17 @@ An instance that has not been opened since the service started is simply absent 
 
 ```bash
 KIT="https://${P}-${C}-code-1.${N}.computers.hoody.com"
+(
 # 1. Health — {status:"ok", service:"hoody-code", built, started, memory, fds, pid, ip, userAgent}
-HEALTH=$(curl -sf --max-time 30 "$KIT/api/v1/code/health" | jq -r .status)
+HEALTH=$(curl -sSf --max-time 30 "$KIT/api/v1/code/health" | jq -r .status)
 [ "$HEALTH" = "ok" ] || { echo "service unhealthy"; exit 1; }
 # 2. Extension — observed on this instance, running, and at the staged version (installed-only entries are `running` too):
-curl -sf --max-time 30 "$KIT/api/v1/code/extensions/list" \
+curl -sSf --max-time 30 "$KIT/api/v1/code/extensions/list" \
   | jq -e '.observed.status == "ok"
            and any(.observed.extensions[]?; .logicalKey == "saoudrizwan.claude-dev" and .status == "running" and .stagedVersion != null and .installedVersion == .stagedVersion)' >/dev/null \
   || { echo "extension not installed on instance 1"; exit 1; }
 echo "smoke PASS"
+)
 ```
 
 An instance that has not started since the rebuild is stopped. If its extensions directory exists and can be read, every entry reports `stopped`, including a staged version it has not installed yet. An instance that has never started has no such directory, so `observed.status` is `unavailable` and there is no `extensions` array. A running instance that has not installed the stage reports `stale` (`failed` if it started after the stage and its install grace has passed). Open the instance's URL once before the check, from a script with its frame (workflow 3, step 2, without `restart=true`).
@@ -186,7 +188,7 @@ HTML does not expand shell variables: in the `src` URLs below, replace `PROJECT_
   allow="clipboard-read; clipboard-write; cross-origin-isolated"
 ></iframe>
 
-<!-- Single extension only (no IDE chrome) — Cline as a service -->
+<!-- Single extension only (no IDE chrome) — Cline as a service. Install it in that instance first (workflow 3), else the file explorer opens -->
 <iframe
   src="https://PROJECT_ID-COMPUTER_ID-code-1.SERVER.computers.hoody.com/?extension=saoudrizwan.claude-dev&folder=/home/user/myrepo"
   style="width:100%;height:100vh;border:0"
@@ -196,21 +198,21 @@ HTML does not expand shell variables: in the `src` URLs below, replace `PROJECT_
 
 To keep the `computerId` out of the URL you hand out (the embedded editor can still reveal the computer identifiers in the page source), create a proxy alias on the `code` service with the landing query as its `target_path`, and use the URL the call returns. Leave `id` out of the target: the alias's `index` picks the instance, and a target query naming `id` is refused with `404 ALIAS_TARGET_QUERY_FORCED_KEY`. The alias is open as soon as it exists. **So put the password on first, then make the address,** both only on the person's yes. In the access rules and in the alias the editor's name is `code`; the alias takes `index` 1 (a `port` is ignored). The random ending keeps the name from being guessed, but whoever gets the address and opens the editor has the computer's files and terminals. The `folder` (and `extension`) in the target is a landing preference only: the editor opens there, but it does not confine the session, and anyone using the editor can open any other folder the computer user can read.
 
-**First the password.** `file_version` in the first answer is the `N`, and each write raises it by one. Is there a group `editor` already? Take another name: a `set` replaces it.
+**First the password.** `file_version` in the first answer is the `N`, and each write raises it by one. Is there a group `site-02-login` already? Take another number of up to five digits: a `set` replaces it, and the read hides other names that only the project uses. Take no password of exactly 64 hex characters (`openssl rand -hex 32`): it is taken for a ready-made hash, and the login fails. A group there that already opens `code`, also by `*`, still opens it without the password: ask who keeps access.
 
 ```http
 GET /api/v1/computers/{id}/proxy/permissions/effective
 
-PUT /api/v1/computers/{id}/proxy/permissions/groups/editor/password
+PUT /api/v1/computers/{id}/proxy/permissions/groups/site-02-login/password
 If-Match: file:v<N>
 { "username": "…", "password": "…", "salt": "<random>" }
 
-PUT /api/v1/computers/{id}/proxy/permissions/permissions/editor
+PUT /api/v1/computers/{id}/proxy/permissions/permissions/site-02-login
 If-Match: file:v<N+1>
 { "program": "code", "access": true }
 ```
 
-Then open `https://{P}-{C}-code-1.{N}.computers.hoody.com/` without the password until it answers 401. This closes the editor on every instance and no other program: the computer's terminal, files and other programs stay as open as before to whoever knows their addresses (`api` skill, workflow 2).
+Then open `https://{P}-{C}-code-1.{N}.computers.hoody.com/` without the password until it answers 401, for up to 90 seconds. Still no 401? Stop, make no address, and read the effective rules again. This closes the editor on every instance and no other program: the computer's terminal, files and other programs stay as open as before to whoever knows their addresses (`api` skill, workflow 2).
 
 **Then the address:**
 

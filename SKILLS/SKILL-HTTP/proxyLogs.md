@@ -1,4 +1,4 @@
-> _**HTTP skill · `proxyLogs` namespace** · ~6,550 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `proxyLogs` namespace** · ~6,640 tokens · hoody-sdk v1.0.13_
 
 # `proxyLogs` — Per-computer request/response/event log query, stats, and SSE tail
 
@@ -36,7 +36,7 @@ KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
 curl -sSf "$KIT/_logs?last=50&source=edge&kind=request" | jq -r '.entries[] | "\(.tsIso) \(.status // "-") \(.method) \(.url)"'
 ```
 
-The newest 50 requests of this computer, the oldest of them first. Keep `source=edge&kind=request` whenever you list or count visits, in the statistics too: without them one visit is several entries. Older ones: `limit` with `offset`. Who opened the person's own website on port 3000: add `&path=-http-3000.` and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `&path=<host name>`. A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
+The newest 50 requests of this computer, the oldest of them first. Keep `source=edge&kind=request` whenever you list or count visits, in the statistics too: without them one visit is several entries. Older ones: `limit` with `offset`. Who opened the person's own website on port 3000: add `&path=-http-3000.` and print `.clientIp` too. Visitors who came through an alias, a hoody.link name or an own domain are not in it: read once more for each, with `&path=<host name>`, and for each earlier port that the site had in that time (only for the hours when it had it: another site may have used that port before or after). A certain day: `sinceMs` and `untilMs`, in Unix milliseconds.
 
 ### 2. Failed requests, with what the server answered
 
@@ -70,7 +70,7 @@ Only the person's own website on port 3000: add `path=-http-3000.`. Only one kit
 - `traceId` is per log source: an entry of Hoody's proxy carries the proxy's hex request ID, and the `request`/`response` pair of a kit shares a UUID of its own. Entries from the proxy and from a kit, or from different kits, never share one.
 - `level` takes one or more of `debug`, `info`, `warn`, `error` as ONE comma-separated value on the kit URL (`level=warn,error`). A repeated `level` key, an empty item in a list (`warn,`) or an unknown level is refused with 400 `INVALID_QUERY_PARAMETER`; a bare `level=` is treated as no `level` filter.
 - `serviceName` and `traceId` are applied by `GET /_logs` on the kit URL before `last`, `limit` and `offset`, so a page holds only matching entries and `total` counts only those (so do the other filters listed in the intro to Examples). `serviceName` also filters `GET /_logs/stream`. Public Bot calls are logged under `serviceName=bots`; a request to a port of your own (`http-3000`) has no `serviceName`: find it with `path` and the text `-http-3000.`
-- Every `GET /_logs` read returns `{entries,total,limit,offset}`. `last=N` returns the newest N entries (N is at most 1000; a smaller `limit` caps it further only on a read with no `afterId`, time filter or body option, otherwise `last` alone sets the count), oldest first, in one response (`total` is the number returned, `offset` does not apply, and `last` wins over `afterId`); it returns fewer only when fewer matching entries are retained, or when a text search ended early (`incomplete: true`). Every entry carries its row `id`, so pass the last one as `afterId` to follow on. `afterId` always reads the full retained history: oldest first, `total` counts every entry after the cursor and `offset` pages through them.
+- Every `GET /_logs` read returns `{entries,total,limit,offset}`. `last=N` returns the newest N entries (N is at most 1000; a smaller `limit` caps it further only on a read with no `afterId`, time filter or body option, otherwise `last` alone sets the count), oldest first, in one response (`total` is the number returned, `offset` does not apply, and `last` wins over `afterId`); it returns fewer only when fewer matching entries are retained, or when a text search ended early (`incomplete: true`). Every entry carries its row `id`, so pass the greatest one as `afterId` to follow on. `afterId` always reads the full retained history: oldest first, `total` counts every entry after the cursor and `offset` pages through them.
 - A search by `path` or `botUrl` can end early: `incomplete: true` means that a short or empty page is not the end, and `total` is then only the most there can be. Send its `continueId` as `beforeId` (as `afterId` on an `afterId` read without `last`), with the same filters and without `last` or `offset`. `dataOmitted: true` means that later entries came without their `data`: ask for a smaller page.
 - `includeRequestBody`/`includeResponseBody` default `false`.
 - The resume buffer holds at most 2,000 frames and 8 MiB, sometimes less; past it you get `event: gap`.
@@ -80,7 +80,7 @@ Only the person's own website on port 3000: add `path=-http-3000.`. Only one kit
 
 ## Common errors
 
-- 403 — the computer's proxy policy refuses logs to this caller: a default-deny policy with no group grant of `logs: true` that the caller meets, or a rule that refuses them (permission / blocked-path gate). Do not open the logs for yourself: tell the person.
+- 403 — no such computer here (check the project and computer id in the address first), or the computer's proxy policy refuses logs to this caller: a default-deny policy with no group grant of `logs: true` that the caller meets, or a rule that refuses them (permission / blocked-path gate). Do not open the logs for yourself: tell the person.
 - 429 — rate limit on log reads (list, getStats, stream), counted per computer, 30 per minute by default → `{error:"rate_limited"}` with `Retry-After: 2`; back off. A 429 `{error:"audit_quota_exceeded"}` with `Retry-After: 60` means too many log reads for now: wait at least that long. 503 `audit_write_blocked` or `audit_write_failed`: retry later.
 - Anything under `/_logs/` other than the three reads above is not part of the kit surface (404).
 - The kit-URL log paths accept `GET` and `HEAD` for reads. `OPTIONS` is answered separately as a CORS preflight (200, no log data) while the computer's proxy permissions allow requests (with the proxy switched off or an invalid permission file it is refused like any other request); any other method gets `405` with `Allow: GET, HEAD`.
@@ -109,7 +109,7 @@ The command is in workflow 1; to read on from there: §3. `kind`, `level` and `s
 
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
-curl -s "$KIT/_logs?minStatus=400&maxStatus=599&limit=200" | jq '.entries | sort_by(.id) | reverse'
+curl -sSf "$KIT/_logs?minStatus=400&maxStatus=599&limit=200" | jq '.entries | sort_by(.id) | reverse'
 ```
 
 ### 3. Walk the full window with an `afterId` cursor (oldest → newest)
@@ -124,7 +124,7 @@ walk_logs() {
   local after=0 tries=0 page count
   while :; do
     # -f: an HTTP error (429, 403) fails here instead of reading as an empty page.
-    if page=$(curl -sf "$KIT/_logs?afterId=${after}&limit=500") \
+    if page=$(curl -sSf "$KIT/_logs?afterId=${after}&limit=500") \
        && count=$(printf '%s' "$page" | jq -e 'select(.failed != true) | .entries | arrays | length'); then
       tries=0
     else
@@ -146,7 +146,7 @@ walk_logs
 
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
-curl -s "$KIT/_logs/stats" | jq '{
+curl -sSf "$KIT/_logs/stats" | jq '{
   total,
   warn_pct: (if .total > 0 then ((.byLevel.warn // 0) / .total * 100 | floor) else 0 end),
   noisiest: (.byService | to_entries | sort_by(-.value) | .[:3])
@@ -160,13 +160,13 @@ curl -s "$KIT/_logs/stats" | jq '{
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
 TID=354a5a0222e7107c46ae2851ded57fa6      # the traceId of an entry; an empty one filters nothing
-curl -s "$KIT/_logs?traceId=$TID&includeRequestBody=true&includeResponseBody=true" \
+curl -sSf "$KIT/_logs?traceId=$TID&includeRequestBody=true&includeResponseBody=true" \
   | jq '.entries | sort_by(.tsMs)'
 ```
 
 ### 6. Live-tail with SSE and resume after disconnect
 
-**Goal:** stream new log entries as they happen, and resume after a network blip. Live frames carry an `id:` line holding an increasing integer cursor; the initial replay frame may be `data: [...]` with no `id:` line, so seed your cursor only after you see the first `id:` line. Resume by sending `Last-Event-ID: <last>` on reconnect. The resume is complete only while your cursor is still in the server's replay buffer: when it is not, the first frame is `event: gap` (no `id:`, data `{"after","resumedFrom"}`), and the entries in between are NOT replayed. Treat `gap` as a control event, not a log entry: backfill with `GET /_logs` (`afterId` = the greatest entry row `id` you already processed, with the stream's filters kept; read every page and deduplicate by row `id`, because producer timestamps can arrive out of order, so a `sinceMs` window can miss rows), then carry on with the stream. `event: purged` carries an `id:` and `data: {}`: advance the cursor past it, but it is not an entry. On `event: reset` clear your cursor and reconnect fresh; on `event: scope-destroyed` exit cleanly — this log scope was destroyed (the computer may still exist).
+**Goal:** stream new log entries as they happen, and resume after a network blip. Live frames carry an `id:` line holding an increasing integer cursor; the initial replay frame may be `data: [...]` with no `id:` line, so seed your cursor only after you see the first `id:` line. Resume by sending `Last-Event-ID: <last>` on reconnect. The resume is complete only while your cursor is still in the server's replay buffer: when it is not, the first frame is `event: gap` (no `id:`; its data holds `after` and, when there is one, `resumedFrom`), and the entries in between are NOT replayed. Treat `gap` as a control event, not a log entry: backfill with `GET /_logs` (`afterId` = the greatest entry row `id` you already processed, with the stream's filters kept; read every page and deduplicate by row `id`, because producer timestamps can arrive out of order, so a `sinceMs` window can miss rows), then carry on with the stream. `event: purged` carries an `id:` and `data: {}`: advance the cursor past it, but it is not an entry. On `event: reset` clear your cursor and reconnect fresh; on `event: scope-destroyed` exit cleanly — this log scope was destroyed (the computer may still exist).
 
 A live or replayed frame (one entry) larger than 256 KiB is replaced by a stub that keeps the entry's row `id` and carries `truncated: true` and `originalFrameBytes`. The initial replay array has its own byte budget instead, so it can exceed 256 KiB as a whole. To get the full entry, read that row with the list call, `limit` 1 and `afterId` set to the stub's `id` minus 1 (`afterId` is exclusive, so passing `id` itself skips the row) (add `includeRequestBody` / `includeResponseBody` for its stored bodies, which the list leaves out by default) and check that the returned entry's `id` matches; the SSE `id:` line is a different cursor from this row id. If the row cannot be read, report the missing entry instead of treating the stub as complete.
 
@@ -175,7 +175,8 @@ KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
 # Send Last-Event-ID only once you hold a real cursor. Any non-empty value, "0"
 # included, is parsed as a cursor: it replays the buffered frames after it and can
 # raise a spurious `event: gap`. Leave LAST unset on a first connect or after a reset.
-# -m 300: five minutes; without it the stream does not end by itself.
+# -m 300: five minutes at most. The server can cut the connection earlier (after 4 MiB by default):
+# connect again with LAST set to the last `id:` you got.
 curl -sSfN -m 300 -H 'Accept: text/event-stream' \
   ${LAST:+-H "Last-Event-ID: $LAST"} \
   "$KIT/_logs/stream?level=warn"
@@ -191,7 +192,7 @@ curl -sSfN -m 300 -H 'Accept: text/event-stream' \
 
 ```bash
 KIT="https://${P}-${C}-logs-1.${N}.computers.hoody.com"
-curl -s "$KIT/_logs?level=warn&limit=20&includeRequestBody=true&includeResponseBody=true" \
+curl -sSf "$KIT/_logs?level=warn&limit=20&includeRequestBody=true&includeResponseBody=true" \
   | jq '.entries[] | select(.bodyTruncated != true) | {
       id, tsIso, status, url,
       reqBody: (.requestBody // null),

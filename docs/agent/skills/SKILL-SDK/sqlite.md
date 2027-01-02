@@ -1,4 +1,4 @@
-> _**SDK skill · `sqlite` namespace** · ~14,216 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `sqlite` namespace** · ~14,481 tokens · hoody-sdk v1.0.13_
 
 # `sqlite` — SQLite HTTP API
 
@@ -74,10 +74,10 @@ One call reads and writes in one step, so no count is lost. Never read, add and 
 ```typescript
 const { data: r } = await client.sqlite.kv.increment('visits', { db, create_db_if_missing: true, delta: 1 });      // r.value; kv.decrement goes down
 await client.sqlite.kv.arrays.push('queue', { job: 7 }, { db });
-const job = await client.sqlite.kv.arrays.pop('queue', { db });      // takes the last element, the newest one
+const { data: { value: job } } = await client.sqlite.kv.arrays.pop('queue', { db });      // takes the last element, the newest one
 ```
 
-The delta is a positive integer (else `400`). A call you repeat after a lost answer counts twice, unless both carry the same `idempotencyKey` option. To let a key that exists vanish after a day: `client.sqlite.kv.setTtl('visits', { db, ttl: 86400 })`.
+The delta is a positive integer (else `400`). A call you repeat after a lost answer counts twice, unless both carry the same `idempotencyKey` option (remembered for 24 hours by default, sometimes less). To let a key that exists vanish after a day: `client.sqlite.kv.setTtl('visits', { db, ttl: 86400 })`.
 
 ### 4. Change a value only if nobody else did
 
@@ -86,7 +86,7 @@ The expected value goes along; if the key holds another one by then, the answer 
 ```typescript
 const cur = await client.sqlite.kv.get('config', { db });
 await client.sqlite.kv.set('config', { version: 2 }, { db, ifValue: JSON.stringify(cur.data) });
-await client.sqlite.kv.set('config', { version: 1 }, { db, ifNoneMatch: '*' });      // only if the key does not exist yet
+await client.sqlite.kv.set('config', { version: 1 }, { db, ifNoneMatch: '*' });      // instead of the lines above, for a key that does not exist yet
 ```
 `ifValue` compares the value, `ifMatch` the ETag.
 
@@ -136,6 +136,8 @@ In the answer of the read, `results` holds `null` for a missing key, `{content_t
 
 ### 8. Back up, check, restore or delete a database
 
+On a standard computer the copy made here belongs to root, and `user` cannot read it. Opening a database through this kit, for a backup too, can also switch it to WAL for good and put `-wal` and `-shm` files beside it. For an app's own database that should stay as it is, or a copy that `user` can read, run this as `user` in a terminal instead, with the full path of the file the app really uses and a new name for the copy: `sqlite3 -readonly <file> "VACUUM INTO '/home/user/app-backup.db'"` (without `-readonly` a wrong path makes an empty database and copies that).
+
 ```typescript
 await client.sqlite.databases.runMaintenance({ op: 'vacuum_into', dest_path: '/hoody/databases/app-backup.db' }, { db });      // a copy; 409: that file exists already, take another name
 const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }, { db });      // check.data.result 'ok': not damaged
@@ -154,12 +156,12 @@ const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }
 
 - **Never give a person a URL of this kit, also not a `/query` one:** whoever has it can read and change every database on the computer. Write the rows into your reply or hand over a file. The kit checks no credential of its own; the computer's proxy rules do (401 or 403 without the credential they ask for, see `SKILL-SDK.md § Kit URLs as credentials`).
 - **Paths.** A bare name (also `./app`) is `/hoody/databases/app.db`. Any other relative path (`data/app.db`) is refused. `~` means `/root`, not `/home/user`. `:memory:` and a symlink as the file itself are refused.
-- **An absolute folder instead of a file** makes the key-value calls keep each key as a file in it (directory mode); expiry and compare-and-swap on the value are not available there. Its own `.hoody_sqlite/cache.db` can be neither created nor deleted as a database (`400 INVALID_DB_PATH`).
+- **An absolute folder instead of a file** makes the key-value calls keep each key as a file in it (directory mode); only get, set, delete, exists and list work there, without expiry, idempotency key or compare-and-swap (a set takes only `If-None-Match: *`). Its own `.hoody_sqlite/cache.db` can be neither created nor deleted as a database (`400 INVALID_DB_PATH`).
 - **Transaction items carry exactly one of `"query"` or `statement`** (`sql` is another name for `statement`). A `statement` answers `rowsUpdated`, or rows when its SQL produces them (`RETURNING`); with `valuesBatch` only `rowsUpdatedBatch`, one count per row. `values` and `valuesBatch` exclude each other, and a `"query"` takes no `valuesBatch`. Limits: 10k items, 100k rows per `valuesBatch`, 1M rows in all.
 - **`"noFail": true` on an item goes on after it fails:** the call answers `200` and that item `{ "success": false, "error", "code" }`. With `valuesBatch`, rows whose values do not fit are left out and listed in `rowErrors` while `success` stays `true`, so look at it. A conflict that rolls back the transaction itself (`INSERT OR ROLLBACK`, `RAISE(ROLLBACK)`) still ends the call with `409` and nothing kept.
 - **The read-only query takes one SELECT, or a WITH without a write word.** Any PRAGMA, VACUUM, ATTACH and any `;` are refused, a trailing one or one inside a text included. The SQL may also be URL-safe base64. It stops at 10 000 rows, like a `"query"` item.
 - **`sql.query` and `sql.run`** resolve without the envelope. `run` with SQL that gives rows answers `{ rowsUpdated, rows, truncated? }`, where `rowsUpdated` counts the returned rows. They take `create_db_if_missing` and the usual request options, not `rawResponse`, `responseType` or `cache`.
-- **`kv.set` stores the JavaScript value as JSON**, a string included, so `'123'` stays a string. Do not `JSON.stringify` first: that stores text, not the object. For raw text pass `contentType: 'text/plain'` (`'application/octet-stream'` for bytes); at a `path` the raw text must itself be JSON (`400 Invalid JSON value`), and a key that holds something other than JSON is refused (`400 Nested SET requires JSON content-type`).
+- **`kv.set` stores the JavaScript value as JSON**, a string included, so `'123'` stays a string. Do not `JSON.stringify` first: that stores text, not the object. For raw text pass `contentType: 'text/plain'` (`'application/octet-stream'` for bytes); at a `path` the raw text must itself be JSON (`400 Invalid JSON value`), and a key that holds something other than JSON is refused (`400 Nested SET requires JSON content-type`), while a missing or mistyped key is created with only that field.
 - The SDK checks values before it sends: a fractional `timeout`, a history `limit` above 1000 or a `delta` below 1 throws `ValidationError`.
 - **History is on by default.** A write with `history: false` records only that it happened: it shows as `UNRECORDED`, and reads of the past or rollbacks that need it answer `409 TIME_TRAVEL_CHAIN_GAP`; the reads of a whole table leave such keys out and name them in `gap_keys`. `candidate_truncated: true` means the scan stopped at its cap, so keys may be missing. At most 50 000 changes per key can be replayed.
 - **A failed delete of a database.** `503 DATABASE_BUSY`: others still use it, repeat it. `500 DELETE_INCOMPLETE` lists `files_removed` and leaves the database file: repeat it once the cause is gone (a companion file that is not a regular file has to be removed first). `404 DATABASE_NOT_FOUND`: no such file. A folder or another kind of file is `400` and stays.
@@ -174,7 +176,7 @@ const check = await client.sqlite.databases.runMaintenance({ op: 'quick_check' }
 - `400 GET /query only accepts read-only SELECT/WITH queries …`: also for text that is no SELECT at all, and for one with a `;` in it, at the end too.
 - `400 items[0].value must be a string`: workflow 7.
 - `409 TIME_TRAVEL_CHAIN_GAP`: a change that was not recorded, or was pruned, lies in between.
-- A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (a key table this server cannot record), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
+- A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (the SQL names or reads the kit's own `hoody:kv_*` tables or SQLite's table of row numbers, or the file is open under another path), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
 
 ## Related namespaces
 
@@ -929,11 +931,12 @@ client.sqlite.kit.getHealth(options?: { verbose?: boolean })
 - `kvBatchDeleteItem` — `{ if_match: string, key*: string }`
   - `if_match` — Delete this key only if its current ETag is one of these (a comma-separated list of strong entity-tags, as in the If-Match header), or "*" for "the key exists". Checked for every item before any key is deleted; one failure fails the whole batch with 412.
   - `key` — Key to delete. Must not be empty or whitespace-only.
-- `kvBatchSetItem` — `{ content_type: string, if_match: string, if_none_match: string, key*: string, ttl: int, value: string }`
+- `kvBatchSetItem` — `{ content_type: string, if_match: string, if_none_match: string, key*: string, ttl: int, value*: string }`
   - `if_match` — Write this item only if the key exists and its current ETag is one of these (a comma-separated list of strong entity-tags, as in the If-Match header), or "*" for "the key exists". Checked for every item before any is written; one failure fails the whole batch with 412.
   - `if_none_match` — "*" to write this item only if the key does not exist (or has expired). Any other value is rejected with 400. Checked for every item before any is written; one failure fails the whole batch with 412.
   - `key` — Key to write. Must not be empty or whitespace-only.
   - `ttl` — Lifetime in seconds from now. 0 or omitted stores without expiry; negative is rejected.
+  - `value` — Value to store. An item without it (or with null) is refused with 400 and nothing of the batch is written; send "" to store an empty value.
 - `requestItem` — `{ noFail: bool, query: string, statement: string, values: (string|null | number | bool)[]|null | object, valuesBatch: ((string|null | number | bool)[]|null | object)[]|null, sql: string, params: (string|null | number | bool)[]|null | object }`
   - One transaction item: SQL in `query` or `statement` (alias `sql`), exactly one of them; bind values in `values` (alias `params`) or `valuesBatch`; and `noFail`. Any other key is refused with 400 UNKNOWN_FIELD.
   - `values` — … Elements must be JSON scalars (string, number, boolean, null); numbers must fit int64/float64 (else 400). A nested array or object cannot be bound: the request fails with 400 SQL_BIND_ERROR, or, for an item with noFail, that item reports the error and the rest of the request goes on. The values must fit the statement: an array holds one entry per positional slot (each ? takes the next slot, ?NNN and $NNN name slot NNN), an object one key per distinct name. …

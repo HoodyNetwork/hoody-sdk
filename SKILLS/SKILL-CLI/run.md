@@ -1,4 +1,4 @@
-> _**CLI skill · `run` namespace** · ~7,682 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `run` namespace** · ~7,830 tokens · hoody-sdk v1.0.13_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -43,7 +43,7 @@ hoody run status '8001:<incarnation>:<command_id>' -c "$C"     # later, with the
 # hoody run close '8001:<incarnation>:<command_id>' -c "$C"
 ```
 
-- It takes the best match, starts it on a fresh terminal and screen (the first free number from 8001) and watches it for up to 30 seconds (`--wait`). An app without a window prints its web or terminal address instead. A first download can take longer; this handle's `run status` says `running` even then.
+- It takes the best match, starts it on a fresh terminal and screen (the first free number from 8001) and watches it for up to 30 seconds (`--wait`). An app without a window prints its web or terminal address instead, and so can one whose window comes late (add `--kind gui`, see Quirks). A first download can take longer; this handle's `run status` says `running` even then.
 - Another match than the first: `hoody run search --app gimp -c "$C"`, then add `--pick id --candidate-id <id>` to the first command. Words for the app itself: `--arg <word>`, repeated.
 
 ### 2. Find the command that starts an app, and start nothing
@@ -69,7 +69,7 @@ Without a pick (and no profile default), or with the pick `ask`, `run resolve` a
 
 - Kit slug/URL/HTTP prefix all `run`. The resolve endpoint answers both `GET /api/v1/run/resolve` (selector in the query string) and `POST /api/v1/run/resolve` (selector as a JSON body). CLI: `hoody run resolve` (POST form), or the bare `hoody run <app>`.
 - Every candidate carries a `kind` — `gui` | `cli` | `any` (`any` means the source doesn't classify it). `kind` and `os` in the selector are applied by each source from its own metadata, not by a final filter: system-path results ignore them (and report `kind: any`); nix ignores `kind` (every nix candidate reports `kind: any`); npm and PyPI ignore `kind` and report every candidate as `kind: cli`, so a `kind: gui` search can still return them; the starter catalogue filters by exact kind for `gui` and `cli`, while `any` allows all kinds; trusted-list and manifest entries are filtered only when they declare the field; and the starter catalogue, nix, pkgx, OCI, AppImage, npm and PyPI return no candidates for an `os` other than `linux` or `any`, such as `windows`. `arch` is applied only by the AppImage sources, which use it to pick a release asset; every other source, including system-path, ignores it, so it does not narrow their results. Inspect the selected candidate and its command before treating it as GUI, CLI or Windows-compatible.
-- Omitted selector fields inherit the requested `profile` (`--run-profile`; `--profile` is the CLI's own account profile), or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100.
+- Omitted selector fields inherit the requested `profile` (`--run-profile`; `--profile` is the CLI's own account profile), or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100. `hoody run search` ignores `--limit`: use `--page-size`.
 - Candidates are ordered by source priority first (under the default priorities the built-in starter catalogue, 1100, ranks above the trusted list, 1000, which ranks above system-path, 200, and the package sources), then score, then the source and that source's own order, then `candidate_id`, so the top hit is not always the highest score. Read the returned list and pick by `candidate_id`, or by its index in the full cached set (not its position on a page).
 - `candidate_id` is a content hash the kit computes over what the candidate runs, not a readable `<provider>:<path>` string. Copy it from a search response; never build one by hand.
 - Query results are cached for 30 seconds by default; the kit configuration can change that duration.
@@ -82,7 +82,7 @@ Without a pick (and no profile default), or with the pick `ask`, `run resolve` a
 - `selected.run_plan` carries `command`/`env`/`cwd` and is always present. `selected.execution_plan` (`argv`/`env`/`cwd`) is optional: trusted-list and manifest candidates omit it. Read it as optional and use `shell_command` for the command to run.
 - `/go/...` are alias routes for bookmarkable resolve URLs — `GET /api/v1/run/go/{rest}` (selector parsed from path segments) and `GET /api/v1/run/t/{terminal_id}/go/{rest}` (terminal id baked into the path prefix, where it wins over any other `terminal_id`). Both are public HTTP routes, but neither has an SDK method: programmatic callers use the resolve endpoint from the first bullet. The CLI reaches only the first, as `hoody run resolve <path>`; `--terminal-id N` sends `terminal_id=N` as a query parameter on that same route.
 - `hoody run <app>` without `--open` prints the command on stdout and the rest (title, source, addresses, warnings) on stderr.
-- `hoody run <app> --open`: `run close` and `run status` also take the terminal's number instead of the handle: that is whatever app runs there now, perhaps not yours. `--open` needs one match: `--pick first` (the default) or `--pick id --candidate-id <id>`; `--pick ask` and `--pick index` are refused (exit 2). The address stands on stdout when the state is `started`, `running` or `ready`: the display for an app with a window, the web address for a ready web app (such as `jupyterlab`; also printed as a `web:` line), the terminal otherwise, also for a Docker image.
+- `hoody run <app> --open`: `run close` and `run status` also take the terminal's number instead of the handle: that is whatever app runs there now, perhaps not yours. `--open` needs one match: `--pick first` (the default) or `--pick id --candidate-id <id>`; `--pick ask` and `--pick index` are refused (exit 2). The address stands on stdout when the state is `started`, `running` or `ready`: the display for an app with a window, the web address for a ready web app (such as `jupyterlab`; also printed as a `web:` line; JupyterLab also asks for an access code, printed once on stderr and only in a real terminal, never with `-o json`: let the person run `hoody run jupyterlab --open -c <computerId>` in their own terminal), the terminal otherwise, also for a Docker image. When the source does not say whether the app has a window, the CLI looks for one for 5 seconds only: a slower app gets the terminal address on stdout and the `display:` line on stderr. Add `--kind gui` for an app that has a window.
 - **The addresses printed without `--open` are only a preview**: nothing runs there yet. A `gui` result gets a display and a terminal address, any other kind the terminal address only.
 - `--browser` does what `--open` does and also opens the address in the browser of the machine the CLI runs on.
 
@@ -192,8 +192,8 @@ hoody --computer "$C" run test --app xeyes --kind gui --pick first -o json \
 **Step 1 — first page.**
 
 ```bash
-RESP=$(hoody --computer "$C" run search --app git --kind cli --page-size 3 -o json)
-echo "$RESP" | jq '{total_count, count: (.items|length), next_cursor}'
+CURSOR=; RESP=$(hoody --computer "$C" run search --app git --kind cli --page-size 3 -o json) &&
+echo "$RESP" | jq '{total_count, count: (.items|length), next_cursor}' &&
 CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 ```
 
@@ -201,7 +201,7 @@ CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 
 ```bash
 while [ -n "$CURSOR" ] && [ "$CURSOR" != "null" ]; do
-  RESP=$(hoody --computer "$C" run search --app git --kind cli --page-size 3 --cursor "$CURSOR" -o json)
+  RESP=$(hoody --computer "$C" run search --app git --kind cli --page-size 3 --cursor "$CURSOR" -o json) || break
   echo "$RESP" | jq '.items | length'
   CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 done
@@ -224,7 +224,7 @@ JID=$(hoody --computer "$C" run jobs search start --app firefox --kind any -o js
 **Step 2 — wait for the result.** Status transitions `queued → running → done`, or ends in `error`, or in `cancelled` after a cancel request; all three are final, so stop polling on any of them. The job's TTL restarts only when its state changes, not when it is read, so polling does not keep a finished job alive; a caller that comes back too late gets `404 JOB_NOT_FOUND`. Long-poll with `wait=done` and `timeout_ms` (max 120000) so the call returns as soon as the job finishes, and read the result from that response.
 
 ```bash
-# Keep --timeout-ms below the CLI's default 30 s request timeout.
+# Waits up to --timeout-ms (at most 120000) for the end.
 hoody --computer "$C" run jobs get "$JID" --wait done --timeout-ms 25000 -o json | jq '{status, result}'
 # Repeat while status is still queued or running.
 ```
@@ -247,7 +247,7 @@ hoody --computer "$C" run recipes create --name team-js-runtime \
   --description 'Resolve a JS runtime; team-default = node CLI' \
   --app node --kind cli \
   --os linux --arch amd64 --pick first \
-  --allowed-overrides app,version,tags || exit 1
+  --allowed-overrides app,version,tags && echo 'made: go on with step 2'
 # RECIPE_ALREADY_EXISTS: somebody else's recipe, take another name here and everywhere below
 ```
 
@@ -318,7 +318,7 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody run sources list` | read | List configured package sources | `run.sources.list` | `hoody run sources list` |
 | `hoody run sources sync` | action | Sync one source and return the job | `run.sources.sync` | `hoody run sources sync abc-123` |
 | `hoody run sources sync` | action | Sync every source and return the job | `run.sources.syncAll` | `hoody run sources sync` |
-| `hoody run sources update` | write | Update a package source | `run.sources.update` | `hoody run sources update abc-123 --enabled --priority 100` |
+| `hoody run sources update` | write | Update a package source | `run.sources.update` | `hoody run sources update abc-123 --priority 100` |
 | `hoody run status` | read | Show whether an app opened with `hoody run <app> --open` is starting, running, ready or gone | `run.getStatus` | `hoody run status 8001` |
 | `hoody run test` | read | Plan a run and show the command, missing requirements and effective policy | `run.test` | `hoody run test --app firefox --os linux --kind gui` |
 

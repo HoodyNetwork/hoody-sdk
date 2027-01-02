@@ -1,4 +1,4 @@
-> _**CLI skill · `watch` namespace** · ~2,624 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `watch` namespace** · ~2,759 tokens · hoody-sdk v1.0.13_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -33,23 +33,29 @@ A service you host on a computer port (from any namespace, on a port the compute
 Subfolders are included, except some like `node_modules` and `dist` (see Quirks), unless `recursive` is false. The watcher stays until it is deleted, so this one is deleted when you stop.
 
 ```bash
+(
 WID=$(hoody watch create --paths /home/user/uploads --kinds created,modified,renamed -o json | jq -er .id) || exit 1      # leave --kinds out for every kind
 trap 'hoody watch delete "$WID"' EXIT
 hoody watch events stream "$WID"      # one JSON line per event: {id, event, data:{kind, path, is_dir, …}}; reconnects by itself
+)
 ```
 
 ### 2. Run something for every new file
 
 ```bash
+(
 WID=$(hoody watch create --paths /home/user/in --include '**/*.csv' --kinds created,modified,renamed --coalesce-ms 2000 -o json | jq -er .id) || exit 1
 trap 'hoody watch delete "$WID"' EXIT
 hoody watch events stream "$WID" | jq --unbuffered -r 'select(.event == "file_event") | .data | select(.path != "" and .is_dir != true) | .path' |
 while IFS= read -r f; do
   [ -s "$f" ] && ./convert.sh "$f" </dev/null      # </dev/null: or the command eats the list of files
 done
+)
 ```
 This runs on the computer that has the files. To keep it running, after a restart too, save it as a script and make it a `daemon` program with `--boot --autorestart true`: when only the watch service restarts, the watcher is gone and the script ends without an error. After each start let it look once through the folder for files that came in between, and make the action safe to repeat. **"Tell me about every new file":** leave `--include` out, take `--kinds created,renamed` (a file moved in, moved out or given another name is `renamed`), and put `[ -e "$f" ] && hoody notifications send --display-id 1 --summary "New file: $f" < /dev/null` in place of the `[ -s "$f" ]` line: that leaves out files that are gone; a file with a new name still counts as new.
 
+- **An `overflow` event means that events were lost**, for example after very many changes at once. Its path is empty, so the example above skips it. Where no file may be missed, look for it before you filter: list the folder anew and run the action for the files not done yet.
+- **A folder moved in gives one `renamed` event, for the folder, and none for the files already in it;** the example above skips it too. To catch those files leave the include filter out, list each folder that was moved in and filter the files yourself.
 - **One file gives several events** (`created` when it is still empty, then `modified`, also when a file was opened for writing and closed unchanged). The action must stand being run twice for a file, and should check that the file is complete. A longer coalesce window (default 100 ms) merges only repeats of the same kind.
 - **An action that writes into the watched folder starts itself again, without an end:** write elsewhere, or leave the output out with `exclude`.
 - A stream opened without a start point, or from 0, first sends every event still kept. On an older watcher start at the `newest_available_id` of `hoody watch events list`.

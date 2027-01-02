@@ -1,4 +1,4 @@
-> _**SDK skill · `run` namespace** · ~12,994 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `run` namespace** · ~13,073 tokens · hoody-sdk v1.0.13_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -38,8 +38,9 @@ Workflow 1 and 2 are complete; you need the rest of this page only for profiles,
 const opened = await client.run.open({ app: 'gimp' });   // never throws for an outcome: read ok, code, message
 if (!opened.ok || !opened.handle) throw new Error(opened.message);
 const app = await client.run.wait(opened.handle, { timeoutMs: 60_000 });
-console.log(app.state);                                  // ready, running, exited, ...
+console.log(app.state);                                  // ready; running: still starting, or a terminal app; anything else: give no address, read app.message
 const n = opened.handle;                                 // keep it: getStatus and close take it
+if (app.state !== 'ready' && !(app.state === 'running' && n.opens_in === 'terminal')) throw new Error(`${app.state}: ${app.message} Handle, for wait or close: ${JSON.stringify(n)}`);
 // P, C, N: project id, computer id, server name (client.api.computers.get)
 console.log(n.opens_in === 'window'
   ? `https://${P}-${C}-display-${n.display}.${N}.computers.hoody.com/`
@@ -50,7 +51,7 @@ console.log(n.opens_in === 'window'
 // await client.run.close(opened.handle);
 ```
 
-- It takes the best match and starts it on a fresh terminal and screen. An app that must first be downloaded can take longer than this minute: call `client.run.getStatus(handle)` until the state is `ready`.
+- It takes the best match and starts it on a fresh terminal and screen. An app that must first be downloaded can take longer than this minute: call `client.run.wait` again. It also returns when the app has ended.
 - Another match than the first: `client.run.search`, then `pick: { candidate_id, set_id }` in the request. Words for the app itself: `args`. `opened.access`, when present, is a secret the app asks for: show it only to the person.
 - `code: 'needs_update'`: a program on this computer is too old to open apps, and nothing was started.
 
@@ -79,7 +80,7 @@ Without a pick (and no profile default), or with the pick `ask`, `resolve` and `
 
 - Kit slug/URL/HTTP prefix all `run`. The resolve endpoint answers both `GET /api/v1/run/resolve` (selector in the query string) and `POST /api/v1/run/resolve` (selector as a JSON body). SDK: `client.run.resolve` sends the POST form.
 - Every candidate carries a `kind` — `gui` | `cli` | `any` (`any` means the source doesn't classify it). `kind` and `os` in the selector are applied by each source from its own metadata, not by a final filter: system-path results ignore them (and report `kind: any`); nix ignores `kind` (every nix candidate reports `kind: any`); npm and PyPI ignore `kind` and report every candidate as `kind: cli`, so a `kind: gui` search can still return them; the starter catalogue filters by exact kind for `gui` and `cli`, while `any` allows all kinds; trusted-list and manifest entries are filtered only when they declare the field; and the starter catalogue, nix, pkgx, OCI, AppImage, npm and PyPI return no candidates for an `os` other than `linux` or `any`, such as `windows`. `arch` is applied only by the AppImage sources, which use it to pick a release asset; every other source, including system-path, ignores it, so it does not narrow their results. Inspect the selected candidate and its command before treating it as GUI, CLI or Windows-compatible.
-- Omitted selector fields inherit the requested `profile`, or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100.
+- Omitted selector fields inherit the requested `profile`, or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100. `client.run.search` ignores `limit`: use `page_size`.
 - Candidates are ordered by source priority first (under the default priorities the built-in starter catalogue, 1100, ranks above the trusted list, 1000, which ranks above system-path, 200, and the package sources), then score, then the source and that source's own order, then `candidate_id`, so the top hit is not always the highest score. Read the returned list and pick by `candidate_id`, or by its index in the full cached set (not its position on a page).
 - `candidate_id` is a content hash the kit computes over what the candidate runs, not a readable `<provider>:<path>` string. Copy it from a search response; never build one by hand.
 - Query results are cached for 30 seconds by default; the kit configuration can change that duration.

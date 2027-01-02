@@ -1,4 +1,4 @@
-> _**SDK skill (basic)** · ~34,018 tokens · hoody-sdk v1.0.12_
+> _**SDK skill (basic)** · ~35,622 tokens · hoody-sdk v1.0.13_
 
 # SDK mode — drive Hoody from TypeScript/JavaScript
 
@@ -108,7 +108,7 @@ import { HoodyClient } from 'hoody-sdk';
 const hoody = await HoodyClient.login('https://api.hoody.com', { username, password });
 ```
 
-- Browser script (exposes `window.HoodySDK`): `https://cdn.jsdelivr.net/npm/hoody-sdk/dist/hoody-sdk.browser.min.js`.
+- Browser script (exposes `window.HoodySDK`): `https://unpkg.com/hoody-sdk/dist/hoody-sdk.browser.min.js`.
 - **Always give `baseURL`.** Left out, the client uses `HOODY_BASE_URL`, `HOODY_API_URL`, then `https://api.hoody.com`; in a browser page it stays relative to the page. For one realm: `https://{realmId}.api.hoody.com`.
 - **Retries are on.** Up to two, for GET, HEAD, OPTIONS, PUT, DELETE and calls that carry an idempotency key (`computers.create`, `watch.watchers.create`, `agent.sessions.create`, `notes.nodes.create`; the SDK sends one), on `408/425/429/500/502/503/504` or a lost connection. Any other POST or PATCH is sent again only when it never reached a server. `retries: 0` turns ordinary retries off; `retries: <n>` per client or call sets your own number, and then POST and PATCH are also retried on `429` and on `409 FILE_PATH_BUSY`.
 - **A kit that is still starting** is waited for (`kitStartingWaitMs`, 20 seconds by default) when you set no `retries` of your own and the call may be repeated; after that the call throws `ApiError` with code `KIT_NOT_READY`.
@@ -118,7 +118,7 @@ const hoody = await HoodyClient.login('https://api.hoody.com', { username, passw
 
 - **`hoody.api.*`** — the account (auth, projects, computers, realms, vault, wallet, …). Billing is under `wallet` and `servers`.
 - **`box.<ns>.*`** — kits inside a computer: `const box = await hoody.withComputer(computer)`. The other pages write `client.<ns>.<method>`: for a kit, `client` is this computer client. The account client throws `<ns> is a computer kit: call client.withComputer(computer) first`. `client.api.*` works on both.
-- **On a 401** the client renews once and repeats the request: account calls through `onTokenExpired`, the refresh token or `credentials`; kit calls only when you supply `onKitAuthExpired`. A kit call that must not run twice (`exec.run`, `files.append`) is not repeated: the `401` is thrown and you decide.
+- **On a 401** the client renews once and repeats the request, but not after a refused password or code: account calls through `onTokenExpired`, the refresh token or `credentials`; kit calls only when you supply `onKitAuthExpired`. A kit call that must not run twice (`exec.run`, `files.append`) is not repeated: the `401` is thrown and you decide.
 
 Pattern: `client.<ns>.<svc>.<method>`.
 
@@ -132,12 +132,12 @@ Other lists come in the same three forms (`computers.listByProject*`, `snapshots
 
 ## Errors
 
-Every 4xx/5xx throws **`ApiError`**, except where the status is the answer: `files.exists` and `sqlite.kv.exists` resolve `false` on a 404. Type guards: `isApiError`, `isRetryableApiError`. Also `ValidationError` (your input) and `VaultCryptoError`. `error.request` has its secrets replaced by `[REDACTED]`; `error.response` and `message` are what the server said, not redacted: do not log them blindly. `error.details` is the `details` object of that answer (`details.confirm_token`, `details.turn_id`), or undefined. See § Reference appendix.
+Every 4xx/5xx throws **`ApiError`**, except where the status is the answer: `files.exists` and `sqlite.kv.exists` resolve `false` on a 404. Type guards: `isApiError`, `isRetryableApiError`. Also `ValidationError` (your input) and `VaultCryptoError`. `error.request` has the secrets it recognizes replaced by `[REDACTED]`, but its `url` keeps the computer's ids, which open the computer; `error.response` and `message` are what the server said, not redacted: do not log them blindly. `error.details` is the `details` object of that answer (`details.confirm_token`, `details.turn_id`), or undefined. See § Reference appendix.
 
 ## Streaming
 
 - **SSE:** `box.proxyLogs.stream(...)`, `box.exec.logs.stream(...)` and `box.watch.events.stream(id, { since_id })` give an async iterator: `for await (const ev of await box.exec.logs.stream({ file, follow: true })) { ev.event; ev.raw; }`.
-- **WebSocket:** `box.notifications.connect`, `box.terminal.sessions.connect`, `box.curl.jobs.connect` and `box.watch.events.connect` return a wrapper: `await wrapper.connect()` opens it, then typed callbacks (§ Reference appendix → Streaming), not `.on('message')`.
+- **WebSocket:** `box.notifications.connect`, `box.terminal.sessions.connect`, `box.curl.jobs.connect` and `box.watch.events.connect` resolve to a wrapper (`const wrapper = await box.notifications.connect(…)`): first set its typed callbacks (§ Reference appendix → Streaming), not `.on('message')`, then open it with `await wrapper.connect()`.
 
 ---
 
@@ -200,45 +200,45 @@ That is meant for development. A leaked kit URL cannot be changed, only gated. A
 
 ### How to gate
 
-**Before you change access rules that a computer has, show who gains and who loses access, other sites on it included, and wait for the yes,** also when they asked for a password. YOLO mode, a trust grant or a yes to building is not that yes. A login inside an app is no such change: set it at once. If one thing opens for others, the rest stays closed. Before you let a person in, say what they can really do: a terminal, an editor or write access to a folder is nearly everything. Afterwards test one visit that is allowed and one that is refused.
+**Before you change access rules that a computer has, show who gains and who loses access, other sites on it included, and wait for the yes,** also when they asked for a password. YOLO mode, a trust grant or a yes to building is not that yes. A login inside an app is no such change: set it at once. If one thing opens for others, the rest stays closed. Before you let a person in, say what they can really do: a terminal, an editor or write access to a folder is nearly everything. Afterwards test one allowed and one refused visit.
 
 - **A new server with sign-ins or private data, and a new computer that will hold keys,** start closed to everyone but the owner: do it and say it.
-- **"Cut my computer off right now":** do it at once. Read and note the computer's own setting, switch the proxy off (end of this section), and check that a link answers `403`. Then say in one sentence that every link is closed, while SSH, Bot links and what the computer sends out go on, and offer those too: "Say so and I close SSH too." Never take the SSH key away unasked. Say how it comes back.
+- **"Cut my computer off right now":** do it at once. Read and note the computer's own setting, switch the proxy off (end of this section), and check that a link which opened before answers `403` and that the effective rules (below) say `enable_proxy` `false` and `computer_rules` `in_force`: until then say that it is still closing. Then say that every link is closed, while SSH, Bot links and what the computer sends out go on, and offer those too: "Say so and I close SSH too." Never take the SSH key away unasked. Say how it comes back.
 - **Only from their internet address:** take theirs, never the one you call from. If yours is another one, ask whether it may stay, because your own calls stop too. Say that another network locks them out as well, and the way back: the rules belong to the account, so they change them in the Hub (the computer, then Access), or you do it with their sign-in.
 
-Read the rules first, the computer's and its project's in one answer and without passwords: `client.api.computers.proxy.getEffectivePermissions(computerId)`. Its `file_version` is the `N` below. Only to change the project's own rules read `client.api.projects.proxy.getPermissions(projectId)`, which shows the stored passwords. Both sets apply. Where both set the same thing (a group or permission of the same name, `default` unless it is `inherit`, `enable_proxy`), the computer's wins.
+Read the rules first, the computer's and its project's together, without passwords: `client.api.computers.proxy.getEffectivePermissions(computerId)`. Its `file_version` is the `N` below. Only to change the project's own rules read `client.api.projects.proxy.getPermissions(projectId)`, which shows the stored passwords. Both sets apply. Where both set the same thing (a group or permission of the same name, `default` unless it is `inherit`, `enable_proxy`), the computer's wins.
 
-A gate takes up to three calls. A password on port 3000:
+A gate takes up to three calls. **To close the whole computer, first read `api`, workflow 2, "Make the login and work with it": else the owner can be locked out.** A password on port 3000 (not one of exactly 64 hex characters, as `openssl rand -hex 32` makes: it is taken for a hash, and the login fails):
 
 ```ts
 const proxy = client.api.computers.proxy;
-const n = (await proxy.getPermissions(computerId)).data.file_version ?? 0;
-await proxy.setPasswordGroup(computerId, 'site-3000', { username, password, salt }, { ifMatch: `file:v${n}` });
-await proxy.setGroupPermission(computerId, 'site-3000', { program: 'http', access: [3000] }, { ifMatch: `file:v${n + 1}` });
+const n = (await proxy.getEffectivePermissions(computerId)).data.file_version;
+await proxy.setPasswordGroup(computerId, 'site-3000-login', { username, password, salt }, { ifMatch: `file:v${n}` });
+await proxy.setGroupPermission(computerId, 'site-3000-login', { program: 'http', access: [3000] }, { ifMatch: `file:v${n + 1}` });
 // step 3, only to close everything else too:
 // await proxy.setDefault(computerId, { default: 'deny' }, { ifMatch: `file:v${n + 2}` });
 ```
 
-1. **Define a group** under a new name: one that exists is replaced, password and all. Groups are alternatives: each is one way in.
+1. **Define a group** under a new name like `site-<1-5 digits>-login` (the read hides others of the project): one that exists is replaced, password and all. Each group is one way in.
 2. **Give it access** to each program it may reach, for example `terminal` with `access: true`. For `http` and `https` list the ports: a boolean or `"*"` is refused there with `422`.
-3. **Set the default to `deny`.** That default closes every other link without a grant of its own, the owner's included.
+3. **Set the default to `deny`.** It closes every other link without a grant of its own, the owner's included.
 
-- **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`; other programs stay as they are. For `http` and `https` that covers every port: the ports you list open with the password, all others stay shut, a public site on another port too.
+- **Password group: steps 1 and 2 are enough.** Everybody else gets `401` for that program, even under `default: 'allow'`, except whoever a group in the rules already lets in, also by `*`: ask who keeps access. Other programs stay as they are. For `http` and `https` that covers every port up to 60000: the ports you list open with the password, all others stay shut, a public site on another port too. Give visitors only an alias or `hoody.link` address of the port: its own link gives away the computer's tools.
 - **To protect the whole computer, take step 3 too.** `terminal`, `files`, `code`, `exec`, `daemon`, `cron`, `agent` and `display` each open all of it, and `sqlite` every database, so a password on one of them leaves the others open.
-- **Close the tools, open nothing wider:** a password group `owner` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0`, for example `http` `[3000]`. Then also give `owner` the list of its private ports for that program, for example `http` `[4000]`: without it a browser gets `403` there and no login window. The list replaces the `*` for that program, so name every port the owner needs; with `https` do the same. Test without a login: `terminal`, `files`, `sqlite` and each private port answer `401`, a public one `200`; then that the owner's login opens the private ones. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
+- **Close the tools, open nothing wider:** a password group `site-1-login` (step 1, a new name) with the program `*` and access `true`, then step 3. `*` leaves out the request logs: for them add the program `logs` with access `true`. Every port now asks for this login too; a site with a password keeps its own. Only a port that the person agreed to make public ("Put it online" is that yes for this app) goes into an IP group with the range `0.0.0.0/0` (IPv4 only), for example `http` `[3000]`. Then also give `site-1-login` its private ports for that program, for example `http` `[3001]`: without it a browser gets `403` there and no login window. The list replaces the `*` for that program, so name every port the owner needs; with `https` do the same. Test without a login: `terminal`, `files`, `sqlite` and each private port answer `401`, a public one `200`; then that the owner's login opens the private ones. From then on your own calls, the owner's tool links and every script that calls a tool need this login: put it into a private file and say so.
 - **Token, JWT, IP and Hoody identity groups restrict nothing without step 3:** under `allow`, a caller who matches no group gets in.
 - To open one site to some addresses only, leave the default alone: `api` namespace, workflow 2.
 - With nothing stored, a project is `allow` and a computer is `inherit` (its project's). A full `set` that leaves `default` out stores `deny`.
 
 | Gate | Step 1 | A caller needs |
 |---|---|---|
-| Password | `client.api.computers.proxy.setPasswordGroup` | HTTP Basic: a browser prompt, or `curl -u user:pass`. |
+| Password | `client.api.computers.proxy.setPasswordGroup` | HTTP Basic: a browser prompt, or the login from a private file (`api`, "Make the login"). |
 | Token | `client.api.computers.proxy.setTokenGroup` | Exactly the value you set, in the one header, cookie or query parameter you chose. Name a cookie with the `__Host-` prefix. A page opened in a browser with the right query parameter also loads its own styles, scripts and requests, until the browser is closed or the key or rule changes; in a frame on another website it does not. |
 | JWT | `client.api.computers.proxy.setJwtGroup` | A valid signature, and `exp` / `nbf` when present. Issuer, audience and other claims are checked only when listed in `claims`. |
 | IP | `client.api.computers.proxy.setIpGroup` | An IPv4 address in the range. IPv6 callers never match. |
 | Hoody identity | the whole document: `client.api.computers.proxy.setPermissions` | A Hoody identity claim for the group's `audience`; `allow_types`, `users` and `max_age_seconds` narrow it. |
 
-Every write needs the document's current `file_version` (`<N>` above, `0` while there never was one) and raises it by one; its answer holds the new one. Missing: `428`; stale: `412`, so read again and retry.
+Every write needs the document's current `file_version` (`<N>` above, `0` while there never was one) and raises it by one; its answer holds the new one. Missing: `428`; stale: `412`: read again, retry only if it still fits.
 
 **Switching the proxy off** is no gate: every link of the computer answers `403` until it is on again; Bot URLs, SSH and outgoing traffic go on.
 1. Read and note the computer's own setting, which the effective rules don't show: `client.api.computers.proxy.getSettings(computerId)`. `enable_proxy` is `true`, `false` or absent: then the computer follows its project.
@@ -280,7 +280,7 @@ A kit's API path follows its host, for example `https://{P}-{C}-terminal-3.{N}.c
 
 ### Conventions
 
-- **`terminal`:** the index is the session, and it overrides any `terminal_id` you send. Pin your own sessions in 1 to 1600: 1601 to 4500 back desktops, 4501 to 5000 back agents and are refused, 5001 to 7999 are ephemeral, 8001 to 9999 belong to programs, above 9999 is `404 SERVICE_INDEX_OUT_OF_RANGE`. `terminal-0` with `?ephemeral=true` gives a fresh session.
+- **`terminal`:** the index is the session, and it overrides a `terminal_id` in the query (another one in the path or in the body of a create is refused with `400 TERMINAL_ID_MISMATCH`). Pin your own sessions in 1 to 1600: 1601 to 4500 back desktops, 4501 to 5000 back agents and are refused, 5001 to 7999 are ephemeral, 8001 to 9999 belong to programs, above 9999 is `404 SERVICE_INDEX_OUT_OF_RANGE`. `terminal-0` with `?ephemeral=true` gives a fresh session.
 - **`display` and `terminal` pair by number:** a session started through a `terminal-N` URL has `DISPLAY=:N`, so `display-N` shows what it draws. An ephemeral session has none, and a session made with a JSON `/create` body only when the body says `display: ':N'`.
 - **`exec`:** a file `hello.js` is served at `/hello` (no extension, same upper and lower case). The kit looks in `scripts/default/<id>/`, then `scripts/default/`, `scripts/<id>/` and `scripts/`; an `.exclusive` file in the first folder stops it there. `exec-1` and `exec-2` keep separate state.
 - **`notifications`:** the API ignores the index, so name the display in each request. Only the web page at `/` uses it.
@@ -318,7 +318,7 @@ Open `https://{P}-{C}-desktop-1.{N}.computers.hoody.com` for a complete Linux de
 
 ## Their own device
 
-You cannot see their laptop, PC or phone, or start anything there. For most wishes they type one `hoody` line in a terminal on that machine, never in the computer and never inside `ssh hoody.com`. It works only while that line runs and the machine is awake. Give the finished line with the real computer id (on a computer: `printenv HOODY_COMPUTER_ID`), and say what it opens and that Ctrl+C ends it.
+You cannot see their own device (a PC or a phone) or start anything there. For most wishes they type one `hoody` line in a terminal on that machine, never in the computer and never inside `ssh hoody.com`. It works only while that line runs and the machine is awake. Give the finished line with the real computer id (on a computer: `printenv HOODY_COMPUTER_ID`), and say what it opens and that Ctrl+C ends it.
 
 | The person wants | The line on their device | Good to know |
 |---|---|---|
@@ -328,11 +328,12 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 | You open and test the app on their `localhost:3000` | `hoody -c <computerId> browser look 3000` | The app must run first. Does the page ask a second port, such as its API on 8000: `browser look 3000 8000`. It refuses a port where nothing answers. It prints the number of a browser that you use: page `browser`, `An app that runs on` |
 | Somebody else opens the app on their `localhost:3000` | `hoody -c <computerId> tunnel expose 3000` | Only on the person's yes: anyone with the printed link can open the app. The link also holds the computer's id, and whoever knows that address can open the computer's terminal and files unless access rules forbid it. So for anyone but the owner make a short address and give only that: page `tunnel`, `1. Show a local website` |
 | You use a site where they are signed in | `hoody -c <computerId> browser share` | A separate window opens there. They sign in, press Enter and leave it open; you get only those sites: page `browser`, `A browser window`. A file downloaded there does not come to the computer: they send it, or share its folder. Tried on Linux and Windows, not on a Mac |
+| You use their Android phone | `hoody -c <computerId> usb share` | Page `tunnel`, `5. Use a USB` |
 | Requests leave from their internet address | `hoody -c <computerId> egress local start` | Only for programs that use the computer's egress address. While it runs, anyone who has that address goes online through their connection: say so first. Page `egress`, `2. Go online` |
 
 **A page of the computer on their device** needs nothing there, no tunnel and no `ssh -L`: every port of the computer has a link. `client.embeds.http.content(computer, { port: 8080 })` returns it. Whoever has the link can open it (§ How to gate). `localhost` on their device never shows the computer.
 
-**Open only what they named,** the folder, port, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on their device.
+**Open only what they named,** the folder, port, phone, window or site, and say who else could reach it through the computer. They start a camera, a microphone or a screen share and sign in to websites themselves. On a site where they are signed in, only look: comment, approve, send or buy nothing unless that is the wish, and close only your own tabs. Say what a line installs on their device.
 
 **A project folder.** Send only the files that Git tracks or would add, changes that are not committed yet included; never `.env` files or `node_modules`. Work on a branch of its own. Commit and push only when the wish says so ("Open a pull request", "Deploy on every push"), and say if the repository is public. Never merge and never force a push on your own. Change project instructions only when asked, and show the diff.
 
@@ -340,7 +341,7 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 
 - Up to 10 GiB: `hoody -c <computerId> files upload /home/user/a.pdf --input ./a.pdf`. After a break it starts again from the beginning.
 - Bigger, or over a line that breaks, to the computer: `rsync -P ./big.mp4 root@<ssh host>:/home/user/`. After a break the same line goes on where it stopped. Back: `rsync -P root@<ssh host>:/home/user/big.mp4 .`. Windows has no `rsync`, but `scp`, which starts again from the beginning. It needs their SSH key on the computer: § SSH access. The file then belongs to `root`: `sudo chown user:user /home/user/big.mp4` in the computer.
-- Bigger, without SSH: in the computer `hoody pipe receive "$NAME" --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on their device `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
+- Bigger, without SSH: where you are signed in, `hoody -c <computerId> pipe url get "$NAME" | cut -d/ -f1-3` prints the address. In the computer `hoody pipe receive "$NAME" --pipe-url <address> --wait 3600 --sha256 --out-file /home/user/big.mp4`, then on their device `hoody -c <computerId> pipe send "$NAME" ./big.mp4 --wait 3600 --sha256`; `NAME` is a new random name, the same on both sides. A break starts again from the beginning.
 - Back, any size: `hoody -c <computerId> files get /home/user/big.mp4 --out-file ./big.mp4`. It cannot go on after a break.
 - No terminal, or a phone: **Files** in the Hub (`https://hub.hoody.com`), up to 10 GiB a file. Or a link that takes or gives one file: page `pipe`, `3. A page for a person`.
 
@@ -351,13 +352,13 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 - `hoody share` from Windows. They upload the folder as a zip in the Hub, or work on the computer's files with `hoody mount`.
 - You run, install, click or type something on their device, outside the shared browser window. You give the line, they run it.
 - Use their everyday browser window with its open tabs. `browser share` opens a window of its own.
-- Reach their printer or USB devices, or switch on their camera yourself. They download the file and print it. Files on a USB stick are a folder: share it.
+- Reach their printer or other USB devices, or switch on their camera yourself. They download the file and print it. Files on a USB stick are a folder: share it.
 - `ssh -L`, `ssh -R` and UDP. A web page of the computer has its link. A program on their device that needs a database of the computer gets one connection: use `hoody pipe forward`, page `pipe`, `7. Two-way`.
-- Go on while their device sleeps or is off. Copy the files to the computer first, then the job no longer needs that device.
+- Go on while their device sleeps or is off: copy the files to the computer first.
 
 **`hoody` is not found there:** Mac and Linux `curl -fsSL https://install.hoody.com | sh`, Windows PowerShell `irm https://install.hoody.com/install.ps1 | iex`. Then a new terminal, `hoody login --web`, and the same line again.
 
-**End everything:** Ctrl+C in each of those windows. Then on their device run `hoody share list` (still one there, because its window was just closed: run `hoody share stop <name>`), run `hoody browser share stop`, and run `hoody mount --list` (still one there: run `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
+**End everything:** Ctrl+C in those windows. Then on their device run `hoody share list` (still one: `hoody share stop <name>`), run `hoody browser share stop` and `hoody mount --list` (still one: `hoody unmount <its folder>`). What still holds a port in the computer: page `tunnel`, `3. See the tunnels`.
 
 ## SSH access — shell through the host-side SSH proxy
 
@@ -366,7 +367,7 @@ You cannot see their laptop, PC or phone, or start anything there. For most wish
 - **Key only, root.** Set `ssh_public_key` (the full OpenSSH line) on `computers.create`, `computers.update` or `computers.copy`. No `sshd` runs in the computer, and `authorized_keys` there has no effect. While the computer's `ssh_key_status` is `installing`, a login can still be refused: read the computer again until it says `installed`, and do not set the key a second time.
 - **One computer per key:** the key alone picks the computer. A key in use elsewhere gets `409`. When two creates race for one key, the loser is created without it: `ssh_public_key` is `null` and `message` says so.
 - **Port forwarding (`ssh -L`, `ssh -R`) is disabled:** use an `http-<port>` URL with a gate.
-- **Firewall rules, `iptables` and proxy permissions do not filter SSH.** Any IPv4 address may connect (no IPv6); to cut off a key, replace it with `computers.update(computerId, { ssh_public_key })`. The old key can still log in until `ssh_key_removal_pending` is `false`, usually a little over a minute later.
+- **Firewall rules, `iptables` and proxy permissions do not filter SSH.** Any IPv4 address may connect (no IPv6); to cut off a key, replace it with `computers.update(computerId, { ssh_public_key })`. To close SSH altogether give `null` in place of the new key (in JSON without quotation marks). The old key can still log in until `ssh_key_removal_pending` is `false`, usually a little over a minute later.
 
 ## User-hosted services — `http-<port>` / `https-<port>`
 
@@ -379,7 +380,7 @@ A program listening on a computer port has its own URL; it needs no alias, firew
 
 - The outside is always `https://`, and `wss://` for WebSockets. Without a port, `http` means 80 and `https` 443.
 - Bind `0.0.0.0:<port>`; a loopback-only listener is also reached on default computers. A listener on an IPv6 address only is not reached.
-- Port range `1..65535`, apart from the ports the computer's own Hoody programs use.
+- Port range `1..65535`, apart from the ports the computer's own Hoody programs use. Stay below 60000: higher ports follow the rules of the program `code`, so a password for `http` does not close them.
 - Only a request to the URL shows that it works. The shapes above are for reference; the URL you give comes from the next section.
 
 ### Give a checked link
@@ -388,19 +389,19 @@ Before you give anyone the URL of a program you started, request it and confirm 
 
 **"Give me a link to my app":** find the app (`daemon`, workflow 5), start it if it stands still, and check the link it has. Make no public address for it. Say who can open the link and whether it is safe to pass on: a `hoody.link` address is; this one is not, it leads to the computer's tools too, unless access rules forbid it.
 
-- With the Hoody Agent's `hoody_port_url` tool: call it with the port, the scheme (`https` when the program serves TLS, otherwise `http`), the path, and an `expect` that only your page or endpoint returns: `{"text": "…"}` with a unique title or marker (`<html>` or `ok` proves nothing), or `{"json_key": "…"}` for a JSON answer. That answer is the check, so do not request the URL again yourself: when the `outcome` is `verified`, give that `url` and repeat the `access` sentence. Otherwise say what failed (its `meaning` line) and give no link.
+- With the Hoody Agent's `hoody_port_url` tool: call it with the port, the scheme (`https` when the program serves TLS, otherwise `http`), the path, and an `expect` that only your page or endpoint returns: `{"text": "…"}` with a unique title or marker (`<html>` or `ok` proves nothing), or `{"json_key": "…"}` for a JSON answer. That answer is the check, so do not request the URL again yourself: when the `outcome` is `verified`, give that `url` and repeat the `access` sentence. `locked` is no fault: the program works and only an access rule or password held the check back, so give the `url` and say who can open it. At any other `outcome` say what failed (its `meaning` line) and give no link.
 - Without that tool, follow these steps:
   1. Get the URL from a tool that prints it. `client.embeds.http.content(computer, { port })` (`client.embeds.https.content` for a TLS program) returns the root URL for a computer from `computers.get`; for a page or endpoint under the root, pass `{ port, params: { path: '/<path>' } }`. Never add a path to a URL by hand; give the URL exactly as you got it.
   2. Check that exact URL. Request it and look for your marker, with a request that fails when the final answer is an error and saves the whole answer first: `curl -fsSL -o /tmp/check.html "$URL" && grep -F '<your marker>' /tmp/check.html`. The marker is text in the served HTML, such as the page title, not something client JavaScript adds. For an API, check a read endpoint that changes nothing, never one that writes, sends or deletes. An error status, another program's page or an answer without the marker means it does not work yet: read the program's status and log. If the job is to build or fix it, fix what they name and check again; was it a question, say what you found. Changing the access rules, or the bind address of a running program, needs the person's yes first.
 
-Give the link as a Markdown link the person can click, such as `[Open the site](<the checked URL>)`, never inside a code block. Never give a `localhost` address, a bind address or any address that only works on the computer or its private network.
+Give the link as a Markdown link the person can click, such as `[Open the site](<the checked URL>)`, never inside a code block. Never give a `localhost` or bind address, or one that only works on the computer or its private network.
 
-**Which program.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link; use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec. Registered (`programs.create` with `enabled` and `boot`, then `programs.start`), it keeps running after your session ends and comes back after a restart. Tell the person they can stop it from the Programs page of the Hub. Give its checked link rather than the files, and suggest an outside host only when the person asks for one.
+**Which program.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link; use `exec` for scripts, webhooks, automations and workers, or for an API the person asked to have on Hoody Exec. Registered (`programs.create` with `enabled` and `boot`, then `programs.start`), it keeps running after your session ends and comes back after a restart. Say that they can stop it on the Programs page of the Hub. Give its checked link rather than the files, and suggest an outside host only when the person asks for one.
 
-**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it fixed; if the port changes, get the URL again. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and put the exact Hoody host of that port (from step 1), and after commas every other name visitors will use (an alias, a `hoody.link` address, the person's own domain, also with `www`), in the program's `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` environment variable: names only, no `https://`. Vite answers `403` for any other name; restart the program after a change. Poll the check a bounded number of times, for example 10 tries 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
+**Serve it reliably.** Pick a free port that none of the computer's own Hoody programs uses, and keep it; if it changes, first put the site's access rules on the new port (a password for the old one does not cover it, and the new one can be open to everybody), then get the URL again and point every alias and `hoody.link` address at the new port: they still lead to the old one. For Vite, start it with `--port <port> --strictPort --host 0.0.0.0` and list the exact Hoody host of that port (from step 1) and every other name visitors will use (an alias, a `hoody.link` address, the person's own domain, also with `www`) in `server.allowedHosts` of the Vite config: names only, no `https://`. Vite answers `403` for any other name; restart the program after a change. Repeat the check at most 10 times, 2 seconds apart, each into a fresh temp file; only a try that succeeds and holds the marker counts.
 
 - **Sharing files:** copy them into a dedicated folder and serve only that folder, never `~`, `/home/user`, `/` or a folder holding keys or `.env` files, and only on a link with a password: files never go on a web link that opens without one, so serve nothing before it is set, then give the checked link: to anyone but the owner a proxy alias of the port, never the port's own link, which leads to the computer's tools. A password group you set by hand (§ How to gate) closes every other `http` port of the computer, a published site too: look what is served there and tell the person first (the Hoody Agent's `site_password` closes only its own port). Make a new folder for each share (plain `mkdir` refuses one that exists). Keep a backup of a web page outside the folder that is served. A Files kit link opens every file of the computer, so it is for the owner only. If the Bot's file-type setting refuses a file such as `.html` or `.zip`, say so plainly and give the file's full path, which the person opens in Files in the Hub; never tell the person to open the folder on the computer.
-- **A private site** is still served and still gets its checked link: private means an access rule on its Hoody link. Set a password yourself before you start the site (§ How to gate; in the Hoody Agent: `hoody_proxy_permissions_set` with `site_password: {"port": 3000, "on": true}` and `asked`, the person's own words that ask for it, which makes the password and shows it once), check that the link refuses without it and opens with it (`curl -u <user>:<password>`), then give the link and name the private file that holds the login.
+- **A private site** is still served and still gets its checked link: private means an access rule on its Hoody link. Set a password yourself before you start the site (§ How to gate; in the Hoody Agent: `hoody_proxy_permissions_set` with `site_password: {"port": 3000, "on": true}` and `asked`, the person's own words that ask for it, which makes the password and shows it once), check that the link refuses without it and opens with it (HTTP Basic, the login read from a private file), then give the link and name the private file that holds the login.
 - **A backup** is a Hoody snapshot of the computer (`api.snapshots.create`, restored with `api.snapshots.restore`), not a zip on the same disk: say where it is and how to restore it. **A restore rolls the whole computer back:** everything changed since the snapshot is lost (`api`, workflow 4, says what to show first).
 - **Email** goes through Hoody Email, the mailboxes and sending of the person's account (`mail.send`, see the `api` namespace), before any third-party service. If you wrote the message or chose the recipient, show both and wait for yes. If they supplied both and asked to send, send. Never write SMTP code that needs the person's own credentials without asking them first.
 
@@ -439,7 +440,7 @@ alias.data.url;  // the address; optional too: index, target_path, allow_path_ov
 | `port` | For `http` and `https`, required (`400 PORT_REQUIRED`). |
 | `index` | For Hoody's own programs, the instance (terminal session, display number); default `1`. |
 | `target_path` | What the bare hostname opens, with its query. Never a prefix for other paths. A query key that picks the instance (`id`, `terminal_id`, `display`, `browser_port`) makes the alias answer `404 ALIAS_TARGET_QUERY_FORCED_KEY`: use `index`. |
-| `allow_path_override` | `true`: every other path of the program is open too (for `exec` without its management API: `404 ALIAS_PATH_PROGRAM_API`). `false`: only `target_path` is served, at the root and at its own path; anything else is `404 ALIAS_PATH_PINNED`. Left out, it is `false` for `exec` and `curl` and `true` for the rest. Either way the visitor's method, body and other query keys go through: write into `target_path` every key the visitor must not change. |
+| `allow_path_override` | `true`: every other path of the program is open too (for `exec` without its management API: `404 ALIAS_PATH_PROGRAM_API`). `false`: only `target_path` is served, at the root and at its own path; anything else is `404 ALIAS_PATH_PINNED`. Left out, a create sets `false` for `exec` and `curl` and `true` for the rest; an update keeps it; only a switch from a third program to either sets `false`. Either way the visitor's method, body and other query keys go through. A key the visitor must not change: write it into `target_path` and set `false`. |
 | `expires_at` | ISO 8601 date and time in the future, or `null`. Set one on an alias you share for a while. |
 | `enabled` | `false` switches it off and keeps the name. |
 
@@ -448,7 +449,7 @@ alias.data.url;  // the address; optional too: index, target_path, allow_path_ov
 | A site or API on port 8080 | `program: 'http', port: 8080` |
 | A program that ends TLS itself on 8443 | `program: 'https', port: 8443` |
 | One exec script at the bare hostname | `program: 'exec', target_path: '/render'` |
-| A drop zone for uploads (Hoody Pipe) | `program: 'pipe', target_path: '/jobs/pending', allow_path_override: false` (without the last one every other pipe path is open too) |
+| A drop zone for uploads (Hoody Pipe) | `program: 'pipe', target_path: '/jobs/pending', allow_path_override: false` (without the last one every other pipe path is open too; nothing is stored, so keep your receiver connected first: while none is, whoever just opens this address receives the next upload in your place. Give it to one trusted sender or gate `pipe`) |
 | An app behind a reverse tunnel on port 3000, for a while | `program: 'http', port: 3000, expires_at: '<date and time>'` |
 | Display 1 under a name of your own | `program: 'display', index: 1` (whoever opens it controls the computer: gate it) |
 
@@ -456,7 +457,7 @@ The result is `https://<alias>.{N}.computers.hoody.com`: the answer's `url` fiel
 
 - To revoke a leaked alias: `proxy.aliases.disable(aliasId)`. Normally it is closed within seconds, but it still opens until its server has the change: check from outside, and if it must be shut at once, gate the program (§ How to gate). Who calls it: `proxyLogs`.
 - An **address** on `hoody.link` carries no server name and can move to a computer on another server, but it opens only a port of the user's own app or one exec script, never a Hoody program. The same proxy permissions gate it.
-- The person's own domain (such as `api.example.com`): create an alias (their wish to have the app there is the explicit yes); they add a CNAME `api` to the alias hostname (never a port link). HTTPS comes by itself. Bought through Hoody: `domains point`.
+- The person's own domain (such as `api.example.com`): create an alias (their wish to have the app there is the explicit yes); they add a CNAME `api` to the alias hostname (never a port link). HTTPS comes by itself. Bought through Hoody: `domains point` serves `www`; for another name such as `api` create the alias and add the CNAME yourself where the domain's nameservers are, as a rule at Hoody (page `api`, "Add or change a DNS record").
 
 ---
 
@@ -470,7 +471,7 @@ The result is `https://<alias>.{N}.computers.hoody.com`: the answer's `url` fiel
 | **Auth token** (`hdy_…`) | `auth.tokens.create` | Unattended automation. Can be limited to realms, `resources.*`, IP addresses and a date, and switched off. |
 | **Kit URL** | the computer's ids (§ Proxy URLs) | One kit of one computer. The URL is the credential unless the computer or its project has proxy permissions; account tokens add nothing to it. |
 
-Send a JWT or an auth token to the Hoody API as `Authorization: Bearer <token>` (one space, capital B). An `hdy_` token may also be sent bare. A few account-sensitive endpoints accept only a JWT. Basic auth works too: `user:pass`, `user:authToken` or `authToken:pass`.
+Send a JWT or an auth token to the Hoody API as `Authorization: Bearer <token>` (one space, capital B). An `hdy_` token may also be sent bare. A few account-sensitive endpoints accept only a JWT. Basic auth works too: `user:pass` (with 2FA on `user:pass:code`), `user:authToken` or `authToken:pass`.
 
 ## Login
 
@@ -484,7 +485,7 @@ Send a JWT or an auth token to the Hoody API as `Authorization: Bearer <token>` 
    - `access_denied`: stop. The user refused; or, if your start sent a `code_challenge`, the `code_verifier` is missing or wrong: check that first.
    - `expired_token`: stop; the code expired or was already redeemed. Offer a fresh link.
    - HTTP `429`: wait `Retry-After`, then continue. HTTP `404`: browser sign-in is not enabled on this deployment.
-4. **Signed in.** HTTP 200 returns `data.token` (send as `Authorization: Bearer`), `data.refreshToken`, `data.expires_in`. Keep both tokens for this session only: never repeat them in chat, print them a second time or write them to a file yourself. The code redeems once; if that response is lost, start a new sign-in.
+4. **Signed in.** HTTP 200 returns `data.token` (send as `Authorization: Bearer`), `data.refreshToken`, `data.expires_in`. Keep both tokens for this session only: never repeat them in chat, print them a second time or write them to a file yourself (one exception: the private file of a split run, below). The code redeems once; if that response is lost, start a new sign-in.
 
 ```typescript
 import { HoodyClient, isApiError } from 'hoody-sdk';
@@ -512,7 +513,7 @@ for (;;) {
 }
 ```
 
-This suits a program whose output the user sees while it runs. If your tool shows a run's output only when it ends, split it: one run calls `start` and prints the values above; later runs call `poll` with that `device_code` (each for about a minute) until it returns the session, and later code builds its client with `new HoodyClient({ baseURL: 'https://api.hoody.com', token })`.
+This suits a program whose output the user sees while it runs. If your tool shows a run's output only when it ends, split it: one run calls `start`, prints the values above and saves `device_code` and `interval` in a private file; later runs call `poll` with that `device_code` (each for about a minute) until it returns the session, which comes only once: that run saves `token` and `refreshToken` in the private file too, without printing them, and later code builds its client with `new HoodyClient({ baseURL: 'https://api.hoody.com', token })`. Delete the file when the work is done.
 
 ### Password login (fallback)
 
@@ -527,7 +528,7 @@ If browser sign-in fails, stalls or is refused, have them create an auth token a
 Mint an `hdy_…` token only when the user asks for unattended automation, never just to finish sign-in. `auth.tokens.create` shows it ONCE; the server keeps only a hash.
 
 - **Outside Hoody** (recommended): a password manager or secrets manager. Treat it like an SSH key.
-- **In the vault:** `vault.set('<key>', { value: 'hdy_…' })`. Hoody stores the value as sent, not encrypted for you; anyone with a session or a vault-scoped token of the account can read it. Encrypt it yourself first if that matters.
+- **In the vault:** `vault.set('<key>', { value: 'hdy_…' })`. Under a name that exists, this replaces the old value: to create only, add `{ ifNoneMatch: '*' }` as the third argument; a name that is taken then answers 412 and nothing is saved. Hoody stores the value as sent, not encrypted for you; anyone with a session or a vault-scoped token of the account can read it. Encrypt it yourself first if that matters.
 
 An auth token reaches `/vault/*` only with BOTH `vault_access===true` AND the `resources.vault` permission, else `403`.
 
@@ -544,9 +545,9 @@ A key or password the person has elsewhere (GitHub, a payment provider, a model,
 
 ## Token revocation
 
-- `client.api.auth.logoutAll` ends every session on every device, not only yours: only when the user asks for that. Only this one: `client.api.auth.sessions.revoke('current')`. Auth tokens are not affected.
-- `client.api.auth.tokens.delete`, disable and IP limits work from the next request on: whatever uses the token stops, and a deleted one cannot be brought back, so only for a token the user names. For a new secret, copy the token, then delete the old one.
-- `client.api.auth.refresh`: `client.api.auth.refresh({ refreshToken })`; the SDK sends the token in the body and as the bearer, as the API requires. After a 401 the client does this by itself. The old refresh token is spent: using it again later ends the session.
+- `client.api.auth.logoutAll` ends every session on every device, not only yours: only when the user asks for that. Only this one: `client.api.auth.sessions.revoke('current')`. It needs the account's own sign-in: with an auth token (`hdy_…`) `logoutAll` succeeds all the same (the other call is refused) and no session has ended. Auth tokens are not affected.
+- `client.api.auth.tokens.delete`, disable and IP limits work from the next request on: whatever uses the token stops; a deleted or disabled one also stops every token made with it. A delete is for good: only for a token the user names. For a new secret, copy the token, replace those made with it, then delete the old one.
+- `client.api.auth.refresh`: `client.adoptSession(await client.api.auth.refresh({ refreshToken }))`; the SDK sends the token in the body and as the bearer, as the API requires, and `adoptSession` installs the new pair. After a 401 a client that holds the refresh token (`adoptSession` with both tokens) does this by itself, but not after a refused password or code; one built from `token` alone cannot. The old refresh token is spent: using it again later ends the session.
 
 ## Kit URLs as credentials
 
@@ -554,7 +555,7 @@ Bearer by default, on every built-in kit, **including `agent`**. How to require 
 
 ## Realms — project isolation
 
-A **realm** is a 24-hex id inside your account that walls off projects, computers, snapshots, aliases, tokens and vault entries. A token limited to realm A gets `403` or `404` for anything in realm B, so a leaked or careless token cannot touch other projects through the API. Realms cost nothing: use one per project.
+A **realm** is a 24-hex id inside your account that walls off projects, computers, snapshots, aliases, tokens and vault entries. A token limited to realm A gets `403` or `404` for anything in realm B, so a leaked or careless token cannot touch other projects through the API. Realms cost nothing, but an account has a limit (by default 5 on a free one; `cap` in `client.api.realms.list`): use one per project while there is room.
 
 **What a realm does not cover:**
 
@@ -570,7 +571,7 @@ A **realm** is a 24-hex id inside your account that walls off projects, computer
 For unattended automation the user asked for, or a credential for another program. With the user present, keep the browser session and use the realm host.
 
 1. **Pick a realm id:** any 24 lowercase hex characters (`openssl rand -hex 12`), or an existing one from `client.api.realms.list`. There is no `realms.create`: a realm exists once something uses it.
-2. `auth.tokens.create` with `realm_ids: [realm_id]` and a fitting `permission_template` (`read_only` when it only watches; `external_customer` also creates, changes, stops and deletes computers in that realm: only when the job needs that). It is shown once.
+2. `auth.tokens.create` with `realm_ids: [realm_id]` and a fitting `permission_template` (`read_only` when it only watches; `external_customer` also creates (only with `ai: false`), changes, stops and deletes computers in that realm: only when the job needs that). It is shown once.
 3. `projects.create` with `alias` and `realm_ids: [realm_id]`.
 4. `computers.create` with the project id first, then `server_id`, `realm_ids: [realm_id]` and `hoody_kit: true` (for kit URLs). A computer's realms are its own, not the project's: read `realm_ids` from `client.api.computers.get`. A realm-limited token can only create computers in the realm of the host it calls.
 5. From then on use `https://<realm_id>.api.hoody.com` with that token: `new HoodyClient({ baseURL: 'https://api.hoody.com', token, realmId })`.
@@ -583,7 +584,7 @@ Change a token's realms later with `client.api.auth.tokens.addRealm` / `client.a
 
 Only when the user asks for it. The QR code, key and backup codes are theirs: hand them over once and keep no copy, or they can be locked out.
 
-`auth.twoFactor.startSetup` needs the account password (`{ password }`) and returns in `data` `qr_code`, `manual_entry_key` and `backup_codes` (each works once); `auth.twoFactor.confirmSetup` turns it on with the code from their app. Once 2FA is on, sensitive changes to auth tokens from a login session (creating or changing one) also need, unless `auth.twoFactor.disableTokenGate` was called, an `otp_code` (from the app, or a backup code). A token that gets `domains.transfer` needs the account password too, if the account has one (`current_password`), and with 2FA on always the code; an auth token holding `resources.create_tokens` is asked for neither.
+`auth.twoFactor.startSetup` needs the account password (`{ password }`) and returns in `data` `qr_code`, `manual_entry_key` and `backup_codes` (each works once); `auth.twoFactor.confirmSetup` turns it on with the code from their app and signs out every other session; your own goes on only with the new token pair in the answer (`api`, `13. Set up 2FA`). Once 2FA is on, sensitive changes to auth tokens from a login session (creating or changing one) also need, unless `auth.twoFactor.disableTokenGate` was called, an `otp_code` (from the app, or a backup code). A token that gets `domains.transfer` needs the account password too, if the account has one (`current_password`), and with 2FA on always the code; an auth token holding `resources.create_tokens` is asked for neither, but can never give `domains.transfer`.
 
 ---
 
@@ -604,7 +605,7 @@ Computers on **dedicated (bare-metal) servers** can enable `/dev/kvm` passthroug
 
 The `hoody` binary is on every computer's `$PATH` (`/usr/bin/hoody`) for root, the default `user` account and any account that holds `user`'s group — from a shell session, an `exec` script, a `daemon` program, a cron entry or an SSH session running as one of them. Other uids cannot run it: give such a uid its own install of the CLI.
 
-Do not assume that a shell or program inside the computer has a default computer id. When a command needs one, pass `--computer <computerId>` or set `HOODY_COMPUTER=<computerId>`. The CLI checks `HOODY_COMPUTER`, then `HOODY_COMPUTER_ID`, then the older `HOODY_CONTAINER` and `HOODY_CONTAINER_ID`. A terminal session or a `daemon` program may or may not get these variables; a cron job can set them in its crontab. Exception: with no sign-in and no computer named, a kit command (`hoody files …`) goes to the computer it runs on, for `root` and `user`, also from cron, within its URLs' access rules. Account commands, other computers, `--http`, event streams, `hoody shell`, `open` and `pipe` still need a sign-in. Once signed in, always name the computer. Hoody Agent shells can receive the computer bound to the agent session. `$HOODY_TOKEN` is not set in ordinary terminal, `exec`, `daemon` or cron processes: give that code a token through its own environment (a script's `.env`, the program's env) if it needs to call the API. Hoody Agent shells can be the exception: with the agent's Hoody integration on and a usable credential, the agent injects `HOODY_TOKEN` and the API base URL into its bash tool. Login state is per-user under `~/.hoody/config.json`.
+Do not assume that a shell or program inside the computer has a default computer id. When a command needs one, pass `--computer <computerId>` or set `HOODY_COMPUTER=<computerId>`. The CLI checks `HOODY_COMPUTER`, then `HOODY_COMPUTER_ID`, then the older `HOODY_CONTAINER` and `HOODY_CONTAINER_ID`, then the saved computer (`hoody use`). A terminal session or a `daemon` program may or may not get these variables; a cron job can set them in its crontab. Exception: with no sign-in and no computer named, a kit command (`hoody files …`) goes to the computer it runs on, for `root` and `user`, also from cron, within its URLs' access rules. Account commands, other computers, `--http`, `hoody shell`, `open` and `pipe` (without `--pipe-url`) still need a sign-in. Once signed in, always name the computer. Hoody Agent shells can receive the computer bound to the agent session. `$HOODY_TOKEN` is not set in ordinary terminal, `exec`, `daemon` or cron processes: give that code a token through its own environment (a script's `.env`, the program's env) if it needs to call the API. Hoody Agent shells can be the exception: with the agent's Hoody integration on and a usable credential, the agent injects `HOODY_TOKEN` and the API base URL into its bash tool. Login state is per-user under `~/.hoody/config.json`.
 
 ## Default user — `user` (uid 1000) with passwordless sudo
 
@@ -614,9 +615,9 @@ The Hoody Agent runs as `user`: its shell can do with sudo exactly what `user` c
 
 **Use `user` for everyday work, sudo when you actually need root:** many apps expect a real home folder, not `/root`. (The Rust toolchain is shared: `/usr/local/cargo` and `/usr/local/rustup`.)
 
-The kit's `terminal` / `daemon` / `cron` namespaces let you pass `user: 'user'` (default in many surfaces is `root` — be explicit). Examples: `daemon.programs.create({ name: 'my-app', command: '…', user: 'user' })`, `terminal.sessions.create({ terminal_id: '100', user: 'user', shell: 'bash', cwd: '/home/user' }, { serviceIndex: 100 })` (the id and the `terminal-N` host must agree, else `400 TERMINAL_ID_MISMATCH`; the `terminal-0` host creates only ephemeral sessions). The generated `client.exec.run(path, ...)` does NOT take a `user` param — the script runs under whatever uid the kit was started as.
+The kit's `terminal` and `daemon` namespaces let you pass `user: 'user'` (default in many surfaces is `root` — be explicit); `cron` takes the account as its first argument (HTTP: in the path). Examples: `daemon.programs.create({ name: 'my-app', command: '…', user: 'user' })`, `terminal.sessions.create({ terminal_id: '100', user: 'user', shell: 'bash', cwd: '/home/user' }, { serviceIndex: 100 })` (the id and the `terminal-N` host must agree, else `400 TERMINAL_ID_MISMATCH`; the `terminal-0` host creates only ephemeral sessions). The generated `client.exec.run(path, ...)` does NOT take a `user` param — the script runs under whatever uid the kit was started as.
 
-**Production hardening — disable passwordless sudo.** For computers exposed to untrusted callers (open kit URLs without proxy gates, public alias hostnames, agents you don't fully trust), and only when the person asks: it takes passwordless sudo from them and from the Hoody Agent, and only a root shell or the new password brings it back.
+**Production hardening — disable passwordless sudo.** For computers exposed to untrusted callers (open kit URLs without proxy gates, public alias hostnames, agents you don't fully trust), and only when the person asks: it takes passwordless sudo from them and from the Hoody Agent, and only a root shell or the new password brings it back. Where Docker is installed (the dev kit brings it), `user` still gets root without a password through the `docker` group: then run `sudo gpasswd -d user docker` before the line below, and restart the computer after it (Docker then needs sudo with the password). The restart ends every program, terminal and VM on it: say so and wait for the yes.
 
 ```bash
 sudo passwd user && sudo rm /etc/sudoers.d/user    # set a real password first (the account may have none), then remove the drop-in only if that worked
@@ -696,7 +697,7 @@ computer, where anyone who can open the computer can read them, and replaces the
 
 ## How to add more
 
-As `user`, prefix system-wide installs with `sudo`. `cargo install`, `go install` and `nix-env -iA` are there only if `dev_kit` is installed; `cargo install` writes into the caller's own `CARGO_HOME`, which must be writable.
+As `user`, prefix system-wide installs with `sudo`. `cargo install`, `go install` and `nix-env -iA` are there only if `dev_kit` is installed; as `user` run `CARGO_HOME="$HOME/.cargo" cargo install …`, because a login shell sets the shared `/usr/local/cargo`, which belongs to `root`.
 
 State is per-computer: `computers.copy` clones the disk including everything you installed and takes over the source's access rules unless told not to (the answer's `proxy_permissions_copy` says whether it did); `client.api.snapshots.create` saves a state that `client.api.snapshots.restore` brings back (every change made since is lost: say which, and wait for the yes).
 
@@ -723,8 +724,8 @@ A hoody-exec script has a global `hoody`: a client already scoped to the compute
 `await hoody.files.readText(path)` needs no `require`, login or `withComputer()`, and no token under the
 default allow policy. The global needs SDK methods that older SDK versions lack: with such a copy (for
 example a 1.0.0-beta one, which exec never updates automatically) the first use of `hoody` fails with
-`upgrade_required`, and the error names 1.0.1 as the version to install. Request it with
-`exec.modules.install` (`hoody-sdk@<version>`), which stages it, then `exec.kit.restart`; a version your
+`upgrade_required`, and the error asks for the newest release (1.0.1 or later). Request it with
+`exec.modules.install({ modules: 'hoody-sdk@<version>' })`, which stages it, then `exec.kit.restart`; a version your
 scripts-root `package.json` declares must allow the one you request. A kit protected by proxy permissions takes the credential its authentication group
 expects, passed explicitly as `kitAuth` (`hoody.withComputer(id, { kitAuth })`); none is read from the
 environment. For `hoody.api.*` the global reads `HOODY_TOKEN` from the script's `.env` companion (see
@@ -782,7 +783,7 @@ API refuses `HOODY_*` keys, so it cannot supply one.
 | `hoody.api.computers.get(id)` | `r.data` |
 | `hoody.api.projects.list()` | `r.data.projects` |
 | `hoody.api.auth.tokens.list()` | `r.data` (array) |
-| `hoody.api.servers.list()` (your servers) | `r.data` (array; `server_id`, `server.name`) |
+| `hoody.api.servers.list()` (your rentals, ended ones too: take one with `status` `active`; without paid plans: `servers.subscriptions.list()`) | `r.data` (array; `status`, `server_id`, `server?.name`) |
 | `hoody.api.realms.list()` | `r.data.realm_ids` (ids only) |
 | `computers.listAll()`, `projects.listAll()`, `auth.tokens.listAll()` | `r` itself (array, no `.data`) |
 | `box.files.readText(file)`, `readJson(file)`, `readBytes(file)` | `r` itself (string, parsed value, bytes), § 16 |
@@ -808,7 +809,7 @@ const all = await hoody.api.computers.listAll();          // array: all.map(c =>
 
 ### 1. Sign up
 
-Default for a person: they sign up at `https://api.hoody.com/auth/signup` in their own browser, and you sign them in through the browser (§3). Existing account: always browser sign-in first; if it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put into a private file, not into the chat. Never ask for a password (use one only if offered). Never repeat or store a secret. `signup`, `api.auth.email.verify` and `login` below are for an offered password or the user's own code.
+Default for a person: they sign up at `https://api.hoody.com/auth/signup` in their own browser, and you sign them in through the browser (§3). Existing account: always browser sign-in first; if it fails, stalls or is refused, ask for a token they create at `https://api.hoody.com/auth/home#/keys` (side menu → Keys and tokens → API keys) and put into a private file, not into the chat. Never ask for a password (use one only if offered). Never repeat or store a secret. `signup`, `email.verify` and `login` below are for an offered password or the user's own code.
 
 ```typescript
 // Password 12-128 chars, at most 72 UTF-8 bytes, at least 3 of 4 classes (upper/lower/digit/symbol).
@@ -816,6 +817,7 @@ await hoody.api.auth.signup({
   email: 'you@example.com',
   password: process.env.HOODY_PASSWORD!,
 });
+// Or 403 CHALLENGE_REQUIRED: the call throws ApiError; in a catch, read (err.response as any).data.challenge: show its verification_url + match_code, then call signup again with challenge: { token, secret }
 ```
 
 ### 2. Verify email
@@ -862,7 +864,7 @@ const created = await hoody.api.auth.tokens.create({
   alias: 'Customer Acme Corp',
   permission_template: 'external_customer',
   realm_ids: [realmId], // this customer's own realm: one of (await hoody.api.realms.list()).data.realm_ids, or 24 new random lowercase hex characters
-  expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(), // 90 days; left out, it never ends
+  expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(), // 90 days; left out, a token made from a sign-in never ends
 });
 const customerToken = created.data!.token; // shown ONCE
 ```
@@ -899,7 +901,7 @@ const c = await hoody.api.computers.create(projectId, {
   server_id: process.env.HOODY_SERVER_ID!,
   name: 'box-1',
   hoody_kit: true,
-});
+}, { idempotencyKey: '<new-key>' });  // own UUID; no answer? Repeat with the SAME key
 const computerId = c.data.id;
 ```
 
@@ -951,7 +953,8 @@ await hoody.api.snapshots.create(computerId, {
   alias: 'pre-deploy', // stays until you delete it; with `expiry: 30` it is deleted after 30 days
 });
 // A restore loses every change made since the snapshot and ends every program, you too if you run there. Say what gets lost and wait for the yes:
-// await hoody.api.snapshots.restore(computerId, '<snapshot name>');
+// const request_id = crypto.randomUUID(); console.log(request_id);   // keep it: after a lost answer repeat with the same one within 24 hours; without it, or with a new one, the repeat restores again
+// await hoody.api.snapshots.restore(computerId, '<snapshot name>', { request_id });
 ```
 
 ### 13. One-shot command
@@ -1004,7 +1007,7 @@ await box.terminal.sessions.create(
 );
 
 await box.terminal.commands.run(
-  { command: 'cd repo && git status' },
+  { command: 'cd repo && git status', timeout: 600 },  // always give one: without it 10 s of silence read as completed, exit_code null
   {},
   { serviceIndex: N },
 );
@@ -1051,14 +1054,15 @@ const { data: hostname } = await box.files.get('/etc/hostname', { responseType: 
 ### 17. Browser screenshot
 
 ```typescript
-// The browser-N host picks the instance (default browser-1); add { serviceIndex: N }
-// as the second argument for another one (a `browser_id` option picks the host too).
-const shot = await box.browser.page.captureScreenshot({
+// url without tabId leads the active tab of a running browser away from its page, and what was typed there is lost.
+// So start your own browser on an empty slot first: page browser, "1. Open a page"; slot and gen are set there. Put these lines inside its try block, in place of its own `shot` and page.png lines: its finally stops the browser.
+const shot = await client.browser.page.captureScreenshot({   // client: this computer's client, as in that example
   url: 'https://example.com',
+  instanceGeneration: gen,
   fullPage: true,
   format: 'png',
   responseType: 'arrayBuffer',
-});
+}, slot);
 const png = shot.data as ArrayBuffer;   // envelope: the image bytes are .data
 ```
 
@@ -1069,7 +1073,7 @@ Input reaches only a viewable window: take a fresh screenshot and pick a point o
 ```typescript
 // displayId: the display where you opened your own window. Display 1 may hold the person's own windows: click and type
 // there only when they asked for it. x and y come from a fresh screenshot. Data first (button 1=left, 2=middle, 3=right).
-await box.display.input.click({ x, y, button: 1 }, { displayId });
+// Only a click: await box.display.input.click({ x, y, button: 1 }, { displayId }). Not before typing: type clicks the point itself first
 await box.display.input.type({ x, y, text: 'hello world' }, { displayId });
 ```
 
@@ -1092,14 +1096,13 @@ const user = await box.sqlite.kv.read('user:42', { db: '/hoody/databases/app.db'
 ### 20. Watch a directory (SSE)
 
 ```typescript
-// CreateWatcherRequest takes `paths: string[]` (NOT `path`) and `kinds`
-// (NOT `events`). Recursive defaults to server config.
+// the events go in `kinds`
 const w = await box.watch.watchers.create({
   paths: ['/home/user'],
   recursive: true,
   kinds: ['created', 'modified', 'removed'],
 });
-const watcherId = (w.data as any).id;
+const watcherId = (w.data as any).id;  // stays until: await box.watch.watchers.delete(watcherId)
 
 // events.stream yields events as they arrive; `ev.data` is the parsed payload (`ev.raw` the text).
 for await (const ev of await box.watch.events.stream(watcherId)) {
@@ -1120,7 +1123,7 @@ for (;;) {
 
 ### 21. Reverse tunnel (localhost → public URL)
 
-Anyone who has the URL reaches the port of this machine until access rules restrict it (§ How to gate): only on the person's yes.
+Only on the person's yes: anyone who has the URL reaches the port of this machine and, because it holds the computer's id, can also open the computer's terminal and files, until access rules restrict it (§ How to gate). Give others only an alias (page `tunnel`, `1. Show a local`).
 
 ```typescript
 // box.tunnel.* builds the tunnel WebSocket URL and sends box's kitAuth (never the account token)
@@ -1128,11 +1131,11 @@ const handle = await box.tunnel.expose({
   computerPort: 3000,               // 0 = auto; 1-79 always refused; 80-1023 only if the kit allows privileged binds
   to: { host: '127.0.0.1', port: 3000 },   // TunnelLocalTarget = { host, port }, no `kind` field
 });
-console.log(hoody.getKitUrl('http', computer, { port: handle.bind.computerPort }));  // the public URL
-await handle.close();
+console.log(handle.publicUrl);  // the public URL
+// The address works while this process runs. Later: await handle.close();
 ```
 
-Also `box.tunnel.pull` / `serve`; from the package root `exposeTunnel` / `pullTunnel` / `serveTunnel` with a WebSocket `url` or a `computer` hostname or kit URL.
+Also `box.tunnel.pull` / `serve` (`serve` and `serveTunnel` only in Bun); from the package root `exposeTunnel` / `pullTunnel` / `serveTunnel` with a WebSocket `url` or a `computer` hostname or kit URL.
 
 ### 22. Vault set / get
 
@@ -1156,7 +1159,7 @@ Dev-kit computers ship the agent CLIs (`claude`, `codex`, `opencode`, `gemini`)
 but no credentials. Only when the person asks for it, push the local config in: it copies their keys to the
 computer, where anyone with its links can read them, and replaces the config files there. Needs a
 computer-scoped client (`withComputer`). Writes via the files kit (raw bytes),
-hardens perms (files `0600`, dirs `0700`, chown to the computer user).
+hardens perms (files `0600`, dirs `0700`, chown to the computer user). A failed upload, chmod or chown throws nothing: read `errors` in the answer.
 
 Before you copy, tell the person what goes along: their sign-ins, for Claude the whole `~/.claude.json` with any keys
 of its MCP servers, Gemini's `.env`, and keys written in a settings file, hook or skill. Run it with `dryRun: true`
@@ -1166,16 +1169,21 @@ first, show them `planned`, and leave files out with `exclude`.
 const box = await hoody.withComputer(computer);
 
 // Sign-in, config and skills: the files in the tool's list (listLocalConfigTools() shows it). Everything else stays behind:
-await box.agent.importLocalConfig('codex');
+// Every call in this block only previews (dryRun: true).
+const preview = await box.agent.importLocalConfig('codex', { dryRun: true });
+console.log(preview.planned.map((f) => f.remote));
+// After the person's yes, the same call with the same options but without dryRun; it replaces these files on the computer:
+// const done = await box.agent.importLocalConfig('codex');
+// if (done.errors.length) throw new Error(JSON.stringify(done.errors));
 
 // Only the sign-in files. For Claude that includes the whole ~/.claude.json, with any keys of its MCP servers:
-await box.agent.importLocalConfig('claude', { only: 'credentials' });
+await box.agent.importLocalConfig('claude', { only: 'credentials', dryRun: true });
 
 // Several at once; preview without writing:
 await box.agent.importLocalConfigs(['codex', 'claude', 'gemini'], { dryRun: true });
 
-// Override the local source and/or include history:
-await box.agent.importLocalConfig('opencode', { source: '/custom/opencode', includeHistory: true });
+// Override the local source and/or include history. `source` replaces only the tool's first folder; opencode's sign-in and history lie in a second one, named in `sources`:
+await box.agent.importLocalConfig('opencode', { source: '/custom/opencode', sources: { '~/.local/share/opencode': '/custom/opencode-data' }, includeHistory: true, dryRun: true });
 
 // Inspect the registry (which files each tool maps to):
 box.agent.listLocalConfigTools();
@@ -1221,7 +1229,7 @@ const { rows } = await box.sqlite.sql.query({
 Several statements in one transaction: `sql.runTransaction` takes a list of items and
 answers the results in the same order, in the envelope. A row-returning statement goes in a
 **`query` item** (rows in `resultSet`); CREATE / INSERT / UPDATE / DELETE go in a **`statement`
-item** (`rowsUpdated`). The kit decides by the SQL, not by the item kind: a statement whose SQL
+item** (`rowsUpdated`). A `query` item always answers `resultSet`, never `rowsUpdated`; a `statement` item whose SQL
 produces columns (a SELECT, or a write with `RETURNING`) answers `resultSet` like a query.
 Placeholder values go in `values`.
 
@@ -1237,8 +1245,8 @@ const inserted = w.data.results?.[0]?.rowsUpdated;      // 1
 const newId = w.data.results?.[1]?.resultSet?.[0]?.id;
 ```
 
-Read-only alternative (GET, SELECT/WITH only): `sql.queryReadOnly` takes the SQL as URL-safe
-base64 and answers `{ columns, resultSet, rowCount }` in `.data`.
+Read-only alternative (GET, one SELECT/WITH without any `;`, not even at the end): `sql.queryReadOnly` takes the SQL as URL-safe
+base64 and answers `{ columns, resultSet, rowCount, truncated }` in `.data`.
 
 ```typescript
 const sql = Buffer.from('SELECT count(*) AS n FROM items').toString('base64url');
@@ -1324,14 +1332,14 @@ try {
   if (!isApiError(err)) throw err;                              // wrong arguments, or your own code
   if (err.status === 401 || err.status === 403) console.error('not allowed:', err.message);
   else if (err.status === 404) console.error('not found');
-  else if (err.status === 429) console.error('busy, nothing was done: try again in', err.retryAfterMs ?? 5000, 'ms');
+  else if (err.status === 429) console.error('busy (err.attempts above 1: look first whether it was done), try again in', err.retryAfterMs ?? 5000, 'ms');
   else if (err.outcome === 'not_sent') console.error('never sent, nothing was done:', err.message);
   else if (err.status === 0 || err.status === 408 || err.status >= 500) console.error('it may have been done, look first:', err.code ?? err.status);   // ETIMEDOUT: no answer in time
   else throw err;                                               // 409, 412, 422 …: err.code and err.message say what is wrong
 }
 ```
 
-- **After `status` 0 (except `outcome` `not_sent`), 408, 500, 502, 503 or 504 a POST or an append may have been done.** Look before you send it again: the size with `files.stat`, the list, the job's state. After `429` it was not done.
+- **After `status` 0 (except `outcome` `not_sent`), 408, 500, 502, 503 or 504 a POST or an append may have been done.** Look before you send it again: the size with `files.stat`, the list, the job's state. After `429` it was not done if `err.attempts` is 1 (above 1 an earlier try may have been done: look first), except by `exec.run` and `curl.run`: the script or the target may have answered 429 after doing its work.
 - **A `412` can be your own write that worked:** the SDK sends a PUT again by itself. With `err.attempts` above 1 the first try may have been done and its answer lost: read the file, page or entry before you change it again or take another name.
 - `isRetryableApiError(err)` is false for `status` 0: ask for that one yourself.
 - Most calls wait 30 s for the answer; some slow ones, such as making a snapshot, wait longer by themselves. For another one that takes longer give `{ timeoutMs: 600_000 }`; `0` waits without a limit.
@@ -1396,10 +1404,10 @@ Its kits can need some seconds more: a call that reads waits for them by itself 
 
 ## `ApiError`
 
-`status, code?, url?, method?, request{method,url,body?,query?,headers?}, response{statusCode?,message?,code?,details?}, retryAfterMs?, outcome?, attempts?`. May you send a failed create again? `outcome` `not_sent`: yes, it never reached a server; `unknown` (connection lost, deadline): it may have run, look first; `answered`: the server answered, also with `status` `0` (`PARSE_ERROR`). `attempts` counts the sends, retries included; above 1, an earlier send may have done the work.
+`status, code?, url?, method?, request?{method,url,body?,query?,headers?}, response?{statusCode?,message?,code?,details?}, retryAfterMs?, outcome?, attempts?`. May you send a failed create again? `outcome` `not_sent`: yes, it never reached a server; `unknown` (connection lost, deadline): it may have run, look first; `answered`: the server answered, also with `status` `0` (`PARSE_ERROR`). `attempts` counts the sends, retries included; above 1, an earlier send may have done the work.
 
-- `0` transport (`cause` set) · `422` control-plane request-schema validation (body `error: "Validation Error"` with the details; `err.code` is ordinarily `undefined`, so branch on the status) · `400` other bad requests, including many kit validation failures · `401` SDK tries one recovery (account: token refresh; kit: only when `onKitAuthExpired` is set) and replays the request once on success, else throws; a streamed body is never replayed (a kit call with one does not even trigger `onKitAuthExpired`), and a kit call marked `responseIsFinal` (`exec.run`, `files.append`) is not replayed after `onKitAuthExpired` runs: the `401` is thrown · `403` realm/permission · `404` missing in token's realm · `408/425/429/500/502/503/504` retryable.
-- `code` is read from the JSON error body in this order: a non-empty top-level `code` string; else a non-empty top-level `errorCode` string (the computer edge's `BACKEND_GATEWAY_ERROR`); else an `error` string that is itself code-shaped (SCREAMING_SNAKE); else a non-empty nested `error.code` string. When the body yields none, the `X-Hoody-Error-Code` response header is read (a `HEAD` answer has no body, so that is the only place its code can be). Prose in `error` is never promoted to a code. What you get therefore depends on which service answered:
+- `0` transport (`cause` set) · `422` control-plane request-schema validation (body `error: "Validation Error"` with the details; `err.code` is ordinarily `undefined`, so branch on the status) · `400` other bad requests, including many kit validation failures · `401` SDK tries one recovery (account: token refresh, not after a refused password or code; kit: only when `onKitAuthExpired` is set) and replays the request once on success, else throws; a streamed body is never replayed (a kit call with one does not even trigger `onKitAuthExpired`), and a kit call marked `responseIsFinal` (`exec.run`, `files.append`) is not replayed after `onKitAuthExpired` runs: the `401` is thrown · `403` realm/permission · `404` missing in token's realm · `408/425/429/500/502/503/504` retryable (not with the code `DOMAIN_CHANGE_UNCONFIRMED` or `BROWSER_DISCONNECTED`).
+- `code` is read from the JSON error body in this order: a non-empty top-level `code` string; else a non-empty top-level `errorCode` string (the computer edge's `BACKEND_GATEWAY_ERROR`); else an `error` string that is itself code-shaped (SCREAMING_SNAKE); else a non-empty nested `error.code` string; else, without a top-level `error`, a lowercase snake_case word in `data.error` (such as `authorization_pending`). When the body yields none, the `X-Hoody-Error-Code` response header is read (a `HEAD` answer has no body, so that is the only place its code can be). Prose in `error` is never promoted to a code. What you get therefore depends on which service answered:
   - **Account / control-plane** — standard bodies are `{statusCode, error, message, data?}`. When `error` carries a machine code such as `SIGNING_NOT_CONFIGURED` it reaches `err.code`. A code-less 401 or 403 defaults to `INVALID_TOKEN` or `INSUFFICIENT_PERMISSIONS`; JWT refusals can instead use `MISSING_TOKEN` or `TOKEN_EXPIRED`. Status names such as `Bad Request` and `Validation Error` never become codes (`err.code` is `undefined`). Some responses use another shape: the IP-block refusal carries `error: 'Forbidden'` with a top-level `code: 'IP_BLOCKED'`, which reaches `err.code`.
   - **Top-level `code`** — the body is `{code, message, details?}`, SCREAMING_SNAKE (`EXPIRES_IN_PAST`, `INVALID_EXPIRES_AT`, `ENTRY_NOT_FOUND`). These reach `err.code`.
   - **Top-level `{code, message, details?}` (notes)** — the notes kit's routes carry their machine code at the top level, and it reaches `err.code`.
@@ -1430,7 +1438,7 @@ Its kits can need some seconds more: a call that reads waits for them by itself 
 
 A Bot URL gives one of your agent's Bots a public address, `https://<label>.hoody.bot`, and named keys (`hbk_…`) for the people you share it with. Manage it with `client.api.botUrls` (`list`, `create`, `get`, `update`, `repoint`, `panic`, `delete`, `suggestLabel`; keys under `client.api.botUrls.keys`: `create`, `update`, `rotate`, `revoke`, `revokeAll`); ids are `bu_…` and key ids `bk_…`. Writes return `{ data, propagation }`; poll `get` until `propagation.state` is `applied` (its counts already include deny targets, so do not add them). A delete is the exception: its reply is the only snapshot, and `get` answers 404 `BOT_URL_NOT_FOUND` at once, which does not mean the removal is applied. `url`, `test_curl` and a new key's `curl` are strings normally and `null` while the platform has no usable Bot zone: the URL is unavailable then, and creating, enabling or repointing a Bot URL and `suggestLabel` are refused (503 `BOTS_DISABLED`), while reads, settings, delete, keys and panic keep working. Check for `null` before using them. The owner-side rules (who may manage one, the limits, labels, key handling, lifecycle and errors) are in the `api` namespace page, and the `agent` namespace page, Example 4, runs the whole flow: create, mint a key, call it, rotate, panic.
 
-Callers need no Hoody login: `new BotUrlClient({ url, key })` from `hoody-sdk`. The client accepts only a label under `hoody.bot`, under the Bot zone of the platform domain you pass as `platform` (by default the platform your SDK was installed from, which on production adds nothing), or under the zone you pass as `zone`, and refuses any other host, a lookalike included, before sending anything. Methods: `listModels()` (one model, id = the label; a cheap key check), `chat(text | messages, { stream, onText, idempotencyKey })` (OpenAI chat door, streamed by default; each call sends a fresh random `Idempotency-Key`, or your own, or none with `false`. Retries reuse the same key. Repeating a request with the same Idempotency-Key normally joins the running message or returns its saved reply. This is best effort, not a guarantee: the Bot keeps a key for about 24 hours after it accepted the message, and after that, or after a reset, the repeat can be a NEW message. A Bot holding very many recent keys refuses a new key (429) instead of forgetting an old one. MCP text carries no key: an `ask` whose text matches one still running shares its reply, but once that reply has been delivered the same text is a NEW message; rejoin an earlier ask with `ask({ ref })`. Do not replay it through `chat`: an Idempotency-Key you choose never matches the key the MCP ask was stored under, so `chat` starts separate work. Before repeating anything that changes things, check with status/updates or poll the ref you got back.), `ask(text | { ref })` (MCP `ask`; follows `working` refs until the Bot answers, a gate stops it, or `maxWaitMs` passes (default 10 min). Read the returned `status`: `answered` holds the reply, `working` means the wait limit was reached (rejoin with `ask({ ref })`), a status that says it is waiting on a gate needs the owner, `reset` means the Bot was reset before answering (ask again). A ref works only with the key that received it), `listUpdates(cursor?)` (rows with a field of the wrong JSON type are left out and counted in `omitted`), `answer({ gateId | title, decision, text? })` (`gateId` is a gate handle, `g_` + 22 characters; `isGateHandle()` checks one) and `getStatus()`. `answer` resolves a delegate's gate only; a `getStatus().pending_gate` marked as owner-only is the owner's to resolve. `chat` reads only the final message: it is the last message that is not an instruction message (system messages are skipped on all three doors, developer messages also on chat completions and Responses) and must be a user message with text only (at most 64 KiB); a final assistant message, or an image, audio or file part, is refused 400 (pictures, and text, Markdown, CSV or JSON files, up to 4, go in the last message of `chat` as `image_url` and `file` parts with a base64 `data:` URL, and only from a key whose `files` the owner turned on); earlier messages are not replayed and system prompts do not configure the Bot, which keeps its own conversation history. `streamEvents({ cursor?, signal?, fallback?, pollIntervalMs?, connectTimeoutMs? })` follows the Bot live over `GET /events`: an async iterable of `status`, `row`, `gap` and `archived` events that reconnects by itself, retrying until stopped (unlike the calls, it keeps retrying; it throws on a refusal that retrying cannot fix, such as a missing or invalid key, a paused key or a turned-off Bot, and on a rate limit whose `Retry-After` is longer than the retry delay cap, 30 s by default), and resumes from `stream.getCursor()` (pass it back as `cursor` to go on later; a gap or archive can move it back); where a Bot URL has no event stream yet it polls instead (`stream.getMode()` says which; `fallback: 'none'` throws): `getStatus()` every `pollIntervalMs` (default 15 s), and `listUpdates()` only on the first poll, after a status change, and while pages are left unread (rows that arrive without a status change wait for its next change); that is about 4 requests a minute while nothing happens, each `listUpdates()` page adds one, and polling never yields `gap` or `archived`. `break` ends it quietly; aborting `signal` ends it with an `AbortError`. Everyone with a key shares one conversation with the Bot.
+Callers need no Hoody login: `new BotUrlClient({ url, key })` from `hoody-sdk`. The client accepts only a label under `hoody.bot`, under the Bot zone of the platform domain you pass as `platform` (by default the platform your SDK was installed from, which on production adds nothing), or under the zone you pass as `zone`, and refuses any other host, a lookalike included, before sending anything. Methods: `listModels()` (one model, id = the label; a cheap key check), `chat(text | messages, { stream, onText, idempotencyKey })` (OpenAI chat door, streamed by default; each call sends a fresh random `Idempotency-Key`, or your own, or none with `false`. Retries reuse the same key. Repeating a request with the same Idempotency-Key normally joins the running message or returns its saved reply. This is best effort, not a guarantee: the Bot keeps a key for about 24 hours after it accepted the message, and after that, or after a reset, the repeat can be a NEW message. A Bot holding very many recent keys refuses a new key (429) instead of forgetting an old one. MCP text carries no key: an `ask` whose text matches one still running shares its reply, but once that reply has been delivered the same text is a NEW message; rejoin an earlier ask with `ask({ ref })`. Do not replay it through `chat`: an Idempotency-Key you choose never matches the key the MCP ask was stored under, so `chat` starts separate work. Before repeating anything that changes things, check with status/updates or poll the ref you got back.), `ask(text | { ref })` (MCP `ask`; follows `working` refs until the Bot answers, a gate stops it, or `maxWaitMs` passes (default 10 min). Read the returned `status`: `answered` holds the reply, `working` means the Bot still works (rejoin with `ask({ ref })` if there is a `ref`), a status that says it is waiting on a gate needs the owner, `reset` means the Bot was reset before answering (ask again), `dropped` means the message was never delivered (`text` says why; send the same text again only two minutes after the first time). A ref works only with the key that received it), `listUpdates(cursor?)` (rows with a field of the wrong JSON type are left out and counted in `omitted`), `answer({ gateId | title, decision, text? })` (`gateId` is a gate handle, `g_` + 22 characters; `isGateHandle()` checks one) and `getStatus()`. `answer` resolves a delegate's gate only; a `getStatus().pending_gate` marked as owner-only is the owner's to resolve. `chat` reads only the final message: it is the last message that is not an instruction message (system messages are skipped on all three doors, developer messages also on chat completions and Responses) and must be a user message with text only (at most 64 KiB); a final assistant message, or an image, audio or file part, is refused 400 (pictures, and text, Markdown, CSV or JSON files, up to 4, go in the last message of `chat` as `image_url` and `file` parts with a base64 `data:` URL, and only from a key whose `files` the owner turned on); earlier messages are not replayed and system prompts do not configure the Bot, which keeps its own conversation history. `streamEvents({ cursor?, signal?, fallback?, pollIntervalMs?, connectTimeoutMs? })` follows the Bot live over `GET /events`: an async iterable of `status`, `row`, `gap` and `archived` events that reconnects by itself, retrying until stopped (unlike the calls, it keeps retrying; it throws on a refusal that retrying cannot fix, such as a missing or invalid key, a paused key or a turned-off Bot, and on a rate limit whose `Retry-After` is longer than the retry delay cap, 30 s by default), and resumes from `stream.getCursor()` (pass it back as `cursor` to go on later; a gap or archive can move it back); where a Bot URL has no event stream yet it polls instead (`stream.getMode()` says which; `fallback: 'none'` throws): `getStatus()` every `pollIntervalMs` (default 15 s), and `listUpdates()` only on the first poll, after a status change, and while pages are left unread (rows that arrive without a status change wait for its next change); that is about 4 requests a minute while nothing happens, each `listUpdates()` page adds one, and polling never yields `gap` or `archived`. `break` ends it quietly; aborting `signal` ends it with an `AbortError`. Everyone with a key shares one conversation with the Bot.
 - The key is sent only as `Authorization: Bearer`; a URL with a query, a fragment or a non-root path is refused, and the client's string and JSON forms leave the key out. Errors and diagnostics the SDK makes contain no authentication material, and abort reasons are not propagated (a cancelled call throws a fresh `AbortError`); content the Bot returns on success passes through unchanged. An exception your `onText` callback throws comes back to you unchanged, as does an SDK error you changed yourself: both are your own objects. A fixed public word in an error (a cause name such as `TypeError`) can happen to match a piece of a key; that is public vocabulary, not the key.
 - Failures throw `BotUrlError` with `code` (the lower-case public code, read from the error envelope or from the text of an MCP tool-result error, which arrives as HTTP 200 (its `X-Hoody-Error-Code` header holds the same code, but the client reads the text); or a code the client makes itself without such an answer: `network_error`, `stream_idle`, `stream_interrupted`, `outcome_unknown`, `protocol_error`), `status`, `retryable`, `retryAfterMs` (429 only) and `requestId` (the `X-Request-Id` the owner finds in the access log, kept only in its 32-hex form). `message` is the fixed public text for the code plus the HTTP status, never the server's own words. `BOT_URL_ERRORS` lists the codes; a code outside it is never passed on (an MCP refusal without one is `tool_error`, an HTTP one `http_<status>`). Automatic retries cover a retryable failure while a request opens or its JSON or MCP tool answer is read, in HTTP answers and MCP tool refusals alike, within the client's `retry` limits (by default 8 tries, waits of at most 30 s, and no retry starting more than 120 s after the call began). A 429 waits its `Retry-After`; one longer than the wait limit is not waited but thrown with `retryAfterMs` set. `bot_starting` (503, no `Retry-After`), the other retryable codes and a 429 without `Retry-After` back off about 1 s, 2 s, 4 s … (doubling, with jitter). Once a streamed `chat` has opened it is never retried: a stream failure or error frame goes to you, even one marked `retryable` before any text. A text `ask`, an `answer` and a `chat` with `idempotencyKey: false` carry no replay key, so they are sent again only after a refusal that comes before the Bot acts (a 429, `bot_starting`, `bot_unavailable`); when their answer is lost after the request may have reached the Bot (a broken connection, an unreadable or unusable answer, a timeout or upstream failure, and for an unkeyed streamed `chat` any stream failure or error frame other than those refusals before the first text) they throw `outcome_unknown` (not retryable): read `getStatus()` or `listUpdates()` before sending again. Reads and `ask({ ref })` are retried as above. A stream that already gave text is never retried: a broken connection or unreadable stream after text is `stream_interrupted`, and an explicit error frame after text keeps its registry code with `retryable: false`.
 - `isValidBotLabel(label)` checks the label rule (8 to 48 bytes of `a-z`, `0-9` and single hyphens, starting with a letter and ending with a letter or digit) on the input as given; `botLabelOfUrl(url, { zone })` returns the label of a Bot URL or `undefined`, and `botUrlZones(platform)` lists the zones accepted without `zone`.

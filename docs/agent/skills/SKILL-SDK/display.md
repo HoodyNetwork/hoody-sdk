@@ -1,4 +1,4 @@
-> _**SDK skill · `display` namespace** · ~16,420 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `display` namespace** · ~16,578 tokens · hoody-sdk v1.0.13_
 
 # `display` — programmatic GUI desktops with screenshots, input, and windows
 
@@ -47,7 +47,7 @@ console.log(`https://${P}-${C}-display-10.${N}.computers.hoody.com`); // the lin
 ```
 
 - **It stopped because no window came?** `gimp &` gives the shell back at once, so its command does not fail when the program does. Do not hand out the link yet. Read what the program wrote in its terminal: `client.terminal.sessions.getSnapshot({ terminal_id: '10' }, term)`. `command not found`: it is not installed, ask before you install it. No message: it may be slow or its window has another class; look at `windows.list` and go on from the wait step (the steps before it are done). Do not start it a second time before that.
-- **Whoever has the link sees the screen, clicks, types and reads the clipboard:** give it only to people the person named.
+- **Whoever has the link sees the screen, clicks, types and reads the clipboard,** and, without access rules, can reach the whole computer (terminal, files) from it. Give it only to people the person trusts with all of that.
 - The `region` is there because a display that no viewer has opened yet is 8192x4096: scaled down as a whole, the window is very small in it. When the window is not in that part, `windows.getGeometry` says where it is (workflow 3 finds its id), or look at the whole screen once with `maxWidth: 1600` in place of the `region`.
 - One program, one number: each display then has its own link and its own pictures and input. Put programs on one display only when they shall be seen together.
 - A whole desktop instead of one program: see "Open a program on "desktop 1"" below.
@@ -70,7 +70,7 @@ console.log(`https://${P}-${C}-desktop-1.${N}.computers.hoody.com`); // the link
 
 - Never start a screen of your own for it (`Xvfb`, `startxfce4`).
 - Never delete terminal 1601 or stop display 1601 to tidy up: that closes programs the person may be using, and unsaved work is lost. End only the program you started, by its pid.
-- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. With `display_ready: false`, delete terminal 1601 and run the first call again. Otherwise ask the person first: programs may be running there.
+- The desktop doesn't come up, and the first call said `already_active`? Its screen was stopped, or terminal 1601 was started without a desktop. Ask the person first, also with `display_ready: false`: programs may be running in its shell. Then delete terminal 1601 and run the first call again.
 - Say that it is open on desktop 1 only when the last wait answered `true`. Otherwise say that it is not, and what you did try.
 - No window? Take a screenshot of display 1601: the program may be asking something first. Or it was already open on another screen and opened the file there (LibreOffice does).
 
@@ -79,14 +79,14 @@ console.log(`https://${P}-${C}-desktop-1.${N}.computers.hoody.com`); // the link
 ```typescript
 const before = (await client.display.screenshots.capture({ ...on10, base64: true })).data as any; // before.image.data
 // Look at the picture first, then put a point of your own window in place of 120, 80:
-await client.display.input.click({ x: 120, y: 80 }, on10);
+// Only a click: await client.display.input.click({ x: 120, y: 80 }, on10). Not before typing: type clicks the point itself
 await client.display.input.type({ x: 120, y: 80, text: 'hello world\n' }, on10); // clicks there, types, \n presses Return
 const after = (await client.display.screenshots.capture({ ...on10, base64: true })).data as any;
 ```
 
 - **A pixel of a full PNG screenshot is a click coordinate.** With a `region`, add its `x1` and `y1`. A scaled image needs its `source` rectangle (Example 2).
 - A `200` means that the click was delivered, not that the program acted on it: look again. There is no cheap change check: every capture is a full new one, and its `timestamp` is only the time in seconds.
-- `keyboard.type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key) when a program drops characters.
+- `keyboard.type` types into the window that has the focus; add a `delay` (0 to 1000 ms per key; in all at most 4 s per line and 25 s per request, else a 400) when a program drops characters.
 
 ### 3. Find a window, focus it, press keys
 
@@ -115,7 +115,7 @@ await client.display.keyboard.press({ keys: ['ctrl+Home'] }, on10); // goes to t
 
 ```typescript
 await client.display.clipboard.set({ text: 'pasted text' }, on10);
-console.log((await client.display.clipboard.get(on10)).data!.text); // check that it is there: a write can fail
+if ((await client.display.clipboard.get(on10)).data!.text !== 'pasted text') throw new Error('the clipboard write failed');
 await client.display.keyboard.press({ keys: ['ctrl+v'] }, on10); // into the window with the focus (workflow 3)
 ```
 
@@ -164,7 +164,7 @@ await client.display.keyboard.press({ keys: ['ctrl+v'] }, on10); // into the win
 ## Common errors
 
 - `400 NO_DISPLAY_CONTEXT` — supply `?displayId=N` or `*-display-N.*`.
-- `503 DISPLAY_NOT_AVAILABLE` — the X server for that `displayId` is unreachable.
+- `503 DISPLAY_NOT_AVAILABLE` — the display does not run or did not answer in time. A computer has none until a terminal session starts one (workflow 1). `details` can say more: `state` `x-live` means that programs and input work, but the viewer and screenshots do not; `reason` `dependency_missing` means that software is missing on the computer, and trying again does not help. When the message says that the display is still starting, try again in a few seconds.
 - `500 SCREENSHOT_FAILED` — the picture could not be taken or converted; `details.message` says which. If only the smaller or converted image failed, ask for the PNG without a size, quality or format option. If it timed out (`details.help` says so), try again in a few seconds; if it happens again, open the display once in a browser, which makes its screen smaller. `503 COMMAND_DEADLINE_EXCEEDED` on a screenshot: others of a large screen were still being converted, ask again.
 - `404 SCREENSHOT_NOT_FOUND` on `screenshots.get` or `screenshots.getLatest` — no stored capture has that timestamp, or none is stored yet on that display. Take a new one with `screenshots.capture`: `screenshots.getLatest` returns the latest stored image and takes none.
 - `409 WINDOW_NOT_VIEWABLE` — nothing was clicked or typed: no viewable window at the point, or none with keyboard focus (Quirks).

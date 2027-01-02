@@ -1,4 +1,4 @@
-> _**HTTP skill · `vm` namespace** · ~6,891 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `vm` namespace** · ~7,048 tokens · hoody-sdk v1.0.13_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -34,6 +34,7 @@ A service you host on a computer port (from any namespace, on a port the compute
 ```bash
 # P, C, N: project id, computer id and server name from GET /api/v1/computers/{id}
 API="https://$P-$C-vm-1.$N.computers.hoody.com/api/v1/vm"; VM=win; URL="<address of the installer image (.iso)>"
+(
 curl -fsS "$API/capabilities" | jq -e .kvm_present || exit 1      # false: see Prerequisites
 JOB=$(curl -fsS -X POST "$API/isos/downloads" -H 'Content-Type: application/json' -d "$(jq -n --arg u "$URL" '{url:$u}')" | jq -er .id) || exit 1
 while J=$(curl -fsS "$API/isos/downloads/$JOB") || exit 1; do
@@ -46,6 +47,7 @@ while S=$(curl -fsS "$API/vms/$VM") || exit 1; do      # the create goes on in t
 done
 S=$(curl -fsS -X POST "$API/vms/$VM/start") && jq -e '.error == null' <<<"$S" || { jq .error <<<"$S"; exit 1; }      # a refused start still answers 200
 curl -fsS "$API/vms/$VM/display?format=json" | jq -r .url      # the address of its screen, for the browser
+)
 ```
 
 If the screen says "Press any key to boot from CD", send `POST /api/v1/vm/vms/{name}/keys` with `{"keys":["spc"]}` in the first seconds.
@@ -60,7 +62,7 @@ An answer of `GET /api/v1/vm/vms/{name}` without `progress` (the service restart
 ### 2. Start, stop and check
 
 - After an accepted `POST /api/v1/vm/vms/{name}/start`, poll `GET /api/v1/vm/vms/{name}` until `state` is `Running` or `Failed`. A refusal is in the answer's `error`, with the code at `error.error.code` (missing KVM, memory, TPM, audio, display), even while `state` reads `Starting`; a wrong state, an operation in progress, an orphaned VM or a full share quota are 409 / 507 errors. A failure after the start shows as `state: Failed` with a prose `reason` and, when the cause is known, the same nested `error`.
-- `POST /api/v1/vm/vms/{name}/stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `POST /api/v1/vm/vms/{name}/force-stop` does not wait. What a guest that is forced off or reset has not saved is lost.
+- `POST /api/v1/vm/vms/{name}/stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `POST /api/v1/vm/vms/{name}/force-stop` does not wait. What a guest that is forced off or reset has not saved is lost. The answer of a pause or resume can still show the state before: read the VM again until it says `Paused` or `Running`.
 
 ### 3. Restore point, and back to it
 
@@ -69,9 +71,9 @@ The VM is shut down for it and started again: a build that runs in it ends, and 
 ```bash
 # API as in workflow 1; VM: the VM's name
 LABEL="before-$(date -u +%Y%m%d-%H%M%S)"; echo "$LABEL"
-curl -fsS -X POST "$API/vms/$VM/stop" || exit 1
-until [ "$(curl -fsS "$API/vms/$VM" | jq -r .state)" = Stopped ]; do sleep 2; done
-curl -fsS -X POST "$API/vms/$VM/snapshots" -H 'Content-Type: application/json' -d "{\"label\":\"$LABEL\"}" || exit 1
+curl -fsS -X POST "$API/vms/$VM/stop" &&
+until [ "$(curl -fsS "$API/vms/$VM" | jq -r .state)" = Stopped ]; do sleep 2; done &&
+curl -fsS -X POST "$API/vms/$VM/snapshots" -H 'Content-Type: application/json' -d "{\"label\":\"$LABEL\"}" &&
 curl -fsS -X POST "$API/vms/$VM/start" | jq -e '.error == null'
 # Later, back to it: say what the VM would lose and wait for the yes. Stop it as above, keep its present state as another snapshot, then
 # curl -fsS -X POST "$API/vms/$VM/snapshots/$LABEL/restore"
@@ -85,7 +87,7 @@ curl -fsS -X POST "$API/vms/$VM/start" | jq -e '.error == null'
 
 1. `POST /api/v1/vm/vms/{name}/snapshots` on the stopped VM, then `POST /api/v1/vm/vms/{name}/snapshots/{label}/export`: it answers with the artifact's sha256, size and part size. Fetch every part with `GET /api/v1/vm/vms/{name}/snapshots/{label}/export/parts/{part}`.
 2. On the other computer `POST /api/v1/vm/imports/{sha256}`, `PUT /api/v1/vm/imports/{sha256}/parts/{part}` for each part, `POST /api/v1/vm/imports/{sha256}/finalize` (same rules as an image upload, workflow 5).
-3. `POST /api/v1/vm/vms` with a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
+3. `POST /api/v1/vm/vms` with a `name`, a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. What the VM had of `display`, `ports`, `autostart`, `disk_bps`, `disk_iops`, `share_quota_bytes` and `stop_grace_seconds` is not in it either: give it again, or it is gone without a warning. `console_input: false` too: a serial console that only showed text takes input on the new VM otherwise, for good. The files in its `share/` folder and the attached `cdroms` do not come along either: copy the files over before the old VM is deleted, and bring the images to the new computer and attach them again. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
 
 ### 5. Install from an image you upload
 

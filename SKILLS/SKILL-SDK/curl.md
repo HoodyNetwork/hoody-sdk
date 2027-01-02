@@ -1,4 +1,4 @@
-> _**SDK skill · `curl` namespace** · ~7,679 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `curl` namespace** · ~7,888 tokens · hoody-sdk v1.0.13_
 
 # `curl` — full HTTP client gateway + REST-as-GET-URL bridge
 
@@ -39,8 +39,8 @@ console.log(r.data!.status_code, r.data!.body);
 ```
 `form` (an object) is sent as an encoded form, `data` as written. Basic login: `auth_user`, `auth_password`, `auth_method: 'basic'`.
 
-- **Without `response` `json` you get only the target's body, not its status.** With it: `{ success, job_id, status_code, headers, body, is_binary, timing, metadata }`, where `body` is text.
-- **The client gives up after 30 s unless you pass `timeoutMs`, but the request goes on to its end:** do not send a POST a second time because of that.
+- **Without `response` `json` the target's status is `r.statusCode` and its body `r.data`; a 4xx or 5xx throws.** With it: `{ success, job_id, status_code, headers, body, is_binary, timing, metadata }`, where `body` is text, or base64 when `is_binary` is true.
+- **The client gives up after 30 s, later when the request's own `timeout` (seconds) or retries need longer, or after your `timeoutMs`, but the request can go on to its end:** do not send a POST a second time because of that.
 
 ### 2. Log in, then go on with the same login
 
@@ -60,17 +60,20 @@ The login page again instead of the data means that the login failed. If the for
 
 ```typescript
 const { job_id: jid } = (await client.curl.run({ url: 'https://example.com/big.iso', mode: 'async', save: true, save_path: 'big.iso', timeout: 7200 })).data;
+let code: number | undefined;
 for (;;) {
   const job = (await client.curl.jobs.list()).data.items.find((j) => j.id === jid);      // no limit: newer jobs would push it out
-  if (job?.status === 'completed') break;
+  if (job?.status === 'completed') { code = (job as { status_code?: number }).status_code; break; }
   if (!job || job.status === 'failed' || job.status === 'cancelled') throw new Error(`job: ${job?.status}`);
   await new Promise((r) => setTimeout(r, 5000));
 }
-const file = await client.curl.storage.get(`by-job/${jid}/big.iso`);      // file.data is an ArrayBuffer; the stored copy stays until storage.delete
+code ??= (await client.curl.jobs.get(jid)).data.response?.status_code;      // only where the list has no status_code: this reads the whole file
+if (code !== 200) throw new Error(`the target answered HTTP ${code}`);      // completed can also be a saved error page
+const file = await client.curl.storage.get(`by-job/${jid}/big.iso`);      // file.data is an ArrayBuffer; the stored copy stays until storage.delete or jobs.delete
 ```
 Without `save`, `jobs.getResult(jid)` gives the body in `.data`. `jobs.cancel(jid)` stops a job; `jobs.stream` (SSE) and `jobs.connect` (WebSocket) follow it.
 
-A POST goes the same way, with the method and JSON body of workflow 1. Retries after a transfer error, only for a request that may arrive twice: `retry_count` (at most 5) and `retry_delay` (seconds, at most 60; the nth retry waits n times that). A job that ends `completed` can still hold an HTTP error of the target: its status is `response.status_code` in `jobs.get`. Finished jobs are kept 7 days, saved files until you delete them.
+A POST goes the same way, with the method and JSON body of workflow 1. Retries after a transfer error, only for a request that may arrive twice: `retry_count` (at most 5) and `retry_delay` (seconds, at most 60; the nth retry waits n times that, all waits together at most 300 s). A job that ends `completed` can still hold an HTTP error of the target: its status is `status_code` in `jobs.list` or, where that is missing, `response.status_code` in `jobs.get`. Finished jobs are kept 7 days, saved files until you delete them or their job.
 
 ### 4. A request on a schedule
 
@@ -80,7 +83,7 @@ A POST goes the same way, with the method and JSON body of workflow 1. Retries a
 const { schedule_id: id, message } = (await client.curl.schedules.create({ cron: '0 0 7 * * *',      // every day at 07:00 UTC
   request: { url: 'https://example.com/ping', method: 'GET', job_name: 'morning-ping' } })).data;
 if (message !== 'Schedule created') throw new Error(`${id} was there before, leave it alone`);
-const runs = (await client.curl.jobs.list({ limit: 200 })).data.items.filter((j) => j.name === 'morning-ping');      // what ran
+const runs = (await client.curl.jobs.list({ schedule_id: id })).data.items.filter((j) => j.schedule_id === id);      // what ran
 // pause (true goes on): await client.curl.schedules.update(id, { enabled: false });
 // for good: await client.curl.schedules.delete(id);
 ```
@@ -89,7 +92,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ### 5. Any request as one URL that can be opened
 
-`GET /api/v1/curl/request?url=<target, URL-encoded>&method=<verb>` on the kit URL runs the request and answers the JSON envelope. Body and headers go into the query: `json=`, `data=` (as written) or `data_base64=` (URL-safe base64, wins over both), and `header=Name: Value`, repeatable. A body without a `method` makes it a POST: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https%3A%2F%2Fapi.example.com%2Fevents&json=%7B%22event%22%3A%22X%22%7D&header=X-Request-Id:%20evt-1`
+`GET /api/v1/curl/request?url=<target, URL-encoded>&method=<verb>` on the kit URL runs the request and answers the JSON envelope. Body and headers go into the query, each value URL-encoded (a bare `&`, `+` or `#` changes it): `json=`, `data=` or `data_base64=` (URL-safe base64, wins over both), and `header=Name: Value`, repeatable. A body without a `method` makes it a POST: `https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=https%3A%2F%2Fapi.example.com%2Fevents&json=%7B%22event%22%3A%22X%22%7D&header=X-Request-Id:%20evt-1`
 
 - **Whoever has such a URL can change it and send any request from this computer, and can read the tokens in it.** Use it for your own callers only, never in a chat or an email. Every opening runs the request again, a link preview too.
 - To give it to an outside service: only on the person's explicit yes to this exposure, and only after a password group for `curl` is set and a call without the password was refused (`SKILL-SDK.md § Proxy URLs`, "How to gate"). Example 1 pins one request behind an alias.
@@ -97,7 +100,7 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ## Quirks & gotchas
 
-- **Defaults:** `mode` is `sync`. `response` is `transparent` (only the target's body) for `curl run`, `json` for the GET URL. Redirects are followed in the GET URL unless `follow_redirects=false`.
+- **Defaults:** `mode` is `sync`. `response` is `transparent` (the target's own answer) for `curl run`, `json` for the GET URL. Redirects are followed in the GET URL unless `follow_redirects=false`.
 - **Cron:** a seventh field (year) and `@hourly`, `@daily`, `@weekly`, `@monthly`, `@yearly` work; `@every 15m` does not. Every 15 minutes is `0 */15 * * * *`. The `cron` namespace uses the usual five fields instead.
 - **Schedules:** an update changes `cron`, `request` or `enabled`; what you do not send keeps its value, but `request` is replaced as a whole, so send all of its fields. One created paused has no `next_run` and does not run until enabled. Any other field is `400 INVALID_PARAMETER`.
 - **The computer itself is blocked as a target:** `localhost`, loopback and link-local addresses answer `400 destination blocked`. For a program on this computer use its Hoody URL.
@@ -113,8 +116,8 @@ The same schedule created twice stays one: the second answer says `Schedule alre
 
 ## Common errors
 
-- `504`: the target took too long; raise `timeout` (seconds, 1 to 7200). It holds for background jobs too.
-- Any other status of a transparent answer is the target's own (a `408` or `410` too).
+- `504` with the code `UPSTREAM_TIMEOUT`: the target took too long; raise `timeout` (seconds, 1 to 7200). It holds for background jobs too. `502` with `DNS_RESOLUTION_FAILED` or `UPSTREAM_ERROR`: the target was not reached or broke off.
+- Without such a `code` of this kit, the status of a transparent answer is the target's own (a `408`, `410`, `502` or `504` too).
 - `404 JOB_RESULT_NOT_READY`: still running, or finished without an answer of the target; look at the job's `status` and `error`.
 - `400 Invalid cron expression`: workflow 4, six fields.
 - `503 queue full`: too much at once; wait and try again.
@@ -151,8 +154,8 @@ Every `…Response` type here, and `ApiResponse<T>`, is the envelope `{ statusCo
 **Services** (the ones the notes and examples above call most come first):
 
 - `client.curl`: run
-- `client.curl.schedules`: create, delete, get, list, listAll, listIterator, update
 - `client.curl.jobs`: cancel, connect, delete, get, getResult, list, listAll, listIterator, stream
+- `client.curl.schedules`: create, delete, get, list, listAll, listIterator, update
 - `client.curl.sessions`: delete, get, list, listAll, listCookies, listIterator
 - `client.curl.storage`: delete, get, list, listAll, listIterator
 - `client.curl.channel`: connect
@@ -181,102 +184,6 @@ client.curl.run(data: NonNullable<CurlRunRequest>, options?: object)  // → Pro
 
 **Returns:** see each form above  |  **HTTP:** `POST /api/v1/curl/request`
 **CLI:** `hoody curl run --url <url>`
-
----
-
-### `client.curl.schedules` (7) — Schedule management endpoints
-
-#### `create` — Create a recurring scheduled job
-
-```typescript
-client.curl.schedules.create(data: CurlSchedulesCreateRequest)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `data` | body | Shape: `CurlCreateScheduleRequest` under Body schemas. |
-
-**HTTP:** `POST /api/v1/curl/schedule`
-**CLI:** `hoody curl schedules create --cron <cron> --request-url <request-url>`
-
----
-
-#### `delete` — Delete a schedule
-
-```typescript
-client.curl.schedules.delete(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique schedule identifier |
-
-**HTTP:** `DELETE /api/v1/curl/schedule/{id}`
-**CLI:** `hoody curl schedules delete <id>`
-
----
-
-#### `get` — Get schedule details
-
-```typescript
-client.curl.schedules.get(id: string)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique schedule identifier (UUID format) |
-
-**HTTP:** `GET /api/v1/curl/schedule/{id}`
-**CLI:** `hoody curl schedules get <id>`
-
----
-
-#### `list` — List all scheduled jobs
-
-```typescript
-client.curl.schedules.list(options?: { page?: number; limit?: number })
-```
-
-**HTTP:** `GET /api/v1/curl/schedule`
-**CLI:** `hoody curl schedules list`
-
----
-
-#### `listAll` — List all scheduled jobs (collect all pages)
-
-```typescript
-client.curl.schedules.listAll(/* the arguments of list */)
-```
-
-**Returns:** `Promise<Item<CurlSchedulesListResponse>[]>` — every item of `data.items`, by page. Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
-**CLI:** `hoody curl schedules list`
-
----
-
-#### `listIterator` — List all scheduled jobs (async iterator)
-
-```typescript
-client.curl.schedules.listIterator(/* the arguments of list */)
-```
-
-**Returns:** `AsyncGenerator<Item<CurlSchedulesListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
-**CLI:** `hoody curl schedules list`
-
----
-
-#### `update` — Update a schedule's cron expression, request or enabled state
-
-```typescript
-client.curl.schedules.update(id: string, data: CurlSchedulesUpdateRequest)
-```
-
-| Parameter | In | Description |
-|---|---|---|
-| `id` | path | Unique schedule identifier |
-| `data` | body | Shape: `CurlUpdateScheduleRequest` under Body schemas. |
-
-**HTTP:** `PATCH /api/v1/curl/schedule/{id}`
-**CLI:** `hoody curl schedules update <id>`
 
 ---
 
@@ -399,6 +306,102 @@ client.curl.jobs.stream(options?: { job_id?: string; since?: number; incarnation
 
 **Returns:** `Promise<IEventStream>`  |  **HTTP:** `GET /api/v1/curl/sse`
 **CLI:** `hoody curl jobs stream`
+
+---
+
+### `client.curl.schedules` (7) — Schedule management endpoints
+
+#### `create` — Create a recurring scheduled job
+
+```typescript
+client.curl.schedules.create(data: CurlSchedulesCreateRequest)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `data` | body | Shape: `CurlCreateScheduleRequest` under Body schemas. |
+
+**HTTP:** `POST /api/v1/curl/schedule`
+**CLI:** `hoody curl schedules create --cron <cron> --request-url <request-url>`
+
+---
+
+#### `delete` — Delete a schedule
+
+```typescript
+client.curl.schedules.delete(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique schedule identifier |
+
+**HTTP:** `DELETE /api/v1/curl/schedule/{id}`
+**CLI:** `hoody curl schedules delete <id>`
+
+---
+
+#### `get` — Get schedule details
+
+```typescript
+client.curl.schedules.get(id: string)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique schedule identifier (UUID format) |
+
+**HTTP:** `GET /api/v1/curl/schedule/{id}`
+**CLI:** `hoody curl schedules get <id>`
+
+---
+
+#### `list` — List all scheduled jobs
+
+```typescript
+client.curl.schedules.list(options?: { page?: number; limit?: number })
+```
+
+**HTTP:** `GET /api/v1/curl/schedule`
+**CLI:** `hoody curl schedules list`
+
+---
+
+#### `listAll` — List all scheduled jobs (collect all pages)
+
+```typescript
+client.curl.schedules.listAll(/* the arguments of list */)
+```
+
+**Returns:** `Promise<Item<CurlSchedulesListResponse>[]>` — every item of `data.items`, by page. Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
+**CLI:** `hoody curl schedules list`
+
+---
+
+#### `listIterator` — List all scheduled jobs (async iterator)
+
+```typescript
+client.curl.schedules.listIterator(/* the arguments of list */)
+```
+
+**Returns:** `AsyncGenerator<Item<CurlSchedulesListResponse>, void, unknown>` — one item of `data.items` per step, by page. Each item is `ScheduledJob`.  |  **HTTP:** `GET /api/v1/curl/schedule`
+**CLI:** `hoody curl schedules list`
+
+---
+
+#### `update` — Update a schedule's cron expression, request or enabled state
+
+```typescript
+client.curl.schedules.update(id: string, data: CurlSchedulesUpdateRequest)
+```
+
+| Parameter | In | Description |
+|---|---|---|
+| `id` | path | Unique schedule identifier |
+| `data` | body | Shape: `CurlUpdateScheduleRequest` under Body schemas. |
+
+**HTTP:** `PATCH /api/v1/curl/schedule/{id}`
+**CLI:** `hoody curl schedules update <id>`
 
 ---
 

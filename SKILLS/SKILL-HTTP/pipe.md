@@ -1,4 +1,4 @@
-> _**HTTP skill · `pipe` namespace** · ~12,007 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `pipe` namespace** · ~12,152 tokens · hoody-sdk v1.0.13_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -50,11 +50,11 @@ The sender gets `200` as soon as the upload begins; the result is in the body, l
 
 ### 2. One sender, many receivers
 
-Everybody, the sender too, gives the same number of receivers (`?n=3`, at most 256); a different number is refused with 400. The transfer starts when all are there, and the slowest one sets the speed. For people who come and go use a live broadcast (workflow 6).
+Everybody, the sender too, gives the same number of receivers (`?n=3`, at most 256); a different number is refused with 400. The transfer starts when all are there, and the slowest one sets the speed. One that drops out does not fail the transfer for the sender (only a status line `A receiver disconnected.`): check the copy on every receiver. For people who come and go use a live broadcast (workflow 6).
 
 ### 3. A page for a person
 
-The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). **The link holds the computer's ids:** by default whoever has it can open the terminal and the files too, and a password on `pipe` alone does not change that. Give it only to someone the person trusts with the whole computer, or close the tools first, after their yes (`SKILL-HTTP.md § Proxy URLs`, "Close the tools"). A viewer link shows the screen, camera or microphone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
+The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). **The link holds the computer's ids:** by default whoever has it can open the terminal and the files too, and a password on `pipe` alone does not change that. Give it only to someone the person trusts with the whole computer, or close the tools first, after their yes (`SKILL-HTTP.md § Proxy URLs`, "Close the tools"). A viewer link shows the screen, the camera together with the microphone, or the microphone alone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
 
 `<kit>` is the pipe URL; values are percent-encoded, a name part by part between its `/`.
 
@@ -67,7 +67,7 @@ The person opens one link in the browser and clicks. Whoever opens a link first 
 | Progress | `<kit>/api/v1/pipe/<name>?progress` | none; takes no receiver slot |
 | Send without JavaScript | `<kit>/api/v1/pipe/noscript?path=<name>&…` | `mode`, `wait`, `sha256=1` |
 
-An invalid value falls back to the page's default. Capture and picking a file always need the person's click. The receive page hands the download to the browser and cannot see whether it finished; the send page says Delivered only when it did.
+An invalid value falls back to the page's default, but on the receive, share and video pages an `n` above 256 becomes 256: both sides must name the same `n`, and a direct request above 256 is refused. Capture and picking a file always need the person's click. The receive page hands the download to the browser and cannot see whether it finished; the send page says Delivered only when it did.
 
 ### 4. Look at a transfer
 
@@ -77,7 +77,7 @@ curl -sN -H 'Accept: text/event-stream' "$KIT/api/v1/pipe/$NAME?progress"      #
 ```
 
 - Neither takes a receiver slot. Status fields: `state` (`idle`, `waiting`, `streaming`, `complete`, `failed`), `kind` (`pipe`, `ws`, `live` or null), `peers`, `transferId`, `hasSender`, `activeReceivers`, `totalReceivers`, `bytesTransferred`, `totalBytes`, `speed`, `eta`, `elapsed`, `reason`, `sha256`.
-- Progress events are `state` (`idle`, `waiting`, `streaming`), `progress` (`bytesTransferred`, `totalBytes`) and at the end `done`, the only one that says how it ended: `state` is `complete`, or `failed` with a `reason`. A watcher who comes after the end gets no events (`204`) for up to 30 seconds and then those of an unused name. A sender that leaves before the pairing gives no `done`.
+- Progress events are `state` (`idle`, `waiting`, `streaming`), `progress` (`bytesTransferred`, `totalBytes`) and at the end `done`, the only one that says how it ended: `state` is `complete`, or `failed` with a `reason`. A watcher who comes after the end gets no events (`204`) for up to 30 seconds and then those of an unused name. A sender that leaves before the pairing gives no `done`. A watch is closed after 30 minutes without one, also while the transfer goes on: look at the status and watch again.
 - To look a transfer up after it ended, choose its id when you send: `POST /{path}?transfer=<id>`, then `GET /{path}?status&transfer=<id>` (16 to 64 of `A-Z a-z 0-9 _ -`). It is kept for up to 10 minutes, less on a busy pipe. A receiver finds the id in the header `X-Hoody-Pipe-Transfer-Id`. An id in use is refused with 409, an unknown or expired one is 404.
 
 ### 5. Video in the browser
@@ -134,7 +134,7 @@ Messages pass both ways, at most 1 MiB each. What the first peer sends is held (
 
 - 400 — a running transfer or another sender already has the name, a different `n`, all receiver slots taken, `n` above 256, a reserved name, forbidden characters, a request header `Service-Worker` (receiver) or `Content-Range` (sender).
 - 403 — a send on a name that a live sender holds with its key.
-- 405 — transfer names accept GET, POST, PUT and OPTIONS. `HEAD` works only for `?status`, health, metrics and the pages.
+- 405 — transfer names accept GET, POST, PUT and OPTIONS. `HEAD` works on health, metrics, the send page, `noscript` and `help`; on a name only with `?status` (without `?video`), so the receive, share, video and progress pages answer it with 405.
 - 408 — a receiver whose `wait` passed. `Timed out waiting for sender.`: nobody sends. `Timed out waiting for receivers.`: some of the `n` receivers never came. A sender has already had its 200 and learns of a timeout only from the `[ERROR]` line in its body.
 - 409 — the name is used in another way: `This name is in use by a live stream.` (add `live` to watch it), `This name is in use by a normal transfer.`, a WebSocket pair is on it (or already has two peers, or another subprotocol); or `Transfer id already in use.`
 - 414 — the name is over 1024 characters.

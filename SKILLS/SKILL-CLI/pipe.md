@@ -1,4 +1,4 @@
-> _**CLI skill · `pipe` namespace** · ~5,328 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `pipe` namespace** · ~5,680 tokens · hoody-sdk v1.0.13_
 
 # `pipe` — Zero-storage streaming HTTP transfers
 
@@ -49,8 +49,8 @@ hoody pipe send "$NAME" /data/big.img --pipe-url "$KIT" --wait 600 --sha256
 ```
 
 - `--sha256` on the receiver checks the data: `sha256 OK <hex>`, or exit 1 (the bad file is kept, so give it its real name only after that, as above). `send` exits 0 only when the transfer was confirmed as complete. A transfer that breaks starts again from the beginning, with a new name.
-- `send` also takes `--text <s>`, stdin (`-`), `--from-cmd "<cmd>"`, `--from-tcp <host:port>` and `--from-unix <path>`; `receive` writes to stdout without `--out-file`, or to `--to-cmd "<cmd>"`, `--to-tcp`, `--to-unix`. The commands run without a shell: `sh -c "..."` for pipes. A failing command fails the transfer.
-- Instead of `--pipe-url "$KIT"`: `hoody --computer "$B" pipe …` where you are signed in, or `HOODY_PIPE_URL` in the environment. On a computer itself its own pipe is `https://$HOODY_COMPUTER_PROJECT_ID-$HOODY_COMPUTER_ID-pipe-1.$HOODY_COMPUTER_PROXY_DOMAIN`.
+- `send` also takes `--text <s>`, stdin (`-`), `--from-cmd "<cmd>"`, `--from-tcp <host:port>` and `--from-unix <path>`; `receive` writes to stdout without `--out-file`, or to `--to-cmd "<cmd>"`, `--to-tcp`, `--to-unix`. The commands run without a shell: `sh -c "..."` for pipes. A failing `--from-cmd` command fails both sides. A failing `--to-cmd` command makes `receive` exit 1, but `send` can still exit 0: look at the receiver.
+- Instead of `--pipe-url "$KIT"`: `hoody --computer "$B" pipe …` where you are signed in, or `HOODY_PIPE_URL` in the environment (it wins over `--computer`: unset it before you name a computer). On a computer itself its own pipe is `https://$HOODY_COMPUTER_PROJECT_ID-$HOODY_COMPUTER_ID-pipe-1.$HOODY_COMPUTER_PROXY_DOMAIN`.
 
 From a third machine, with both computers' ids in `A` (has the file) and `B`:
 
@@ -67,15 +67,15 @@ result "$A" "$RA"; result "$B" "$RB" && echo "INTACT on B: $F"      # B is the o
 for X in "$A" "$B"; do hoody --computer "$X" terminal sessions delete $T -y; done      # the two terminals made above
 )
 ```
-Look first that B has the room (`hoody shell "$B" -- df -h /data`). After a failure delete the `.part` file on B and start again. If the block stops before its last line, a terminal it made can be left over: `hoody --computer "$B" terminal sessions delete 1400 -y`, on A the same, but only one this block made (`SESSION_EXISTS` means it was there before).
+Look first that B has the room (`hoody shell "$B" -- df -h /data`) and no `.part` file of that name (`hoody shell "$B" -- ls /data`): one that is there already is not yours to delete, take another name. After a later failure delete the `.part` file on B and start again. If the block stops before its last line, a terminal it made can be left over: `hoody --computer "$B" terminal sessions delete 1400 -y`, on A the same, but only one this block made (`SESSION_EXISTS` means it was there before).
 
 ### 2. One sender, many receivers
 
-Everybody, the sender too, gives the same number of receivers (`-n 3`, at most 256); a different number is refused with 400. The transfer starts when all are there, and the slowest one sets the speed. On each of the three receiving machines `hoody pipe receive "$NAME" -n 3 --pipe-url "$KIT" --out-file copy.bin`, then `hoody pipe send "$NAME" data.bin -n 3 --pipe-url "$KIT"` (`NAME` and `KIT` as in workflow 1). For people who come and go use a live broadcast (workflow 6).
+Everybody, the sender too, gives the same number of receivers (`-n 3`, at most 256); a different number is refused with 400. The transfer starts when all are there, and the slowest one sets the speed. One that drops out does not fail the transfer for the sender (only a status line `A receiver disconnected.`): check the copy on every receiver. On each of the three receiving machines `hoody pipe receive "$NAME" -n 3 --pipe-url "$KIT" --out-file copy.bin`, then `hoody pipe send "$NAME" data.bin -n 3 --pipe-url "$KIT"` (`NAME` and `KIT` as in workflow 1). Take a file name that is free on each receiver: a file that is there already is emptied before the sender arrives. For people who come and go use a live broadcast (workflow 6).
 
 ### 3. A page for a person
 
-The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). **The link holds the computer's ids:** by default whoever has it can open the terminal and the files too, and a password on `pipe` alone does not change that. Give it only to someone the person trusts with the whole computer, or close the tools first, after their yes (`SKILL-CLI.md § Proxy URLs`, "Close the tools"). A viewer link shows the screen, camera or microphone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
+The person opens one link in the browser and clicks. Whoever opens a link first can use it, and a chat's link preview can already take the data of a receive, share or viewer link, so for private data set a password first (workflow 1). **The link holds the computer's ids:** by default whoever has it can open the terminal and the files too, and a password on `pipe` alone does not change that. Give it only to someone the person trusts with the whole computer, or close the tools first, after their yes (`SKILL-CLI.md § Proxy URLs`, "Close the tools"). A viewer link shows the screen, the camera together with the microphone, or the microphone alone of the person who shares: use a random name and tell them before they start. Never put a secret in `text`: it is part of the URL.
 
 ```bash
 NAME="for-anna-$(openssl rand -hex 8)"
@@ -83,7 +83,7 @@ hoody --computer "$C" pipe url get "$NAME" --send      # they pick a file and cl
 hoody --computer "$C" pipe url get "$NAME" --receive --filename report.pdf      # they save what you send with: hoody --computer "$C" pipe send "$NAME" report.pdf --wait 3600
 ```
 
-`pipe url get` only prints; it takes `-n`, `--filename`, `--text`, `--mode`, `--autostart`, `--wait`, `--sha256`, `--source`, `--audio`/`--no-audio`, `--surface`, `--quality`, `--fps`, `--live`, each only for the page that has it (tables below), and refuses a wrong value. To open the page in a browser here: `hoody pipe share [name]` (also prints the viewer link and its QR code; `--no-open` only prints; `-o json` gives `name`, `shareUrl`, `viewerUrl`), `hoody pipe receive <name> --browser`, `hoody pipe send [name] --browser`. With no browser to open, the link is printed and the command exits 0. A browser that opens a page sends none of the CLI's kit credentials: on a protected pipe use `send` and `receive` without `--browser`.
+`pipe url get` only prints; it takes `-n`, `--filename`, `--text`, `--mode`, `--autostart`, `--wait`, `--sha256`, `--source`, `--audio`/`--no-audio`, `--surface`, `--quality`, `--fps`, `--live`, each only for the page that has it (tables below), and refuses a wrong value, except in `-n` and `--wait` of the plain link and of `--video`, and in `--wait` of `--ws`: check those yourself. To open the page in a browser here: `hoody pipe share [name]` (also prints the viewer link and its QR code; `--no-open` only prints; `-o json` gives `name`, `shareUrl`, `viewerUrl`), `hoody pipe receive <name> --browser`, `hoody pipe send [name] --browser`. With no browser to open, the link is printed and the command exits 0. A browser that opens a page sends none of the CLI's kit credentials: on a protected pipe use `send` and `receive` without `--browser`.
 
 `<kit>` is the pipe URL; values are percent-encoded, a name part by part between its `/`.
 
@@ -96,17 +96,17 @@ hoody --computer "$C" pipe url get "$NAME" --receive --filename report.pdf      
 | Progress | `<kit>/api/v1/pipe/<name>?progress` | none; takes no receiver slot |
 | Send without JavaScript | `<kit>/api/v1/pipe/noscript?path=<name>&…` | `mode`, `wait`, `sha256=1` |
 
-An invalid value falls back to the page's default. Capture and picking a file always need the person's click. The receive page hands the download to the browser and cannot see whether it finished; the send page says Delivered only when it did.
+An invalid value falls back to the page's default, but on the receive, share and video pages an `n` above 256 becomes 256: both sides must name the same `n`, and a direct request above 256 is refused. Capture and picking a file always need the person's click. The receive page hands the download to the browser and cannot see whether it finished; the send page says Delivered only when it did.
 
 ### 4. Look at a transfer
 
 ```bash
 hoody --computer "$C" pipe status "$NAME" -o json      # one answer
-hoody --computer "$C" pipe progress stream "$NAME" -o ndjson --until complete,failed      # live, until it ends; exits 0 for a state you named
+hoody --computer "$C" pipe progress stream "$NAME" -o ndjson --until complete,failed      # live, 30 minutes at most; exits 0 for a state you named
 ```
 
 - Neither takes a receiver slot. Status fields: `state` (`idle`, `waiting`, `streaming`, `complete`, `failed`), `kind` (`pipe`, `ws`, `live` or null), `peers`, `transferId`, `hasSender`, `activeReceivers`, `totalReceivers`, `bytesTransferred`, `totalBytes`, `speed`, `eta`, `elapsed`, `reason`, `sha256`.
-- Progress events are `state` (`idle`, `waiting`, `streaming`), `progress` (`bytesTransferred`, `totalBytes`) and at the end `done`, the only one that says how it ended: `state` is `complete`, or `failed` with a `reason`. A watcher who comes after the end gets no events (`204`) for up to 30 seconds and then those of an unused name. A sender that leaves before the pairing gives no `done`.
+- Progress events are `state` (`idle`, `waiting`, `streaming`), `progress` (`bytesTransferred`, `totalBytes`) and at the end `done`, the only one that says how it ended: `state` is `complete`, or `failed` with a `reason`. A watcher who comes after the end gets no events (`204`) for up to 30 seconds and then those of an unused name. A sender that leaves before the pairing gives no `done`. A watch is closed after 30 minutes without one, also while the transfer goes on: look at the status and watch again.
 - To look a transfer up after it ended, choose its id when you send: `send --transfer-id <id>`, then `pipe status "$NAME" --transfer-id <id>` (16 to 64 of `A-Z a-z 0-9 _ -`). It is kept for up to 10 minutes, less on a busy pipe. A receiver finds the id in the header `X-Hoody-Pipe-Transfer-Id`. An id in use is refused with 409, an unknown or expired one is 404.
 
 ### 5. Video in the browser
@@ -146,11 +146,11 @@ hoody --computer "$C" pipe receive "$NAME" --live      # a viewer; in a browser,
 ```bash
 # On the machine that has the server
 hoody pipe forward "$NAME" --ws --connect 127.0.0.1:5432 --pipe-url "$KIT"
-# On the machine that wants it; a client must connect to port 15432 within 5 minutes
+# On the machine that wants it; a client must connect to port 15432 within 5 minutes of the start of the first command
 hoody pipe forward "$NAME" --ws --listen 127.0.0.1:15432 --pipe-url "$KIT"
 ```
 
-- `hoody pipe connect "$NAME" --pipe-url "$KIT"` on both sides passes stdin of one to stdout of the other as messages; `--text` makes each line one message, `--keep-open` stays after stdin ends. Exit codes: 0 on a normal close, 1 otherwise.
+- `hoody pipe connect "$NAME" --pipe-url "$KIT"` on both sides passes stdin of one to stdout of the other as messages; `--text` makes each line one message, `--keep-open` stays after stdin ends. Exit codes: 0 on a normal close, **and also when the other side just vanished** (stderr then says `closed 1001`: the messages can be incomplete); 130 on Ctrl-C, 143 on SIGTERM, 1 otherwise.
 - `forward` without `--ws` takes two names (send path, then receive path; the other side the other way round) and keeps an idle tunnel open by itself (`--keepalive-ms`, default 240000, below 300000; `0` turns it off, and the tunnel then closes after 5 idle minutes). If a pipe ends in any other way, the local connection is closed.
 
 Messages pass both ways, at most 1 MiB each. What the first peer sends is held (4096 messages, 2 MiB) until the second arrives (`wait`, default 300 s, then close `4408`). A reader more than 2 MiB behind closes the pair with `1013`; a dropped peer arrives as `1001`.
@@ -168,14 +168,14 @@ Messages pass both ways, at most 1 MiB each. What the first peer sends is held (
 - A form upload (`multipart/form-data`): the first file part is sent on with its name and type; other fields and further files are dropped without an error. With no file part, the first field named `input_text` is sent as text.
 - Two transfers cannot share a name: while one runs, a second sender or receiver is refused. A name holds either a transfer, a live broadcast or a WebSocket pair.
 - `send` in detail: without a confirmed end it prints `Error: <the reason>` and exits 1, for example `Timed out waiting for receivers.`; with `-o json`, stderr gets `{"kind":"complete","status":200}` or `{"kind":"failed","status":…,"message":…}`. `--no-progress` hides the status lines. When a `--from-cmd` command fails, the upload is cut and the receiver fails too.
-- `receive` in detail: a write error such as a full disk exits 1, and an output that cannot be opened exits 1 at once. When the reader of its stdout leaves early (`| head -c 1`) the download stops, and with `--sha256` that exits 1 as not checked.
+- `receive` in detail: a write error such as a full disk exits 1, and an output that cannot be opened exits 1 at once. An existing file given to `--out-file` is emptied at once, before a sender comes: give a new name. When the reader of its stdout leaves early (`| head -c 1`) the download stops, and with `--sha256` that exits 1 as not checked.
 - A `--from-unix` socket that sends and closes right after accepting can be lost (connection reset): read it with `--from-cmd "socat - UNIX-CONNECT:<path>"` instead.
 
 ## Common errors
 
 - 400 — a running transfer or another sender already has the name, a different `n`, all receiver slots taken, `n` above 256, a reserved name, forbidden characters, a request header `Service-Worker` (receiver) or `Content-Range` (sender).
 - 403 — a send on a name that a live sender holds with its key.
-- 405 — transfer names accept GET, POST, PUT and OPTIONS. `HEAD` works only for `?status`, health, metrics and the pages.
+- 405 — transfer names accept GET, POST, PUT and OPTIONS. `HEAD` works on health, metrics, the send page, `noscript` and `help`; on a name only with `?status` (without `?video`), so the receive, share, video and progress pages answer it with 405.
 - 408 — a receiver whose `wait` passed. `Timed out waiting for sender.`: nobody sends. `Timed out waiting for receivers.`: some of the `n` receivers never came. A sender has already had its 200 and learns of a timeout only from the `[ERROR]` line in its body.
 - 409 — the name is used in another way: `This name is in use by a live stream.` (add `live` to watch it), `This name is in use by a normal transfer.`, a WebSocket pair is on it (or already has two peers, or another subprotocol); or `Transfer id already in use.`
 - 414 — the name is over 1024 characters.

@@ -1,4 +1,4 @@
-> _**HTTP skill · `sqlite` namespace** · ~9,730 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `sqlite` namespace** · ~10,003 tokens · hoody-sdk v1.0.13_
 
 # `sqlite` — SQLite HTTP API
 
@@ -45,11 +45,11 @@ The blocks below overwrite and delete keys and rows: try them in a new database 
 A bare name (`app`) means `/hoody/databases/app.db`. The items of one call are one transaction: one fails, none is kept. Use `query` for reads and `statement` for everything else, and give values apart from the SQL (`?`), never pasted into it.
 
 ```bash
-curl -sf -X POST "$KIT/db?db=$DBQ&create_db_if_missing=true" -H 'Content-Type: application/json' --data '{"transaction":[
+curl -sSf -X POST "$KIT/db?db=$DBQ&create_db_if_missing=true" -H 'Content-Type: application/json' --data '{"transaction":[
   {"statement":"CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT NOT NULL, phone TEXT)"},
   {"statement":"INSERT INTO customers (name, phone) VALUES (?, ?)","values":["Ada","0171 000"]}]}'
-curl -sfG "$KIT/query" --data-urlencode "db=$DB" --data-urlencode 'sql=SELECT id, name, phone FROM customers ORDER BY name' | jq '.resultSet'      # one SELECT, no semicolon
-curl -sf -X POST "$KIT/db?db=$DBQ" -H 'Content-Type: application/json' \
+curl -sSf -G "$KIT/query" --data-urlencode "db=$DB" --data-urlencode 'sql=SELECT id, name, phone FROM customers ORDER BY name' | jq '.resultSet'      # one SELECT, no semicolon
+curl -sSf -X POST "$KIT/db?db=$DBQ" -H 'Content-Type: application/json' \
   --data '{"transaction":[{"query":"SELECT * FROM customers WHERE name = ?","values":["Ada"]}]}' | jq '.results[0].resultSet'      # a read with values
 ```
 
@@ -60,13 +60,13 @@ curl -sf -X POST "$KIT/db?db=$DBQ" -H 'Content-Type: application/json' \
 An app that runs as `user` cannot open a database created here (workflow 1, first line).
 
 ```bash
-curl -sf -X PUT "$KIT/kv/profile?db=$DBQ&create_db_if_missing=true" -H 'Content-Type: application/json' --data '{"name":"Ada","prefs":{"theme":"dark"}}'
-curl -sf "$KIT/kv/profile?db=$DBQ"
-curl -sf "$KIT/kv/profile?db=$DBQ&path=prefs.theme"      # one field: "dark"
-curl -sf -X PUT "$KIT/kv/profile?db=$DBQ&path=prefs.theme" -H 'Content-Type: application/json' --data '"light"'      # changes only that field
-curl -sf -X PUT "$KIT/kv/session:alex?db=$DBQ&ttl=60" -H 'Content-Type: application/json' --data '{"user":"alex"}'      # gone after 60 seconds
-curl -sf "$KIT/kv?db=$DBQ&prefix=session:"
-curl -sf -X DELETE "$KIT/kv/session:alex?db=$DBQ"      # a missing key is 404
+curl -sSf -X PUT "$KIT/kv/profile?db=$DBQ&create_db_if_missing=true" -H 'Content-Type: application/json' --data '{"name":"Ada","prefs":{"theme":"dark"}}'
+curl -sSf "$KIT/kv/profile?db=$DBQ"
+curl -sSf "$KIT/kv/profile?db=$DBQ&path=prefs.theme"      # one field: "dark"
+curl -sSf -X PUT "$KIT/kv/profile?db=$DBQ&path=prefs.theme" -H 'Content-Type: application/json' --data '"light"'      # changes only that field
+curl -sSf -X PUT "$KIT/kv/session:alex?db=$DBQ&ttl=60" -H 'Content-Type: application/json' --data '{"user":"alex"}'      # gone after 60 seconds
+curl -sSf "$KIT/kv?db=$DBQ&prefix=session:"
+curl -sSf -X DELETE "$KIT/kv/session:alex?db=$DBQ"      # a missing key is 404
 ```
 Send `Content-Type: application/json` with JSON: without it the value is stored as `application/octet-stream`.
 
@@ -77,22 +77,22 @@ A set without a `ttl` removes the expiry the key had; setting one field keeps it
 One call reads and writes in one step, so no count is lost. Never read, add and set.
 
 ```bash
-curl -sf -X POST "$KIT/kv/visits/incr?db=$DBQ&create_db_if_missing=true&delta=1"      # makes the key on the first call; /decr goes down
-curl -sf "$KIT/kv/visits?db=$DBQ"
-curl -sf -X POST "$KIT/kv/queue/push?db=$DBQ" -H 'Content-Type: application/json' --data '{"job":7}'
-curl -sf -X POST "$KIT/kv/queue/pop?db=$DBQ"      # takes the last element, the newest one
+curl -sSf -X POST "$KIT/kv/visits/incr?db=$DBQ&create_db_if_missing=true&delta=1"      # makes the key on the first call; /decr goes down
+curl -sSf "$KIT/kv/visits?db=$DBQ"
+curl -sSf -X POST "$KIT/kv/queue/push?db=$DBQ" -H 'Content-Type: application/json' --data '{"job":7}'
+curl -sSf -X POST "$KIT/kv/queue/pop?db=$DBQ"      # takes the last element, the newest one
 ```
 
-The delta is a positive integer (else `400`). A call you repeat after a lost answer counts twice, unless both carry the same `Idempotency-Key` header. To let a key that exists vanish after a day: `POST $KIT/kv/visits/expire?db=$DBQ&ttl=86400`.
+The delta is a positive integer (else `400`). A call you repeat after a lost answer counts twice, unless both carry the same `Idempotency-Key` header (remembered for 24 hours by default, sometimes less). To let a key that exists vanish after a day: `POST $KIT/kv/visits/expire?db=$DBQ&ttl=86400`.
 
 ### 4. Change a value only if nobody else did
 
 The expected value goes along; if the key holds another one by then, the answer is `412` and nothing changes: read again.
 
 ```bash
-CUR=$(curl -sf "$KIT/kv/config?db=$DBQ") &&
-curl -sf -X PUT "$KIT/kv/config?db=$DBQ&if_match=$(jq -rn --arg s "$CUR" '$s|@uri')" -H 'Content-Type: application/json' --data '{"version":2}'
-curl -sf -X PUT "$KIT/kv/config?db=$DBQ" -H 'If-None-Match: *' -H 'Content-Type: application/json' --data '{"version":1}'      # only if the key does not exist yet
+CUR=$(curl -sSf "$KIT/kv/config?db=$DBQ") &&
+curl -sSf -X PUT "$KIT/kv/config?db=$DBQ&if_match=$(jq -rn --arg s "$CUR" '$s|@uri')" -H 'Content-Type: application/json' --data '{"version":2}'
+curl -sSf -X PUT "$KIT/kv/config?db=$DBQ" -H 'If-None-Match: *' -H 'Content-Type: application/json' --data '{"version":1}'      # instead of the lines above, for a key that does not exist yet
 ```
 The query `if_match` compares the value, the header `If-Match` the ETag.
 
@@ -103,11 +103,11 @@ JSON is compared as a value (spacing and key order do not matter), but numbers a
 **The undone writes leave the history too, with no way back.** Look first, then send along what you saw: if the key was written meanwhile, the answer is `412` and nothing changes; look again.
 
 ```bash
-H=$(curl -sf "$KIT/kv/config/history?db=$DBQ&limit=10") || exit 1      # newest first
-jq -c '.operations[] | {n: .op_number, op: .operation.op, new: (.operation.raw_new_value // "" | @base64d)}' <<<"$H"
-HEAD=$(jq -r '.operations[0].op_number' <<<"$H"); TOKEN=$(jq -r '.preview_token // empty | @uri' <<<"$H")
+H=$(curl -sSf "$KIT/kv/config/history?db=$DBQ&limit=10") &&      # newest first
+jq -c '.operations[] | {n: .op_number, op: .operation.op, new: (.operation.raw_new_value // "" | @base64d)}' <<<"$H" &&
+HEAD=$(jq -r '.operations[0].op_number' <<<"$H") && TOKEN=$(jq -r '.preview_token // empty | @uri' <<<"$H")
 # Only after the person's yes to what gets lost, from the list. Here the last 2 changes:
-# curl -sf -X POST "$KIT/kv/config/rollback?db=$DBQ&steps=2&expected_head=$HEAD${TOKEN:+&preview_token=$TOKEN}" && curl -sf "$KIT/kv/config?db=$DBQ"
+# curl -sSf -X POST "$KIT/kv/config/rollback?db=$DBQ&steps=2&expected_head=$HEAD${TOKEN:+&preview_token=$TOKEN}" && curl -sSf "$KIT/kv/config?db=$DBQ"
 ```
 
 The list shows 50 changes unless you ask for more (at most 1000). Without a guard the rollback is refused with `428`. The head compares only the newest number, and numbers are used again after a rollback; the token catches that too.
@@ -118,11 +118,11 @@ The list shows 50 changes unless you ask for more (at most 1000). Without a guar
 
 ```bash
 T=$(date -d '2026-12-24 18:00 UTC' +%s)
-curl -sf "$KIT/kv/config?db=$DBQ&at_timestamp=$T"                                           # one key at that time
-curl -sf "$KIT/kv/diff?db=$DBQ&from=$T&to=$(date +%s)" | jq '.stats, .changes'              # what changed since
-PV=$(curl -sf -X POST "$KIT/kv/rollback?db=$DBQ&to_timestamp=$T&dry_run=true") && echo "$PV"      # body {"keys":[...]} or {"exclude_keys":[...]} for a part
+curl -sSf "$KIT/kv/config?db=$DBQ&at_timestamp=$T"                                           # one key at that time
+curl -sSf "$KIT/kv/diff?db=$DBQ&from=$T&to=$(date +%s)" | jq '.stats, .changes'              # what changed since
+PV=$(curl -sSf -X POST "$KIT/kv/rollback?db=$DBQ&to_timestamp=$T&dry_run=true") && echo "$PV"      # body {"keys":[...]} or {"exclude_keys":[...]} for a part
 # Only after the person's yes to that preview, with the same time and keys (the token goes into the body, confirm into the query):
-# curl -sf -X POST "$KIT/kv/rollback?db=$DBQ&to_timestamp=$T&confirm=yes" -H 'Content-Type: application/json' --data "$(jq '{preview_token}' <<<"$PV")"
+# curl -sSf -X POST "$KIT/kv/rollback?db=$DBQ&to_timestamp=$T&confirm=yes" -H 'Content-Type: application/json' --data "$(jq '{preview_token}' <<<"$PV")"
 ```
 
 A `412` means the run would now differ from the preview: preview again. Without the token it is refused with `428`.
@@ -132,16 +132,18 @@ A `412` means the run would now differ from the preview: preview again. Without 
 At most 100 per call, each call one transaction. **Every `value` is a string:** write an object as JSON text and give its `content_type`, or it comes back as bytes.
 
 ```bash
-curl -sf -X POST "$KIT/kv/batch/set?db=$DBQ" -H 'Content-Type: application/json' --data '{"items":[
+curl -sSf -X POST "$KIT/kv/batch/set?db=$DBQ" -H 'Content-Type: application/json' --data '{"items":[
   {"key":"u:1","value":"{\"name\":\"alice\"}","content_type":"application/json"},
   {"key":"u:2","value":"{\"name\":\"bob\"}","content_type":"application/json","ttl":3600}]}'
-curl -sf -X POST "$KIT/kv/batch/get?db=$DBQ" -H 'Content-Type: application/json' --data '{"keys":["u:1","u:2"]}'
-curl -sf -X POST "$KIT/kv/batch/delete?db=$DBQ" -H 'Content-Type: application/json' --data '{"keys":["u:1","u:2"]}'      # missing keys are no error
+curl -sSf -X POST "$KIT/kv/batch/get?db=$DBQ" -H 'Content-Type: application/json' --data '{"keys":["u:1","u:2"]}'
+curl -sSf -X POST "$KIT/kv/batch/delete?db=$DBQ" -H 'Content-Type: application/json' --data '{"keys":["u:1","u:2"]}'      # missing keys are no error
 ```
 
 In the answer of the read, `results` holds `null` for a missing key, `{content_type, value}` for JSON, else `{content_type, value_base64}`; a key that could not be read is `{error}`.
 
 ### 8. Back up, check, restore or delete a database
+
+On a standard computer the copy made here belongs to root, and `user` cannot read it. Opening a database through this kit, for a backup too, can also switch it to WAL for good and put `-wal` and `-shm` files beside it. For an app's own database that should stay as it is, or a copy that `user` can read, run this as `user` in a terminal instead, with the full path of the file the app really uses and a new name for the copy: `sqlite3 -readonly <file> "VACUUM INTO '/home/user/app-backup.db'"` (without `-readonly` a wrong path makes an empty database and copies that).
 
 ```bash
 curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' \
@@ -150,7 +152,7 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 # Back up first, say what came since the copy, and wait for the yes. Replaces ALL that is in the database with the copy:
 # curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: application/json' -d '{"op":"restore","src_path":"/hoody/databases/app-backup.db"}'
 # No undo:
-# curl -sf -X DELETE "$KIT/db?db=$DBQ"
+# curl -sSf -X DELETE "$KIT/db?db=$DBQ"
 ```
 
 - **The delete has no undo.** It removes the file and its `-wal`, `-shm` and `-journal` files: show its name, size and age and wait for the yes, also for a database you made.
@@ -162,11 +164,11 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 
 - **Never give a person a URL of this kit, also not a `/query` one:** whoever has it can read and change every database on the computer. Write the rows into your reply or hand over a file. The kit checks no credential of its own; the computer's proxy rules do (401 or 403 without the credential they ask for, see `SKILL-HTTP.md § Kit URLs as credentials`).
 - **Paths.** A bare name (also `./app`) is `/hoody/databases/app.db`. Any other relative path (`data/app.db`) is refused. `~` means `/root`, not `/home/user`. `:memory:` and a symlink as the file itself are refused.
-- **An absolute folder instead of a file** makes the key-value calls keep each key as a file in it (directory mode); expiry and compare-and-swap on the value are not available there. Its own `.hoody_sqlite/cache.db` can be neither created nor deleted as a database (`400 INVALID_DB_PATH`).
+- **An absolute folder instead of a file** makes the key-value calls keep each key as a file in it (directory mode); only get, set, delete, exists and list work there, without expiry, idempotency key or compare-and-swap (a set takes only `If-None-Match: *`). Its own `.hoody_sqlite/cache.db` can be neither created nor deleted as a database (`400 INVALID_DB_PATH`).
 - **Transaction items carry exactly one of `"query"` or `statement`** (`sql` is another name for `statement`). A `statement` answers `rowsUpdated`, or rows when its SQL produces them (`RETURNING`); with `valuesBatch` only `rowsUpdatedBatch`, one count per row. `values` and `valuesBatch` exclude each other, and a `"query"` takes no `valuesBatch`. Limits: 10k items, 100k rows per `valuesBatch`, 1M rows in all.
 - **`"noFail": true` on an item goes on after it fails:** the call answers `200` and that item `{ "success": false, "error", "code" }`. With `valuesBatch`, rows whose values do not fit are left out and listed in `rowErrors` while `success` stays `true`, so look at it. A conflict that rolls back the transaction itself (`INSERT OR ROLLBACK`, `RAISE(ROLLBACK)`) still ends the call with `409` and nothing kept.
 - **The read-only query takes one SELECT, or a WITH without a write word.** Any PRAGMA, VACUUM, ATTACH and any `;` are refused, a trailing one or one inside a text included. The SQL may also be URL-safe base64. It stops at 10 000 rows, like a `"query"` item.
-- A value is stored as the bytes you send, with the request's `Content-Type`. A change of one field (`path`) must be valid JSON (`400 Invalid JSON value`) and needs a key that holds JSON (`400 Nested SET requires JSON content-type`).
+- A value is stored as the bytes you send, with the request's `Content-Type`. A change of one field (`path`) must be valid JSON (`400 Invalid JSON value`) and is refused on a key that holds something other than JSON (`400 Nested SET requires JSON content-type`); a missing or mistyped key is created with only that field.
 - `POST …/kv/{key}/remove` takes the body `{"value": <any>}` (the first element equal to it) or the query `index`.
 - `auto_create` is another name for `create_db_if_missing`; both with different values are `400 conflicting flags: create_db_if_missing and auto_create must match`.
 - **History is on by default.** A write with `history=false` records only that it happened: it shows as `UNRECORDED`, and reads of the past or rollbacks that need it answer `409 TIME_TRAVEL_CHAIN_GAP`; the reads of a whole table leave such keys out and name them in `gap_keys`. `candidate_truncated: true` means the scan stopped at its cap, so keys may be missing. At most 50 000 changes per key can be replayed.
@@ -182,7 +184,7 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 - `400 GET /query only accepts read-only SELECT/WITH queries …`: also for text that is no SELECT at all, and for one with a `;` in it, at the end too.
 - `400 items[0].value must be a string`: workflow 7.
 - `409 TIME_TRAVEL_CHAIN_GAP`: a change that was not recorded, or was pruned, lies in between.
-- A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (a key table this server cannot record), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
+- A failed transaction item answers `{ "reqIdx": <index>, "error", "code" }` and nothing is kept: `400 SQL_ERROR` (syntax, unknown table or column), `400 SQL_BIND_ERROR` (values that do not fit), `409 SQL_CONSTRAINT`, `409 DATABASE_READONLY`, `409 CONFLICT` (the SQL names or reads the kit's own `hoody:kv_*` tables or SQLite's table of row numbers, or the file is open under another path), `413 RESPONSE_TOO_LARGE` (read less with `LIMIT`), `400 INVALID_PARAMETERS` (a change to the kit's own tables), `503 DATABASE_BUSY` or `REQUEST_TIMEOUT` (try again). `500 DATABASE_ERROR`: do not repeat it blindly.
 
 ## Related namespaces
 
@@ -384,11 +386,12 @@ curl -sS --fail-with-body -X POST "$KIT/maintenance?db=$DBQ" -H 'Content-Type: a
 - `sqlite_main.kvBatchDeleteItem` — `{ if_match: string, key*: string }`
   - `if_match` — Delete this key only if its current ETag is one of these (a comma-separated list of strong entity-tags, as in the If-Match header), or "*" for "the key exists". Checked for every item before any key is deleted; one failure fails the whole batch with 412.
   - `key` — Key to delete. Must not be empty or whitespace-only.
-- `sqlite_main.kvBatchSetItem` — `{ content_type: string, if_match: string, if_none_match: string, key*: string, ttl: int, value: string }`
+- `sqlite_main.kvBatchSetItem` — `{ content_type: string, if_match: string, if_none_match: string, key*: string, ttl: int, value*: string }`
   - `if_match` — Write this item only if the key exists and its current ETag is one of these (a comma-separated list of strong entity-tags, as in the If-Match header), or "*" for "the key exists". Checked for every item before any is written; one failure fails the whole batch with 412.
   - `if_none_match` — "*" to write this item only if the key does not exist (or has expired). Any other value is rejected with 400. Checked for every item before any is written; one failure fails the whole batch with 412.
   - `key` — Key to write. Must not be empty or whitespace-only.
   - `ttl` — Lifetime in seconds from now. 0 or omitted stores without expiry; negative is rejected.
+  - `value` — Value to store. An item without it (or with null) is refused with 400 and nothing of the batch is written; send "" to store an empty value.
 - `sqlite_main.requestItem` — `{ noFail: bool, query: string, statement: string, values: (string|null | number | bool)[]|null | object, valuesBatch: ((string|null | number | bool)[]|null | object)[]|null, sql: string, params: (string|null | number | bool)[]|null | object }`
   - One transaction item: SQL in `query` or `statement` (alias `sql`), exactly one of them; bind values in `values` (alias `params`) or `valuesBatch`; and `noFail`. Any other key is refused with 400 UNKNOWN_FIELD.
   - `values` — … Elements must be JSON scalars (string, number, boolean, null); numbers must fit int64/float64 (else 400). A nested array or object cannot be bound: the request fails with 400 SQL_BIND_ERROR, or, for an item with noFail, that item reports the error and the rest of the request goes on. The values must fit the statement: an array holds one entry per positional slot (each ? takes the next slot, ?NNN and $NNN name slot NNN), an object one key per distinct name. …

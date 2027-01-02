@@ -1,4 +1,4 @@
-> _**CLI skill · `terminal` namespace** · ~10,223 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `terminal` namespace** · ~10,718 tokens · hoody-sdk v1.0.13_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -48,11 +48,11 @@ CID=$(hoody --computer "$C" terminal commands run --terminal-id 100 --timeout 18
 hoody --computer "$C" terminal commands get "$CID" --terminal-id 100 -o json | jq '{status, completion, exit_code, stdout}'   # ask again while status is "running" or "queued"
 ```
 
-- **Always give `hoody terminal commands run` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124, and the command runs on. `exit_code` is the command's own only when `completion` is `marker`.
+- **Always give `hoody terminal commands run` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124. A command that was running runs on (a one-off without a terminal of its own, workflow 2, is ended); one that was still waiting behind an earlier command (`started: false`) is never run. `exit_code` is the command's own only when `completion` is `marker`.
 - **No answer, or the connection dropped? Do not send the command again: it may be running.** Ask with its `command_id`. Without one, list the terminal's commands: `hoody --computer "$C" terminal commands list 100 -o json`. Old results drop off that list, so a missing command or a `404` does not prove that it never ran.
 - **Still `running` and `stdout` does not grow? It may wait for an answer** ("Proceed? [Y/n]", a password). Look at the end of `stdout`, then type the answer into the terminal: `hoody --computer "$C" terminal sessions write 100 --input 'y' --enter`. Say yes only to what the person asked for; a password they type themselves in that terminal's page. Do not send a second command for it: that one waits for the first. Once something was typed, a command that has already timed out can no longer be cancelled by its id (409). Better: start the command so that it does not ask (`apt-get -y`).
 - `stdout_truncated: true` in the result: the output was longer than the server keeps. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
-- `hoody terminal commands run` gives up on the answer after 30 s while the command runs on: `--wait` in place of `--no-wait` is only for a short command, never for a build or an install.
+- `--wait` in place of `--no-wait` waits for the end in the same call, as long as its `--timeout`. Without `--timeout` the CLI gives up after 30 s while the command runs on. For a build or an install `--no-wait` stays the better way: you have the `command_id` even when the connection drops.
 - A command belongs to its terminal: without `--terminal-id`, `hoody terminal commands get` and `hoody terminal commands cancel` ask terminal 1, which answers 404.
 - Without `--exclusive`, `hoody terminal sessions create` on a number in use hands you the terminal somebody else works in.
 - Stop the command: `hoody --computer "$C" terminal commands cancel "$CID" --terminal-id 100` sends Ctrl+C, and the shell survives. Only the first cancel acts (a second answers 409). For a hard stop make that first one forced (`--force`): it kills the shell too. A program that survives: Example 5.
@@ -64,7 +64,7 @@ hoody --computer "$C" terminal commands get "$CID" --terminal-id 100 -o json | j
 hoody --computer "$C" terminal commands run --ephemeral --wait --command 'date -u; uname -m' -o json | jq '{status, exit_code, stdout}'
 ```
 
-Only for a command under 30 s; a longer one goes into a terminal of its own (workflow 1). Leave `--terminal-id` out: with one, the command turns that terminal into a throwaway one (Quirks).
+Without `--timeout` only for a command under 30 s; a longer one goes into a terminal of its own (workflow 1). Leave `--terminal-id` out: with one, the command turns that terminal into a throwaway one (Quirks).
 
 ### 3. Drive a program on the screen (vim, htop, a menu)
 
@@ -86,6 +86,10 @@ The terminal WebSocket at `/api/v1/terminal/ws?terminal_id=…` on the session's
 ### 5. Computer introspection
 
 `hoody terminal processes list`, `hoody terminal processes get`, `hoody terminal processes signal`, `hoody terminal system ports list`, `hoody terminal system stats`, `hoody terminal system displays list`, `hoody terminal system daemonprograms list`, `hoody terminal system reboot`/`hoody terminal system shutdown`. `hoody terminal processes list` and `hoody terminal system ports list` answer in a single response with no pages (`hoody terminal processes list` takes `limit`, `sort` and `filter`; `hoody terminal system ports list` takes `--protocol tcp|udp`, one value, omitted for both). Add `-o json` to get the full response bodies.
+
+- **What uses the memory?** `hoody terminal processes list` with `--sort memory --limit 3` gives the three biggest, biggest first; the size in bytes is `rss` (only with `-o json`). `sort` takes `cpu`, `memory`, `pid` or `name`.
+- `hoody terminal system stats` counts memory inside the computer: total minus available. `hoody computers stats` measures from outside and can show another figure: say which one you report. `free` and `/proc/meminfo` show the computer's own memory too.
+- **Processor load:** `cpu.usage_percent` of `hoody --computer "$C" terminal system stats -o json`. Ask twice, 2 seconds apart, and take the second answer: it is the mean since the call before, and 0 on the first. 100 means all the processors the computer may use. Do not work it out from `user`, `system` and `idle` there, from `/proc/stat` or from the first lines of `top`: they count other computers of the server too.
 
 ### 6. Spawn a durable agent CLI (Claude Code, Codex, …) and reattach later
 
@@ -126,11 +130,11 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Quirks & gotchas
 
-- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `hoody computers proxy groups password set`, `hoody computers proxy groups token set` or `hoody computers proxy groups ip set`, and that group's access to `terminal`; a password group is then enough for `terminal`, everybody without the password gets 401; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
-- **A command is not typed into a program somebody has open in that terminal** (an editor, a Python prompt, a y/n question): the answer is `409 PROGRAM_IN_FRONT` and nothing runs. Two cases cannot be seen and still take the command as input: a session over SSH, and a question of `sh` or `dash`. An entry that waits for more after Enter (an open quote) swallows the command, which then does not run. For a script use `hoody shell "$C" -- <command>`, or `terminal commands run --ephemeral` without `--terminal-id`. Without `--ephemeral` and without a number, `terminal commands run` takes terminal 1, the one the Hub opens. Leave the number out: `--ephemeral` with `--terminal-id` is refused with `409`, and nothing runs, when somebody has opened that terminal or it has a display; any other terminal is turned into a throwaway session that runs the command. A throwaway session's result can be read for 5 minutes (`hoody --computer "$C" terminal commands get "$CID" --terminal-id 0`), and its commands get 600 s unless you give a `timeout`. Commands on one terminal run one after the other, and the time in the queue counts against each `timeout`: behind a command that hangs, later ones can time out without ever running.
+- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as any user of the computer, root included, whatever user the terminal was made with: read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with root on this computer. For wider audiences, gate the computer (§ How to gate: an auth group via `hoody computers proxy groups password set`, `hoody computers proxy groups token set` or `hoody computers proxy groups ip set`, and that group's access to `terminal`; a password group is then enough for `terminal` (401 without the password), except for those whom another group already lets in, also by `*`: read the rules first; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
+- **A command is not typed into a program somebody has open in that terminal** (an editor, a Python prompt, a y/n question): the answer is `409 PROGRAM_IN_FRONT` and nothing runs. Three cases are not refused and still take the command as input: a session over SSH, a question of `sh` or `dash`, and a program the terminal itself was started with, while nobody has typed there yet. An entry that waits for more after Enter (an open quote) swallows the command, which then does not run. For a script use `hoody shell "$C" -- <command>`, or `terminal commands run --ephemeral` without `--terminal-id`. Without `--ephemeral` and without a number, `terminal commands run` takes terminal 1, the one the Hub opens. Leave the number out: `--ephemeral` with `--terminal-id` is refused with `409`, and nothing runs, when somebody has opened that terminal or it has a display; any other terminal is turned into a throwaway session that runs the command. A throwaway session's result can be read for 5 minutes (`hoody --computer "$C" terminal commands get "$CID" --terminal-id 0`), and its commands get 600 s unless you give a `timeout`. Commands on one terminal run one after the other, and the time in the queue counts against each `timeout`: behind a command that hangs, later ones can time out without ever running.
 - `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
 - `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true` is refused rather than attached to terminal 1, and `hoody terminal sessions read` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
-- **Display pairing.** `hoody terminal sessions create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `hoody terminal commands run` differs: a session it has to create is configured from the request URL, where `display=N` sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
+- **Display pairing.** `hoody terminal sessions create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `hoody terminal commands run` differs: a session it has to create on a `terminal-N` host always gets `DISPLAY=:N`, whatever display you send: for another display use `hoody terminal sessions create` first. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
 - **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
@@ -140,7 +144,7 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 - **`wait=false` returns `status:"queued"` or `"running"` without waiting for completion** (NOT `"completed"`; when the session has a display configured, the response can still wait up to 10 s for display readiness, and `skip_display_wait=true` skips that check, though the request still queues behind earlier display-waiting requests on the same terminal) — the kit tracks the command through its marker and output, not the underlying PID. Get its output and exit code with `hoody terminal commands get`; `hoody terminal sessions read` / `hoody terminal sessions snapshot get` show the terminal.
 - **Screenshot `?format=` accepts `png | jpeg | jpg | gif`** at the kit level; any other value (`json`, `webp`) is not refused there: the kit ignores it and answers a PNG with `200`. Raw HTTP can send `jpg`. The SDK type lists `png | jpeg | gif`, and its runtime validation throws a `ValidationError` for any other non-null supplied value. The CLI `--format` refuses `jpg` before sending; use `jpeg` with either client.
 - **`hoody terminal processes signal` with `{name}` targets EVERY process matching that name** (returns `affected_pids`); use `{pid}` for surgical kills.
-- `hoody terminal processes pause` / `hoody terminal processes resume` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count. `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `hoody terminal processes resume`.
+- `hoody terminal processes pause` / `hoody terminal processes resume` send SIGSTOP / SIGCONT to `{pid}` or `{name}`, never both. `name` matches the kernel `comm`, which Linux cuts to 15 characters, so a longer name matches nothing. PIDs 1 and 2 and the terminal server's own and parent PIDs are guarded: a `{pid}` naming one is refused with 403, while by `name` or through `include_descendants` a guarded PID is skipped and listed in `skipped` with error `GUARDED`, and when every match is guarded the answer is 200 with a zero count (exit code 1, before 1.0.13 `0`). `include_descendants: true` also signals every child process (best-effort, not atomic). A frozen process keeps its memory until `hoody terminal processes resume`.
 - `hoody terminal processes signal` by name matches the same way: the kernel `comm`, case-insensitive, so a name longer than 15 characters matches nothing (`404 PROCESS_NOT_FOUND`), and a server whose `/proc` shows another PID namespace refuses a name with `409 PID_NAMESPACE_MISMATCH`: there the pids `hoody terminal processes list` shows are not the kit's own, so do not signal a pid taken from that list. Unlike pause and resume, `hoody terminal processes signal` guards only SIGSTOP and SIGCONT: it attempts any other signal (SIGTERM, SIGKILL) to PID 1 or to the terminal server's own PID, subject only to the kernel's own protections, and stopping the terminal server ends the kit you are working through.
 - `hoody terminal sessions mouseevents send` takes 0-based text cells (row, col), not pixels; a cell off the screen is a 400. The program sees the event only when it has turned on terminal mouse reporting (htop, vim with `mouse=a`, tmux with `mouse on`); otherwise the call still answers 200, with `bytes_written: 0`.
 - Idle reaping: `terminal-idle-timeout` **300s** (a kept terminal only once its shell has ended); `ephemeral-result-timeout` 300s (min 10s).
@@ -177,15 +181,15 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 **Step 1 — create or reuse a session, then connect WS.** `wss://` URL on the session's `terminal-N` host, `terminal_id` in query, subprotocol `tty`. Right after the socket opens, send the initial JSON dimensions message; the server starts sending output after it. Server frames start with a type byte: ASCII `'0'` (`0x30`) marks PTY output, followed by the raw PTY bytes, ANSI escape sequences included, not a rendered screen (read that with the snapshot, workflow 3). Inject input via REST `/write` or `/press`.
 
 ```bash
-hoody --computer "$C" terminal sessions create --terminal-id 102 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+hoody --computer "$C" terminal sessions create --terminal-id 102 --exclusive &&   # 409 SESSION_EXISTS: taken, use another id here and below
 # The CLI has no streaming WebSocket reader. Attach interactively with:
 #   hoody --computer "$C" shell --terminal-id 102
 # or drive and read the session over REST:
-hoody --computer "$C" terminal sessions write 102 --input 'echo VIA_WRITE' --enter
+hoody --computer "$C" terminal sessions write 102 --input 'echo VIA_WRITE' --enter &&
 hoody --computer "$C" terminal sessions snapshot get 102
 ```
 
-`readonly=true` blocks input from this client only; other attached clients keep their write rights. Cleanup: `hoody terminal sessions delete <terminal-id>`.
+`readonly=true` blocks input from this client only; other attached clients keep their write rights. Cleanup, only for a terminal that you created: `hoody terminal sessions delete <terminal-id>`.
 
 ### 2. Computer introspection — processes, ports, resources, displays, daemon-config
 
@@ -200,7 +204,9 @@ hoody --computer "$C" terminal system daemonprograms list
 hoody --computer "$C" terminal processes get 1 -o json | jq '{pid, name, cmdline}'
 ```
 
-Warning: `hoody terminal system reboot` and `hoody terminal system shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer.
+The port list leaves out a server that listens only on `127.0.0.1` or `::1`. A port that is missing there may still be in use; on a default computer a server on `127.0.0.1` also answers at the port's public address.
+
+Warning: `hoody terminal system reboot` and `hoody terminal system shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer. With a delay the answer comes at once and the computer goes off later; its status can still say `running` for several minutes after that, and after a shutdown it stays off until somebody starts it.
 
 ### 3. SSH session through the terminal kit
 
@@ -208,8 +214,7 @@ Warning: `hoody terminal system reboot` and `hoody terminal system shutdown` exi
 
 ```bash
 hoody --computer "$C" terminal sessions create --terminal-id 11 --exclusive \
-  --shell ssh --ssh-host ssh.example.com --ssh-user deploy --ssh-port 22 --ssh-password "$SSH_PASSWORD" \
-  || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+  --shell ssh --ssh-host ssh.example.com --ssh-user deploy --ssh-port 22 --ssh-password "$SSH_PASSWORD" &&   # 409 SESSION_EXISTS: taken, use another id here and below
 hoody --computer "$C" terminal commands run --terminal-id 11 --command 'hostname; whoami' --wait -o json
 ```
 
@@ -219,7 +224,7 @@ An SSH session always answers `hoody terminal commands run` asynchronously, even
 
 **Without that user, the identity of the other host is not checked** unless you give its key as `--ssh-host-key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end). With that user and no key, a host seen for the first time is accepted and remembered, and one that shows another key later is refused. With the key, only that key is accepted, with or without the user. Give the key before you send a password over a network you do not trust.
 
-To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
+To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (in a JSON body the port is a string, `"1081"`: a number is ignored and 1080 is used; plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
 ### 4. `defer_pid` — schedule a command to run after a parent process exits
 
@@ -228,7 +233,7 @@ To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_use
 ```bash
 PARENT_PID=      # the pid of the running build; for one that does not exist the command runs at once
 : "${PARENT_PID:?}"   # stops here while it is empty
-hoody --computer "$C" terminal sessions create --terminal-id 60 --exclusive || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+hoody --computer "$C" terminal sessions create --terminal-id 60 --exclusive &&   # 409 SESSION_EXISTS: taken, use another id here and below
 # waits up to 30 minutes for the build, then gives the tests up to 30 minutes:
 hoody --computer "$C" terminal commands run --terminal-id 60 --defer-pid "$PARENT_PID" --defer-timeout-ms 1800000 \
   --timeout 1800 --command 'echo build-finished; ./run-tests.sh' --no-wait -o json
@@ -267,12 +272,12 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody terminal open` | action | Open the Terminal kit service (web terminal) in your browser |  | `hoody terminal open` |
 | `hoody terminal processes get` | read | Get process details by PID | `terminal.processes.get` | `hoody terminal processes get 1234` |
 | `hoody terminal processes list` | read | List all system processes | `terminal.processes.list` | `hoody terminal processes list --sort cpu --limit 10` |
-| `hoody terminal processes pause` | write | Suspend a process or process tree (SIGSTOP) | `terminal.processes.pause` | `hoody terminal processes pause --pid 1234 --include-descendants` |
-| `hoody terminal processes resume` | write | Resume a suspended process or process tree (SIGCONT) | `terminal.processes.resume` | `hoody terminal processes resume --pid 1234 --include-descendants` |
-| `hoody terminal processes signal` | write | Send signal to process(es) | `terminal.processes.signal` | `hoody terminal processes signal --pid <pid>` |
+| `hoody terminal processes pause` | write | Suspend a process or process tree (SIGSTOP) | `terminal.processes.pause` | `hoody terminal processes pause --pid <pid> --include-descendants` |
+| `hoody terminal processes resume` | write | Resume a suspended process or process tree (SIGCONT) | `terminal.processes.resume` | `hoody terminal processes resume --pid <pid> --include-descendants` |
+| `hoody terminal processes signal` | write | Send a signal to a process, or with --name to every process of that name. Without --signal it is SIGTERM, which asks it to end; --force always sends SIGKILL | `terminal.processes.signal` | `hoody terminal processes signal --pid <pid> --signal SIGTERM` |
 | `hoody terminal sessions automation status` | read | Get per-session automation state | `terminal.sessions.getAutomationStatus` | `hoody terminal sessions automation status 1` |
-| `hoody terminal sessions create` | write | Create a terminal session | `terminal.sessions.create` | `hoody terminal sessions create --exclusive --ephemeral` |
-| `hoody terminal sessions delete` | destructive | Delete a terminal session | `terminal.sessions.delete` | `hoody terminal sessions delete 1 --incarnation 0123456789abcdef0123456789abcdef` |
+| `hoody terminal sessions create` | write | Create a terminal session | `terminal.sessions.create` | `hoody terminal sessions create --terminal-id 100 --exclusive` |
+| `hoody terminal sessions delete` | destructive | Delete a terminal session | `terminal.sessions.delete` | `hoody terminal sessions delete 1 --incarnation <incarnation>` |
 | `hoody terminal sessions keys press` | write | Send named key presses to terminal | `terminal.sessions.pressKeys` | `hoody terminal sessions keys press 1 --keys ctrl+c` |
 | `hoody terminal sessions list` | read | List all terminal sessions | `terminal.sessions.list` | `hoody terminal sessions list --history-limit 50` |
 | `hoody terminal sessions mouseevents send` | write | Send a cell-based mouse event to a terminal session | `terminal.sessions.sendMouseEvents` | `hoody terminal sessions mouseevents send 1 --event-type move --event-row 10 --event-col 10 --event-button 1` |
@@ -287,7 +292,7 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody terminal system daemonprograms list` | read | Get daemon programs configuration | `terminal.system.listDaemonPrograms` | `hoody terminal system daemonprograms list` |
 | `hoody terminal system displays list` | read | Get display information | `terminal.system.listDisplays` | `hoody terminal system displays list` |
 | `hoody terminal system displays stop` | destructive | Stop an X display and everything drawing on it, including a display a deleted terminal session left running | `terminal.system.stopDisplay` | `hoody terminal system displays stop 1` |
-| `hoody terminal system ports list` | read | List all listening network ports | `terminal.system.listPorts` | `hoody terminal system ports list --protocol tcp --user root` |
+| `hoody terminal system ports list` | read | List listening network ports, without servers on loopback only | `terminal.system.listPorts` | `hoody terminal system ports list --protocol tcp --user root` |
 | `hoody terminal system reboot` | write | Reboot the system | `terminal.system.reboot` | `hoody terminal system reboot --delay 60` |
 | `hoody terminal system shutdown` | write | Shutdown the system | `terminal.system.shutdown` | `hoody terminal system shutdown --delay 60` |
 | `hoody terminal system stats` | read | Get system resources and statistics | `terminal.system.getStats` | `hoody terminal system stats` |

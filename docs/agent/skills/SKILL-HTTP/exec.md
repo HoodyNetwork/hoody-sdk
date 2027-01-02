@@ -1,4 +1,4 @@
-> _**HTTP skill · `exec` namespace** · ~30,368 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `exec` namespace** · ~31,179 tokens · hoody-sdk v1.0.13_
 
 # `exec` — micro-services: any script or API as an instant HTTP endpoint
 
@@ -6,7 +6,7 @@
 
 **For scripts, webhooks, jobs at fixed times, or a small API the person asked to have on Hoody Exec.** An ordinary site, page, app or API the person will open runs as a registered `daemon` program with its checked link (§ Give a checked link). A `.ts` / `.js` file written with `POST /api/v1/exec/scripts/write` has an address at once and stays there after a restart: no server, no build, no deploy. **The script already has the Hoody SDK (`hoody`), the AI (`ai`), a shell (`$`) and a database, with no import, install or key: start from the complete script in workflow 1 instead of calling Hoody with `curl` and a token written in the file.**
 
-**Only `.ts` / `.js` files get an address**, never `.sh` or `.py`: write a short script that runs them with `$`, like any other program on the computer.
+**Only `.ts` / `.js` files run at an address**, never `.sh` or `.py`: write a short script that runs them with `$`, like any other program on the computer. A `.md` file beside the scripts can be read at its own address: put no secret in it.
 
 A **public** address for a script is an alias: workflow 3, only on the person's yes, with any access rule set first.
 
@@ -59,7 +59,7 @@ KIT="https://${P}-${C}-exec-1.${N}.computers.hoody.com"
 curl -sS "$KIT/api/v1/exec/sdk-types?kit=sqlite&q=sql%20query"
 
 # 2. Write it. Callers must send the token; without that line anyone who has the address can run the script
-TOKEN=$(openssl rand -hex 24); echo "$TOKEN"   # note it now: later reads show [REDACTED]
+URL=; TOKEN=$(openssl rand -hex 24); echo "$TOKEN"   # note it now: later reads show [REDACTED]
 CODE=$(cat <<'JS'
 // @timeout 60s
 // @description Saves a message with a one-line summary written by the AI
@@ -88,17 +88,18 @@ const { rows } = await hoody.sqlite.sql.query({
 return { id: rows[0].id, summary };   // an object is sent as JSON
 JS
 )
-jq -nc --arg c "// @token $TOKEN
+jq -nc --arg c "// @token ${TOKEN:?}
 $CODE" '{path: "feedback.js", content: $c, ifNotExists: true, typecheck: true}' \
-  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- \
-  || exit 1   # refused (name taken, or an error found): go no further, /feedback may be another script
+  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- &&   # refused (name taken, or an error found): nothing below runs, /feedback may be another script
 
 # 3. Check the route (this does not run the script): matched must be true, scriptPath the file you wrote (the resolvedPath of step 2: default/1/feedback.js)
-curl -sS -X POST "$KIT/api/v1/exec/route/resolve" -H 'Content-Type: application/json' -d '{"path":"/feedback"}'
-curl -sSf "$KIT/api/v1/exec/scripts/read?path=feedback.js" | jq -r .content   # the stored text
+curl -sSf -X POST "$KIT/api/v1/exec/route/resolve" -H 'Content-Type: application/json' -d '{"path":"/feedback"}' |
+  jq -e 'if .matched and .scriptPath == "default/1/feedback.js" then . else error("not your script: \(.scriptPath)") end' &&
+curl -sSf "$KIT/api/v1/exec/scripts/read?path=feedback.js" | jq -er .content &&   # the stored text
+URL="$KIT/feedback"
 
 # 4. Only when the person asked you to run it:
-curl -sS -X POST "$KIT/feedback" -H "X-Token: $TOKEN" -H 'Content-Type: application/json' \
+curl -sS -X POST "${URL:?a step above failed}" -H "X-Token: $TOKEN" -H 'Content-Type: application/json' \
   -d '{"text":"The invoice page is slow on my phone."}'
 # → {"id": 1, "summary": "..."}
 ```
@@ -107,8 +108,8 @@ curl -sS -X POST "$KIT/feedback" -H "X-Token: $TOKEN" -H 'Content-Type: applicat
 2. **What it answers.** A returned object is JSON, a string is text or HTML, nothing is 204; `res.status(400).json({ … })` sets a status. To stream, return an async generator, or `return res.sse(async (send) => { await send({ data: … }); })` for server-sent events. An error you do not catch is a 500 with the message `VM Error in script '<name>': …`. `// @timeout 60s` ends the waiting with a 504, not the work itself; without the line the limit is an hour. **Give a time limit its unit** (`60s`, `5m`): a bare number is milliseconds.
 3. **Scripts and every program they start run as root, and `HOME` is not set: write full paths (`/home/user/...`).** `~/papers` is the error `ERR_TILDE_PATH` in `fs`, `Bun.file`, `Bun.write` and `Database` (`fs.existsSync` and `.exists()` just say `false`), and in a command it is another folder, like `$HOME/papers`; a `.env` file cannot set `HOME` or `PATH`. A file written with `hoody.files.upload` belongs to `user`; one written with `fs` or by a program belongs to root, so hand it over with ``await $`chown user:user ${file}` ``.
 4. **A write replaces a file of that name without asking.** `"ifNotExists": true` refuses instead (409: choose another name). To change a script, `GET /api/v1/exec/scripts/read` it first, then write without that switch and set `"ifRevision"` to the `revision` you read: if the script changed since, you get `409 REVISION_MISMATCH` and nothing is written. A `.env` file has no history: what you overwrite there is gone.
-5. **The type check finds wrong SDK calls before the script runs.** `"typecheck": true` answers 400 with line, message and the methods that do exist in `details.validation.typecheck.diagnostics` (`hint.candidates`). The first check installs the compiler and can outlast the 30 seconds your call waits: after a timeout read the script back before you write again. A check that cannot run does not stop the write (`typecheck.error` says why). Missing directories are created and the syntax is checked by default; a failed check is 400 with the report in `details.validation`.
-6. **Give the person the address only after the route check.** With the Hoody Agent's own `hoody_exec_*` tools: write and validate, then call `hoody_exec_routes` with `action: "resolve"` and the path you mean. Go on only when the answer has `matched: true` and the `scriptPath` you wrote; give its `script_url.private_url` exactly as returned and say it is not checked. Never invoke a script just to prove its link: running it does its real work. That address is for the computer's owner; anyone else gets an alias (workflow 3).
+5. **The type check finds wrong SDK calls before the script runs.** `"typecheck": true` answers 400 with line and message in `details.validation.typecheck.diagnostics`, often with the methods that do exist (`hint.candidates`). The first check installs the compiler and can take minutes, longer than your call waits: after a timeout read the script back for a few minutes. Written means that your new text is there: before that you get a 404, or the old text of a script you change. If it does not come, the check may have refused it: send the same write again and read its answer. A check that cannot run does not stop the write (`typecheck.error` says why). Missing directories are created and the syntax is checked by default; a failed check is 400 with the report in `details.validation`.
+6. **Give the person the address only after the route check.** With the Hoody Agent's own `hoody_exec_*` tools: write and validate, then call `hoody_exec_routes` with `action: "resolve"` and the path you mean. Go on only when the answer has `matched: true` and as `scriptPath` the file you wrote, in its long form (`default/1/feedback.js`); give its `script_url.private_url` exactly as returned and say it is not checked. Never invoke a script just to prove its link: running it does its real work. That address is for the computer's owner; anyone else gets an alias (workflow 3).
 7. The address is the file's path without its extension, straight after the host, never `/api/v1/exec/…`: `users/[id].js` answers at `/users/42`, and the route check names its pattern `/users/[id]`.
 
 ### 2. Run a script on a schedule
@@ -140,11 +141,10 @@ try {
 }
 JS
 )
-jq -nc --arg c "// @token $TOKEN
+jq -nc --arg c "// @token ${TOKEN:?}
 $CODE" '{path: "backup-projects.js", content: $c, ifNotExists: true, typecheck: true}' \
-  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- \
-  || exit 1   # refused: stop here, or the run below starts whatever script has that name
-curl -sS "$KIT/api/v1/exec/schedules/list"            # it is registered: nextFire
+  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- &&   # refused: the run below is left out, or it would start whatever script has that name
+curl -sS "$KIT/api/v1/exec/schedules/list" &&         # it is registered: nextFire
 
 # Run it once now, through the schedule. This does the real job.
 curl -sS -X POST "$KIT/api/v1/exec/schedules/trigger" -H 'Content-Type: application/json' \
@@ -167,18 +167,19 @@ curl -sS "$KIT/api/v1/exec/schedules/history?scriptPath=backup-projects.js&limit
 
 Only on the person's yes to this script being public; a yes to building it is not that yes. With the Hoody Agent's tools make an alias only through `hoody_exec_aliases`, and use `hoody_proxy_permissions_get` / `hoody_proxy_permissions_set` for access rules. Never give out the `exec-1` address: under the default policy it also opens the management API, which writes and runs scripts as root.
 
-1. **Decide first who may use it: the alias is open as soon as it exists.** For programs that can send a header, the script's `// @token` is enough (workflow 1). For people with a browser, set a password on `exec` BEFORE you create the alias. That rule covers every script on this computer, their other links and webhooks, your own calls to this kit and a script's `hoody.exec.*` calls included, so tell the person. Read the rules (`file_version` is `0` when there are none) and take a group name that is not in them yet, because a write replaces the group of that name:
+1. **Decide first who may use it: the alias is open as soon as it exists.** For programs that can send a header, the script's `// @token` is enough (workflow 1). For people with a browser, set a password on `exec` BEFORE you create the alias. That rule covers every script on this computer, their other links and webhooks, your own calls to this kit and a script's `hoody.exec.*` calls included, so tell the person. Read the rules (write with the `file_version` you read, also when there are none) and take a group name like `site-01-login` (up to five digits) that is not in them yet: a write replaces the group of that name, and the read hides other names that only the project uses. Take no password of exactly 64 hex characters (`openssl rand -hex 32`): it is taken for a ready-made hash, and the login fails. A group there that already opens `exec`, also by `*`, still opens it without the password: ask who keeps access.
 
 ```bash
 API="https://api.hoody.com/api/v1/computers/$C/proxy/permissions"
 curl -sS "$API/effective" -H "Authorization: Bearer $HOODY_TOKEN"   # without /effective the answer holds the stored passwords
-curl -sS -X PUT "$API/groups/exec-users/password" -H "Authorization: Bearer $HOODY_TOKEN" -H 'Content-Type: application/json' \
-  -H 'If-Match: file:v<N>' -d '{"username":"<user>","password":"<password>","salt":"<random>"}'
-curl -sS -X PUT "$API/permissions/exec-users" -H "Authorization: Bearer $HOODY_TOKEN" -H 'Content-Type: application/json' \
+# the answer of a write holds stored secrets too: never print it
+curl -sSf -o /dev/null -X PUT "$API/groups/site-01-login/password" -H "Authorization: Bearer $HOODY_TOKEN" -H 'Content-Type: application/json' \
+  -H 'If-Match: file:v<N>' -d '{"username":"<user>","password":"<password>","salt":"<random>"}' &&
+curl -sSf -o /dev/null -X PUT "$API/permissions/site-01-login" -H "Authorization: Bearer $HOODY_TOKEN" -H 'Content-Type: application/json' \
   -H 'If-Match: file:v<N+1>' -d '{"program":"exec","access":true}'
 ```
 
-2. With a password rule, first call the script's `exec-1` address without the password until it answers 401: the old rules still count for about 10 to 20 seconds. Then create the alias: `POST /api/v1/proxy/aliases` with `{"computer_id":"<id>","program":"exec","target_path":"/<script>","alias":"<name>"}`. The `url` in the answer, `https://<alias>.{server_name}.computers.hoody.com`, is the address to give. `409 ALIAS_IN_USE`: take another name, never take over the other alias.
+2. With a password rule, first GET `/api/v1/exec/scripts/list` on the `exec-1` host without the password until it answers 401 (never the script itself: that runs it): the old rules can still count for up to 90 seconds. Still no 401 then? Stop, create no alias, and read the effective rules again. After the 401 create the alias: `POST /api/v1/proxy/aliases` with `{"computer_id":"<id>","program":"exec","target_path":"/<script>","alias":"<name>"}`. The `url` in the answer, `https://<alias>.{server_name}.computers.hoody.com`, is the address to give. `409 ALIAS_IN_USE`: take another name, never take over the other alias.
 3. With the password rule everybody else gets 401. A token, JWT or IP group also needs the `default` policy `deny`, which closes every other link without a grant of its own, the owner's included: only when the person asked for that. Never remove or replace existing rules to do this.
 4. **What the alias opens.** An exec alias that leaves `allow_path_override` out is pinned to the script: it answers at the alias root and at `/<your-script>`, with the visitor's method, body and the query keys the target does not set; any other path is `404 ALIAS_PATH_PINNED`. Set `allow_path_override: true` only when callers need other paths: the alias then opens EVERY script of the kit, all but the management API under `/api/v1/exec/` (`404 ALIAS_PATH_PROGRAM_API`). For an uptime check, pin an alias to `/api/v1/exec/health`; never pin one to another management endpoint: writing, running and deleting scripts would be public. An alias keeps the value it was created with: before you share an old link, check its `allow_path_override` in `GET /api/v1/proxy/aliases`.
 
@@ -204,15 +205,16 @@ return { ok: true };
 JS
 )
 jq -nc --arg c "$CODE" '{path: "webhook.js", content: $c, ifNotExists: true, typecheck: true}' \
-  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- || exit 1
-SECRET=$(openssl rand -hex 32); echo "$SECRET"   # enter this one at the sender
+  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- &&   # a refused step ends the block
+SECRET=$(openssl rand -hex 32) && echo "$SECRET" &&   # enter this one at the sender
 jq -nc --arg c "WEBHOOK_SECRET=$SECRET" '{path: "webhook.env", content: $c, ifNotExists: true}' \
-  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- || exit 1
-curl -sS -X POST "$KIT/api/v1/exec/route/resolve" -H 'Content-Type: application/json' -d '{"path":"/webhook"}'   # matched: true, scriptPath: your file
+  | curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" -H 'Content-Type: application/json' --data-binary @- &&
+curl -sSf -X POST "$KIT/api/v1/exec/route/resolve" -H 'Content-Type: application/json' -d '{"path":"/webhook"}' |
+  jq -e 'if .matched and .scriptPath == "default/1/webhook.js" then . else error("not your script: \(.scriptPath)") end' &&
 
 # Try it, signed like the sender does. This runs the script.
-BODY='{"ref":"refs/heads/main"}'
-SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')"
+BODY='{"ref":"refs/heads/main"}' &&
+SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | awk '{print $NF}')" &&
 curl -sS -X POST "$KIT/webhook" -H 'Content-Type: application/json' \
   -H 'X-GitHub-Event: push' -H "X-Hub-Signature-256: $SIG" -d "$BODY"   # → {"ok": true}
 ```
@@ -223,18 +225,19 @@ curl -sS -X POST "$KIT/webhook" -H 'Content-Type: application/json' \
 
 ### 5. What went wrong: calls, runs, logs
 
-- **The last failed calls of one script**: `GET $KIT/api/v1/exec/logs/executions?scriptPath=feedback.js&status=failed&limit=10`, each with time, status, first error line and `executionId`. What that one call logged, its `console.log` lines too (the last 100 lines; `lines` takes up to 10000): `POST $KIT/api/v1/exec/logs/read` with `{"executionId":"<executionId>"}`. `failed` means 500 and above, or a call that was cut off: a 400 or 404, or a 401 the script itself sent, as in workflow 4, is listed only without `status`. A call refused for its `// @token` is not logged.
+- **The last failed calls of one script**: `GET $KIT/api/v1/exec/logs/executions?scriptPath=feedback.js&status=failed&limit=10`, each with time, status, first error line and `executionId`. What that one call logged, its `console.log` lines too (the last 100 lines; `lines` takes up to 10000): `POST $KIT/api/v1/exec/logs/read` with `{"executionId":"<executionId>"}`. `failed` means 500 and above, or a call cut off because the service stopped: a 400 or 404, a 401 the script itself sent, as in workflow 4, or a 499 (the caller hung up) is listed only without `status`. One page looks through at most 500 calls and can be empty although older ones failed: while `next` is not null, ask again with `before` set to it. Not in this list, but in the log file `access/access.log` (time, address, status): a call refused for its `// @token`, and a 500 because the script does not compile (the answer is a page titled `500 Script Compilation Error`, or with `Accept: application/json` JSON with `details.code` `SCRIPT_COMPILE_ERROR`).
 - **The last runs of a schedule**, without starting one: `GET $KIT/api/v1/exec/schedules/history?scriptPath=backup-projects.js&limit=10`. Each entry has `ts` (when the run ended, UTC), `durationMs`, `status` (`ok`, `error`, `timeout`, …), `error` and `notes`.
-- What runs now: `GET /api/v1/exec/monitor/active-requests`. Follow a log live: example 4. Counters: example 5.
-- After a change of the file the next call runs the new text. `POST $KIT/api/v1/exec/cache/clear` with `hostname` (optionally with `execId`) or `clearAll:true` drops what `// @mode worker` scripts and helper files keep in memory; `shared` survives unless you add `clearState:true`.
+- What runs now: `GET /api/v1/exec/monitor/active-requests`. A run past its time limit is no longer in it, but can still be working (scheduled ones count in `cron.active` of `GET /api/v1/exec/monitor/stats`). Follow a log live: example 4. Counters: example 5.
+- After a change of the file the next call runs the new text. `POST $KIT/api/v1/exec/cache/clear` with `hostname` (optionally with `execId`) or `clearAll:true` (the host name alone: all its exec IDs) drops what `// @mode worker` scripts and helper files keep in memory; `shared` survives unless you add `clearState:true`.
 - All scripts share one `package.json`: a package version you change there changes for every script (example 1 pins one).
 
 ## Quirks & gotchas
 
 - **Other shapes of a script.** Code at the top level with a `return` is the normal one; `module.exports = async (req, res) => …` and many `export default` forms work too. A script may also export one function per HTTP method (`export async function GET(request)`, `POST`, …; the first argument is a Web `Request`): `HEAD` falls back to `GET`, `OPTIONS` is answered automatically, and any other method without an export answers 405 with `Allow`.
-- **Reads redact secrets.** `GET /api/v1/exec/scripts/read` replaces the values of `// @token` and `// @ai-key` lines with `[REDACTED]`. Writing that content back keeps the stored secret for each placeholder; a placeholder with no stored secret to restore is refused.
+- **Reads redact secrets.** `GET /api/v1/exec/scripts/read` replaces the values of `// @token` and `// @ai-key` lines with `[REDACTED]`. Writing that content back keeps the stored secret for each placeholder, counted from the top: a placeholder on the second `// @token` line gets the second stored token, whatever stands on the first, so to remove or reorder one of several, or to add one above another, write the real values; a placeholder with no stored secret to restore is refused.
 - `req.rawBody` (workflow 4) needs no directive. A script that declares `// @rawBody` (or `// @rawBody true`) gets neither `req.body` nor `req.rawBody`: `req` stays the raw request stream, and you read it yourself. `// @rawBody false` is the normal parsing; with any other text after `// @rawBody` the line is ignored. `GET` and `HEAD` bodies are never read.
 - `DELETE /api/v1/exec/scripts/delete?path=<path>` needs the literal `&confirm=true`. With `&keepCopy=true` the answer names the kept copy in `kept.version`, and for 30 days `POST /api/v1/exec/scripts/restore` with `{"path":"<path>","version":"<kept.version>","ifRevision":null}` puts it back; a file over 1 MiB, or no room left for copies, refuses the delete with 409. Without a copy the file is gone.
+- **Import an SDK only under an unused exec ID of its own:** `POST /api/v1/exec/sdk/import` with `{"execId":"petstore","source_url":"<url>"}`. Left out, it is the one of the address you call: `1`, the folder of all your normal scripts. Deleting an SDK removes its whole folder, your own scripts in it too, and keeps no copy: never delete `1`. (Only a computer restarted since the update of January 2, 2027 keeps your own files and those you changed: don't count on it.)
 - `POST /api/v1/exec/scripts/write` defaults `createDirs:true`, `validate:true`. `.md`/`.yaml`/`.env`/any other non-`.ts`/`.js`/`.json` extension skip; `.json` JSON.parse; only `.ts`/`.js` full pipeline.
 - Call a script at its bare path (`POST /greeting`), NOT `/api/v1/exec/...`.
 - `GET /api/v1/computers/{id}/proxy/services` returning `[]` is normal (it lists only services named in proxy permission rules or hooks).
@@ -250,7 +253,7 @@ curl -sS -X POST "$KIT/webhook" -H 'Content-Type: application/json' \
 - **Reading or setting `shared` from outside a script.** `POST /api/v1/exec/shared-state/get` / `set` must name the deployment the script runs in. On a computer's normal `exec-1` address the hostname is `default` and the exec ID is `1`: `{"hostname":"default","execId":"1","path":"settings","value":{"theme":"dark"}}`, and scripts read it as `shared.settings`. A value stored under the computer's address, or under `default` without the exec ID, is accepted, but no script on that address reads it.
 - **Streamed text needs its type.** A stream goes out as `text/plain` with no charset, and a browser then shows `ü` as other characters. Set it first: `res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return (await ai.stream(prompt)).textStream`.
 - **Request body.** `req.body` is parsed JSON, a urlencoded form as an object (a repeated key keeps its last value), or for `multipart/form-data` the text fields only; any other content type is a Buffer. Uploaded files are in `req.files`, one entry per file (empty files and repeated field names included): `{ fieldName, filename, type, size, data }` with `data` a Buffer and `type` the MIME type the runtime reports: from the part's declared Content-Type or from the filename, depending on the Bun version (`a.pdf` sent as `text/plain` gave `application/pdf` on Bun 1.4.5 and `text/plain` on 1.5.0), and `""` when neither says anything. The sender chooses both, so check the bytes when the type matters.
-- **`pre.js` / `post.js` are per directory.** They run around each HTTP request to a script in their own directory (its `index` included) and never for subdirectories or parent directories, so `admin/pre.js` does not guard `admin/deep/x.js`. `.ts` works too. They also run around each `@schedule` fire of a script in their directory: the fire has no client-supplied headers and `req.body` is `null`, so a header guard like the `X-Admin-Key` check in example 8 stops the scheduled script (its run still says `ok`). To let scheduled fires through such a guard, test `metadata.trigger === 'cron'` before the header check, or keep scheduled scripts in a directory without the guard. A non-null return from `pre.js` (or a response it already ended) skips the script; to pass data on, set it on `req`. `post.js` receives the script's return value as `mainResult`, and a non-null return replaces the response. `post.js` still runs after a script that answered with `res.json()` / `res.send()`, but that answer stays as sent and `res.setHeader` then throws: check `res.headersSent` before touching the response. `post.js` also runs after a `pre.js` stop, with the `pre.js` value as `mainResult` (return nothing to keep it). A WebSocket connection runs `pre.js` once, before the handshake (never per message, never `post.js`): a non-null return or a started or ended `res` refuses the upgrade with that error status (else 403) and no socket opens (`req.body` is `null` on an upgrade, so body-reading checks must allow for it); what it sets on `req` reaches `ws.open(socket, req)`; `// @websocket-pre false` in the socket script skips it.
+- **`pre.js` / `post.js` are per directory.** They run around each HTTP request to a script in their own directory (its `index` included) and never for subdirectories or parent directories, so `admin/pre.js` does not guard `admin/deep/x.js`. `.ts` works too, but where both are there only the `.ts` one runs: look before you add a guard. They also run around each `@schedule` fire of a script in their directory: the fire has no client-supplied headers and `req.body` is `null`, so a header guard like the `X-Admin-Key` check in example 8 stops the scheduled script (its run still says `ok`). To let scheduled fires through such a guard, test `metadata.trigger === 'cron'` before the header check, or keep scheduled scripts in a directory without the guard. A non-null return from `pre.js` (or a response it already ended) skips the script; to pass data on, set it on `req`. `post.js` receives the script's return value as `mainResult`, and a non-null return replaces the response. `post.js` still runs after a script that answered with `res.json()` / `res.send()`, but that answer stays as sent and `res.setHeader` then throws: check `res.headersSent` before touching the response. `post.js` also runs after a `pre.js` stop, with the `pre.js` value as `mainResult` (return nothing to keep it). A WebSocket connection runs `pre.js` once, before the handshake (never per message, never `post.js`): a non-null return or a started or ended `res` refuses the upgrade with that error status (else 403) and no socket opens (`req.body` is `null` on an upgrade, so body-reading checks must allow for it); what it sets on `req` reaches `ws.open(socket, req)`; `// @websocket-pre false` in the socket script skips it.
 - **WebSocket scripts register handlers; they do not handle upgrades.** Both `// @websocket` and `// @mode worker` are required, or the socket is closed with `4400`. Assign `ws.open = (socket, req) => …`, `ws.message = (socket, data) => …`, `ws.close = (socket, code, reason) => …` (or `ws.on('message', …)`); never start a `ws` server or call `handleUpgrade`. The script body runs when the first socket connects, with `metadata.method === 'WEBSOCKET_INIT'`: once per script, or for a dynamic route once per route value while it has sockets (after that room's last socket closes, the next connection runs the body again with fresh variables; a changed script file serves new sockets from a fresh run with its own handler and connection pool, so a broadcast from one run does not reach the other; an HTTP request uses the pool currently registered for the script, and handlers it assigns replace that pool's handlers, so register them only when `metadata.method === 'WEBSOCKET_INIT'`). Its top-level variables are shared by all sockets of that run, and its `req` / `metadata` are the first socket's request (`metadata.query` its query string alone, `metadata.parameters` its route params), so read each socket's own query from `socket.data.query` (or the `req` that `ws.open(socket, req)` receives) and keep per-connection state on `socket.data` (which also holds `headers`, `ip`). `data` is a string for text frames and a Buffer for binary ones; `socket.send` / `ws.broadcast(data, exceptSocket?)` send a plain object or array as JSON text and a string, Buffer or other binary value as given. An HTTP request to the same script re-runs the body and sees the same `ws.connections` / `ws.broadcast`.
 - **Helper files and other directives.** Load a file of your own with `const { x } = await import('./lib/x.js')` or `require('./lib/x.js')`; the path counts from the file that says it. The helper exports with `export function x` or `module.exports = { x }`; a bare `module.exports = fn` arrives as `.default` of the `import`. A helper sees the script's `fetch` and `process.env`, and its own top-level variables are kept between requests, in memory like `shared`, separate per exec ID. A helper path counted from the wrong directory may still load, with a warning that names the path to write. The script's `process.env` is the kit's environment, then the computer's own variables, plus every `_default.env` from the scripts root down to the script's directory, then the script's own `<name>.env`, merged per variable (the nearest file wins). `__dirname` and `__filename` are not defined in the script itself (using one throws), and a relative path is not resolved from the script's directory: in the script and its helpers, `new Database('app.sqlite')`, `fs.writeFileSync('x.json', …)`, `Bun.write` and `process.cwd()` use the deployment's own data directory (persistent, separate per exec ID). Read a file that sits beside the script with `fs.readFileSync(require.resolve('./data.json'), 'utf8')`, or build its path from `import.meta.dirname`. Helpers that import each other in a circle as ES modules do not get the script's `process.env` and are shared by every deployment: break the circle, or use `module.exports`. `// @description …`, `// @tags a,b` and `// @label x` only describe the script for `GET /api/v1/exec/scripts/list` (which filters on `label` / `tags`) and change nothing at runtime. `// @enabled false` answers 404 without running the script; repeat `// @token` to accept several tokens; a caller sends the token as `Authorization: Bearer`, as the password of `Authorization: Basic`, as `X-Token` or as `?token=`, and only the first token found in that order is compared (a wrong Bearer token fails even beside a good `X-Token`; an `Authorization` header with another scheme, or a Basic value without a password, is skipped); `@token` takes one word (the rest of the line is ignored, with a warning). `return { status: 301, body }` answers 200 with that object: set a status with `res.status()`.
 - **`cookie` is v2.** `const { parseCookie, stringifySetCookie } = require('cookie')`: `parseCookie(req.headers.cookie ?? '')` reads cookies, `stringifySetCookie({ name: 'sid', value: 'abc', httpOnly: true, path: '/' })` writes one (`stringifySetCookie(name, value, options)` works too). The v1 `cookie.parse(header)` and `cookie.serialize(name, value, options)` also work in scripts (`require`, `import`, the preloaded `cookie`).
@@ -305,7 +308,7 @@ curl -sX POST "$KIT/api/v1/exec/dependencies/install" \
 **Step 3 — declare it.** `POST /api/v1/exec/dependencies/install` skips npm when a usable copy already resolves, so it does not always add a declaration, and `POST /api/v1/exec/package/pin` pins only what `dependencies` declares. Read the manifest; only when it has no `left-pad` entry, add a range for it (an update overwrites the version that every script uses). A `404 package.json not found` on the read (and on the update or pin) means no install has created the manifest yet: create it with `POST /api/v1/exec/package/init` first.
 
 ```bash
-MANIFEST=$(curl -sf "$KIT/api/v1/exec/package/read") || echo "no manifest yet, or no answer"
+MANIFEST=$(curl -sSf "$KIT/api/v1/exec/package/read") || echo "no manifest yet, or no answer"
 [ -n "$MANIFEST" ] && [ "$(jq -r '.dependencies["left-pad"] // "none"' <<<"$MANIFEST")" = none ] && \
   curl -sX POST "$KIT/api/v1/exec/package/update" \
     -H 'Content-Type: application/json' \
@@ -342,22 +345,22 @@ curl -sX POST "$KIT/api/v1/exec/validate/magic-comments" \
   -d "$(jq -nc --arg c "$CODE" '{code:$c}')"
 ```
 
-**Decide by `publishable`**: `true` means `POST /api/v1/exec/scripts/write` would accept the code, and `blocking` lists what it would refuse (`[{type, message}]`). `valid` is stricter: a `require()`d module that is not installed yet makes it `false`, while `POST /api/v1/exec/scripts/write` only warns and the runtime installs it on first execution. `results.{syntax,typescript,dependencies}` tell which check failed. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `POST /api/v1/exec/validate/magic-comments`), so read those too. Most such values leave the earlier valid value or the default in effect, but an invalid `@enabled` value disables the script. A versioned import such as `require('lodash@4')` is refused at runtime although `publishable` stays `true` (`results.dependencies.invalidModules` lists it): import the bare package name, declare the version in the scripts-root `package.json` (`POST /api/v1/exec/package/update` with `dependencies`) and install a copy that satisfies it (`POST /api/v1/exec/package/install`; `POST /api/v1/exec/package/pin` as in example 1).
+**Decide by `publishable`**: `true` means `POST /api/v1/exec/scripts/write` would accept the code (give the check the `language` of the file's ending, `js` or `ts`: without it, TypeScript passes that a `.js` file refuses), and `blocking` lists what it would refuse (`[{type, message}]`). `valid` is stricter: a `require()`d module that is not installed yet makes it `false`, while `POST /api/v1/exec/scripts/write` only warns and the runtime installs it on first execution. `results.{syntax,typescript,dependencies}` tell which check failed. Magic comments never make a script invalid: a directive whose value cannot be used is reported in `results.magicCommentWarnings` (or `warnings` from `POST /api/v1/exec/validate/magic-comments`), so read those too. Most such values leave the earlier valid value or the default in effect, but an invalid `@enabled` value disables the script. A versioned import such as `require('lodash@4')` is refused at runtime although `publishable` stays `true` (`results.dependencies.invalidModules` lists it): import the bare package name, declare the version in the scripts-root `package.json` (`POST /api/v1/exec/package/update` with `dependencies`) and install a copy that satisfies it (`POST /api/v1/exec/package/install`; `POST /api/v1/exec/package/pin` as in example 1).
 
 ### 3. Auto-publish OpenAPI for your scripts
 
-**Goal:** every script the runtime can route gets a route entry in a single OpenAPI 3.0 document the proxy can serve (test and spec files, symlinks and `pre.js` / `post.js` middleware are not routes, so they get none). Request/response shapes come only from a script's companion `.openapi.json` file; a script without one gets a generic `GET` entry, and a companion that cannot be read or parsed leaves that script out and is listed under `x-schema-errors` in the document.
+**Goal:** your scripts get route entries in a single OpenAPI 3.0 document the proxy can serve. By default test and spec files, symlinks and `pre.js` / `post.js` middleware get none, but **a test or spec script can still be called at its address**. Request/response shapes come only from a script's companion `.openapi.json` file; a script without one gets a generic `GET` entry, and a companion that cannot be read or parsed leaves that script out and is listed under `x-schema-errors` in the document.
 
 **Step 1 — list what would be in the spec** (route paths derived from filenames):
 
 ```bash
-curl -sf "$KIT/api/v1/exec/user-openapi/list" | jq '.data.scripts[] | {path, routePath, hasSchema}'
+curl -sSf "$KIT/api/v1/exec/user-openapi/list" | jq '.data.scripts[] | {path, routePath, hasSchema}'
 ```
 
 **Step 2 — fetch the served spec** (what an OpenAPI viewer / SDK generator will see). `format=json|yaml`.
 
 ```bash
-curl -sf "$KIT/api/v1/exec/user-openapi/spec?format=json" > /tmp/user-scripts.openapi.json
+curl -sSf "$KIT/api/v1/exec/user-openapi/spec?format=json" > /tmp/user-scripts.openapi.json
 ```
 
 **Step 3 — combine the auto-generated spec with hand-written documents** using `POST /api/v1/exec/user-openapi/merge`. It is a union, not an overlay: the generated documents come first and the first definition of each path and method wins, so a later document cannot add auth or examples to a generated operation (its duplicate is listed in `x-merge-conflicts`); edit the returned document for that. Merge generates from the scripts only for the `directories` you name (`scripts` means the calling deployment's scripts directory, the `<subdomain|default>/<execId>` the kit URL names, unless you pass `subdomain` / `execId`); without them it merges just the `specs` you pass. It answers `{success, data}` with the merged document in `data`.
@@ -367,7 +370,7 @@ curl -sf "$KIT/api/v1/exec/user-openapi/spec?format=json" > /tmp/user-scripts.op
 curl -sX POST "$KIT/api/v1/exec/user-openapi/merge" \
   -H 'Content-Type: application/json' \
   -d "$(jq -nc --slurpfile l /tmp/layer.json '{directories:["scripts"], specs:$l}')" \
-  | jq .data > /tmp/merged.openapi.json
+  | jq '.data // error(tostring)' > /tmp/merged.openapi.json   # refused: the reason on stderr, and no document
 ```
 
 `POST /api/v1/exec/user-openapi/merge` and `POST /api/v1/exec/user-openapi/generate` only RETURN a document; neither writes anything, and `GET /api/v1/exec/user-openapi/spec` (step 2) regenerates from the scripts on every call, so it never shows a merge. Store the merged document yourself if you need to keep or publish it. `POST /api/v1/exec/user-openapi/validate` validates a script's companion `.openapi.json` file (the per-script schema sidecar in the `openapi-json` format), not the merged/served spec.
@@ -378,7 +381,7 @@ curl -sX POST "$KIT/api/v1/exec/user-openapi/merge" \
 
 ```bash
 # Discover available log files
-curl -sf "$KIT/api/v1/exec/logs/list" | jq '.logs[] | {name, size, modified}'   # entries key on `name`, not `file`
+curl -sSf "$KIT/api/v1/exec/logs/list" | jq '.logs[] | {name, size, modified}'   # entries key on `name`, not `file`
 
 # Read last 200 lines of a specific file
 curl -sX POST "$KIT/api/v1/exec/logs/read" \
@@ -388,22 +391,22 @@ curl -sX POST "$KIT/api/v1/exec/logs/read" \
 # Live-stream (SSE): first the lines that are in the file, then each new one, as data: {"line":"…"}
 curl -N "$KIT/api/v1/exec/logs/stream?file=<name-from-logs/list>&follow=true"
 ```
-After a break the stream begins at the top of the file again: leave out as many lines as you have had. The log of one call is the file `executions/<executionId>/execution.log`; `GET $KIT/api/v1/exec/logs/executions?scriptPath=<script>&limit=1` names the newest finished call; one that still runs is in `GET $KIT/api/v1/exec/monitor/active-requests`.
+After a break the stream begins at the top of the file again: is its first line the same as the first time, leave out as many lines as you have had; if not, the log was started anew: leave out none. The log of one call is the file `executions/<executionId>/execution.log`; `GET $KIT/api/v1/exec/logs/executions?scriptPath=<script>&limit=1` names the newest finished call; one that still runs is in `GET $KIT/api/v1/exec/monitor/active-requests`.
 
 Per-request execution logging is ON by default (`@log-level` defaults to `standard`); `// @log-level none` turns that logging off for the script. The kit's separate access log still records the requests routed to scripts; it does not cover management API calls or CORS preflights, which are answered before it.
 
 ### 5. Monitor active requests + per-script stats
 
-**Goal:** "is anything stuck?" + "which script is the hot path?". `GET /api/v1/exec/monitor/stats` is a single snapshot (open WebSockets: `websocket.active`); `GET /api/v1/exec/monitor/active-requests` lists in-flight script HTTP requests and running `@schedule` fires (`method: "CRON"`); `GET /api/v1/exec/monitor/scripts` lists scripts with traffic, with their request, error and `activeWs` counters (100 by default, at most 500 per call: compare `count` with `total`; sort by `requests`, `errors`, `p95`, `ws_active` or the default `lastActivity`); `POST /api/v1/exec/monitor/script-performance` reports on ONE script: take `scriptPath` verbatim from that listing. An empty body, a wrong path, a script without traffic yet or unavailable metrics all answer the stub `{"metrics":{}}`.
+**Goal:** "is anything stuck?" + "which script is the hot path?". `GET /api/v1/exec/monitor/stats` is a single snapshot (open WebSockets: `websocket.active`); `GET /api/v1/exec/monitor/active-requests` lists in-flight script HTTP requests and running `@schedule` fires (`method: "CRON"`; one that ran past its time limit is no longer listed, but `cron.active` in `GET /api/v1/exec/monitor/stats` counts it while it still works); `GET /api/v1/exec/monitor/scripts` lists scripts with traffic, with their request, error and `activeWs` counters (100 by default, at most 500 per call: compare `count` with `total`; sort by `requests`, `errors`, `p95`, `ws_active` or the default `lastActivity`); `POST /api/v1/exec/monitor/script-performance` reports on ONE script: take `scriptPath` verbatim from that listing. An empty body, a wrong path, a script without traffic yet or unavailable metrics all answer the stub `{"metrics":{}}`.
 
 ```bash
-curl -sf "$KIT/api/v1/exec/monitor/stats" \
+curl -sSf "$KIT/api/v1/exec/monitor/stats" \
   | jq '{uptime, requests, websocket, cron, cache}'
 
-curl -sf "$KIT/api/v1/exec/monitor/active-requests" | jq .
+curl -sSf "$KIT/api/v1/exec/monitor/active-requests" | jq .
 
 # Hottest scripts first; scriptPath is root-relative (e.g. default/1/feedback.js)
-curl -sf "$KIT/api/v1/exec/monitor/scripts?sort=requests&limit=10" \
+curl -sSf "$KIT/api/v1/exec/monitor/scripts?sort=requests&limit=10" \
   | jq '.scripts[] | {scriptPath, total: .http.total, errors: .http.errors}'
 
 curl -sX POST "$KIT/api/v1/exec/monitor/script-performance" \
@@ -419,14 +422,14 @@ For Prometheus scraping, `GET /api/v1/exec/monitor/metrics` returns text/plain i
 ```bash
 curl -sS --fail-with-body -X POST "$KIT/api/v1/exec/scripts/write" \
   -H 'Content-Type: application/json' \
-  --data-binary @- <<'JSON' || exit 1
+  --data-binary @- <<'JSON' &&
 {
   "path": "disk-usage.js",
   "ifNotExists": true,
   "content": "module.exports = async (req, res) => {\n  const out = await Bun.$`df -h --output=source,size,used,avail,target /`.text();\n  res.json({ disk: out.trim().split('\\n').slice(1).map(l => l.split(/\\s+/)) });\n};\n"
 }
 JSON
-curl -sf "$KIT/disk-usage"
+curl -sSf "$KIT/disk-usage"
 # → {"disk":[["/dev/<device>","<size>","<used>","<avail>","/"]]}
 ```
 
@@ -949,7 +952,7 @@ return { title: req.body.title, filename: doc.filename, type: doc.type, size: do
 **Body shapes:**
 
 - `POST /api/v1/exec/sdk/import` body — `{ execId: string|null, source_url*: string, source_auth: { type*: "bearer" | "basic", token: string, username: string, password: string } (at least one of: token | username+password required)|null, middleware: { pre: string|null, post: string|null }|null, magic_comments: { enabled: bool|null, token: string|null | string[], mode: "worker" | "serverless"|null, timeout: int|null | string, log-level: "none" | "minimal" | "standard" | "full" | "debug"|null, concurrent: bool|null | int, cors: string|null, websocket: bool|null }|null, force: bool|null=false }`
-  - `execId` — Exec ID the SDK is imported under: 1 to 64 lowercase letters or digits. When omitted, it is taken from the Host header.
+  - `execId` — Exec ID the SDK is imported under: 1 to 64 lowercase letters or digits. Give the SDK one of its own, for example `petstore`: a folder that already holds scripts and no SDK (often `1`) is refused. When omitted, it is taken from the Host header.
   - `source_url` — HTTPS URL of the OpenAPI document to import. It must name a domain (not an IP address), use port 443, and end in `.json`, `.yaml`, `/documentation/json` or `/documentation/yaml`.
   - `source_auth` — Credentials sent when fetching `source_url`: either `{"type": "bearer", "token": "…"}` or `{"type": "basic", "username": "…", "password": "…"}`. Credentials that could not be sent as given are refused with a 400, never dropped. Other members are ignored.
   - `middleware` — Middleware written next to the generated proxy files. Each member is JavaScript source, written as `pre.js` or `post.js` into every directory that receives a proxy. …

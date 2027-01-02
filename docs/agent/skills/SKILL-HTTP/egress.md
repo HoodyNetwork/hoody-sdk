@@ -1,4 +1,4 @@
-> _**HTTP skill · `egress` namespace** · ~2,622 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `egress` namespace** · ~2,679 tokens · hoody-sdk v1.0.13_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -18,11 +18,11 @@ Showing a local service to the internet → `tunnel`. Blocking traffic → firew
 ## Prerequisites
 
 - A running computer; nothing to install or start. `GET /api/v1/egress/health` answers when it is there; a failure can also mean that it is overloaded.
-- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential to `hoody egress local start` (`--kit-auth password --kit-user <name>`, or `--kit-auth token` or `jwt` with `--kit-token <value>`); it is sent as a header, so with a rule that reads a query parameter turn the exit check off (`--no-verify`).
+- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential to `hoody egress local start` (`--kit-auth password --kit-user <name>`, or `--kit-auth token` or `jwt` with `--kit-token <value>`). The command sends it as a header: a rule that reads a query parameter refuses it, also with `--no-verify`. The SDK's `startLocalExit` can send one. Programs that use the proxy cannot send a query parameter either: where such a rule guards `egress`, they need a password or IP group with access to it.
 
 ## Capability URL
 
-`https://{projectId}-{computerId}-egress-1.{server}.computers.hoody.com`, used as proxy address with `:443` at the end. **Whoever has it can go online through the computer, or through your upstream.** Before you share it or set an upstream while others can reach the computer, put a password group on `egress` (`SKILL-HTTP.md § Proxy URLs`, "How to gate"); that leaves the computer's other addresses as they are. Clients then send it as a header to the proxy: `curl --proxy-header 'Authorization: Basic …'`; `--proxy-user` does not work. A program that only reads `https_proxy` (workflow 1) cannot send that header and is refused with `401`: do not take the password away for it, ask the person. An IP group for its machine's public address, with access to `egress`, lets it in beside the password.
+`https://{projectId}-{computerId}-egress-1.{server}.computers.hoody.com`, used as proxy address with `:443` at the end. **Whoever has it can go online through the computer, or through your upstream, and can change or remove that upstream.** Before you share it or set an upstream while others can reach the computer, put a password group on `egress` (`SKILL-HTTP.md § Proxy URLs`, "How to gate"); that leaves the computer's other addresses as they are. Clients then send it as a header to the proxy: `curl --proxy-header 'Authorization: Basic …'`; `--proxy-user` does not work. A program that only reads `https_proxy` (workflow 1) cannot send that header and is refused with `401`: do not take the password away for it, ask the person. An IP group for its machine's public address, with access to `egress`, lets it in beside the password.
 
 ## Common workflows
 
@@ -32,11 +32,11 @@ A new upstream replaces the one that is there, and its password cannot be read b
 
 ```bash
 EGRESS="https://${P}-${C}-egress-1.${N}.computers.hoody.com"      # P, C, N: project id, computer id, server name (GET /api/v1/computers/{id})
-curl -sSf "$EGRESS/api/v1/egress/upstream" | jq -e '.enabled == false' || exit 1      # not true: somebody's upstream is there, ask
+curl -sSf "$EGRESS/api/v1/egress/upstream" | jq -e '.enabled == false' &&      # not true: somebody's upstream is there, ask
 # upstream.txt (mode 0600) holds one line: socks5h://user:pass@proxy.example.com:1080
-curl -sSf -X PUT --data-binary @upstream.txt "$EGRESS/api/v1/egress/upstream" | jq -e '.state == "active"' || exit 1      # not active: no request gets through, see Quirks
-curl -s https://ip.hoody.com | jq -r .data.ip                    # this machine's own address
-curl -s -x "$EGRESS:443" https://ip.hoody.com | jq -r .data.ip      # must now be the proxy's address
+curl -sSf -X PUT --data-binary @upstream.txt "$EGRESS/api/v1/egress/upstream" | jq -e '.state == "active"' &&      # not active: no request gets through, see Quirks
+curl -sSf https://ip.hoody.com | jq -er .data.ip &&                   # this machine's own address
+curl -sSf -x "$EGRESS:443" https://ip.hoody.com | jq -er .data.ip &&      # must now be the proxy's address
 https_proxy="$EGRESS:443" http_proxy="$EGRESS:443" ./scraper.sh      # curl, pip, npm, git and most tools read these
 # Undo (deletes the upstream): GET it first, it must still be yours
 # curl -sSf --noproxy '*' -X DELETE "$EGRESS/api/v1/egress/upstream"
@@ -59,8 +59,8 @@ It cannot be started over HTTP: use the CLI (`hoody egress local start`) or the 
 ### 3. An upstream that ends by itself
 
 ```bash
-curl -sSf "$EGRESS/api/v1/egress/upstream" | jq -e '.enabled == false' || exit 1      # not true: somebody's upstream is there, ask
-LEASE_ID=$(curl -sSf -X PUT --data-binary @upstream.txt "$EGRESS/api/v1/egress/upstream?lease=60" | jq -er .lease.id)
+curl -sSf "$EGRESS/api/v1/egress/upstream" | jq -e '.enabled == false' &&      # not true: somebody's upstream is there, ask
+LEASE_ID=$(curl -sSf -X PUT --data-binary @upstream.txt "$EGRESS/api/v1/egress/upstream?lease=60" | jq -er .lease.id) &&
 curl -sSf -X POST "$EGRESS/api/v1/egress/upstream/renew?lease_id=$LEASE_ID"      # another 60 seconds; repeat before the time is up
 ```
 

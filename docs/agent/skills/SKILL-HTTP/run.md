@@ -1,4 +1,4 @@
-> _**HTTP skill · `run` namespace** · ~11,797 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `run` namespace** · ~11,869 tokens · hoody-sdk v1.0.13_
 
 # `run` — open an app by its name, or get the command that starts it
 
@@ -50,7 +50,7 @@ curl -sS "$TERM_KIT/api/v1/system/displays" | jq --arg d "$D" '.[]|select((.disp
 ```
 
 - An app that must first be downloaded opens its window later: ask the last line again.
-- To close it, only when the person is done (unsaved work is lost): find the pid of the app you started with `GET $TERM_KIT/api/v1/system/processes?filter=gimp` (check `user` and `ppid`: the person may have one open too), signal it with `POST $TERM_KIT/api/v1/system/process/signal` and `{"pid":<pid>,"signal":"SIGTERM"}`, then `DELETE $TERM_KIT/api/v1/terminal/$D`. Deleting the terminal alone can leave the app running. `POST $TERM_KIT/api/v1/system/displays/$D/stop` ends EVERY program on that screen: only when the last line above shows no window there any more.
+- To close it, only when the person is done (unsaved work is lost): find the pid of the app you started with `GET $TERM_KIT/api/v1/system/processes?filter=gimp` (check `user` and `ppid`: the person may have one open too), signal it with `POST $TERM_KIT/api/v1/system/process/signal` and `{"pid":<pid>,"signal":"SIGTERM"}`, then `DELETE $TERM_KIT/api/v1/terminal/$D?incarnation=<incarnation from the create answer>` (409: another session has that number now, leave it). Deleting the terminal alone can leave the app running. `POST $TERM_KIT/api/v1/system/displays/$D/stop` ends EVERY program on that screen: only when the last line above shows no window there any more.
 
 ### 2. Find the command that starts an app, and start nothing
 
@@ -78,7 +78,7 @@ Without a pick (and no profile default), or with the pick `ask`, resolve and pre
 
 - Kit slug/URL/HTTP prefix all `run`. The resolve endpoint answers both `GET /api/v1/run/resolve` (selector in the query string) and `POST /api/v1/run/resolve` (selector as a JSON body).
 - Every candidate carries a `kind` — `gui` | `cli` | `any` (`any` means the source doesn't classify it). `kind` and `os` in the selector are applied by each source from its own metadata, not by a final filter: system-path results ignore them (and report `kind: any`); nix ignores `kind` (every nix candidate reports `kind: any`); npm and PyPI ignore `kind` and report every candidate as `kind: cli`, so a `kind: gui` search can still return them; the starter catalogue filters by exact kind for `gui` and `cli`, while `any` allows all kinds; trusted-list and manifest entries are filtered only when they declare the field; and the starter catalogue, nix, pkgx, OCI, AppImage, npm and PyPI return no candidates for an `os` other than `linux` or `any`, such as `windows`. `arch` is applied only by the AppImage sources, which use it to pick a release asset; every other source, including system-path, ignores it, so it does not narrow their results. Inspect the selected candidate and its command before treating it as GUI, CLI or Windows-compatible.
-- Omitted selector fields inherit the requested `profile`, or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100.
+- Omitted selector fields inherit the requested `profile`, or else the kit's selected profile (`os`, `kind`, `source`, `pick`, `terminal_id`, `display`, `limit`). With no profile default, `limit` defaults to 25, clamped 1..=100. `search/paged` ignores `limit`: use `page_size`.
 - Candidates are ordered by source priority first (under the default priorities the built-in starter catalogue, 1100, ranks above the trusted list, 1000, which ranks above system-path, 200, and the package sources), then score, then the source and that source's own order, then `candidate_id`, so the top hit is not always the highest score. Read the returned list and pick by `candidate_id`, or by its index in the full cached set (not its position on a page).
 - `candidate_id` is a content hash the kit computes over what the candidate runs, not a readable `<provider>:<path>` string. Copy it from a search response; never build one by hand.
 - Query results are cached for 30 seconds by default; the kit configuration can change that duration.
@@ -121,7 +121,7 @@ Set `P`, `C`, `N` (project id, computer id, server name) from `GET /api/v1/compu
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-SEARCH=$(curl -sf "$KIT/api/v1/run/search?app=firefox&kind=any&limit=5") || exit 1
+SEARCH=$(curl -sSf "$KIT/api/v1/run/search?app=firefox&kind=any&limit=5") &&
 echo "$SEARCH" | jq '{set_id, count: (.candidates|length), top: (.candidates[0]|{candidate_id,title,provider,kind,score})}'
 ```
 
@@ -131,7 +131,7 @@ echo "$SEARCH" | jq '{set_id, count: (.candidates|length), top: (.candidates[0]|
 
 ```bash
 SET=$(jq -r .set_id <<< "$SEARCH")   # the set_id from step 1
-curl -sf -X POST "$KIT/api/v1/run/resolve" \
+curl -sSf -X POST "$KIT/api/v1/run/resolve" \
   -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg s "$SET" '{app:"firefox",kind:"any",set_id:$s,pick:"index",pick_index:0}')" \
   | jq '{shell_command, candidate_id: .selected.candidate_id, status}'
@@ -148,7 +148,7 @@ The response carries `shell_command` plus the full selected entry: `run_plan.{co
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf -X POST "$KIT/api/v1/run/resolve" \
+curl -sSf -X POST "$KIT/api/v1/run/resolve" \
   -H 'Content-Type: application/json' \
   -d '{"app":"echo","kind":"cli","pick":"first"}' \
   | jq '{status, shell_command, argv: .selected.execution_plan.argv, preview_terminal_url: .handoff.preview_terminal_url}'
@@ -162,7 +162,7 @@ curl -sf -X POST "$KIT/api/v1/run/resolve" \
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf "$KIT/api/v1/run/search?app=git&kind=cli&limit=5" \
+curl -sSf "$KIT/api/v1/run/search?app=git&kind=cli&limit=5" \
   | jq '{set_id, listing: (.candidates | to_entries | map({i: .key, id: .value.candidate_id, provider: .value.provider, score: .value.score}))}'
 ```
 
@@ -170,7 +170,7 @@ curl -sf "$KIT/api/v1/run/search?app=git&kind=cli&limit=5" \
 
 ```bash
 SET="<paste set_id from step 1>"
-curl -sf -X POST "$KIT/api/v1/run/resolve" \
+curl -sSf -X POST "$KIT/api/v1/run/resolve" \
   -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg s "$SET" '{app:"git",kind:"cli",set_id:$s,pick:"index",pick_index:2}')" \
   | jq '{shell_command, picked: .selected.candidate_id, provider: .selected.provider}'
@@ -180,7 +180,7 @@ curl -sf -X POST "$KIT/api/v1/run/resolve" \
 
 ```bash
 CID="<paste candidate_id from step 1>"
-curl -sf -X POST "$KIT/api/v1/run/resolve" \
+curl -sSf -X POST "$KIT/api/v1/run/resolve" \
   -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg s "$SET" --arg c "$CID" '{app:"git",kind:"cli",set_id:$s,pick:"id",candidate_id:$c}')" \
   | jq .shell_command
@@ -194,7 +194,7 @@ curl -sf -X POST "$KIT/api/v1/run/resolve" \
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf "$KIT/api/v1/run/search?app=jq&os=linux&arch=amd64&kind=cli&source=system&limit=5" \
+curl -sSf "$KIT/api/v1/run/search?app=jq&os=linux&arch=amd64&kind=cli&source=system&limit=5" \
   | jq '{count: (.candidates|length), providers: [.candidates[].provider]}'
 # → { "count": 1, "providers": ["system"] }
 ```
@@ -207,7 +207,7 @@ curl -sf "$KIT/api/v1/run/search?app=jq&os=linux&arch=amd64&kind=cli&source=syst
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf -X POST "$KIT/api/v1/run/preflight" \
+curl -sSf -X POST "$KIT/api/v1/run/preflight" \
   -H 'Content-Type: application/json' \
   -d '{"app":"xeyes","kind":"gui","pick":"first"}' \
   | jq '{recommended_mode, missing_requirements, policy: .effective_policy}'
@@ -223,11 +223,11 @@ curl -sf -X POST "$KIT/api/v1/run/preflight" \
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-RESP=$(curl -sf -X POST "$KIT/api/v1/run/search/paged" \
+CURSOR=; RESP=$(curl -sS --fail-with-body -X POST "$KIT/api/v1/run/search/paged" \
   -H 'Content-Type: application/json' \
-  -d '{"selector":{"app":"git","kind":"cli"},"page_size":3}')
-echo "$RESP" | jq '{total_count, count: (.items|length), next_cursor}'
-CURSOR=$(echo "$RESP" | jq -r .next_cursor)
+  -d '{"selector":{"app":"git","kind":"cli"},"page_size":3}') &&
+CURSOR=$(echo "$RESP" | jq -r .next_cursor) &&
+echo "$RESP" | jq '{total_count, count: (.items|length), next_cursor}' || echo "$RESP" >&2
 ```
 
 **Step 2 — fetch all pages.**
@@ -235,9 +235,9 @@ CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 ```bash
 # Manual: walk by feeding back next_cursor
 while [ -n "$CURSOR" ] && [ "$CURSOR" != "null" ]; do
-  RESP=$(curl -sf -X POST "$KIT/api/v1/run/search/paged" \
+  RESP=$(curl -sS --fail-with-body -X POST "$KIT/api/v1/run/search/paged" \
     -H 'Content-Type: application/json' \
-    -d "$(jq -nc --arg c "$CURSOR" '{selector:{app:"git",kind:"cli"},page_size:3,cursor:$c}')")
+    -d "$(jq -nc --arg c "$CURSOR" '{selector:{app:"git",kind:"cli"},page_size:3,cursor:$c}')") || { echo "$RESP" >&2; break; }
   echo "$RESP" | jq '.items | length'
   CURSOR=$(echo "$RESP" | jq -r .next_cursor)
 done
@@ -255,18 +255,17 @@ Warning: `POST /api/v1/run/search/jobs` body is a **flat Selector** (NOT `{selec
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-JID=$(curl -sf -X POST "$KIT/api/v1/run/search/jobs" \
+JID=$(curl -sSf -X POST "$KIT/api/v1/run/search/jobs" \
   -H 'Content-Type: application/json' \
   -d '{"app":"firefox","kind":"any"}' \
-  | jq -r .job_id)
-echo "$JID"   # e.g. 7cbf9b58-1aeb-499d-a8fa-6ed160c90893
+  | jq -er .job_id) && echo "$JID"   # e.g. 7cbf9b58-1aeb-499d-a8fa-6ed160c90893
 ```
 
 **Step 2 — wait for the result.** Status transitions `queued → running → done`, or ends in `error`, or in `cancelled` after a cancel request; all three are final, so stop polling on any of them. The job's TTL restarts only when its state changes, not when it is read, so polling does not keep a finished job alive; a caller that comes back too late gets `404 JOB_NOT_FOUND`. Long-poll with `wait=done` and `timeout_ms` (max 120000) so the call returns as soon as the job finishes, and read the result from that response.
 
 ```bash
 while :; do
-  R=$(curl -sf "$KIT/api/v1/run/jobs/$JID?wait=done&timeout_ms=60000") || { echo "job lookup failed" >&2; break; }
+  R=$(curl -sSf "$KIT/api/v1/run/jobs/$JID?wait=done&timeout_ms=60000") || { echo "job lookup failed" >&2; break; }
   S=$(echo "$R" | jq -r .status)
   case "$S" in done|error|cancelled) echo "$R" | jq '{status, result}'; break;; esac
 done
@@ -280,7 +279,7 @@ done
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf -X POST "$KIT/api/v1/run/batch" \
+curl -sSf -X POST "$KIT/api/v1/run/batch" \
   -H 'Content-Type: application/json' \
   -d '{"items":[
     {"request_id":"a","mode":"run","selector":{"app":"ls","kind":"cli","pick":"first"}},
@@ -305,16 +304,16 @@ curl -sS --fail-with-body -X POST "$KIT/api/v1/run/recipes" \
     "description":"Resolve a JS runtime; team-default = node CLI",
     "selector_template":{"app":"node","kind":"cli","os":"linux","arch":"amd64","pick":"first"},
     "allowed_overrides":["app","version","tags"]
-  }' || exit 1
+  }' && echo 'made: go on with step 2'
 # 409 RECIPE_ALREADY_EXISTS: somebody else's recipe, take another name here and everywhere below
 ```
 
 **Step 2 — list / get / update / delete.**
 
 ```bash
-curl -sf "$KIT/api/v1/run/recipes" | jq 'map({name, description})'
-curl -sf "$KIT/api/v1/run/recipes/team-js-runtime" | jq .
-curl -sf -X PATCH "$KIT/api/v1/run/recipes/team-js-runtime" \
+curl -sSf "$KIT/api/v1/run/recipes" | jq 'map({name, description})'
+curl -sSf "$KIT/api/v1/run/recipes/team-js-runtime" | jq .
+curl -sSf -X PATCH "$KIT/api/v1/run/recipes/team-js-runtime" \
   -H 'Content-Type: application/json' \
   -d '{"description":"Updated: now also resolves bun/deno via override"}'
 # After example 10 (it uses this recipe):
@@ -329,7 +328,7 @@ curl -sf -X PATCH "$KIT/api/v1/run/recipes/team-js-runtime" \
 
 ```bash
 KIT="https://${P}-${C}-run-1.${N}.computers.hoody.com"
-curl -sf -X POST "$KIT/api/v1/run/recipes/team-js-runtime/run" \
+curl -sSf -X POST "$KIT/api/v1/run/recipes/team-js-runtime/run" \
   -H 'Content-Type: application/json' \
   -d '{"overrides":{"app":"bun"}}' \
   | jq '{status, shell_command, picked: .selected.candidate_id}'
@@ -338,7 +337,7 @@ curl -sf -X POST "$KIT/api/v1/run/recipes/team-js-runtime/run" \
 **Step 2 — search through the recipe** (same selector, but stop at candidate listing instead of resolving) via `POST /api/v1/run/recipes/{name}/search`:
 
 ```bash
-curl -sf -X POST "$KIT/api/v1/run/recipes/team-js-runtime/search" \
+curl -sSf -X POST "$KIT/api/v1/run/recipes/team-js-runtime/search" \
   -H 'Content-Type: application/json' \
   -d '{"overrides":{"app":"node"}}' \
   | jq '{set_id, count: (.candidates|length), providers: [.candidates[].provider] | unique}'

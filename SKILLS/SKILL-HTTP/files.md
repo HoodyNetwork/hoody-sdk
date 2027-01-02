@@ -1,10 +1,10 @@
-> _**HTTP skill · `files` namespace** · ~38,124 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `files` namespace** · ~38,879 tokens · hoody-sdk v1.0.13_
 
 # `files` — computer filesystem over HTTP, with automatic Git-like change history
 
 ## Purpose
 
-Read, write, search, copy, move and delete files of a computer by absolute path (`/home/user/main.py`), download a URL into a folder, unpack archives, and attach remote storage. **Every text file written through `files` keeps its old versions** (up to 2 MiB per version, 90 days or 2 GiB in all by default), so a bad save can be taken back. **Only writes made through `files` are recorded:** the agent's own file tools, a terminal, `exec` scripts and other programs write to the disk directly, and history never sees those changes.
+Read, write, search, copy, move and delete files of a computer by absolute path (`/home/user/main.py`), download a URL into a folder, unpack archives, and attach remote storage. **Text files written through `files` keep their old versions** (up to 2 MiB per version, 90 days or 2 GiB in all by default), so a bad save can be taken back, **but not in `.git`, `/ramdisk`, `/dev/shm` or, by default, below a folder named `build`, `dist`, `out`, `env`, `vendor`, `target`, `node_modules` or the like** (Quirks). **Only writes made through `files` are recorded:** the agent's own file tools, a terminal, `exec` scripts and other programs write to the disk directly, and history never sees those changes. **So the first `files` write over such a text, or its deletion, cannot be taken back: copy the file first.**
 
 ## When to use
 
@@ -43,68 +43,70 @@ KIT="https://${P}-${C}-files-1.${N}.computers.hoody.com"
 An upload **replaces** a file that is there, and creates missing parent folders. **Is one of that name there already, and not from you?** Compare: the same content, go on; another one, take a new name with the date, and say it. The same on the person's own machine, for settings files and downloads too.
 
 ```bash
-curl -sf "$KIT/api/v1/files/home/user/docs" | jq -r '.entries[].name'   # a folder: JSON listing
-curl -sf "$KIT/api/v1/files/stat/home/user/docs/a.txt"                  # size, owner, permissions, time
-curl -sf "$KIT/api/v1/files/home/user/docs/a.txt?lines=10-50"           # text; -20 = the last 20 lines, 50- = from line 50
-curl -sf "$KIT/api/v1/files/home/user/docs/a.txt" -o a.txt              # any file, byte for byte
-curl -sf -X PUT "$KIT/api/v1/files/home/user/docs/new.txt" -H 'If-None-Match: *' --data-binary @new.txt   # only creates: 412 if the file exists
-curl -sf -X PUT "$KIT/api/v1/files/home/user/docs/a.txt" --data-binary @a.txt                             # replaces
-curl -sf -X PUT "$KIT/api/v1/files/home/user/docs/a.txt?append=true" --data-binary 'one more line'        # adds to the end, creates a missing file
+curl -sSf "$KIT/api/v1/files/home/user/docs" | jq -r '.entries[].name'   # a folder: JSON listing
+curl -sSf "$KIT/api/v1/files/stat/home/user/docs/a.txt"                  # size, owner, permissions, time
+curl -sSf "$KIT/api/v1/files/home/user/docs/a.txt?lines=10-50"           # text; -20 = the last 20 lines, 50- = from line 50
+curl -sSf "$KIT/api/v1/files/home/user/docs/a.txt" -o a.txt              # any file, byte for byte
+curl -sSf -X PUT "$KIT/api/v1/files/home/user/docs/new.txt" -H 'If-None-Match: *' --data-binary @new.txt   # only creates: 412 if the file exists
+curl -sSf -X PUT "$KIT/api/v1/files/home/user/docs/a.txt" --data-binary @a.txt                             # replaces
+curl -sSf -X PUT "$KIT/api/v1/files/home/user/docs/a.txt?append=true" --data-binary 'one more line'        # adds to the end, creates a missing file
 ```
 A plain `PUT` wins over whatever somebody else saved since you read the file. To replace only the version you read, send the `ETag` header of that `GET` back as `If-Match`; `412` means it changed meanwhile and nothing was written.
 
 ### 2. Find files, search in files
 
 ```bash
-curl -sf "$KIT/api/v1/files/glob/home/user?pattern=**/*.md" | jq '{truncated, names: [.entries[].name]}'
-curl -sf "$KIT/api/v1/files/grep/home/user?pattern=TODO&ignore_case=true&glob=*.md&context=2" | jq '.matches[] | {path, line_number, line}'
+curl -sSf "$KIT/api/v1/files/glob/home/user?pattern=**/*.md" | jq '{truncated, names: [.entries[].name]}'
+curl -sSf "$KIT/api/v1/files/grep/home/user?pattern=TODO&ignore_case=true&glob=*.md&context=2" | jq '.matches[] | {path, line_number, line}'
 ```
 
-`*.md` in glob finds only the top folder's files, `**/*.md` those at any depth. The grep pattern is a regular expression unless `fixed_string=true` is set. Both skip hidden names and what `.gitignore` excludes: add `hidden=true` and `no_ignore=true` to look there too. Glob gives the newest change first; the time is in `modified` (Unix seconds, may be null). Glob returns 1000 entries unless you raise `max_results` (at most 10000); `truncated: true` means files can be missing: this limit, the one of 100000 files looked at, or the time of 30 s was reached; then search a smaller folder. Grep gives at most 50 matches per file and 500 in all; `max_count` and `max_matches` raise that to 1000 and 10000. It skips files over 10 MiB.
+`*.md` in glob finds only the top folder's files, `**/*.md` those down to 50 levels (`max_depth`, at most 100; deeper files are missing without `truncated`). The grep pattern is a regular expression unless `fixed_string=true` is set. Both skip hidden names and what `.gitignore` excludes: add `hidden=true` and `no_ignore=true` to look there too. A `.git` folder below the searched one is always skipped, without a word: to search it, start in it. Glob gives the newest change first; the time is in `modified` (Unix seconds, may be null). Glob returns 1000 entries unless you raise `max_results` (at most 10000); `truncated: true` means files can be missing: this limit, the one of 100000 files looked at, or the time of 30 s was reached; then search a smaller folder. Grep gives at most 50 matches per file and 500 in all; `max_count` and `max_matches` raise that to 1000 and 10000. It skips files over 10 MiB.
 
 ### 3. Copy, move, make a folder, delete
 
-**There is no trash, and deleting a folder deletes everything under it: always show a list with size and age first and wait for the yes, also for what you built. Only your own test entries, temporary files and new files you made in this job that nobody uses yet go without asking, never a page that was there before.** (Deleted by mistake? Workflow 4 can bring back a text file that was written through `files`.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
+**There is no trash, and deleting a folder deletes everything under it: always show a list with size and age first and wait for the yes, also for what you built. Only your own test entries, temporary files and new files you made in this job that nobody uses yet go without asking, never a page that was there before.** (Deleted by mistake? Workflow 4 can bring back a text file if history kept its content.) Copy refuses an existing destination (409 `DESTINATION_EXISTS`) unless overwrite is on; move always refuses it and has no overwrite. A failed step stops the rest.
 
 ```bash
-curl -sf -X POST "$KIT/api/v1/files/home/user/archive?mkdir=true"      # fine when it is there already
-curl -sf -X POST "$KIT/api/v1/files/copy/home/user/app.toml?copy_to=/etc/myapp/app.toml" &&
-curl -sf -X PATCH "$KIT/api/v1/files/chmod/etc/myapp/app.toml?chmod=600" &&
-curl -sf -X POST "$KIT/api/v1/files/move/home/user/app.toml?move_to=/home/user/archive/app.toml"
+curl -sSf -X POST "$KIT/api/v1/files/home/user/archive?mkdir=true" &&      # fine when it is there already
+curl -sSf -X POST "$KIT/api/v1/files/copy/home/user/app.toml?copy_to=/etc/myapp/app.toml" &&
+curl -sSf -X PATCH "$KIT/api/v1/files/chmod/etc/myapp/app.toml?chmod=600" &&
+curl -sSf -X POST "$KIT/api/v1/files/move/home/user/app.toml?move_to=/home/user/archive/app.toml"
 # Only after the yes, because the old destination is gone then: add &overwrite=true to the copy, or, before a move:
-# curl -sf -X DELETE "$KIT/api/v1/files/home/user/archive/app.toml?expect_type=file"      # 204; refused when a folder is there by now
+# curl -sSf -X DELETE "$KIT/api/v1/files/home/user/archive/app.toml?expect_type=file"      # 204; refused when a folder is there by now
 ```
 
-If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. A folder delete that fails partway leaves the rest in place: check with `GET /api/v1/files/stat/{path}` afterwards (404: not found through this API; any other error is a failed check).
+If the destination of a move is the source itself, a folder holding it or a path inside it, stop and ask. To delete a folder, expect the type `dir` instead of `file`. A folder delete that fails partway leaves the rest in place: check with `GET /api/v1/files/stat/{path}` afterwards (404: not found through this API; any other error is a failed check).
 
 ### 4. Bring an old version of a file back
 
 ```bash
 F=/home/user/notes/plan.txt
-curl -sf -X POST "$KIT/api/v1/journal/flush"      # writes the newest entries to disk first
-curl -sf "$KIT/api/v1/files$F?history=1" | jq '{has_more, next_after_id, revisions: [.revisions[] | {seq, op, ts, size_after}]}'
+curl -sSf -X POST "$KIT/api/v1/journal/flush"      # writes the newest entries to disk first
+curl -sSf "$KIT/api/v1/files$F?history=1" | jq '{has_more, next_after_id, revisions: [.revisions[] | {seq, op, ts, size_after}]}'
 SEQ=3                                             # the last good one from that list
-curl -sf "$KIT/api/v1/files$F?revision=$SEQ" -o old && cat old      # or, for a moment: ?at=2026-12-24T20:00:00Z
-curl -sf "$KIT/api/v1/files$F?diff=1&from_seq=$SEQ"                 # what changed from there to now
+curl -sSf "$KIT/api/v1/files$F?revision=$SEQ" -o old && cat old      # or, for a moment: ?at=2026-12-24T20:00:00Z
+curl -sSf "$KIT/api/v1/files$F?diff=1&from_seq=$SEQ"                 # what changed from there to now
 # Restoring replaces the current file: show what that loses (the comparison above) and wait for the yes
-# curl -sf -X POST "$KIT/api/v1/files/copy$F?copy_to=$F.before-restore" && curl -sf -X PUT "$KIT/api/v1/files$F" --data-binary @old
+# curl -sSf -X POST "$KIT/api/v1/files/copy$F?copy_to=$F.before-restore" && curl -sSf -X PUT "$KIT/api/v1/files$F" --data-binary @old
 ```
 
-The list is oldest first, 100 revisions a page (`limit` up to 1000): while `has_more` is true, ask again with `after_id` set to `next_after_id`. **A text file that was deleted** comes back the same way: its history stays readable under its old path. Take the last good revision and only upload it; leave out the copy before that, because there is no file to copy. No history means the file was not written through `files`, lies in an excluded folder (`.git`, `node_modules`, `/ramdisk`, …) or is too old. Of a binary version, or one over 2 MiB, the list has the entry but not the content (`422`). In both cases a snapshot of the computer is the other way back.
+The list is oldest first, 100 revisions a page (`limit` up to 1000): while `has_more` is true, ask again with `after_id` set to `next_after_id`. **A text file that was deleted** comes back the same way: its history stays readable under its old path. Take the last good revision and only upload it; leave out the copy before that, because there is no file to copy. No history means the file was not written through `files`, lies in an excluded folder (`.git`, `build`, `dist`, `node_modules`, `/ramdisk`, …) or is too old. Of a binary version, or one over 2 MiB, the list has the entry but not the content (`422`). In both cases a snapshot of the computer is the other way back.
 
 ### 5. Download a URL, unpack, zip
 
+A zip made here holds what is in the folder, without the folder itself: unpack it into a new folder.
+
 ```bash
-curl -sf -X POST "$KIT/api/v1/files/home/user/inbox?mkdir=true" &&      # the folder must exist
-Z=$(curl -sf "$KIT/home/user/inbox?download=$(jq -rn --arg u 'https://example.com/pack.zip' '$u|@uri')&filename=pack.zip" | jq -er .filename) &&      # 201 when done, with the name it saved
-curl -sf "$KIT/home/user/inbox/$Z?preview" | jq -e '[.entries[] | {path, size, is_dir}]' &&      # no value: ?preview=true answers 404
-curl -sf "$KIT/home/user/inbox/$Z?extract=&dest=pack-new"      # all; one file or folder: extract=src/
-curl -sf "$KIT/api/v1/files/home/user/project?zip" -o project.zip      # a folder as one zip
+curl -sSf -X POST "$KIT/api/v1/files/home/user/inbox?mkdir=true" &&      # the folder must exist
+Z=$(curl -sSf "$KIT/home/user/inbox?download=$(jq -rn --arg u 'https://example.com/pack.zip' '$u|@uri')&filename=pack.zip" | jq -er .filename) &&      # 201 when done, with the name it saved
+curl -sSf "$KIT/home/user/inbox/$Z?preview" | jq -e '[.entries[] | {path, size, is_dir}]' &&      # no value: ?preview=true answers 404
+curl -sSf "$KIT/home/user/inbox/$Z?extract=&dest=pack-new"      # all; one file or folder: extract=src/
+curl -sSf "$KIT/api/v1/files/home/user/project?zip" -o project.zip      # a folder as one zip
 ```
 Download, preview and extract are written here for the root route `/{path}`. Under `/api/v1/files` the first and last are a `POST` instead: `?download_from=<url>` and `?extract=`.
 
 - A download never replaces a file: a taken name is saved as `pack-1.zip`, so use the name in the answer. It runs on when you stop waiting (up to 12 hours): do not start it again, look at `GET /<dir>?downloads` and `GET /?download_history`.
-- **Unpacking into a folder that exists replaces files of the same name, and history does not record it:** use a new folder. The destination is relative to the archive's folder; an absolute one is a 400. A folder name in the archive ends in `/`; there are no wildcards.
+- **Unpacking into a folder that exists replaces files of the same name, and history does not record it:** use a new folder. The destination is relative to the archive's folder; an absolute one is a 400. A folder name in the archive ends in `/`; there are no wildcards. Links in the archive are never created, and a pipe, a device or a second entry with the same path is left out too, although the answer says `success: true`: look at `skipped_count` and `skipped` in it.
 
 ### 6. Give someone else a file or a folder
 
@@ -122,9 +124,9 @@ For a way that limits one request body: the first part creates, the others appen
 
 ```bash
 D=$(mktemp -d ./parts.XXXXXX) && split -b 8M -d -a 4 ./big.bin "$D/part." &&      # a new folder: only parts of this file are in it
-curl -sf -X PUT "$KIT/api/v1/files/home/user/big.bin" -H 'If-None-Match: *' --data-binary "@$D/part.0000" || exit 1      # 412: the name is taken, stop, or you append to somebody else's file
-for p in "$D"/part.*; do [ "$p" = "$D/part.0000" ] || curl -sf -X PUT "$KIT/api/v1/files/append/home/user/big.bin" --data-binary "@$p" || exit 1; done
-curl -sf "$KIT/api/v1/files/stat/home/user/big.bin" | jq .size      # must be the size of ./big.bin; if it is, remove the parts: rm -r "$D"
+curl -sSf -X PUT "$KIT/api/v1/files/home/user/big.bin" -H 'If-None-Match: *' --data-binary "@$D/part.0000" &&      # 412: the name is taken, nothing below runs, or it would append to somebody else's file
+(for p in "$D"/part.*; do [ "$p" = "$D/part.0000" ] || curl -sSf -X PUT "$KIT/api/v1/files/append/home/user/big.bin" --data-binary "@$p" || { echo "stopped at $p" >&2; exit 1; }; done) &&
+curl -sSf "$KIT/api/v1/files/stat/home/user/big.bin" | jq .size      # must be the size of ./big.bin; if it is, remove the parts: rm -r "$D"
 ```
 
 **After a broken append, do not send the part again:** read the size with `GET /api/v1/files/stat/{path}` and append only the bytes after it. The same size does not prove the same content: compare the SHA-256 of both files, here `GET $KIT/api/v1/files/home/user/big.bin?hash` (`.hash`).
@@ -132,13 +134,13 @@ curl -sf "$KIT/api/v1/files/stat/home/user/big.bin" | jq .size      # must be th
 ### 8. Remote storage and folders of another machine
 
 ```bash
-BID=$(curl -sf -X POST "$KIT/api/v1/backends/sftp" -H 'Content-Type: application/json' \
+BID=$(curl -sSf -X POST "$KIT/api/v1/backends/sftp" -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg pass "$SFTP_PASS" '{host:"sftp.example.com", user:"deploy", pass:$pass, description:"my-sftp"}')" | jq -er '.data.id') &&
-curl -sf "$KIT/api/v1/backends/$BID/test" | jq -e '.status == "connected"' &&      # a 200 can also say "disconnected"
-curl -sf "$KIT/api/v1/files/reports?backend=$BID" &&      # read it directly
-MID=$(curl -sf -X POST "$KIT/api/v1/mounts" -H 'Content-Type: application/json' \
+curl -sSf "$KIT/api/v1/backends/$BID/test" | jq -e '.status == "connected"' &&      # a 200 can also say "disconnected"
+curl -sSf "$KIT/api/v1/files/reports?backend=$BID" &&      # read it directly
+MID=$(curl -sSf -X POST "$KIT/api/v1/mounts" -H 'Content-Type: application/json' \
   -d "$(jq -nc --arg b "$BID" '{backend_id:$b, label:"my-sftp", mount_path:"/hoody/mounts/permanent/my-sftp"}')" | jq -er '.data.id')      # or as a folder
-# To end it: curl -sf -X DELETE "$KIT/api/v1/mounts/$MID" && curl -sf -X DELETE "$KIT/api/v1/backends/$BID"
+# To end it: curl -sSf -X DELETE "$KIT/api/v1/mounts/$MID"; then curl -sSf -X DELETE "$KIT/api/v1/backends/$BID", but only if GET $KIT/api/v1/mounts names no other mount with this backend_id: the same login always has the same id, and deleting it ends all its mounts
 ```
 
 Each of the 49 types has its own create call with its own settings (s3, drive, dropbox, …). **Google Drive, Dropbox, OneDrive and Box** need a token, and nothing here opens a sign-in page: the person runs `rclone authorize "drive"` (or `"dropbox"`, `"onedrive"`, `"box"`) on a machine with a browser, signs in there, and puts the JSON it prints into a private file that you name, never into the chat. Send all of it from that file, as one string, as `token`; it is a secret, so do not repeat it. OneDrive needs `drive_id` and `drive_type` too. Never ask for the password of such an account. **A mounted folder is open only to `files` and to root:** a program or terminal of `user` gets `Permission denied`, so copy what it needs to a normal folder with `files` first, or run it as root.
@@ -149,21 +151,21 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 
 ## Quirks & gotchas
 
-- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
+- **What history leaves out.** Binary files and versions over 2 MiB keep only hash and size. URL downloads and archive extraction are not recorded; chmod, chown, touch, append, copy and move are. Never recorded: `.git`, everything under `/ramdisk` and `/dev/shm`, dev folders (`node_modules`, `target`, `build`, `dist`, `out`, `vendor`, `deps`, `obj`, `coverage`, `.cache`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `__pycache__`, `.venv`, `venv`, `env`, `__pypackages__`, `.tox`, `.nox`, `bower_components`, …) unless the deployment changed that, and what it excludes itself. Recording never blocks a write: when the journal is full or unhealthy the write succeeds and a `gap` entry can show up, so look at the file's history before you promise a restore.
 - **Is history behind the disk?** `head_matches_disk` in the history answer (the header `X-Journal-Head-Matches-Disk` on reads of an old version and on diffs) is `false` when the file on disk is not the newest recorded version, for example after a program changed it. No flag means unknown. A diff compares with the file as it is on disk now; add `to_seq` or `to_ts` to compare two recorded versions.
-- **Revision numbers (`seq`) count per path**, and history follows renames. `revisions` in `GET /api/v1/files/stat/{path}` is the latest number, not how many are still kept.
+- **Revision numbers (`seq`) count per path**, and history follows renames: after a rename, a copy or a move over another file, one number can stand for several versions in the list (a newer `files` then answers 409 and names their times, an older one opens one of them). If a number stands there twice, take the `ts` of the version you mean: `at=<ts>` instead of `revision`, `from_ts=<ts>` instead of `from_seq`. `revisions` in `GET /api/v1/files/stat/{path}` is the latest number, not how many are still kept.
 - **grep finds nothing after a NUL byte:** it stops there and skips the whole read block (about 64 KiB) that holds it, so a small file with a NUL gives no match.
 - **Which operations work on a remote backend.** Read, stat, upload (not append), delete and make a folder. Lines, glob, grep, realpath, history, append, copy, move, extract and URL download are for local files only (`400`). On the root route's extraction and URL download a `backend` is ignored and the work happens locally. `?type=` on `/api/v1/files` is refused with `400 RESERVED_API_PATH`. History records local files only.
 - **The words stat, chmod, chown, realpath, glob, grep, copy, move and append after `/api/v1/files/` are operations only with their own method** (stat, grep, glob, realpath: GET; chmod, chown: PATCH; copy, move: POST; append: PUT). `DELETE /api/v1/files/stat/foo` deletes the path `/stat/foo`.
 - **`PATCH /api/v1/files/{path}` takes a small JSON body (at most 64 KiB) for metadata, never file content.** To write into a file at a position, use the root route: `PATCH /{path}` with `X-Update-Range: append` or `bytes=<start>-<end>` (no `/<size>` at the end) and `Content-Type: application/octet-stream`; it answers `204`. The file must exist and the start must lie inside it; the whole body is written from there, whatever the end says. With `application/json` as the type the range is ignored and the body is read as a metadata request.
 - **An append sent without `Content-Length` (streamed, HTTP/2) needs `X-Expected-Length` with the byte count:** a body that broke off can otherwise look complete and the file ends short with no error. Only the REST append checks it. The root-route append writes bytes as they come, so after a break part of them may be in the file.
-- **Only on the root route:** `?downloads`, `?download_history`, `?extractions` and `?extraction_history`; under `/api/v1/files` they answer `400 RESERVED_API_PATH`. `?preview` and `?contents` must have no value. A bare `?extract_file=` sends the whole archive back: use `?extract=<entry>`.
+- **Only on the root route:** `?downloads`, `?download_history`, `?extractions` and `?extraction_history`; under `/api/v1/files` they answer `400 RESERVED_API_PATH`. `?preview` and `?contents` without a value list the archive; with a file's exact path in the archive they send that one file. A bare `?extract_file=` sends the whole archive back: use `?extract=<entry>`.
 - `HEAD` answers headers only and ignores `Range`; for metadata as JSON use `GET /api/v1/files/stat/{path}`. A WebDAV `GET /{path}` of a folder is an HTML page unless you add `?json`.
 - The root route speaks WebDAV: PROPFIND, PROPPATCH, MKCOL, COPY, MOVE, LOCK, UNLOCK, CHECKAUTH, LOGOUT.
-- **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it.
+- **An append takes the whole body before it touches the file**, so a body that broke off changes nothing; a failure in the write after that can still leave part of it. An append over the WebDAV route (`PATCH /{path}`) writes as the bytes come: part of a body that broke off stays in the file.
 - **Extract writes to disk, it does not return the file.** Without a destination it makes a folder named after the archive beside it (`hello.zip` → `hello/`, `x.tar.gz` → `x/`). An entry keeps its path inside the archive: read it afterwards from `<dest>/<entry>`.
 - **A folder zip has limits:** local folders only (`501` for a backend), at most 1000000 files and 50 levels (`422 ARCHIVE_TOO_LARGE` before anything is sent). A file that could not be read is named in `__hoody-files_zip_errors__.txt` at the end of the zip, so look for that entry. Paths outside your access rules are left out. Where archive downloads are off, `GET /api/v1/files/<dir>?zip` answers `403 Archive download not allowed`.
-- **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A path that exists already is `409 Mount path already exists and is not a symlink`.
+- **A mount path lies under the mount directory** (`/hoody/mounts/permanent` by default; `400 Mount path must be under the configured mount directory` otherwise). A relative one is taken from there; without one the folder is named after the mount id. A file or folder that is there already gives `409 Mount path already exists and is not a symlink`, a path another mount holds a 409 too; **any other symlink there is replaced**.
 - **The computer's files as a drive on the person's machine.** Windows *Map network drive* and macOS Finder *Connect to Server* open `https://{P}-{C}-files-1.{N}.computers.hoody.com/`. Deleting something in that drive deletes it on the computer. The built-in Windows and macOS clients keep no conflict copies, nor do mounts of other storage types: the last upload wins, so keep one writer per file.
 
 ## Common errors
@@ -175,9 +177,9 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 - 400 `Missing query parameter or request body` -- PATCH needs an op or a body.
 - 404 `Entry not found in archive` -- the entry name must be exact, a folder ends in `/`.
 - 404 for a path in `/etc/supervisor/conf.d` does not mean that the program is missing: `files` never shows program configurations. Read and change programs with the `daemon` namespace; a configuration somebody put there by hand only in a terminal.
-- 409 `DESTINATION_EXISTS`: nothing was moved or copied. Workflow 3 says what to do; never retry a move with an overwrite option. A folder copied onto another with overwrite on keeps the other's extra files.
+- 409 `DESTINATION_EXISTS`: nothing was moved or copied. Workflow 3 says what to do; never retry a move with an overwrite option. A folder copied onto another with overwrite on keeps the other's extra files. 409 `COPY_INCOMPLETE` is different: such a folder copy stopped partway, and what it had copied or replaced by then stays. Look at the destination before you try again.
 - Other codes in `{success: false, error, code}`: `ACCESS_FORBIDDEN` 403 (a path rule, or the system refused the write), `RESOURCE_NOT_FOUND` 404, `INVALID_PATH` 400, `INVALID_PARAMETER` 400, `PATH_CONFLICT` 409, `OVERWRITE_REFUSED` 412 (WebDAV `Overwrite: F`), `DIRECTORY_EXISTS` 405, `PAYLOAD_TOO_LARGE` 413, `UPLOAD_INCOMPLETE` 400, `REMOTE_UPLOAD_FAILED` 502, `CONTAINS_SERVICE_STORAGE` 409, `FILE_MOVE_CROSSES_DEVICES` 409, and 409 `FILE_PATH_BUSY`, `FILE_PATH_CHANGED` and `MOUNT_PATH_RESERVED` for a path in use or held by a mount. Many refusals carry no `code`: then go by the status.
-- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `GET $KIT/api/v1/backends/<id>` is there and no longer names the file; a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `?uploads=discard` deletes these files, which can be the only copy: only when the person says so.
+- **An upload to a remote backend that answers `202` with `stored: false` is not on the storage yet;** it is still being sent (`201` = the storage has it). After a 202, or a 502 `REMOTE_UPLOAD_FAILED` (kept on the computer and tried again), delete the source only when `unsent_files` of `GET $KIT/api/v1/backends/<id>` is there and no longer names the file, and `GET $KIT/api/v1/pending-uploads` shows no held upload that could be it, and `GET $KIT/api/v1/pending-uploads/unreadable` is empty (after a restart an unsent file stands only in these two); a missing `unsent_files` means unknown. Reading the file back through the backend does not prove it. Removing such a backend answers 409 `UPLOADS_NOT_SENT` with the names in `unsent_files`, and nothing is removed: wait and try again. `?uploads=discard` deletes these files, which can be the only copy: only when the person says so.
 - 429 `JOB_COUNT_LIMIT`: too many downloads or extractions at once; try again after one ends.
 - 409 `PERMISSIONS_NOT_APPLIED` or `OWNER_NOT_APPLIED`: the storage keeps no permissions or owner, as on a mount of remote storage. A chmod, or an upload that asked for narrower permissions, changed nothing; an upload that asked for broader ones did write its body, so read the message before you send it again.
 - A file `.hoody-download-<id>.part` in a folder is a URL download that is running or was cut off; the real name appears only when it is complete. A cancelled or failed one is normally cleaned up, but look for leftovers.
@@ -198,14 +200,14 @@ Each of the 49 types has its own create call with its own settings (s3, drive, d
 
 ```bash
 LAST=${LAST:-0}      # kept by you between runs
-curl -sf -X POST "$KIT/api/v1/journal/flush" >/dev/null
-R=$(curl -sf "$KIT/api/v1/journal?after_id=$LAST&limit=200")      # &path=<p> for one path
-echo "$R" | jq '{has_more, entries: [.entries[] | {id, seq, op, path, ts, size_after, before, after, hash}]}'      # before/after: SHA-256 of the content
+curl -sSf -X POST "$KIT/api/v1/journal/flush" >/dev/null
+R=$(curl -sSf "$KIT/api/v1/journal?after_id=$LAST&limit=200") &&      # &path=<p> for one path
+echo "$R" | jq '{has_more, entries: [.entries[] | {id, seq, op, path, ts, size_after, before, after, hash}]}' &&      # before/after: SHA-256 of the content
 LAST=$(echo "$R" | jq --argjson last "$LAST" '.next_after_id // (.entries | last | .id) // $last')
-curl -sf "$KIT/api/v1/journal/stats" | jq '{writer_healthy, parse_failures, skipped_overflow}'
+curl -sSf "$KIT/api/v1/journal/stats" | jq '{writer_healthy, entries_skipped_total, parse_failures, skipped_overflow}'
 ```
 
-`op` is one of `create`, `write`, `append`, `delete`, `touch`, `moved_from`, `moved_to`, `copied_from`, `copied_to`, `dir_moved_from`, `dir_moved_to`, `dir_copied_from`, `dir_copied_to`, `dir_deleted` (one entry for the folder, none per child), `mkdir`, `chmod`, `chown`, `gap`. In the stats, `writer_healthy: false`, `parse_failures` or `skipped_overflow` above 0 mean that entries are missing.
+`op` is one of `create`, `write`, `append`, `delete`, `touch`, `moved_from`, `moved_to`, `copied_from`, `copied_to`, `dir_moved_from`, `dir_moved_to`, `dir_copied_from`, `dir_copied_to`, `dir_deleted` (one entry for the folder, none per child), `mkdir`, `chmod`, `chown`, `gap`. In the stats, `writer_healthy: false`, or `entries_skipped_total`, `parse_failures` or `skipped_overflow` above 0 mean that entries are missing.
 
 ## Reference
 
@@ -741,11 +743,11 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `expect_type` — The type of entry you expect at the path, as `type` in a folder listing (GET /api/v1/files/{path}) gives it. When another type is there, the answer is 409 ENTRY_TYPE_MISMATCH and nothing is deleted. A symlink counts as `symlink`, whatever it points to, and only the link is deleted. The type is checked at the moment of the delete; it says nothing about the content, so another file under the same name is still a `file`. With `backend` only `file` and `dir` are accepted, because a storage shows nothing else, and a change made directly on the storage may be seen only some minutes later. Without this parameter, whatever is at the path is deleted. GET /api/v1/version lists `delete_expect_type` in `features` when the server accepts it. One of: `file`, `dir`, `symlink`, `fifo`, `socket`, `device`. _(on `DELETE /api/v1/files/{path}`)_
 - `history` — List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
 - `at` — Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
-- `revision` — Read file content by stable per-path sequence number. The numbers belong to a path: the history of a renamed file also lists the entries of its earlier path, whose numbers start at 1 too. Read such an entry at the `path` it names, or with ?at and its `ts`. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
+- `revision` — Read file content by its number in ?history (`seq`). A renamed or copied file goes on counting, so each number stands for one version, also under the file's earlier names. Where a number stands for several versions (a file moved over another one brings its own numbers; a journal written by an earlier version of this program), the answer is 409 and names the time of each: read the one you mean with ?at. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
 - `diff` — Compute unified diff between two versions. Requires from_seq or from_ts. With to_seq or to_ts it compares two recorded versions; with neither it compares with the file as it is on disk now (410 when the file no longer exists, 422 when it is over the journal's size limit). Mutually exclusive with history/at/revision. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
-- `from_seq` — Source revision seq number for ?diff. Mutually exclusive with from_ts.
+- `from_seq` — Source revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with from_ts.
 - `from_ts` — Source timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with from_seq.
-- `to_seq` — Target revision seq number for ?diff. Mutually exclusive with to_ts. Default: current file on disk.
+- `to_seq` — Target revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with to_ts. Default: current file on disk.
 - `to_ts` — Target timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with to_seq.
 - `after_id` — Cursor for ?history pagination. Returns entries with id > after_id.
 - `limit` — Max entries to return for ?history.
@@ -834,13 +836,13 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `embedBg` — HTML page only: transparent lets the background of the embedding page show through.
 - `backend` — Backend ID: the metadata of the path on that remote backend instead of a local path _(on `GET /api/v1/files/stat/{path}`)_
 - `path` — File path to touch _(on `PUT /{path}?touch`)_
-- `touch` — Flag to indicate touch operation
+- `touch` — Flag to indicate touch operation. `true` and `1` mean the same as no value, `false` and `0` a plain upload; any other value is refused with 400 and nothing is written
 - `type` — Names a remote backend type (an Hoody backend name such as sftp, webdav, ftp or s3). The request is then not a local touch: it is a remote request, which takes the connection parameters of an SSH upload, PUT /{path}?type=ssh (server, user, pass and the others) and needs remote access and uploads enabled. A remote connection has no touch: the request is refused with 400 and changes nothing, except with `touch=false` or `touch=0`, which is an upload of the request body.
 - `owner` — Create-time owner (user[:group]/uid[:gid]) for newly-created destination parent directories on a JSON-body move_to. Requires the deployment to have enabled chown and to permit the owner you name; cannot be root. The moved item keeps its own owner. A filesystem that gives every new folder an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `PATCH /api/v1/files/{path}`)_
 - `chmod` — Set file permissions using octal mode value (e.g., ?chmod=755) _(on `PATCH /api/v1/files/{path}`)_
 - `chown` — Set file ownership (e.g., ?chown=user:group or ?chown=user) _(on `PATCH /api/v1/files/{path}`)_
 - `backend` — Backend ID for remote upload _(on `PUT /api/v1/files/{path}`)_
-- `append` — Append body to end of existing file (create if missing) instead of overwriting
+- `append` — Append body to end of existing file (create if missing) instead of overwriting. `true` and `1` mean the same as no value, `false` and `0` an upload that does not append; any other value is refused with 400 and nothing is written
 - `chmod` — Permission bits the local file ends with, in octal (`644`, `0600`, `0o755`, `000`), whatever the server's umask; the response gives them in `mode`, read back from the file. Where the filesystem keeps no permission bits of its own (a mount of a remote storage without them), the upload is answered 409 PERMISSIONS_NOT_APPLIED instead: nothing is changed when the bits asked for are narrower than the file's, and otherwise the body is written whole under the file's bits. Requires both upload and chmod to be enabled (403 otherwise). setuid, setgid and sticky bits are refused, as are values above 777. Refused with 400 together with `backend` or `append`, and when the path names something other than a regular file (a directory, a pipe, a device, a socket). Each of these refusals comes before the body is read: nothing is created or changed. _(on `PUT /api/v1/files/{path}`)_
 - `owner` — Create-time owner (user[:group]/uid[:gid]) for a newly-created file. Requires the deployment to have enabled chown and to permit the owner you name; refuses root. Overwrites/appends to an existing file preserve its owner. A filesystem that gives every new file an owner of its own (a folder shared from another computer) keeps that one. Absent → server default. _(on `PUT /api/v1/files/{path}`)_
 - `If-Match` — Local files only; with backend it is refused with 400. Write only if the file has this ETag (the one a download of it answers with; a weak ETag never matches), or with '*' only if a file exists at the path. Otherwise 412 and nothing is written or created. _(on `PUT /api/v1/files/{path}`)_
@@ -1004,11 +1006,11 @@ Every `POST /api/v1/backends/<type>` body below: A field not listed here is not 
 - `content-type` — Override Content-Type header for file downloads
 - `history` — List all revisions of a file recorded in the journal. Returns JSON with revisions array, pagination via after_id, and head_matches_disk: true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. Mutually exclusive with at/revision/diff. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
 - `at` — Read file content at a point in time, as the journal recorded it. Accepts RFC3339 timestamp or Unix milliseconds. Mutually exclusive with history/revision/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
-- `revision` — Read file content by stable per-path sequence number. The numbers belong to a path: the history of a renamed file also lists the entries of its earlier path, whose numbers start at 1 too. Read such an entry at the `path` it names, or with ?at and its `ts`. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
+- `revision` — Read file content by its number in ?history (`seq`). A renamed or copied file goes on counting, so each number stands for one version, also under the file's earlier names. Where a number stands for several versions (a file moved over another one brings its own numbers; a journal written by an earlier version of this program), the answer is 409 and names the time of each: read the one you mean with ?at. Mutually exclusive with history/at/diff. Composable with ?lines, ?hash, ?base64. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
 - `diff` — Compute unified diff between two versions. Requires from_seq or from_ts. With to_seq or to_ts it compares two recorded versions; with neither it compares with the file as it is on disk now (410 when the file no longer exists, 422 when it is over the journal's size limit). Mutually exclusive with history/at/revision. The X-Journal-Head-Matches-Disk response header is true when the file on disk holds what the journal's newest record of it says, false when it does not (an outside write, an unrecorded change, pruned history or missing content history can each cause this; the flag alone does not identify the cause); absent for a folder or any other path that is neither a file nor missing, and when the file could not be read. The journal records only changes made through Hoody Files; a change made by the agent's tools, a terminal, a script or a program is not recorded.
-- `from_seq` — Source revision seq number for ?diff. Mutually exclusive with from_ts.
+- `from_seq` — Source revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with from_ts.
 - `from_ts` — Source timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with from_seq.
-- `to_seq` — Target revision seq number for ?diff. Mutually exclusive with to_ts. Default: current file on disk.
+- `to_seq` — Target revision seq number for ?diff, read as `revision` is (409 when several versions have it). Mutually exclusive with to_ts. Default: current file on disk.
 - `to_ts` — Target timestamp for ?diff (RFC3339 or Unix ms). Mutually exclusive with to_seq.
 - `after_id` — Cursor for ?history pagination. Returns entries with id > after_id.
 - `limit` — Max entries to return for ?history.

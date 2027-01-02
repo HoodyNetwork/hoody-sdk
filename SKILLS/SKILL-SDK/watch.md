@@ -1,4 +1,4 @@
-> _**SDK skill · `watch` namespace** · ~5,356 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `watch` namespace** · ~5,553 tokens · hoody-sdk v1.0.13_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -61,6 +61,8 @@ After a disconnect the loop opens the stream again: `since_id` with the last id 
 
 Workflow 1 with `{ paths: ['/home/user/in'], include: ['**/*.csv'], kinds: ['created', 'modified', 'renamed'], coalesce_ms: 2000 }`; for each `file_event` with a non-empty `path` and `is_dir` false, run your action.
 
+- **An `overflow` event means that events were lost**, for example after very many changes at once. Its path is empty, so the example above skips it. Where no file may be missed, look for it before you filter: list the folder anew and run the action for the files not done yet.
+- **A folder moved in gives one `renamed` event, for the folder, and none for the files already in it;** the example above skips it too. To catch those files leave the include filter out, list each folder that was moved in and filter the files yourself.
 - **One file gives several events** (`created` when it is still empty, then `modified`, also when a file was opened for writing and closed unchanged). The action must stand being run twice for a file, and should check that the file is complete. A longer coalesce window (default 100 ms) merges only repeats of the same kind.
 - **An action that writes into the watched folder starts itself again, without an end:** write elsewhere, or leave the output out with `exclude`.
 - A stream opened without a start point, or from 0, first sends every event still kept. On an older watcher start at the `newest_available_id` of `client.watch.events.list`.
@@ -322,8 +324,9 @@ client.watch.kit.getHealth()
 
 ### Body schemas
 
-- `CreateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: WatchEventKind[]|null, paths*: string[], recursive: bool|null, skip_hidden: bool|null }`
+- `CreateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, idle_timeout_ms: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: WatchEventKind[]|null, paths*: string[], recursive: bool|null, skip_hidden: bool|null }`
   - Create a watcher. Only `paths` is required. A field the service does not know (a misspelt option such as `recursiv`) is refused with 400 `INVALID_REQUEST` naming it, as on update, rather than ignored.
+  - `idle_timeout_ms` — Makes the watcher end by itself, as if deleted, once no SSE or WebSocket client has been connected to it for this many milliseconds; the time also runs from its creation. … It cannot be changed later. …
   - `include` — Optional include glob patterns. If non-empty, a path must match one include; omitted or `[]` means no include filter. `*` also matches `/`: `/srv/app/*.ts` takes the files of its subfolders too.
 - `UpdateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: WatchEventKind[]|null, paths: string[]|null, recursive: bool|null, skip_hidden: bool|null }`
   - … Every field is optional; an omitted field keeps the watcher's current value, but at least one field must be given. … Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap.

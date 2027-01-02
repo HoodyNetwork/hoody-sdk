@@ -1,4 +1,4 @@
-> _**HTTP skill · `watch` namespace** · ~3,671 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `watch` namespace** · ~3,890 tokens · hoody-sdk v1.0.13_
 
 # `watch` — Linux inotify file-change streams with replay history
 
@@ -33,9 +33,10 @@ Subfolders are included, except some like `node_modules` and `dist` (see Quirks)
 
 ```bash
 KIT="https://${P}-${C}-watch-1.${N}.computers.hoody.com/api/v1/watch"      # P, C, N: project id, computer id, server name
-WID=$(curl -sf -X POST "$KIT/watchers" -H 'Content-Type: application/json' \
+(
+WID=$(curl -sSf -X POST "$KIT/watchers" -H 'Content-Type: application/json' \
   -d '{"paths":["/home/user/uploads"],"kinds":["created","modified","renamed"]}' | jq -er .id) || exit 1      # leave kinds out for every kind
-trap 'curl -sf -X DELETE "$KIT/watchers/$WID"' EXIT
+trap 'curl -sSf -X DELETE "$KIT/watchers/$WID"' EXIT
 LAST=0; END=      # LAST: the last event you have seen; a new connection goes on after it
 while [ -z "$END" ]; do
   while IFS= read -r L; do case "$L" in
@@ -49,6 +50,7 @@ while [ -z "$END" ]; do
     404) END=${END:-the watcher is gone} ;; 409) END=${END:-events were lost: list the folder anew} ;; esac
   sleep 2
 done; echo "$END"
+)
 # the stream: id: 519 / event: file_event / data: {"id":519,"kind":"created","path":"/home/user/uploads/a.csv","is_dir":false,"new_size_bytes":0,"timestamp":"…"}
 ```
 A rename has `old_path` too; kind `overflow` means that some events were lost. In another language do the same: read line by line and keep `id` from each `file_event`. Lines that begin with `:` are only signs of life, about every 10 s: set a read timeout of 60 s, not a limit for the whole request (Python: `requests.get(url, stream=True, timeout=(10, 60))` and `iter_lines()`).
@@ -57,15 +59,19 @@ After a disconnect open the stream again with `?since_id=<the last id you handle
 ### 2. Run something for every new file
 
 ```bash
-WID=$(curl -sf -X POST "$KIT/watchers" -H 'Content-Type: application/json' \
+(
+WID=$(curl -sSf -X POST "$KIT/watchers" -H 'Content-Type: application/json' \
   -d '{"paths":["/home/user/in"],"include":["**/*.csv"],"kinds":["created","modified","renamed"],"coalesce_ms":2000}' | jq -er .id) || exit 1      # KIT as in workflow 1
-trap 'curl -sf -X DELETE "$KIT/watchers/$WID"' EXIT
-curl -sN "$KIT/watchers/$WID/events/sse" | sed -un 's/^data: //p' | jq --unbuffered -r 'select((.path? // "") != "" and .is_dir != true) | .path' |
+trap 'curl -sSf -X DELETE "$KIT/watchers/$WID"' EXIT
+curl -sSfN "$KIT/watchers/$WID/events/sse" | sed -un 's/^data: //p' | jq --unbuffered -r 'select((.path? // "") != "" and .is_dir != true) | .path' |
 while IFS= read -r f; do
   [ -s "$f" ] && ./convert.sh "$f" </dev/null      # runs where the files are; </dev/null: or the command eats the list of files
 done
+)
 ```
 
+- **An `overflow` event means that events were lost**, for example after very many changes at once. Its path is empty, so the example above skips it. Where no file may be missed, look for it before you filter: list the folder anew and run the action for the files not done yet.
+- **A folder moved in gives one `renamed` event, for the folder, and none for the files already in it;** the example above skips it too. To catch those files leave the include filter out, list each folder that was moved in and filter the files yourself.
 - **One file gives several events** (`created` when it is still empty, then `modified`, also when a file was opened for writing and closed unchanged). The action must stand being run twice for a file, and should check that the file is complete. A longer coalesce window (default 100 ms) merges only repeats of the same kind.
 - **An action that writes into the watched folder starts itself again, without an end:** write elsewhere, or leave the output out with `exclude`.
 - A stream opened without a start point, or from 0, first sends every event still kept. On an older watcher start at the `newest_available_id` of `GET /api/v1/watch/watchers/{id}/events`.
@@ -75,13 +81,15 @@ done
 Needs a watcher that was there by then (workflow 4 lists them with their ids). A younger one (see its `created_at`) gives no error, only what it saw.
 
 ```bash
+(      # ends with 1 when the list is not complete
 Q="since_id=${LAST_ID:-0}"      # the highest id you handled; or since_timestamp=$(date -u -d '5 minutes ago' +%FT%TZ)
 while :; do
-  R=$(curl -s --fail-with-body "$KIT/watchers/$WID/events?$Q&limit=200") || { echo "$R" >&2; exit 1; }      # 409: events were lost
-  jq -c '.items[]' <<<"$R"
+  R=$(curl -sS --fail-with-body "$KIT/watchers/$WID/events?$Q&limit=200") || { echo "$R" >&2; exit 1; }      # 409: events were lost
+  jq -c '.items[]' <<<"$R" || exit 1
   [ "$(jq -r .has_more <<<"$R")" = true ] || break
-  Q="after_id=$(jq -r .next_after_id <<<"$R")"
+  Q="after_id=$(jq -er .next_after_id <<<"$R")" || exit 1
 done
+)
 ```
 
 **`409 HISTORY_GAP` means an event after your start point is lost.** It cannot be replayed: list the folder anew, then go on from the `newest_available_id` in the error's `details` (JSON as text: `jq -r '.details | fromjson | .newest_available_id'`) (the old id answers 409 again). If that is `null`, or the 409 comes back, make a new watcher.
@@ -91,9 +99,9 @@ done
 Change a watcher in place: deleting it loses its history and cuts off its readers. **Delete one only after the person's yes**; it may be in use.
 
 ```bash
-curl -sf "$KIT/watchers?limit=200" | jq -c '.items[] | {id, paths: .config.paths, seen: .stats.events_seen, readers: .stats.active_clients}'
-curl -sf -X PATCH "$KIT/watchers/$WID" -H 'Content-Type: application/json' -d '{"kinds":["modified","removed"]}'      # a list you give replaces the whole list; the rest stays
-curl -sf -X DELETE "$KIT/watchers/$WID"
+curl -sSf "$KIT/watchers?limit=200" | jq -c '.items[] | {id, paths: .config.paths, seen: .stats.events_seen, readers: .stats.active_clients}'
+curl -sSf -X PATCH "$KIT/watchers/$WID" -H 'Content-Type: application/json' -d '{"kinds":["modified","removed"]}'      # a list you give replaces the whole list; the rest stays
+curl -sSf -X DELETE "$KIT/watchers/$WID"
 ```
 
 ### 5. The same over a WebSocket
@@ -173,8 +181,9 @@ curl -sf -X DELETE "$KIT/watchers/$WID"
 
 ### Body schemas
 
-- `watch_CreateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: watch_WatchEventKind[]|null, paths*: string[], recursive: bool|null, skip_hidden: bool|null }`
+- `watch_CreateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, idle_timeout_ms: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: watch_WatchEventKind[]|null, paths*: string[], recursive: bool|null, skip_hidden: bool|null }`
   - Create a watcher. Only `paths` is required. A field the service does not know (a misspelt option such as `recursiv`) is refused with 400 `INVALID_REQUEST` naming it, as on update, rather than ignored.
+  - `idle_timeout_ms` — Makes the watcher end by itself, as if deleted, once no SSE or WebSocket client has been connected to it for this many milliseconds; the time also runs from its creation. … It cannot be changed later. …
   - `include` — Optional include glob patterns. If non-empty, a path must match one include; omitted or `[]` means no include filter. `*` also matches `/`: `/srv/app/*.ts` takes the files of its subfolders too.
 - `watch_UpdateWatcherRequest` — `{ coalesce_ms: int|null, exclude: string[]|null, history_size: int|null, ignore_dirs: string[]|null, include: string[]|null, kinds: watch_WatchEventKind[]|null, paths: string[]|null, recursive: bool|null, skip_hidden: bool|null }`
   - … Every field is optional; an omitted field keeps the watcher's current value, but at least one field must be given. … Reconfiguration preserves replay history, except that lowering `history_size` evicts retained events beyond the new capacity (minimum 32). Later replay returns 409 `HISTORY_GAP` if an event strictly after the requested cursor was evicted or could not be retained; `since_id=0` always returns retained history without a gap.

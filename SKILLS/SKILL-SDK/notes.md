@@ -1,4 +1,4 @@
-> _**SDK skill · `notes` namespace** · ~23,245 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `notes` namespace** · ~23,373 tokens · hoody-sdk v1.0.13_
 
 # `notes` — Find, write and share pages in Hoody Notes
 
@@ -175,7 +175,7 @@ console.log(await notes.trash.listAll(nbId));
 await notes.trash.restore(nbId, roadmap.id);
 ```
 
-What was underneath comes back too, with ids, versions and comments. For `trash_place_missing`, restore the parent first if it is in the trash. If it is gone, choose a new place with `{ parentId }` as the third argument. Check `droppedAliases` for addresses now taken by other pages.
+What was underneath comes back too, with ids, versions and comments. For `trash_place_missing`, restore the parent first if it is in the trash. If it is gone, choose a new place with `{ parentId }` as the third argument. A restore has no preview of who gains access. Check first who can read the new place: they will also read the page, its older versions, its comments and everything underneath. If that adds readers, ask the person first. Check `droppedAliases` for addresses now taken by other pages.
 
 **Permanent deletion** includes deleting a section, channel, message, table view, unfinished upload or notebook, deleting from the trash and emptying it. Show what will go and wait for explicit confirmation. A notebook includes its pages, files, comments and members.
 
@@ -262,7 +262,7 @@ console.log((await client.notes.versions.get(nbId, pageId, versionId)).data);
 await client.notes.versions.restore(nbId, pageId, versionId);
 ```
 
-A rewrite saves the previous text at most once every five minutes. If the day is missing, say so. Restore only the chosen version. The restore saves the text it replaces as `backup`.
+Of several rewrites within five minutes, some may not have saved the text before them, so look at the list before you say what can come back. If the day is missing, say so. Restore only the chosen version. The restore saves the text it replaces as `backup`.
 
 ### 7. Import Markdown and export pages
 
@@ -271,7 +271,7 @@ In the app, choose **Import Markdown…** in a section's menu. Preview the new p
 **Files and export.** A ZIP can cover one section, folder, page or table. Omit the node id for the whole notebook.
 ```typescript
 // data holds the file bytes as a Uint8Array
-const up = await client.notes.files.upload(nbId, data, { parentId: pageId, name: 'trace.jpg' });   // waits until the file is ready
+const up = await client.notes.files.upload(nbId, data, { parentId: pageId, name: 'trace.jpg', mimeType: 'image/jpeg' });   // waits until the file is ready; without mimeType a picture shows only as a file name
 // shows it at the end of the page; without this it is only stored under it
 await client.notes.document.update(nbId, pageId, { content: { type: 'rich_text', blocks: [{ id: up.fileId, type: 'file' }] } });
 const downloaded = await client.notes.files.download(nbId, up.fileId);
@@ -299,7 +299,7 @@ const html = (await client.notes.document.get(nbId, pageId, { output: 'html', ti
 - **Rename a page.** `nodes.update(nbId, id, { attributes: { name } })`. A change to `parentId` here can succeed without moving the page. Use the move workflow.
 - **Comments.** Use `comments.create` on a page. To tie it to one place, add the id of a block as `anchorBlockId`. To reply, send the id of the first comment as `parentId`. A reply to a reply or to a closed thread gives `409`. `comments.resolve` closes a thread. You can edit only your own comments. To change, resolve or delete one, send the `version` you read as `expectedVersion` (in the 4th argument). `409` there means it was changed since, so read it again. Deleting a comment deletes every reply under it, other people's too.
 - **Who you are.** With no token or username you normally act as `user`, an owner of the shared default notebook. A Notes token goes into the computer client's `kitAuth` (`{ type: 'token', value: '<token>' }`). A new `username` normally creates a member with the `owner` role unless a role is given on the first request. A known name keeps its stored role.
-- **ZIP export** holds only what the caller can read, excluding channels and messages. Tables become CSV files. A failure on the way cuts the connection, so test the archive (`unzip -t`). `attachments: false` leaves the files out.
+- **ZIP export** holds only what the caller can read, excluding channels and messages. Tables become CSV files. A failure on the way cuts the connection, so test the archive (`unzip -t`). Then look under "Not included" in its index page: a file that could not be read, or a page that is too large, is left out without an error. `attachments: false` leaves the files out.
 - **An upload over HTTP** needs `Tus-Resumable: 1.0.0` on every request (`412` without it), an `Upload-Length` equal to the node's `size`, a `subtype` of `image`, `video`, `audio`, `pdf` or `other`, and an `extension` that is empty or a dot with 1 to 16 ASCII letters or digits (such as `.gz`). After a break, `HEAD` on the same address tells the offset to go on from.
 
 ## Common errors

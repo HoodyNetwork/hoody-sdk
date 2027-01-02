@@ -1,4 +1,4 @@
-> _**HTTP skill · `cron` namespace** · ~6,338 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `cron` namespace** · ~6,680 tokens · hoody-sdk v1.0.13_
 
 # `cron` — managed crontab entries per system user
 
@@ -43,10 +43,10 @@ curl -sS --fail-with-body -X POST "$KIT/api/v1/cron/users/user/entries" \
 
 `user` in the path is the system user the job runs as. Optional fields: `comment`, `enabled` (`false` creates it paused) and `expires_at` (RFC 3339, UTC): no run starts at or after that time, and the entry is deleted shortly after it.
 
-The answer has the entry's `id` and `next_runs`, the next three run times with their UTC offset: compare them with what the person asked for.
+The answer has the entry's `id` and `next_runs`, at most three next run times with their UTC offset (`null` when none comes: paused, `@reboot`, expired before): compare them with what the person asked for.
 
 - **The schedule** is 5 fields or an `@` macro such as `@daily` or `@reboot` (no seconds field), in the computer's local time zone, which may not be the person's.
-- **07:30 in the person's zone, all year**: Example 1 has the lines that work out the schedule, with both hours when the clocks differ, and the check in front of the command. Is it another weekday in the computer's zone? Shift the schedule's weekdays too. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
+- **07:30 in the person's zone, all year**: Example 1 has the lines that work out the schedule, with both hours when the clocks differ, and the check in front of the command. Is it another weekday in the computer's zone? Shift the schedule's weekdays too. If the computer's time zone is changed later, work the schedule out anew, or the job may never run. Started at any other hour, this command does nothing and still ends with 0: for the test run (workflow 6) start only the part after `||`.
 - **Once, at a set time**: name the day and the month (`0 21 27 12 *`) and let the entry expire an hour later (in UTC); without an expiry it runs again every year. In 20 minutes: `date -d '+20 minutes' '+%-M %-H %-d %-m *'` on the computer prints the schedule.
 - **Never twice at once**: cron starts a run even while the last one is still going. Begin the command with `flock -n /home/user/job.lock /bin/sh /home/user/job.sh`: a run that finds the lock taken ends at once, with exit code 1.
 - **The command** is one line of at most about 700 bytes: put a longer one into a script file and start that. Write `%` as in a shell, not `\%` (the backslash would stay): it is escaped for cron for you.
@@ -111,7 +111,7 @@ A paused entry cannot be started (`409 ENTRY_DISABLED`). After a lost answer loo
 ## Quirks & gotchas
 
 - No `timer` run in the list although one was due? Such runs are recorded only while the entry's `run_reports` is `true`: not when paused or under a `SHELL=` that is not a POSIX shell. A run of an `@reboot` job waits up to 10 s for this service, so that it is in the list. It is still missing when the service takes longer to start or is an older version: then let the job write to a file and look there.
-- A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (GET /info names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
+- A `CRON_TZ=` or `TZ=` line in the crontab does not move an entry when `cron_impl` is `vixie` (`GET /api/v1/cron/info` names it): every entry runs on the computer's clock, and the line is only handed to the command. Another cron may read the hours in the zone of `CRON_TZ=`. For such entries `tz_override` is `true` and `next_runs` null.
 - Creating the same entry again returns the existing one and writes nothing: an id from a create can be a job of the person. Look at it before you change it, and delete it only after their yes. The same schedule and command with another name, comment, expiry or paused state is `409 ENTRY_EXISTS`, with the id in `details`: look at it, and update it if it is the one you mean.
 - No `command`, `name` (120 bytes) or `comment` (500 bytes) may be empty or contain a line break; the last two are stored as sent.
 
@@ -146,31 +146,32 @@ On the computer (`terminal`, workflow 1):
 
 ```bash
 D=/home/user/backups/nightly-mydb      # a new folder for this job alone; exists already: take another name in every line
-mkdir -p /home/user/backups && mkdir "$D" && cat > "$D/backup.sh" <<'E' || exit 1
+mkdir -p /home/user/backups && mkdir "$D" && cat > "$D/backup.sh" <<'E' &&
 KEEP=      # 7 after the person's yes: then only the newest seven copies of this job stay
 D=/home/user/backups/nightly-mydb; T=$(mktemp "$D/.new-XXXXXX") || exit 1      # a file of its own, until it is checked
 trap 'rm -f "$T" "$T.gz"' EXIT
 pg_dump mydb >"$T" && gzip "$T" && gzip -t "$T.gz" && mv "$T.gz" "$D/ok-$(date +%F-%H%M%S)-${T##*-}.sql.gz" || exit 1
 [ -z "$KEEP" ] || ls -1 "$D"/ok-*.sql.gz | sort | head -n "-$KEEP" | xargs -r rm --      # ok-: only copies checked above
 E
-/bin/sh "$D/backup.sh" && ls -l "$D"      # run it once now: is the new file there, and not tiny?
-at3() { date -d "TZ=\"Europe/Paris\" 2027-$1 03:00" "+$2"; }      # the owner's zone
-S="$(at3 01-15 %-M) $(for d in 01-15 07-15; do at3 $d %-H; done | sort -nu | paste -sd,) * * *"; echo "S='$S'"
+/bin/sh "$D/backup.sh" && ls -l "$D" &&      # run once now: is the new file there, not tiny?
+at3() { env -u TZ date -d "TZ=\"Europe/Paris\" 2027-$1 03:00" "+$2"; } &&      # the owner's zone
+M=$(at3 01-15 %-M) && H=$(for n in $(seq 0 364); do at3 "$(date -d "2027-01-01 +$n days" +%m-%d)" %-H 2>/dev/null || :; done) &&      # every day of the year: the two clocks may change on different days; a day without a 03:00 is left out
+S="$M $(printf '%s\n' $H | sort -nu | paste -sd,) * * *" && echo "S='$S'"
 ```
 
-The last line prints the schedule, such as `S='0 1,2 * * *'` on a computer in UTC. Put it in place of the first line below.
+The last line prints the schedule, such as `S='0 1,2 * * *'` on a computer in UTC. No line: a step failed, stop. Put it in place of the first line below. With two hours in it, `next_runs` names the runs of both: only those at 03:00 in the owner's zone make a copy, tell the person the first of these.
 
 ```bash
 S='<the printed schedule>'
 curl -sS --fail-with-body -X POST "https://${P}-${C}-cron-1.${N}.computers.hoody.com/api/v1/cron/users/user/entries" \
   -H 'Content-Type: application/json' -d "$(jq -nc --arg s "$S" '{name: "nightly-mydb", schedule: $s,
     command: "[ \"$(TZ=Europe/Paris date +%H)\" != 03 ] || /bin/sh /home/user/backups/nightly-mydb/backup.sh 2>>/home/user/backups/nightly-mydb/backup.log"}')" |
-  jq '{id, schedule_human, next_runs}'
+  jq 'if .id then {id, schedule_human, next_runs} else error(tostring) end'
 ```
 
 ### 2. Pause every managed job of a user during maintenance, then resume
 
-Hand-written (`raw`) lines and other users' jobs keep running: pause those separately. Do not edit the crontab meanwhile, and do not start the maintenance if a listing or a pause failed. A job added, or one that expires, between two pages can be missed, so list once more before you start: no managed entry may still be enabled.
+Hand-written (`raw`) lines and other users' jobs keep running: pause those separately. Do not edit the crontab meanwhile, and do not start the maintenance if a listing or a pause failed. A job added, or one that expires, between two pages can be missed, so list once more before you start: no managed entry may still be enabled. A pause does not stop a run that has begun: wait until the runs list of the user (workflow 6, without the entry id, with `limit` 200) shows none with the status `running`. It is newest first and does not say when there is more: ask again with `before` = the last `started_at` until it comes back empty. Under a `SHELL=` that is not a POSIX shell it shows no timer runs: look at the computer's processes instead.
 
 ```bash
 KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
@@ -191,7 +192,7 @@ for id in $IDS; do
 done
 ```
 
-Resume with the same loop over the same ids and `{"enabled":true}`, also after a pause that failed halfway. Only these ids: the other entries were paused before. Jobs go on at their next regular time.
+Resume with the same loop over the same ids and `{"enabled":true}`, also after a pause that failed halfway. An id that answers 404 `ENTRY_NOT_FOUND` has expired meanwhile: leave it out and go on with the rest. Only these ids: the other entries were paused before. Jobs go on at their next regular time.
 
 ### 3. Replace the whole crontab from a file
 
@@ -202,7 +203,7 @@ KIT="https://${P}-${C}-cron-1.${N}.computers.hoody.com"
 NEW=$(cat /home/user/crontab.txt) || exit 1
 [ -n "$NEW" ] || { echo "empty file, nothing replaced" >&2; exit 1; }
 SNAP="$HOME/crontab-before-$(date +%Y%m%dT%H%M%S).json"
-curl -sf "$KIT/api/v1/cron/users/user/crontab" > "$SNAP" || exit 1
+curl -sSf "$KIT/api/v1/cron/users/user/crontab" > "$SNAP" || exit 1
 ETAG=$(jq -er '.etag' "$SNAP") || exit 1
 jq -r .crontab "$SNAP" | diff - /home/user/crontab.txt    # what goes ("<") and what comes (">")
 # Only when every "<" line may go. This replaces every job of the user:
@@ -305,6 +306,12 @@ diff <(printf '%s\n' "$CUR") <(printf '%s\n' "$NEW")
 - `before` — Only runs that started before this RFC 3339 time: pass the started_at of the last run received for the next page
 - `limit` — Runs to return, newest first (default 50, max 200)
 
+### `timezone` (1) — Time zone of the computer
+
+| Method | Summary | Params |
+|--------|---------|--------|
+| `PUT /api/v1/cron/timezone` | Set the computer's time zone | `body*:cron_SetTimezoneRequest` |
+
 
 ### Body schemas
 
@@ -315,3 +322,4 @@ diff <(printf '%s\n' "$CUR") <(printf '%s\n' "$NEW")
   - `expected_revision` — The entry's `revision` as last read: the update is refused with 412 `PRECONDITION_FAILED` if the entry changed since.
 - `cron_RunEntryRequest` — `{ expected_revision: string|null }`
   - `expected_revision` — The entry's `revision` as last read: the run is refused with 412 `PRECONDITION_FAILED` if the entry changed since.
+- `cron_SetTimezoneRequest` — `{ timezone*: string }`

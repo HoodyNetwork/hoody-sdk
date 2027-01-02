@@ -1,4 +1,4 @@
-> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~5,089 tokens · hoody-sdk v1.0.12_
+> _**routing manifest (full INDEX with routing-hints appendix, on-demand)** · ~5,263 tokens · hoody-sdk v1.0.13_
 
 # Hoody — index
 
@@ -20,9 +20,9 @@ rules, domains, mail, billing** have no page of their own: they are on `api`. **
 
 - `api`: find and buy a domain, a website and email on it `1. A website from A to Z`; a second person `3. Let a second person`; prices, memory `5. More memory`; subserver `6. Buy a paid subserver`; server, wallet, DNS `7. Wallet, rent`; new project or computer `1. Create a project`; backup, copy, delete `4. Stop, delete`; access rules, alias, domain `2. Publish a program`; mail `9. Send mail`; Bot link `10. Give an agent Bot`; firewall, shared folders `11. Outgoing network`; short address `15. Give an app a short`
 - `daemon`: `1. Keep a program`, password `2. Put a password on`, crash and logs `5. Find a program` · `cron`: `1. Schedule a job` · `exec`: `1. Write, validate`, every night do it and tell me `2. Run a script on a schedule` · `terminal`: `1. Run a command`
-- `files`: `2. Find files`, older versions `4. Bring an old version`, give a stranger one file `6. Give someone else`, cloud drive `8. Remote storage` · `sqlite`: `1. SQL`, `2. Keep a value` · `notes`: `1. Add text` · `watch`: `1. Follow a folder`
+- `files`: `2. Find files`, older versions `4. Bring an old version`, give a stranger one file `6. Give someone else`, cloud drive `8. Remote storage` · `sqlite`: `1. SQL`, `2. Keep a value` · `notes`: `2. Write a page` · `watch`: `1. Follow a folder`
 - `browser`: `1. Open a page`, `6. Fill in a form` · `display`: `2. See, act` · `agent`: `1. Make a Bot` · `notifications`: phone `1. Send a message`, `2. Set up a phone` · `proxyLogs`: `1. List recent`
-- `curl`: `1. One request`, GET link `5. Any request` · `run`: use GIMP or another app in the browser `1. Open an app` · `egress`: `1. Send a program's` · `pipe`: a big file from computer to computer `1. Send a file` · `tunnel`: a site on their device `1. Show a local`, their database `2. Use a local` · `code`: `1. Open the editor` · `vm`: `1. From an installer`
+- `curl`: `1. One request`, GET link `5. Any request` · `run`: use GIMP or another app in the browser `1. Open an app` · `egress`: `1. Send a program's` · `pipe`: a big file from computer to computer `1. Send a file` · `tunnel`: a site on their device `1. Show a local`, their database `2. Use a local`, their Android phone over USB `5. Use a USB` · `code`: `1. Open the editor` · `vm`: `1. From an installer`
 
 ## When to pick CLI, SDK or HTTP
 
@@ -56,6 +56,10 @@ rules, domains, mail, billing** have no page of their own: they are on `api`. **
   machine: `hoody share`, `hoody mount`, `hoody tunnel` (`tunnel` page). Their own
   browser → `browser`. It all works only while that command runs. Every line, and
   what is not possible: § Their own device in `SKILL-HTTP.md`.
+
+- **"Look at my phone", "try the app on my phone", `adb`, a USB device** → `tunnel`, `5. Use a USB`:
+  an Android phone that its person shares with `hoody usb share` is an `adb` device in the computer.
+  Other USB devices can't be shared yet. A message to their phone is `notifications`.
 
 - **"SSH into it"** → each computer has an SSH host, `ssh root@{P}-{C}-ssh.{N}.computers.hoody.com`
   (port 22, key only); the public key is set on the computer through `api` (`computers.update`).
@@ -161,7 +165,7 @@ A bearer token authenticates against `https://api.hoody.com`; for a realm token 
 of a computer has a **kit URL** `https://{P}-{C}-{slug}-{n}.{N}.computers.hoody.com`. Under the default
 allow policy that URL is sufficient, for every kit, `agent` included. When proxy permissions protect a
 kit, send the credential its rule asks for (SDK: `kitAuth` on `withComputer()`). An `exec` script can
-also ask for its own token (`// @token`, `// @remote-token`) and answers `401` without it.
+also ask for its own token (`// @token`, or `// @remote-token` for remote operations) and answers `401` without it.
 More: § Auth model in `SKILL-HTTP.md` · <https://docs.hoody.com/concepts/security/> · <https://docs.hoody.com/concepts/proxy/>
 
 ## api — control plane (identity, projects, computers, billing, vault)
@@ -292,10 +296,10 @@ A start that is refused after it was accepted (`KvmUnavailable`) still answers 2
 
 ## Cross-cutting pitfalls (mode-agnostic)
 
-- **Kit URL IS the credential** under the default allow policy (on every kit) — restart does NOT rotate it; only delete+recreate does, which destroys the computer with all its data, so gate a leaked one instead. To gate access (`computers.proxy` in `api`): a password group with access to the program is enough (for `http` it also closes every port you do not list); token, JWT and IP groups restrict nothing until `default` is `deny` (this closes every other link without a grant of its own, the owner's included).
+- **Kit URL IS the credential** under the default allow policy (on every kit) — restart does NOT rotate it; only delete+recreate does, which destroys the computer with all its data, so gate a leaked one instead. To gate access (`computers.proxy` in `api`): a password group with access to the program is enough (for `http` it also closes every port up to 60000 you do not list), but a group that already opens the program, also by `*`, still opens it without the password: read the rules first; token, JWT and IP groups restrict nothing until `default` is `deny` (this closes every other link without a grant of its own, the owner's included).
 - **`server_name` is the routable host**, never `subserver_name`.
 - **Computer ≠ Docker** — full Linux box (systemd, root, ssh, persistent disk).
-- **Retryable**: `408 / 425 / 429 / 500 / 502 / 503 / 504`.
+- **Retryable**: `408 / 425 / 429 / 500 / 502 / 503 / 504`, but look first whether it was done after a `408` or `5xx` on a create or command, or any of them from a script or `curl.run`, and never with the code `DOMAIN_CHANGE_UNCONFIRMED` or `BROWSER_DISCONNECTED`.
 
 ## Long-tail concept search
 

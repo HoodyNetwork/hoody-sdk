@@ -1,4 +1,4 @@
-> _**SDK skill · `egress` namespace** · ~3,487 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `egress` namespace** · ~3,549 tokens · hoody-sdk v1.0.13_
 
 # `egress` — the computer's outbound HTTP proxy
 
@@ -18,11 +18,11 @@ Showing a local service to the internet → `tunnel`. Blocking traffic → firew
 ## Prerequisites
 
 - A running computer; nothing to install or start. `client.egress.kit.getHealth()` answers when it is there; a failure can also mean that it is overloaded.
-- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential as `kitAuth`; it is sent as a header, so with a rule that reads a query parameter turn the exit check off (`verify: false`).
+- **A local exit** also needs the computer's `tunnel` kit and an account login on the person's machine. Where access rules guard `tunnel` or `egress`, pass the credential as `kitAuth`. For a rule that reads a query parameter give `{ type: 'token', value, param: '<name>' }` and turn the exit check off (`verify: false`), which can send only headers. Programs that use the proxy cannot send a query parameter either: where such a rule guards `egress`, they need a password or IP group with access to it.
 
 ## Capability URL
 
-`https://{projectId}-{computerId}-egress-1.{server}.computers.hoody.com`, used as proxy address with `:443` at the end. **Whoever has it can go online through the computer, or through your upstream.** Before you share it or set an upstream while others can reach the computer, put a password group on `egress` (`SKILL-SDK.md § Proxy URLs`, "How to gate"); that leaves the computer's other addresses as they are. Clients then send it as a header to the proxy: `curl --proxy-header 'Authorization: Basic …'`; `--proxy-user` does not work. A program that only reads `https_proxy` (workflow 1) cannot send that header and is refused with `401`: do not take the password away for it, ask the person. An IP group for its machine's public address, with access to `egress`, lets it in beside the password.
+`https://{projectId}-{computerId}-egress-1.{server}.computers.hoody.com`, used as proxy address with `:443` at the end. **Whoever has it can go online through the computer, or through your upstream, and can change or remove that upstream.** Before you share it or set an upstream while others can reach the computer, put a password group on `egress` (`SKILL-SDK.md § Proxy URLs`, "How to gate"); that leaves the computer's other addresses as they are. Clients then send it as a header to the proxy: `curl --proxy-header 'Authorization: Basic …'`; `--proxy-user` does not work. A program that only reads `https_proxy` (workflow 1) cannot send that header and is refused with `401`: do not take the password away for it, ask the person. An IP group for its machine's public address, with access to `egress`, lets it in beside the password.
 
 ## Common workflows
 

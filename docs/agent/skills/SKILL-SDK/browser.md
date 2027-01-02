@@ -1,4 +1,4 @@
-> _**SDK skill · `browser` namespace** · ~43,871 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `browser` namespace** · ~44,658 tokens · hoody-sdk v1.0.13_
 
 # `browser` — Per-computer Chromium or Firefox instances, one per slot
 
@@ -45,7 +45,8 @@ if (!empty) throw new Error('slot 4 is in use or did not answer 404: take anothe
 const gen = (await client.browser.instances.start({ showBrowser: false, exclusive: true }, slot)).data?.instanceGeneration;
 if (!gen) throw new Error('start returned no instanceGeneration: stop here');
 try {
-  await client.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+  const site = (await client.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot)).data.httpStatus;
+  if (site && site >= 400) throw new Error(`the site answered ${site}`);
   const shot = await client.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
   writeFileSync('page.png', Buffer.from((shot.data as any).data, 'base64'));
   const text = await client.browser.page.getText({ instanceGeneration: gen }, slot);
@@ -55,12 +56,12 @@ try {
 }
 ```
 
-Keep only the reads you need, or use `page.getHtml`, `page.getMarkdown` or `page.exportPdf`, each with `({ instanceGeneration: gen }, slot)`. `page.saveScreenshot` writes the file on the computer instead (see Quirks).
+Keep only the reads you need, or use `page.getHtml`, `page.getMarkdown` (the text is in `.data.markdown`) or `page.exportPdf`, each with `({ instanceGeneration: gen }, slot)`. `page.saveScreenshot` writes the file on the computer instead (see Quirks).
 
-- **A page you built: two pictures, phone and desktop.** Start with `viewport: '{"width":390,"height":844}'`, take the first, make it wide with `viewport.set` and `{ viewport: { width: 1440, height: 900 } }`, take the second. Look at both yourself: nothing cut off, nothing on top of something else, no scrolling sideways.
+- **A page you built: two pictures, phone and desktop.** Phone: start with `viewport: '{"width":390,"height":844}', isMobile: true, hasTouch: true` (not in Firefox). Desktop: another free slot, 1440 x 900, without these two. Look at both: nothing cut off or covered, no scrolling sideways.
 - Leave the stop out to keep working in the same browser: it ends by itself after 1 h without use. Stopping loses its tabs, cookies and logins, so stop only a browser you started.
 - On a slot that already runs one, `instances.start` hands that browser back and applies none of your options. When `stealth` differs it answers 409 `INSTANCE_BACKEND_MISMATCH`, and an omitted one counts as on: on a browser started with `stealth: false` or `browser: 'firefox'`, repeat that option. For other options take another slot. With `exclusive: true` the start answers 409 `INSTANCE_EXISTS` instead and changes nothing, so a browser you get is yours. An older browser service ignores it without a word: always look first too, as above.
-- `page.navigate` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists: true` (reuses a tab already on that URL). A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` replaces the page in the active tab.
+- `page.navigate` opens a new tab each time, unless you name a `tabId` or add `onlyIfNotExists: true` (takes a tab already on that URL and loads it again: what was typed there is lost). A `url` on `page.captureScreenshot`, `page.exportPdf` or `page.getMarkdown` replaces the page in the active tab.
 - No display (503 `DISPLAY_UNAVAILABLE`, or 400 `display is required`): start headless, as above.
 
 **The page that is open already as a PDF** (the person is signed in there): use that browser and send no address, because an address replaces the page. The slot is the number in the browser's link (`browser-<n>`). Not known? Read the tabs of 1, 2, 3 and so on, as in the first line below: 404 means that no browser runs there. Then take the `id` of the tab with the right `url`, and do not stop the browser afterwards.
@@ -87,7 +88,7 @@ Type name and password into the form (workflow 6), let the person sign in (workf
 
 **Start with `stealth: false` for what the page itself logs or defines.** The default stealth engine leaves out both without an error: `console.log` and uncaught errors are missing (`capture: "partial"`, so an empty list proves nothing), and `window.__NEXT_DATA__` or an app store reads as `undefined`.
 
-In the block of workflow 1, add `stealth: false` to the start and put these in place of the screenshot lines:
+In the block of workflow 1, add `stealth: false` to the start and put these in place of the screenshot and text lines:
 
 ```typescript
   const logs = await client.browser.logs.listConsole({ instanceGeneration: gen, type: 'error' }, slot); // without type: everything
@@ -97,8 +98,8 @@ In the block of workflow 1, add `stealth: false` to the start and put these in p
 
 - `page.evaluate`: a script may take 30 s at most (504 `TIMEOUT`, `details.phase` `evaluate`).
 - `logs.listConsole` and `logs.listNetwork` each keep the last 500 entries. `since` (ISO time) filters; page with `limit` and `after: nextCursor`. `clear: true` empties the log for every reader.
-- **Read the JSON a page got instead of reading it off the page.** Find the request with `logs.listNetwork` (`resourceType: 'xhr,fetch'`, `urlPrefix`), then read it by its `requestId` with `network.requests.get` and `body: 'response'`. Nothing is sent to the site. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
-- `network.rules.add` blocks requests, answers them itself or changes their headers; `network.conditions.set` takes the browser offline or slows it down. Both hold for every tab until they are removed (`network.rules.clear`, `reset: true`) or the browser stops: remove them after a test. If others use this browser, give your own context (`contextId`) both when you set and when you remove: without it you change every tab, and removing takes away the others' rules and slowdowns too.
+- **Read the JSON a page got instead of reading it off the page.** Find the request with `logs.listNetwork` (`resourceType: 'xhr,fetch'`, `urlPrefix`), then read it by its `requestId` with `network.requests.get` and `body: 'response'`. Nothing is sent to the site. Look at `responseBody.truncated`: a body is cut at 100,000 characters, `maxChars` allows up to 1000000. Do it at once: the browser drops bodies soon, and then the answer is 410 `BODY_UNAVAILABLE`. Bodies are not masked and can hold secrets: never print them whole for the person.
+- `network.rules.add` blocks requests, answers them itself or changes their headers; `network.conditions.set` takes the browser offline or slows it down. Both hold for every tab until they are removed (`network.rules.clear`, `reset: true`) or the browser stops: remove them after a test. If others use this browser, give your own context (`contextId`) both when you set and when you remove (in `network.rules.add` it goes into each rule: `"scope":{"contextId":"…"}`): without it you change every tab, and removing takes away the others' rules and slowdowns too.
 - `performance.get` says how fast the page in a tab loaded and why it is slow. With `reload: true` it loads the page again: what was typed there and not saved is lost.
 
 ### 4. Hand a step to a person (login, CAPTCHA)
@@ -109,6 +110,7 @@ Opens the page in a browser with a window on an empty slot and prints the link f
 const slot = { serviceIndex: 4 };
 const empty = await client.browser.instances.get({ start: false }, slot).then(() => false, (e: any) => e.status === 404);
 if (!empty) throw new Error('slot 4 is in use or did not answer 404: take another number');
+const { project_id: P, id: C, server_name: N } = (await client.api.computers.get(computerId)).data!; // for the link below
 const gen = (await client.browser.instances.start({ useRemoteDebuggingPort: false, exclusive: true }, slot)).data?.instanceGeneration;
 if (!gen) throw new Error('start returned no instanceGeneration: stop here');
 await client.browser.page.navigate({ url: 'https://example.com/login', instanceGeneration: gen }, undefined, slot);
@@ -123,11 +125,11 @@ const now = await client.browser.handoff.get(undefined, slot); // state 'ready':
 await client.browser.page.getSnapshot({ instanceGeneration: gen, mode: 'interactive' }, slot); // the first call afterwards
 ```
 
-- `expired` (time over), `closed` and `crashed` also end it, but nobody pressed Done: ask the person, take the snapshot and start a new handoff. `completed` only says that Done was pressed: see in the snapshot that the login is there.
+- `expired` (time over), `closed` and `crashed` also end it, but nobody pressed Done: ask the person, take the snapshot and start a new handoff. If no working tab is left, open one with `tabs.open` before the snapshot: `page.navigate` is still refused then. `completed` only says that Done was pressed: see in the snapshot that the login is there.
 - Give the link only to that person: whoever can open it controls the browser, the new login included.
-- `private: true` is for a password: you cannot read the page meanwhile and nothing of that time is logged. Afterwards that page still refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page. Leave it out for a CAPTCHA alone.
+- `private: true` is for a password: you cannot read the page meanwhile and nothing of that tab, or of one opened meanwhile, is logged (other open tabs still are). Afterwards that page still refuses text, HTML, scripts and screenshots (409 `TAB_PROTECTED`): use snapshots there, or open an unrelated page. Leave it out for a CAPTCHA alone.
 - Without `expiresInMs` it ends after 10 minutes; 30 is the most. When the person says they are done but did not press Done: `client.browser.handoff.complete({ handoffId }, undefined, slot)`.
-- Until `handoff.get` says that it has ended, calls that change the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`; after it they are refused until you have taken the snapshot, and older refs are void.
+- Until `handoff.get` says that it has ended, calls that change something in the browser, screenshots and page scripts answer 409 `HANDOFF_ACTIVE`; after it the same calls are refused until you have taken the snapshot (only a new tab may be opened, when none works), and older refs are void. `instances.stop`, `instances.restart` and `instances.shutdown` are not refused, during it or after it: they end the browser with what the person is doing in it.
 
 ### 5. Dedicated project browser — suggest it to the user
 
@@ -178,7 +180,8 @@ A download is cancelled unless the action that starts it asks for it:
 
 ```typescript
 const done = (await client.browser.page.act({ instanceGeneration: gen, action: 'click', target: { text: 'Export CSV' }, expect: [{ kind: 'download' }] }, undefined, slot)).data as any;
-const file = await client.browser.artifacts.download(done.expected[0].artifact.artifactId, undefined, slot);
+if (!done.expected[0].met) throw new Error(`no file: ${done.expected[0].reason}`);
+const file = (await client.browser.artifacts.download(done.expected[0].artifact.artifactId, { responseType: 'arrayBuffer' }, slot)).data as ArrayBuffer; // the exact bytes: writeFileSync('report.csv', Buffer.from(file))
 ```
 
 Upload: store the file, then put it into the page's file input.
@@ -224,13 +227,17 @@ if (!saved.ok) throw new Error(`not saved: ${saved.status}`);
 const state = (await saved.json()) as { cookies: { domain: string }[] };
 await writeFile(file, JSON.stringify(state), { mode: 0o600, flag: 'wx' });   // file: a full path; one that exists is refused
 console.log({ cookies: state.cookies.length, sites: new Set(state.cookies.map((c) => c.domain)).size });
-// Load them into a browser that runs on this slot (it adds and overwrites, and clears nothing):
+```
+
+Later, with the same `import`, `url` and `file`, load them into a browser that runs on this slot (it adds and overwrites, and clears nothing):
+
+```typescript
 const loaded = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await readFile(file, 'utf8') });
 if (!loaded.ok) throw new Error(await loaded.text());
 ```
 
-- Look at the open tabs before you load. If one of these sites is open there, say so and wait: loading would answer 409 `STORAGE_ORIGIN_IN_USE` and write nothing.
-- A site that keeps its sign-in in a database of the browser needs `&indexedDB=true` when you save. In Firefox only the cookies can be loaded.
+- Look at the open tabs before you load. If one of these sites is open there, say so and wait: loading replaces its cookies, and so the sign-in, under the open page. Only when the file also holds localStorage or IndexedDB of that site does it answer 409 `STORAGE_ORIGIN_IN_USE` normally before it writes anything.
+- A site that keeps its sign-in in a database of the browser needs `&indexedDB=true` when you save; one that keeps it in sessionStorage needs `&sessionStorage=true` while its tab is open (look in the file: the site must stand in `sessionStorage`; a tab that could not be read stands in `skipped`). Loading that file opens an empty tab for each such entry and names it in `tabs` of the answer: open the site in the tab with that `tabId`, in any other tab it is not signed in. Firefox takes only cookies: a file that also holds localStorage, IndexedDB or sessionStorage is refused whole (501 `NOT_SUPPORTED`), so send only its `cookies` there.
 
 ### Test a site like a new visitor
 
@@ -240,9 +247,9 @@ For "Test my app like a new visitor" take an empty slot (workflow 1), so no sign
 
 - The `browser-X` hostname selects the instance: the proxy derives `browser_port` and `display` from it and overrides caller-supplied values. A `browser_id` (or another instance selector in the query or JSON body) that names a different instance is refused with 400 `INSTANCE_SELECTOR_CONFLICT`, `details.field` naming it, and nothing runs: leave it out or call that instance's own host. Choose the slot by passing `{ serviceIndex: X }` as the template-vars argument, e.g. `page.navigate({ url }, {}, { serviceIndex: 2 })` (default 1). A `browser_id` option on methods that have one picks the `browser-X` host too; `viewport.get`, `viewport.set` and `kit.*` have none. If you pass both, they must name the same slot; otherwise the SDK throws a `ValidationError` before sending a request.
 - **Many calls start a browser with default options when none runs on the slot**, unless you pass `start: false` or an `instanceGeneration`. So `instances.get({ start: false })` and `tabs.list({ start: false })` only look at what runs there (404: nothing). `page.getSnapshot`, `page.act`, `page.wait`, `instances.stop`, `instances.shutdown`, `instances.getDevtoolsUrls` and `viewport.get`/`viewport.set` never start one, nor do the history, health and metrics calls.
-- A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`; every other difference except `stealth` is ignored without a word.
-- `instances.restart` keeps the options the browser was started with unless you send new ones, but it is a new browser: tabs, cookies and logins are lost, except those of a browser started with a checkpoint (`checkpointId`), which keeps its logins.
-- **End a browser only with `instances.stop` and the generation its start gave you** (`expectedGeneration: gen`; check first that `gen` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays; the logins of a checkpoint stay for the next start with it. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
+- A later start with a different `allowedOrigins`, `checkpointId` or `defaultMotion` is refused with 409 `REQUIRES_RESTART`, and one for another engine (Firefox or Chromium without stealth on a running stealth Chromium, or the other way round) with 409 `INSTANCE_BACKEND_MISMATCH`; every other difference is ignored without a word.
+- `instances.restart` keeps the options the browser was started with unless you send new ones (a change between stealth Chromium and any other engine is 409 `INSTANCE_BACKEND_MISMATCH`: stop it, then start anew), but it is a new browser: tabs, cookies and logins are lost, except those of a browser started with a checkpoint (`checkpointId`), which keeps its stored logins (never one that sits in sessionStorage; in Chromium not one in a session cookie, a cookie without an end date; in Firefox only cookies and localStorage are kept).
+- **End a browser only with `instances.stop` and the generation its start gave you** (`expectedGeneration: gen`; check first that `gen` is not empty). A 409 means that yours is gone or was replaced: leave the slot alone. Stopping deletes the profile: tabs, cookies and logins are gone, history stays; the stored logins of a checkpoint stay for the next start with it, with the exceptions named above. A browser that was killed can leave its profile, cookies included, on the computer until a later start removes it.
 - `instances.stop` waits a bounded time for the end and answers 200 even when it did not see it: the slot then refuses a start with 502 `INSTANCE_QUARANTINED` for a while. `instances.shutdown` does not wait and has no guard: do not use it.
 - `stealth: true` is ignored on Firefox: the stealth engine is Chromium-only.
 - Extensions need a headful instance and run on a persistent profile.
@@ -263,7 +270,7 @@ For "Test my app like a new visitor" take an empty slot (workflow 1), so no sign
 - At launch, viewport and geolocation are **JSON strings**, not `"WxH"` / `"lat,lng"`: `viewport: '{"width":1280,"height":800}'`, `geolocation: '{"latitude":48.8,"longitude":2.3,"accuracy":50}'`. `viewport: 'null'` turns off fixed-viewport emulation.
 - `viewport.set` takes an object, never a string: `{ viewport: { width: 1280, height: 800 } }` (integers 1 to 8192) or `{ viewport: null }` for responsive. Responsive works only on Chromium (`501 NOT_SUPPORTED`) and only on an instance started responsive (`409 REQUIRES_RESTART`: stop it and start it again with `viewport: 'null'` (the string) or `noViewport: true`; tabs, cookies and logins are lost). `502 VIEWPORT_APPLY_INCOMPLETE` means the size was kept but some tabs did not apply it (`details.failedTabs`).
 - Screenshot format is `png | jpeg | webp | base64` (no `json`). `quality` (0-100) holds for `jpeg` (80 without it) and `webp` (100 without it: give a lower one for a small file). A WebP over 16383 pixels wide or high is `422 PAGE_TOO_LARGE`. `base64` returns `{ data: "<b64>" }` and nothing else (a request with `marks` adds the marks fields).
-- `page.saveScreenshot(path?, options?)` captures the page and writes the image on the computer's filesystem, not on the machine the SDK runs on. `path` is an absolute `.png`, `.jpg` or `.jpeg` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created), `format` (`'png'`, the default, or `'jpeg'`; it must agree with the extension) and `browserOptions` (`{ browser_id, url, tabId, fullPage, quality }`). It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
+- `page.saveScreenshot(path?, options?)` captures the page and writes the image on the computer's filesystem, not on the machine the SDK runs on, replacing a file that is already there. `path` is an absolute `.png`, `.jpg` or `.jpeg` file in a folder that exists; a bare file name, or no `path`, saves under `/hoody/storage/hoody-sdk/screenshots`. Options: `dir` (instead of `path`: a generated file name in that folder, which is created), `format` (`'png'`, the default, or `'jpeg'`; it must agree with the extension) and `browserOptions` (`{ browser_id, url, tabId, fullPage, quality }`). It resolves to `{ path, size, timestamp, source, format }` itself, with no `.data` envelope, throws `ScreenshotSaveError` (read its `code`) and needs a client scoped to one computer (`withComputer()`).
 
 ## Common errors
 
@@ -272,10 +279,11 @@ Branch on the code, not on the message.
 - `VALIDATION_ERROR` 400 — malformed viewport or geolocation, history `limit` not 1–500 or `offset` below 0, and `display is required when showBrowser=true (no DISPLAY detected)`, which happens only off the `browser-X` route.
 - `NOT_FOUND` 404 — no instance on the slot, and this call does not start one.
 - `INSTANCE_BACKEND_MISMATCH` 409 — `stealth` differs from the running instance's engine: repeat the option it was started with, or take another slot. Stopping it instead loses its tabs, cookies and logins.
-- `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); re-read `instances.get`.
+- `INSTANCE_CHANGED` 409 — the `instanceGeneration` sent no longer matches the running instance (`details.expected` is null when no instance exists); look with `instances.get` and `start: false` (404: your browser is gone; without that option a fresh one starts, not signed in).
+- `BROWSER_DISCONNECTED` 502 — the tab or the whole browser closed while the call ran. Look which with `tabs.list` and `start: false` (404: the browser is gone, with its tabs; only a checkpoint may have kept its logins). A click or a submit may have gone through: check before you repeat it.
 - `INSTANCE_SELECTOR_CONFLICT` 400 — an instance selector (`details.field`, such as `browser_id`) is malformed or names another instance than the `browser-X` host; nothing ran (see Quirks).
 - `TIMEOUT` 504 from `page.getSnapshot`, `page.act` or `page.wait` — the call spent its own budget (default 10000 ms, max 30000). `details.phase` says where; `details.outcome` `not-started` means nothing was sent. For `page.wait` this is how a condition that never held is reported, without `details.outcome`. `page.act` and `page.wait` take `timeoutMs` in the body object, but `page.getSnapshot` takes the budget as the option `operationTimeoutMs` (its `timeoutMs` option is the client's request timeout).
-- `TIMEOUT` 504 with `details.outcome` `unknown` and any `details.phase` but `navigation` (next line) — the request passed the service's own deadline (600 s by default) and the work was not cancelled: with `details.phase` `launch` the instance may still come up (check `instances.get` with `start: false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. A 408 means the request's body never arrived in full.
+- `TIMEOUT` 504 with `details.outcome` `unknown` and `details.phase` `launch`, `proxy` or `server` — the service stopped waiting (after 600 s by default, for a call with a time budget of its own about 5 s after that budget), and the work may still go on: with `details.phase` `launch` the instance may still come up (check `instances.get` with `start: false`), with `proxy` or `server` the call may already have taken effect. Look before you repeat it. With another phase (`action`, `upload`, `engine`) the call's own time ran out after the work had begun: look first here too. A 408 means the request's body never arrived in full.
 - `TIMEOUT` 504 with `details.phase` `navigation` from `page.navigate`, or from a screenshot, PDF or markdown call that carries a URL — the site did not answer or finish within 30 s, the most there is. A page that had not arrived does not arrive later, and the tab keeps the page it had: do not read it as the new one, call again. When only the page's files are slow, `page.navigate` with `waitUntil: 'domcontentloaded'` does not wait for them.
 - `STALE_SNAPSHOT` 409 — a newer snapshot or a navigation replaced the ref's snapshot, or its iframe loaded a new document or was removed (`details.reason` `frame-navigated` or `frame-gone`); take a new snapshot. When `details.outcome` is present, read it before repeating an action.
 - `TAB_BUSY` 409 — another operation holds that tab (`page.act`, `page.getSnapshot`, `page.navigate`, `tabs.close`, or a screenshot, PDF or markdown call that carries a URL); `details.op` names it; wait for it. `page.wait` never holds the tab.
@@ -331,13 +339,13 @@ try {
 
 ### 2. `page.navigate` with explicit viewport, locale, and User-Agent
 
-**Goal:** look like a phone in France to a site that answers by place or device. These settings apply only when `instances.start` creates the instance, so use an empty slot: look first that nothing runs on slot 3, as in workflow 1 (an older browser service ignores the exclusive option below).
+**Goal:** look like a phone in France to a site that goes by language, time zone, the browser's location or the device. One that goes by the IP address still sees the computer's. These settings apply only when `instances.start` creates the instance, so use an empty slot: look first that nothing runs on slot 3, as in workflow 1 (an older browser service ignores the exclusive option below).
 
 ```typescript
 const slot = { serviceIndex: 3 }; // _templateVars: routes every call to browser-3
 await client.browser.instances.start({
   showBrowser: false, stealth: true, exclusive: true,
-  viewport: '{"width":390,"height":844}', locale: 'fr-FR', timezoneId: 'Europe/Paris',
+  viewport: '{"width":390,"height":844}', isMobile: true, hasTouch: true, locale: 'fr-FR', timezoneId: 'Europe/Paris',
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1',
   geolocation: '{"latitude":48.8566,"longitude":2.3522,"accuracy":20}',
 }, slot);
@@ -381,7 +389,8 @@ module.exports = async (req, res) => {
 
   const gen = (await hoody.browser.instances.start({ showBrowser: false, exclusive: true }, slot)).data.instanceGeneration;
   try {
-    await hoody.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+    const nav = await hoody.browser.page.navigate({ url: 'https://example.com', instanceGeneration: gen }, undefined, slot);
+    if (nav.data.httpStatus >= 400) throw new Error(`the site answered ${nav.data.httpStatus}`);
     const shot = await hoody.browser.page.captureScreenshot({ instanceGeneration: gen, fullPage: true, format: 'base64' }, slot);
     const file = `/home/user/page-shots/${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.png`; // full path: this runs as root; the time keeps an earlier picture of the day
     fs.mkdirSync('/home/user/page-shots', { recursive: true });
@@ -400,6 +409,7 @@ import { readFileSync } from 'node:fs';
 await client.exec.scripts.write({ path: 'page-shot.js', content: readFileSync('page-shot.js', 'utf8'), ifNotExists: true });
 const run = await client.exec.schedules.run({ scriptPath: 'page-shot.js' });
 console.log(run.data); // status must be "ok"
+console.log((await client.files.get('/home/user/page-shots')).data);
 ```
 
 The client waits 30 s, the script may take 120 s. After a timeout do not run it again: read how it ended with `client.exec.schedules.listHistory({ scriptPath: 'page-shot.js' })`.
@@ -1492,7 +1502,7 @@ client.browser.network.conditions.set(data: BrowserNetworkConditionsSetRequest, 
 - `instanceGeneration` — Optional guard: the generation from /metadata. A mismatch is `409 INSTANCE_CHANGED`.
 
 **HTTP:** `POST /api/v1/browser/network/conditions`
-**CLI:** `hoody browser network conditions set --latency-ms <latency-ms>` (or `--download-kbps <download-kbps>` or `--upload-kbps <upload-kbps>` or `--offline <offline>` or `--reset <reset>` instead of `--latency-ms`: one of them is required)
+**CLI:** `hoody browser network conditions set --latency-ms <latency-ms>` (or `--download-kbps <download-kbps>` or `--upload-kbps <upload-kbps>` or `--offline` or `--reset` instead of `--latency-ms`: one of them is required)
 
 ---
 

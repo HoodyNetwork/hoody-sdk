@@ -1,4 +1,4 @@
-> _**HTTP skill · `terminal` namespace** · ~17,702 tokens · hoody-sdk v1.0.12_
+> _**HTTP skill · `terminal` namespace** · ~18,116 tokens · hoody-sdk v1.0.13_
 
 # `terminal` — Persistent multiplayer PTY sessions over HTTP and WebSocket
 
@@ -46,12 +46,12 @@ In a terminal of its own (a free number from 1 to 1600), where the shell keeps i
 KIT="https://${P}-${C}-terminal-100.${N}.computers.hoody.com/api/v1/terminal"
 curl -sS --fail-with-body -X POST "$KIT/create" -H 'Content-Type: application/json' \
   -d '{"terminal_id":"100","exclusive":true,"cwd":"/home/user/app"}' &&   # 409 SESSION_EXISTS: taken, use another number everywhere
-CID=$(curl -sf -X POST "$KIT/execute?terminal_id=100" -H 'Content-Type: application/json' \
+CID=$(curl -sSf -X POST "$KIT/execute?terminal_id=100" -H 'Content-Type: application/json' \
   -d '{"command":"make test","timeout":1800,"wait":false}' | jq -er .command_id) &&
-curl -sf "$KIT/result/$CID" | jq '{status, completion, exit_code, stdout}'   # ask again while status is "running" or "queued"
+curl -sSf "$KIT/result/$CID" | jq '{status, completion, exit_code, stdout}'   # ask again while status is "running" or "queued"
 ```
 
-- **Always give `POST /api/v1/terminal/execute` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124, and the command runs on. `exit_code` is the command's own only when `completion` is `marker`.
+- **Always give `POST /api/v1/terminal/execute` a `timeout` (seconds):** without one a command that prints nothing for 10 s reads as `completed` (`completion: "output_quiet"`, no exit code) while it may still be running. After the timeout the result is `timed_out` with exit code 124. A command that was running runs on (a one-off without a terminal of its own, workflow 2, is ended); one that was still waiting behind an earlier command (`started: false`) is never run. `exit_code` is the command's own only when `completion` is `marker`.
 - **No answer, or the connection dropped? Do not send the command again: it may be running.** Ask with its `command_id`. Without one, list the terminal's commands: `GET /api/v1/terminal/history/100` on the `terminal-100` host. Old results drop off that list, so a missing command or a `404` does not prove that it never ran.
 - **Still `running` and `stdout` does not grow? It may wait for an answer** ("Proceed? [Y/n]", a password). Look at the end of `stdout`, then type the answer into the terminal: `POST $KIT/write?terminal_id=100` with `{"input":"y"}`. Say yes only to what the person asked for; a password they type themselves in that terminal's page. Do not send a second command for it: that one waits for the first. Once something was typed, a command that has already timed out can no longer be cancelled by its id (409). Better: start the command so that it does not ask (`apt-get -y`).
 - `stdout_truncated: true` in the result: the output was longer than the server keeps. `stdout` holds stderr as well. For a long log write it into a file (`make test > /home/user/app/test.log 2>&1`) and read that.
@@ -62,7 +62,7 @@ curl -sf "$KIT/result/$CID" | jq '{status, completion, exit_code, stdout}'   # a
 ### 2. One short command, no terminal kept
 
 ```bash
-curl -sf -X POST "https://${P}-${C}-terminal-0.${N}.computers.hoody.com/api/v1/terminal/execute?ephemeral=true" \
+curl -sSf -X POST "https://${P}-${C}-terminal-0.${N}.computers.hoody.com/api/v1/terminal/execute?ephemeral=true" \
   -H 'Content-Type: application/json' -d '{"command":"date -u; uname -m","wait":true}' | jq '{status, exit_code, stdout}'
 ```
 
@@ -73,11 +73,11 @@ Send it to the `terminal-0` host: on any other one the command turns that termin
 ```bash
 KIT="https://${P}-${C}-terminal-101.${N}.computers.hoody.com/api/v1/terminal"
 curl -sS --fail-with-body -X POST "$KIT/create" -H 'Content-Type: application/json' -d '{"terminal_id":"101","exclusive":true}' &&   # 409 SESSION_EXISTS: taken, use another number everywhere
-curl -sf -X POST "$KIT/write?terminal_id=101" -H 'Content-Type: application/json' -d '{"input":"cat"}' &&   # starts it; cat stands for your program; enter defaults to true
-curl -sf -X POST "$KIT/wait?terminal_id=101" -H 'Content-Type: application/json' -d '{"mode":"stable","debounce_ms":500,"timeout_ms":5000}' | jq -e '.status == "stable"' &&   # stops here on "timeout"
-curl -sf "$KIT/snapshot?terminal_id=101" | jq -er '.lines[]' &&   # the screen as text
-curl -sf -X POST "$KIT/press?terminal_id=101" -H 'Content-Type: application/json' -d '{"keys":["enter"]}' &&   # all names: GET /api/v1/terminal/keys
-curl -sf -X POST "$KIT/paste?terminal_id=101" -H 'Content-Type: application/json' -d '{"text":"some text"}'   # without Enter
+curl -sSf -X POST "$KIT/write?terminal_id=101" -H 'Content-Type: application/json' -d '{"input":"cat"}' &&   # starts it; cat stands for your program; enter defaults to true
+curl -sSf -X POST "$KIT/wait?terminal_id=101" -H 'Content-Type: application/json' -d '{"mode":"stable","debounce_ms":500,"timeout_ms":5000}' | jq -e '.status == "stable"' &&   # stops here on "timeout"
+curl -sSf "$KIT/snapshot?terminal_id=101" | jq -er '.lines[]' &&   # the screen as text
+curl -sSf -X POST "$KIT/press?terminal_id=101" -H 'Content-Type: application/json' -d '{"keys":["enter"]}' &&   # all names: GET /api/v1/terminal/keys
+curl -sSf -X POST "$KIT/paste?terminal_id=101" -H 'Content-Type: application/json' -d '{"text":"some text"}'   # without Enter
 ```
 
 `POST /api/v1/terminal/wait` also waits for a text on the screen: `"mode":"regex","pattern":"text"`. A text that is already there matches at once. Read `status` in the answer: `matched` and `stable` are what you want, and a `timeout` is a `200` too. Key names: `enter`, `escape`, `arrow_down`, `ctrl+c`, `f2`, or one letter; with one unknown name no key is sent. `GET /api/v1/terminal/find` finds a `pattern` in `scope=screen` (default), `scrollback` (the lines scrolled off it) or `all`. `GET /api/v1/terminal/screenshot` makes a picture. End the terminal as in workflow 1.
@@ -90,6 +90,10 @@ curl -sf -X POST "$KIT/paste?terminal_id=101" -H 'Content-Type: application/json
 
 `GET /api/v1/system/processes`, `GET /api/v1/system/processes/{pid}`, `POST /api/v1/system/process/signal`, `GET /api/v1/system/ports`, `GET /api/v1/system/resources`, `GET /api/v1/system/displays`, `GET /api/v1/system/daemon`, `POST /api/v1/system/reboot`/`POST /api/v1/system/shutdown`. `GET /api/v1/system/processes` and `GET /api/v1/system/ports` answer in a single response with no pages (`GET /api/v1/system/processes` takes `limit`, `sort` and `filter`; `GET /api/v1/system/ports` takes `protocol=tcp|udp`, one value, omitted for both). 
 
+- **What uses the memory?** `GET /api/v1/system/processes` with `sort=memory&limit=3` gives the three biggest, biggest first; the size in bytes is `rss`. `sort` takes `cpu`, `memory`, `pid` or `name`.
+- `GET /api/v1/system/resources` counts memory inside the computer: total minus available. `GET /api/v1/computers/{id}/stats` measures from outside and can show another figure: say which one you report. `free` and `/proc/meminfo` show the computer's own memory too.
+- **Processor load:** `.cpu.usage_percent` of `GET $KIT/api/v1/system/resources`. Ask twice, 2 seconds apart, and take the second answer: it is the mean since the call before, and 0 on the first. 100 means all the processors the computer may use. Do not work it out from `user`, `system` and `idle` there, from `/proc/stat` or from the first lines of `top`: they count other computers of the server too.
+
 ### 6. Spawn a durable agent CLI (Claude Code, Codex, …) and reattach later
 
 For a program that stays open and that the person or you come back to:
@@ -98,7 +102,7 @@ For a program that stays open and that the person or you come back to:
 KIT="https://${P}-${C}-terminal-21.${N}.computers.hoody.com/api/v1/terminal"
 curl -sS --fail-with-body -X POST "$KIT/create" -H 'Content-Type: application/json' \
   -d '{"terminal_id":"21","exclusive":true,"ephemeral":false,"cwd":"/home/user/app"}' &&   # 409 SESSION_EXISTS: taken, use another number everywhere
-curl -sf -X POST "$KIT/execute?terminal_id=21" -H 'Content-Type: application/json' -d '{"command":"claude","wait":false}'
+curl -sSf -X POST "$KIT/execute?terminal_id=21" -H 'Content-Type: application/json' -d '{"command":"claude","wait":false}'
 ```
 
 The person opens the `terminal-21` URL, or attaches over the WebSocket (workflow 4); several can at once. You read and drive it with `/snapshot`, `/write`, `/press` and `/paste` (workflow 3).
@@ -114,7 +118,7 @@ The person opens the `terminal-21` URL, or attaches over the WebSocket (workflow
 KIT="https://${P}-${C}-terminal-10.${N}.computers.hoody.com/api/v1/terminal"
 curl -sS --fail-with-body -X POST "$KIT/create" -H 'Content-Type: application/json' \
   -d '{"terminal_id":"10","display":"10","exclusive":true}' &&   # 409 SESSION_EXISTS: taken, use another number everywhere
-curl -sf -X POST "$KIT/execute?terminal_id=10" -H 'Content-Type: application/json' -d '{"command":"gimp &","wait":true}' &&
+curl -sSf -X POST "$KIT/execute?terminal_id=10" -H 'Content-Type: application/json' -d '{"command":"gimp &","wait":true}' &&
 echo "https://${P}-${C}-display-10.${N}.computers.hoody.com"   # the link; give it once the window is there
 ```
 
@@ -133,11 +137,11 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 
 ## Quirks & gotchas
 
-- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as the terminal's configured user, which may be root (a daemon program's terminal runs as that program's `user`): read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with a login as that user. For wider audiences, gate the computer (§ How to gate: an auth group via `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password`, `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` or `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`, and that group's access to `terminal`; a password group is then enough for `terminal`, everybody without the password gets 401; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
-- **A command is not typed into a program somebody has open in that terminal** (an editor, a Python prompt, a y/n question): the answer is `409 PROGRAM_IN_FRONT` and nothing runs. Two cases cannot be seen and still take the command as input: a session over SSH, and a question of `sh` or `dash`. An entry that waits for more after Enter (an open quote) swallows the command, which then does not run. For a script use `ephemeral=true` on the `terminal-0` host. The `terminal-1` host is the terminal the Hub opens. Leave the number out: `ephemeral=true` on a numbered host is refused with `409`, and nothing runs, when somebody has opened that terminal or it has a display; any other terminal is turned into a throwaway session that runs the command. A throwaway session's result can be read for 5 minutes (`GET /api/v1/terminal/result/{command_id}` on the `terminal-0` host), and its commands get 600 s unless you give a `timeout`. Commands on one terminal run one after the other, and the time in the queue counts against each `timeout`: behind a command that hangs, later ones can time out without ever running.
+- **Sharing a terminal URL = handing out a shell.** A `terminal-N` kit URL (or any alias pointed at it) lets anyone who can render it run arbitrary commands as any user of the computer, root included, whatever user the terminal was made with: read env / tokens / vault, exfiltrate files, install backdoors, mutate state. Capability-token semantics treat the URL itself as the credential — there is no per-recipient gate beyond what's configured in `computers.proxy`. Share only with people you'd trust with root on this computer. For wider audiences, gate the computer (§ How to gate: an auth group via `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/password`, `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/token` or `PUT /api/v1/computers/{id}/proxy/permissions/groups/{groupName}/ip`, and that group's access to `terminal`; a password group is then enough for `terminal` (401 without the password), except for those whom another group already lets in, also by `*`: read the rules first; a token or IP group restricts nothing until `default: 'deny'`, which closes every other link of the computer without a grant of its own too), set an alias `expires_at`, watch `proxyLogs`, and prefer a constrained `exec` script over a live PTY (a `display` URL is no read-only alternative: its readonly setting is client-side only, and its holder can still send input).
+- **A command is not typed into a program somebody has open in that terminal** (an editor, a Python prompt, a y/n question): the answer is `409 PROGRAM_IN_FRONT` and nothing runs. Three cases are not refused and still take the command as input: a session over SSH, a question of `sh` or `dash`, and a program the terminal itself was started with, while nobody has typed there yet. An entry that waits for more after Enter (an open quote) swallows the command, which then does not run. For a script use `ephemeral=true` on the `terminal-0` host. The `terminal-1` host is the terminal the Hub opens. Leave the number out: `ephemeral=true` on a numbered host is refused with `409`, and nothing runs, when somebody has opened that terminal or it has a display; any other terminal is turned into a throwaway session that runs the command. A throwaway session's result can be read for 5 minutes (`GET /api/v1/terminal/result/{command_id}` on the `terminal-0` host), and its commands get 600 s unless you give a `timeout`. Commands on one terminal run one after the other, and the time in the queue counts against each `timeout`: behind a command that hangs, later ones can time out without ever running.
 - `terminal_id` is numeric, **1–9999**. By default, **1601–4500 backs `desktop-N` (terminal 1600+N), 4501–5000 backs `agent-N` (4500+N, refused on a `terminal-N` host), 5001–7999 is the ephemeral band and 8001–9999 holds the program terminals that hoody-run and the Hub open**; the desktop and agent bands are defaults. Pin manual ids in 1–1600.
 - `terminal_id=0` (the `terminal-0` host) only starts a new ephemeral session. A WebSocket connection naming zero without `ephemeral=true` is refused rather than attached to terminal 1, and `GET /api/v1/terminal/raw` on terminal zero answers `400 TERMINAL_ID_ZERO`: use the terminal id returned for the session and its `terminal-N` host.
-- **Display pairing.** `POST /api/v1/terminal/create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `POST /api/v1/terminal/execute` differs: a session it has to create is configured from the request URL, where `display=N` (or its alias `display_id=N`) sets `DISPLAY=:N` — and on a `terminal-N` host that parameter is supplied for you, so a session first created that way already renders on `:N`. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
+- **Display pairing.** `POST /api/v1/terminal/create` builds the session's `DISPLAY` from its `display` field and ignores any `display` in the request URL, so it has no automatic `terminal_id=N ⇒ DISPLAY=:N` mapping — pass `display` explicitly (either `"N"` or `":N"` — the kit normalises a bare number to `:N`). `POST /api/v1/terminal/execute` differs: a session it has to create on a `terminal-N` host always gets `DISPLAY=:N`, whatever display you send: for another display use `POST /api/v1/terminal/create` first. `ephemeral=true` still strips it, and an already-running session keeps the `DISPLAY` it spawned with. The `display-N` kit URL surface is independent of session id.
 - `ephemeral=true` strips `DISPLAY`, skips display/dbus init — X11 won't render.
 - `defer_pid` does not wait for the command to finish even with `wait=true` (session setup and display readiness can still delay the response, see the `wait=false` note below); queues until the named PID exits and is reaped by its parent (TUI-safe), for at most `defer_timeout_ms` (60000 ms default) — on expiry the command never runs (an exited but unreaped process counts as still running).
 - **`/execute` body field is `command` (NOT `cmd`); request fails `400 Missing 'command' field` if you send `cmd`. The value is plain UTF-8, not base64; only the URL-form `?cmd=<base64>` is base64-decoded.** Local PTY commands normally run from staged files through a short shell line, so `stdout` holds only what the command printed. SSH commands, and eligible local commands when staging is unavailable, use typed framing; commands requiring staging fail if it is unavailable.
@@ -185,18 +189,18 @@ A daemon program configured with `terminal_id: N` runs on terminal N's PTY, and 
 ```bash
 KIT="https://${P}-${C}-terminal-102.${N}.computers.hoody.com"
 # Create the session (leave this out for one you already have):
-curl -sS --fail-with-body -X POST "$KIT/api/v1/terminal/create" -H 'Content-Type: application/json' \
-  -d '{"terminal_id":"102","exclusive":true}' || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+WS=; curl -sS --fail-with-body -X POST "$KIT/api/v1/terminal/create" -H 'Content-Type: application/json' \
+  -d '{"terminal_id":"102","exclusive":true}' &&   # 409 SESSION_EXISTS: taken, use another id here and below
 WS=$(echo "$KIT" | sed 's|^https://|wss://|')
 # Stream live: send the dimensions message first, then keep the socket open:
-{ printf '%s\n' '{"columns":120,"rows":30}'; sleep 3600; } \
+[ -n "$WS" ] && { printf '%s\n' '{"columns":120,"rows":30}'; sleep 3600; } \
   | websocat --protocol tty "$WS/api/v1/terminal/ws?terminal_id=102&readonly=true" &
-# Drive from another shell — output appears on the WS reader:
-curl -sX POST "$KIT/api/v1/terminal/write?terminal_id=102" \
+# Drive it from this same shell, the reader runs in the background:
+[ -n "$WS" ] && curl -sS -X POST "$KIT/api/v1/terminal/write?terminal_id=102" \
   -H 'Content-Type: application/json' -d '{"input":"echo VIA_WRITE"}'   # enter defaults to true
 ```
 
-`readonly=true` blocks input from this client only; other attached clients keep their write rights. Cleanup: `DELETE /api/v1/terminal/{terminal_id}`.
+`readonly=true` blocks input from this client only; other attached clients keep their write rights. Cleanup, only for a terminal that you created: `DELETE /api/v1/terminal/{terminal_id}`.
 
 ### 2. Computer introspection — processes, ports, resources, displays, daemon-config
 
@@ -204,15 +208,17 @@ curl -sX POST "$KIT/api/v1/terminal/write?terminal_id=102" \
 
 ```bash
 KIT="https://${P}-${C}-terminal-1.${N}.computers.hoody.com"
-curl -sf "$KIT/api/v1/system/resources"          | jq '{used_pct: .memory.used_percent, load: .cpu.load_1min}'
-curl -sf "$KIT/api/v1/system/processes?limit=5"  | jq '.processes[] | {pid, name, cpu_percent}'
-curl -sf "$KIT/api/v1/system/ports"              | jq '.[] | {port, pid, program, user, hoody_kit}'   # hoody_kit true: a program of Hoody, do not end it
-curl -sf "$KIT/api/v1/system/displays"           | jq '.[] | {display, user, connected_clients}'
-curl -sf "$KIT/api/v1/system/daemon"             | jq '.[] | {name, enabled}'
-curl -sf "$KIT/api/v1/system/processes/1"        | jq '{pid, name, cmdline}'
+curl -sSf "$KIT/api/v1/system/resources"          | jq '{used_pct: .memory.used_percent, load: .cpu.load_1min}'
+curl -sSf "$KIT/api/v1/system/processes?limit=5"  | jq '.processes[] | {pid, name, cpu_percent}'
+curl -sSf "$KIT/api/v1/system/ports"              | jq '.[] | {port, pid, program, user, hoody_kit}'   # hoody_kit true: a program of Hoody, do not end it
+curl -sSf "$KIT/api/v1/system/displays"           | jq '.[] | {display, user, connected_clients}'
+curl -sSf "$KIT/api/v1/system/daemon"             | jq '.[] | {name, enabled}'
+curl -sSf "$KIT/api/v1/system/processes/1"        | jq '{pid, name, cmdline}'
 ```
 
-Warning: `POST /api/v1/system/reboot` and `POST /api/v1/system/shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer.
+The port list leaves out a server that listens only on `127.0.0.1` or `::1`. A port that is missing there may still be in use; on a default computer a server on `127.0.0.1` also answers at the port's public address.
+
+Warning: `POST /api/v1/system/reboot` and `POST /api/v1/system/shutdown` exist on the same surface — call them only when the person asks for exactly that: they stop every process, every session and all unsaved work on the computer. With a delay the answer comes at once and the computer goes off later; its status can still say `running` for several minutes after that, and after a shutdown it stays off until somebody starts it.
 
 ### 3. SSH session through the terminal kit
 
@@ -230,11 +236,11 @@ curl -sS --fail-with-body -X POST "$KIT/api/v1/terminal/create" \
     "ssh_user":"deploy",
     "ssh_port":"22",
     "ssh_password":"<ssh-password>"
-  }' || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+  }' &&   # 409 SESSION_EXISTS: taken, use another id here and below
 # Then drive it like any other PTY (body `command` is raw UTF-8):
-CID=$(curl -sf -X POST "$KIT/api/v1/terminal/execute?terminal_id=11" \
+CID=$(curl -sSf -X POST "$KIT/api/v1/terminal/execute?terminal_id=11" \
   -H 'Content-Type: application/json' -d '{"command":"hostname; whoami","timeout":60}' | jq -er .command_id) &&
-curl -sf "$KIT/api/v1/terminal/result/$CID" | jq '{status, completion, exit_code, stdout}'   # ask again while status is "running" or "queued"
+curl -sSf "$KIT/api/v1/terminal/result/$CID" | jq '{status, completion, exit_code, stdout}'   # ask again while status is "running" or "queued"
 ```
 
 An SSH session always answers `POST /api/v1/terminal/execute` asynchronously, even with `wait: true`: read `command_id` from the response and poll `GET /api/v1/terminal/result/{command_id}`. 
@@ -243,7 +249,7 @@ An SSH session always answers `POST /api/v1/terminal/execute` asynchronously, ev
 
 **Without that user, the identity of the other host is not checked** unless you give its key as `ssh_host_key` (base64 of `ssh-ed25519 AAAA…` without the comment and the line end). With that user and no key, a host seen for the first time is accepted and remembered, and one that shows another key later is refused. With the key, only that key is accepted, with or without the user. Give the key before you send a password over a network you do not trust.
 
-To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
+To route the SSH connection through a SOCKS5 proxy, keep `ssh_host` and `ssh_user` and add `socks5_host` / `socks5_port` (in a JSON body the port is a string, `"1081"`: a number is ignored and 1080 is used; plus `socks5_user` / `socks5_pass` if the proxy needs credentials); SOCKS5 fields without `ssh_host` and `ssh_user` are rejected. Common 400 config-error triggers: `ssh_user` without `ssh_host`, `socks5_port` out of range; `ssh_password` and `ssh_key` may be sent together (no mutual-exclusion error).
 
 ### 4. `defer_pid` — schedule a command to run after a parent process exits
 
@@ -255,7 +261,7 @@ KIT="https://${P}-${C}-terminal-60.${N}.computers.hoody.com"
 PARENT_PID=      # that pid; for one that does not exist the command runs at once
 : "${PARENT_PID:?}"   # stops here while it is empty
 curl -sS --fail-with-body -X POST "$KIT/api/v1/terminal/create" -H 'Content-Type: application/json' \
-  -d '{"terminal_id":"60","exclusive":true}' || exit 1   # 409 SESSION_EXISTS: taken, use another id here and below
+  -d '{"terminal_id":"60","exclusive":true}' &&   # 409 SESSION_EXISTS: taken, use another id here and below
 # waits up to 30 minutes for the build, then gives the tests up to 30 minutes:
 curl -sX POST "$KIT/api/v1/terminal/execute?terminal_id=60&defer_pid=$PARENT_PID&defer_timeout_ms=1800000" \
   -H 'Content-Type: application/json' \
@@ -270,7 +276,7 @@ curl -sX POST "$KIT/api/v1/terminal/execute?terminal_id=60&defer_pid=$PARENT_PID
 
 ```bash
 KIT="https://${P}-${C}-terminal-100.${N}.computers.hoody.com"
-curl -sf "$KIT/api/v1/system/processes?filter=sleep" | jq '.processes[] | {pid, ppid, user, cmdline}'
+curl -sSf "$KIT/api/v1/system/processes?filter=sleep" | jq '.processes[] | {pid, ppid, user, cmdline}'
 PID=''   # replace '' only with the pid verified above as your command
 [[ $PID =~ ^[1-9][0-9]*$ ]] && curl -sX POST "$KIT/api/v1/system/process/signal" \
   -H 'Content-Type: application/json' \

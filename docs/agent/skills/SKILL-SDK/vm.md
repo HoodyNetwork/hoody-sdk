@@ -1,4 +1,4 @@
-> _**SDK skill · `vm` namespace** · ~10,342 tokens · hoody-sdk v1.0.12_
+> _**SDK skill · `vm` namespace** · ~10,500 tokens · hoody-sdk v1.0.13_
 
 # `vm` — virtual machines inside a computer: lifecycle, media, snapshots
 
@@ -65,7 +65,7 @@ An answer of `client.vm.vms.get` without `progress` (the service restarted since
 ### 2. Start, stop and check
 
 - After an accepted `client.vm.vms.start`, poll `client.vm.vms.get` until `state` is `Running` or `Failed`. A refusal is in the answer's `error`, with the code at `error.error.code` (missing KVM, memory, TPM, audio, display), even while `state` reads `Starting`; a wrong state, an operation in progress, an orphaned VM or a full share quota are 409 / 507 errors. A failure after the start shows as `state: Failed` with a prose `reason` and, when the cause is known, the same nested `error`.
-- `client.vm.vms.stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `client.vm.vms.forceStop` does not wait. What a guest that is forced off or reset has not saved is lost.
+- `client.vm.vms.stop` asks the guest to power down and forces it off after the VM's `stop_grace_seconds`, 30 seconds when not set (`grace_seconds`, 5 to 900, sets it for this stop); `state` then goes from `Stopping` to `Stopped`. `client.vm.vms.forceStop` does not wait. What a guest that is forced off or reset has not saved is lost. The answer of a pause or resume can still show the state before: read the VM again until it says `Paused` or `Running`.
 
 ### 3. Restore point, and back to it
 
@@ -90,7 +90,7 @@ if (again.error) throw new Error(JSON.stringify(again.error));
 
 1. `client.vm.snapshots.create` on the stopped VM, then `client.vm.snapshots.export.create`: it answers with the artifact's sha256, size and part size. Fetch every part with `client.vm.snapshots.export.getPart`.
 2. On the other computer `client.vm.imports.create`, `client.vm.imports.uploadPart` for each part, `client.vm.imports.finalize` (same rules as an image upload, workflow 5).
-3. `client.vm.vms.create` with a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
+3. `client.vm.vms.create` with a `name`, a `snapshot-artifact` source naming that sha256, plus memory (`memory_mib`), CPUs (`vcpus`) and `bus` (`virtio` or `sata`, the bus the guest was installed on): the artifact records none of them. What the VM had of `display`, `ports`, `autostart`, `disk_bps`, `disk_iops`, `share_quota_bytes` and `stop_grace_seconds` is not in it either: give it again, or it is gone without a warning. `console_input: false` too: a serial console that only showed text takes input on the new VM otherwise, for good. The files in its `share/` folder and the attached `cdroms` do not come along either: copy the files over before the old VM is deleted, and bring the images to the new computer and attach them again. When it has a sound card it needs a display too, else 400 `SpecInvalid`. With TPM state (every Windows 11 guest, and most VMs created without `os`) it also needs `duplicate_tpm_identity: true` in the source, which clones the TPM identity.
 
 ### 5. Install from an image you upload
 

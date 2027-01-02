@@ -1,4 +1,4 @@
-> _**CLI skill · `notifications` namespace** · ~10,286 tokens · hoody-sdk v1.0.12_
+> _**CLI skill · `notifications` namespace** · ~10,421 tokens · hoody-sdk v1.0.13_
 
 # `notifications` — Trigger and consume desktop notifications inside a computer
 
@@ -64,7 +64,7 @@ Whoever has this address can read, send and dismiss this computer's notification
 - **Android, or a desktop browser:** open the address, tap **Enable** under "Alerts on this device" and allow notifications.
 - **iPhone or iPad (iOS 16.4 or later):** open it in Safari, Share, **Add to Home Screen**, open the page from the new icon, then tap **Enable**. A plain Safari tab cannot receive alerts.
 - A device that was set up before for one display only: tap **Get alerts for all displays instead**.
-- The page can be closed afterwards. To stop: **Turn off on this device** on the same page.
+- The page can be closed afterwards. To stop: **Turn off on this device** on the same page, then close it.
 
 Then check it and send a test:
 
@@ -103,13 +103,13 @@ Bring back what was dismissed for one display (what was dismissed without a disp
 - **The live stream.** `hoody notifications stream` takes `displays`: `"all"`, `"*"`, or a comma list of 1–5-digit IDs (each may carry a leading `:`). WS if `Upgrade`; else SSE (`connected`, 15 s `heartbeat`, `notification`, and `resync` when the subscriber fell behind; WS sends `resync` too). `displays` is required for SSE; a WS connection without it receives no notification messages until it subscribes (the Ping and `heartbeat` still arrive). Over WS the kit sends, once per heartbeat interval (default 30 s), a protocol Ping plus the same JSON `heartbeat` message (`{"type":"heartbeat","timestamp":…}`). WS clients send `{"type":"subscribe"|"unsubscribe","displays":[...]}`.
 - **Icons.** `hoody notifications list` → pick an entry with `has_icon: true` → take the last path segment of its `icon_url` as `iconId` → `hoody notifications icons get`. Honours `If-None-Match`/`If-Modified-Since`. At present no entry has an icon: the computer keeps the picture of an alert under a name this kit does not find, so `has_icon` is always `false`.
 - **How an alert reaches a device.** A display the kit cannot start answers `503`. The kit hands the alert to the display's `notify-send`; the entry then reaches the notification history, which the kit watches. The kit broadcasts each new row on its stream and attempts a Web Push to the enrolled devices whose display filter includes that display; a device in a failure cooldown, or past the push queue's capacity, is skipped, and a device that receives it shows an OS notification. It works in Android browsers, desktop Chrome, Edge and Firefox (while the browser app runs) and Safari on macOS 13 or later. For an alert that must not be missed, the notification history stays the source of truth: read it back.
-- **Enrolled devices.** In `hoody notifications push subscriptions list` each row has the device's push service, the page origin and its count of failed deliveries. `hoody notifications push test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `hoody notifications push subscriptions delete` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page. A device enrolls from the kit page, which registers the browser's own push subscription; there is no CLI command to enroll one. CLI: `hoody notifications push subscriptions list`, `hoody notifications push test [--subscription-id <id>]`, `hoody notifications push subscriptions delete <id>` (it asks first; `-y` only after the person's yes).
+- **Enrolled devices.** In `hoody notifications push subscriptions list` each row has the device's push service, the page origin and its count of failed deliveries. `hoody notifications push test` (optional `subscriptionId`) sends a test alert, to one device or, without `subscriptionId`, to all, and reports `accepted` / `failed` / `removed` / `pending`; `accepted` means the push service took it, not that the device showed it. `hoody notifications push subscriptions delete` with a subscription `id` removes that device's push registration (only when the person asks for it: you cannot enroll it again), but the kit page enrolls the device again the next time it loads there with notification permission granted; to keep a device off, use **Turn off on this device** under **Alerts on this device** on the page and close the page: while it is open it still shows alerts. A device enrolls from the kit page, which registers the browser's own push subscription; there is no CLI command to enroll one. CLI: `hoody notifications push subscriptions list`, `hoody notifications push test [--subscription-id <id>]`, `hoody notifications push subscriptions delete <id>` (it asks first; `-y` only after the person's yes).
 - Kit slug is `n`; use `n-N` in kit URLs.
 - `dismiss.notificationIds` takes 1–1000 entries; non-integer ones are silently dropped (`[12,"13"]` dismisses only `12`; errors in Example 4). A scope holds at most 10,000 dismissed ids; a request past that is a `400` and changes nothing. `displayId` strips leading `:`.
 - `hoody notifications send` limits: `summary` ≤200 and `body` ≤1000 by default, `category` ≤50, `expire_time` 0–300000 ms (0: never expires); `urgency` ∈ `low|normal|critical`; `display` 1–40000.
 - `list.display` is one display number, a comma list of them (`2,3`) or `all`; `connect.displays` accepts `all`, `*`, or a comma list of 1–5-digit IDs, each optionally `:`-prefixed (`1000` and `20001` are valid; 6+ digits rejected).
 - `--limit N` caps the total items returned; only a forward start (`--since`, `--after-id`, `--cursor`) walks pages (CLI ceiling 10,000, at most 1000 items per request), and without one a single request returns the newest `min(N, 1000)` entries; forward start points `since`/`after_id`, continuation `cursor` (a `next_cursor` value; not combinable with `since`/`after_id`); `username`/`session` 1–100 ASCII alnum.
-- `username`/`session` are owner filters, with specific displays and with `all`: only history files named for that owner are read (`<username>-<session>-notifications.json`, `<username>-display-<N>-notifications.json`), so the generic `display-<N>`/`user-<N>` history is excluded. A `session` filter also excludes the `<username>-display-<N>` files, which carry no session. The display selection still filters the rows read.
+- `username`/`session` are owner filters, with specific displays and with `all`: only history files named for that owner are read (`<username>-<session>-notifications.json`, `<username>-display-<N>-notifications.json`), so the generic `display-<N>` history is excluded. `user-<N>-notifications.json` is session `<N>` of the account `user`; an older service excludes it too. A `session` filter also excludes the `<username>-display-<N>` files, which carry no session. The display selection still filters the rows read.
 - Dismissal scope on `hoody notifications list`: every returned row is checked against the global dismissals and against its own display's scoped dismissals, for one display, a multi-display list (`2,3`) and `all` alike. A dismissal scoped to `:2` hides that id on `:2` everywhere it is listed; the same id on `:3` stays visible. A dismissal without `displayId` also hides the next alert with that id on another display. A dismissal covers the notification and its later updates (a progress display, for example): they are missing from the lists and do not reach the phones. When the display's notification service restarts, the numbers start again: a new alert that gets a dismissed number is listed and pushed, and needs its own dismissal.
 - `iconId` ext whitelist `jpg|jpeg|png|webp|avif|gif|bmp`; traversal rejected.
 - WS: per-IP caps, origin allow-list, closes at a heartbeat tick when two heartbeats have gone by with no inbound frame of any kind (a Pong, Ping, text or binary frame resets the count).
@@ -187,11 +187,11 @@ hoody --computer "$C" notifications send --display-id 2 \
 
 ### 4. Dismiss a list of notifications, scoped to one display
 
-**Goal:** after handling a batch of toasts in your UI, hide them on display `:2` without affecting display `:3`. Dismiss only entries you sent, or ones the person asked you to clear: the example takes the ones of Example 1 by their `category`. Warning: Send `notificationIds` as **integers** — non-integer elements are dropped. An empty array returns `400 "notificationIds must be a non-empty array of integers"`; a non-empty array with no valid integer returns `400 "notificationIds must contain valid integer IDs"`. Warning: Scoped dismiss (with `displayId`) hides those ids on display `:2` only: the rows disappear from `GET /api/v1/notifications/2`, `GET /api/v1/notifications/2,3` and `GET /api/v1/notifications/all` alike, while entries on `:3` that share an id stay visible. To hide an id on every display, omit `displayId` (Example 5 shows how to undo it: `hoody notifications restore` without `displayId` clears every scope).
+**Goal:** after handling a batch of toasts in your UI, hide them on display `:2` without affecting display `:3`. Dismiss only entries you sent, or ones the person asked you to clear: the example takes the ones of Example 1 by their `category`. Ids start again after a restart: when another entry of the same display that is not yours has the same id, older or newer, leave that id out, or it is hidden too (the example does that for the last 1000 entries). Warning: Send `notificationIds` as **integers** — non-integer elements are dropped. An empty array returns `400 "notificationIds must be a non-empty array of integers"`; a non-empty array with no valid integer returns `400 "notificationIds must contain valid integer IDs"`. Warning: Scoped dismiss (with `displayId`) hides those ids on display `:2` only: the rows disappear from `GET /api/v1/notifications/2`, `GET /api/v1/notifications/2,3` and `GET /api/v1/notifications/all` alike, while entries on `:3` that share an id stay visible. To hide an id on every display, omit `displayId` (Example 5 shows how to undo it: `hoody notifications restore` without `displayId` clears every scope).
 
 ```bash
-IDS=$(hoody --computer "$C" notifications list 2 --limit 50 -o json \
-  | jq -r '[.data.notifications[] | select(.category=="ci-build") | .id] | join(",")')
+IDS=$(hoody --computer "$C" notifications list 2 --limit 1000 -o json \
+  | jq -r '[.data.notifications | group_by(.id)[] | select(all(.category=="ci-build")) | .[0].id] | join(",")')
 if [ -n "$IDS" ]; then   # an empty list is refused
   hoody --computer "$C" notifications dismiss \
     --display-id 2 --notification-ids "$IDS"
@@ -234,13 +234,14 @@ The CLI takes the cursor as `--cursor <next_cursor>`.
 ```bash
 KIT="https://${P}-${C}-n-1.${N}.computers.hoody.com"
 # First read: the newest page. Keep its next_cursor (null only when nothing is listed).
-CUR=$(curl -sf "$KIT/api/v1/notifications/all?limit=50" | jq -r '.data.next_cursor // empty')
+FIRST=$(curl -sSf "$KIT/api/v1/notifications/all?limit=50") &&
+CUR=$(jq -r '.data.next_cursor // empty' <<<"$FIRST") &&
 # Each poll: follow next_cursor while has_more; every page is the OLDEST rows past the cursor.
 while :; do
   if [ -n "$CUR" ]; then
-    PAGE=$(curl -sfG "$KIT/api/v1/notifications/all" --data-urlencode "cursor=$CUR" --data-urlencode "limit=1000")
+    PAGE=$(curl -G -sSf "$KIT/api/v1/notifications/all" --data-urlencode "cursor=$CUR" --data-urlencode "limit=1000")
   else
-    PAGE=$(curl -sfG "$KIT/api/v1/notifications/all" --data-urlencode "since=0" --data-urlencode "limit=1000")
+    PAGE=$(curl -G -sSf "$KIT/api/v1/notifications/all" --data-urlencode "since=0" --data-urlencode "limit=1000")
   fi || { echo "page request failed (a 429 waits for Retry-After); resume from cursor $CUR" >&2; break; }
   echo "$PAGE" | jq -c '.data.notifications[]'   # handle the rows (oldest first)
   CUR=$(echo "$PAGE" | jq -r '.data.next_cursor // empty')
@@ -268,6 +269,7 @@ hoody --computer "$C" notifications list 2 \
 # This loop does not read Retry-After, so on a 429 it waits out the default 60 s window and resends
 # the SAME alert; any other error, or a 429 on the last try, stops with a nonzero exit.
 # Every one of these alerts also rings on every enrolled device: do not run it as a test.
+(
 for i in $(seq 1 50); do
   sent=0
   for try in 1 2 3 4 5; do
@@ -277,6 +279,7 @@ for i in $(seq 1 50); do
   done
   [ "$sent" = 1 ] || { echo "alert burst-$i not delivered: $err" >&2; exit 1; }
 done
+)
 ```
 
 ### 11. Notify a human on their phone / desktop / watch (remote operator alert)
@@ -295,7 +298,7 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 |---|---|---|---|---|
 | `hoody notifications dismiss` | write | Dismiss notifications | `notifications.dismiss` | `hoody notifications dismiss --display-id 1 --notification-ids 10` |
 | `hoody notifications health` | read | Service health check | `notifications.kit.getHealth` | `hoody notifications health` |
-| `hoody notifications icons get` | read | Get notification icon | `notifications.icons.get` | `hoody notifications icons get 6_10_1749024932903.png --if-none-match 'W/"1a2b-5f3c"'` |
+| `hoody notifications icons get` | read | Get notification icon | `notifications.icons.get` | `hoody notifications icons get 6_10_1749024932903.png --if-none-match 'W/"1a2b-5f3c"' --out-file <out-file>` |
 | `hoody notifications list` | read | Get notifications for specified display(s) | `notifications.list` | `hoody notifications list 1 --limit 100 --since 1672531200000` |
 | `hoody notifications metrics` | read | Prometheus-compatible metrics endpoint | `notifications.kit.getMetrics` | `hoody notifications metrics` |
 | `hoody notifications open` | action | Open the Notifications kit service in your browser |  | `hoody notifications open` |
@@ -303,7 +306,7 @@ Commands that ask before they act stand here without `-y`. Run like that by a sc
 | `hoody notifications push subscriptions delete` | destructive | Stop push alerts to one subscribed device | `notifications.push.subscriptions.delete` | `hoody notifications push subscriptions delete q3F0b2tVc2VyQWdlbnQxMg` |
 | `hoody notifications push subscriptions list` | read | List the devices subscribed to push alerts | `notifications.push.subscriptions.list` | `hoody notifications push subscriptions list` |
 | `hoody notifications push test` | action | Send a test push alert to one subscribed device, or to all | `notifications.push.test` | `hoody notifications push test --subscription-id q3F0b2tVc2VyQWdlbnQxMg` |
-| `hoody notifications restore` | destructive | Clear dismissed notifications | `notifications.restore` | `hoody notifications restore --display-id 1` |
+| `hoody notifications restore` | destructive | Show dismissed notifications again: those of one display, or without --display-id every dismissed one | `notifications.restore` | `hoody notifications restore --display-id 1` |
 | `hoody notifications send` | write | Trigger a new desktop notification | `notifications.send` | `hoody notifications send --body 'This is a test message from the API.' --category test-api --display-id 1 --summary 'Test Notification'` |
 | `hoody notifications stream` | read | Follow new notifications as they arrive (Server-Sent Events) | `notifications.stream` | `hoody notifications stream` |
 

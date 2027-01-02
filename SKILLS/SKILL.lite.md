@@ -1,8 +1,8 @@
-> _**compact tier-0 skill (always-loaded by agents)** · ~5,865 tokens · hoody-sdk v1.0.12_
+> _**compact tier-0 skill (always-loaded by agents)** · ~6,067 tokens · hoody-sdk v1.0.13_
 
-# Hoody is where you build and host what the person asked for: on their Hoody computer, not on a laptop
+# Hoody is where you build and host what the person asked for: on their Hoody computer, not on their own device
 
-**Do every step on the person's Hoody computer with `hoody -c <computer>`; that works from a laptop and from inside. On a laptop without a sign-in, stop and ask for it. Build, install and measure nothing there but the `hoody` command, unless the person asks for something on the laptop itself, such as a bug in the code there.**
+**Do every step on the person's Hoody computer with `hoody -c <computer>`; that works from their own device and from inside. On their own device without a sign-in, stop and ask for it. Build, install and measure nothing there but the `hoody` command, unless the person asks for something on that device itself, such as a bug in the code there.**
 
 **You already run on a Hoody computer (`/hoody/storage` exists)?** Work right here, no sign-in needed for that.
 
@@ -61,16 +61,17 @@ Existing account: browser sign-in first; if it fails, stalls or is refused, a to
 
 A **free-tier server + default computer** are normally auto-provisioned on
 signup (while free servers are invite-only, first `POST /api/v1/users/me/redeem-invite`).
-After login it may still be provisioning: poll `computers.list()` until it is `running`.
+After login it may still be provisioning: poll `computers.list()` until it is `running`; stopped, paused or none after two minutes: stop and follow Step 2 of `https://hoody.com/SKILLS/ONBOARDING.md`.
 
 ### 2. List + create computers
 
 ```typescript
+// Outside an exec script first: import { HoodyClient } from 'hoody-sdk'; const hoody = new HoodyClient({ baseURL: 'https://api.hoody.com', token: process.env.HOODY_TOKEN! });
 const cs = await hoody.api.computers.listAll();  // every row, as a bare array (rows added or removed mid-walk can be skipped or repeated; list() = 50 newest, in .data.computers)
 const def = cs.find(c => c.is_default);
 // List rows: a computer's name is `name`; a project's name is `alias` (hoody.api.projects.list() → .data.projects)
 // Additional computer with dev_kit:
-// Fast create: no computer_image, no kit turned off. Otherwise it is built from scratch, which can take several minutes.
+// Fast create: no computer_image, no kit turned off, and a ready-made one in stock. Otherwise it is built from scratch, which can take several minutes.
 const c = await hoody.api.computers.create(projectId, {
   server_id, name: 'box-1', hoody_kit: true, dev_kit: true,
 });
@@ -131,11 +132,11 @@ if (!ok) throw new Error('not working: read the program status and log');
 |---|---|---|
 | Script, webhook, automation or worker, or an API the person asked to have on Hoody Exec | **`exec`** | Bun: write a `.js`/`.ts`, the file *is* the webhook URL |
 | Ordinary site, page, app or API the person will open; any long-running service | **`daemon`** | A registered program: logs kept, restart after a crash |
-| One-shot script to run *now* and forget | **`terminal`** (ephemeral) | No service lifecycle needed; output comes back in the response. To keep the logs after it exits: `daemon.ephemeralPrograms` |
+| One-shot script to run *now* and forget | **`terminal`** (ephemeral) | No service lifecycle needed; output comes back in the response. To read its exit code and logs for 10 minutes after it ends: `daemon.ephemeralPrograms` |
 | Site or app that goes online for good | **`daemon`** + **`api.addresses`** | A codebase run under `daemon`, at `https://<name>.hoody.link/` |
 | Expose something on **their own device** to the world via the computer | **`tunnel`** | Reverse tunnel; its URL is on the computer's own host |
 
-To gate a URL → `computers.proxy` in `api`: a password group with access to it is enough (for `http` it also closes every port you do not list); token, IP and JWT groups also need `default: 'deny'`, which closes every other link without a grant of its own, the owner's included. An address or an alias (`addresses`, `proxy.aliases` in `api`) hides the ids, but is no gate. YOLO mode and trust grants are no yes to going online or to a change of access.
+To gate a URL → `computers.proxy` in `api`: a password group with access to it is enough (for `http` it also closes every port up to 60000 you do not list), but a group that already opens it, also by `*`, still does without the password: read the rules first; token, IP and JWT groups also need `default: 'deny'`, which closes every other link without a grant of its own, the owner's included. An address or an alias (`addresses`, `proxy.aliases` in `api`) hides the ids, but is no gate. YOLO mode and trust grants are no yes to going online or to a change of access.
 
 ## The 21 namespaces (one-liners)
 
@@ -158,7 +159,7 @@ To gate a URL → `computers.proxy` in `api`: a password group with access to it
 | `curl` | Full HTTP client gateway (cookie sessions, jobs, schedules) + **REST-as-GET-URL bridge** (turn any HTTP call into a GET URL) — also where transport-level errors (timeouts, TLS, connection failures) belong |
 | `pipe` | Zero-storage streaming HTTP rendezvous (fan-out, live video, no disk) |
 | `proxyLogs` | **"Who hit my service?"** — *access logs* for `-http-N` ports (`daemon`/`exec` stdout lives elsewhere). |
-| `tunnel` | Hoody-native tunnels: EXPOSE an HTTP service of their device publicly, PULL a TCP port of it onto computer loopback |
+| `tunnel` | Hoody-native tunnels: EXPOSE an HTTP service of their device publicly, PULL a TCP port of it onto computer loopback, use their Android phone over `adb` |
 | `watch` | **"Notify me when files change"** — Linux inotify file-change streams (`created`/`modified`/`removed`/`renamed` events) with replay. Use for *reactive* workflows on `/home/user` paths. |
 | `notifications` | **Reach the human operator remotely** — the agent sends a notification and it reaches the devices where the user enabled alerts, best effort (the user opens `{P}-{C}-n-1.{N}.computers.hoody.com/?displays=all` once per device and taps Enable); also drives computer X11 desktop toasts |
 | `notes` | **Knowledge notebooks** — Notion-style collaborative pages (sections, pages, structured databases, attachments). NOT for executing code; to run code or notebooks use `terminal` / `daemon`. |
@@ -197,7 +198,7 @@ To gate a URL → `computers.proxy` in `api`: a password group with access to it
 - **SDK results**: a generated call → `{ statusCode, message, data }` (use `.data`); `listAll()` → bare array; `box.terminal.run()`, `files.readText/readJson/readBytes`,
   `sqlite.sql.query/run` → plain values ("Results" in the SDK cheat-sheet).
 - **`server_name` is the routable host**, never `subserver_name`.
-- **Retryable HTTP codes**: `408 / 425 / 429 / 500 / 502 / 503 / 504`.
+- **Retryable HTTP codes**: `408 / 425 / 429 / 500 / 502 / 503 / 504`, but look first whether it was done after a `408` or `5xx` on a create or command, or any of them from a script or `curl.run`, and never with the code `DOMAIN_CHANGE_UNCONFIRMED` or `BROWSER_DISCONNECTED`.
 - **Realm-scoped tokens**: most `api.*` SDK methods accept `_realm: realmId`
   (account-wide ones like support, login sessions don't), or use
   `https://{realmId}.api.hoody.com` as `baseURL`. Kits route by computer URL.
@@ -212,5 +213,5 @@ If you can **only fetch a URL** (a web-fetch tool, a webhook field, an `<img src
 https://{P}-{C}-curl-1.{N}.computers.hoody.com/api/v1/curl/request?url=<urlencoded-target>&bearer_token=<TOKEN>&response=transparent
 ```
 
-**A URL with `bearer_token` in it is the account key:** never give it to anyone or put it on a page, and use a short-lived or narrowly scoped token. `response=transparent` returns the raw upstream body (omit → a JSON envelope). **The whole request fits in the URL:** add `&data=<raw>` or `&json=<json>` and `&header=Name:%20Value` (repeatable); with no `method` param a body makes it a POST. All parameters: page `curl`, `5. Any request`.
+**A URL with `bearer_token` in it is the account key:** never give it to anyone or put it on a page, and use a short-lived or narrowly scoped token. `response=transparent` returns the raw upstream body (omit → a JSON envelope). **The whole request fits in the URL:** add `&data=<urlencoded-text>` or `&json=<urlencoded-json>` and `&header=Name:%20Value` (repeatable), each value URL-encoded: a bare `&`, `+` or `#` changes it; with no `method` param a body makes it a POST. All parameters: page `curl`, `5. Any request`.
 
