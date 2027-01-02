@@ -76,7 +76,7 @@ export function ruleClock(zone: Zone, r: SchedRow, now: number): RuleClock {
   const at = 'at' in r.next ? r.next.at : null;
   const mine = offsetOf(zone.mine, at ?? now);
   const ahead = off === null ? 0 : Math.round((mine - off) / 60);
-  const expr = r.sched.expr ?? '';
+  const expr = r.sched.rule ?? r.sched.expr ?? '';
   const unsure = off === null && (r.sched.own === true || r.sched.zone !== 'mine');
   const fits = at === null ? !r.sched.own : cronFits(expr, ahead, at + mine * 1000) && !(unsure && couldBeAnother(expr, at + mine * 1000));
   // Both clocks show the same hour now and change together before that run: the rule holds it as it is written.
@@ -90,7 +90,8 @@ export function ruleClock(zone: Zone, r: SchedRow, now: number): RuleClock {
 export function scheduleText(t: T, r: SchedRow, clock: RuleClock = {}): string {
   if (r.sched.once !== undefined) return t('p.once', { at: onceTime(r.sched.once) });
   if (r.sched.every !== undefined) return t('p.interval', { d: durationText(t, r.sched.every) });
-  const expr = r.sched.expr ?? '';
+  if (r.sched.unsure) return t('next.unknown');
+  const expr = r.sched.rule ?? r.sched.expr ?? '';
   const said = cronText(expr, clock);
   if (said !== null) return clock.unnamed ? t('p.itsClock', { rule: said }) : said;
   // What the words can't say (a day of the month together with a weekday) is as the program wrote it, on its own clock.
@@ -102,7 +103,7 @@ export function scheduleText(t: T, r: SchedRow, clock: RuleClock = {}): string {
 export function ruleTip(t: T, r: SchedRow, clock: CronClock = {}): string | undefined {
   if (!r.sched.expr) return undefined;
   const tip = t('tip.expr', { expr: r.sched.expr });
-  return clock.ahead && clock.own ? `${cronText(r.sched.expr, { own: clock.own }) ?? ''}\n${tip}`.trim() : tip;
+  return clock.ahead && clock.own && r.sched.every === undefined && !r.sched.unsure ? `${cronText(r.sched.rule ?? r.sched.expr, { own: clock.own }) ?? ''}\n${tip}`.trim() : tip;
 }
 
 function presetText(t: T, p: Exclude<Preset, { k: 'custom' }>, on: string): string {

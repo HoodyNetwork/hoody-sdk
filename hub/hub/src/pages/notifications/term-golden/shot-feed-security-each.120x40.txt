@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications
- Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │   Inbox 11   Notices   Get notified
- Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search                   Filters ▾
- Board                 │  16 notices  [Show oldest first]  [Mark all read (11)]  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │  ▾ Needs you · 2                                                                             █
-                       │   •   Computer failed                                      14 minutes ago  [Open Computers] ⋯█
-On atlas ▾             │       ✗ Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it  █
- Programs & apps       │       from Computers in the Hub.                                                             █
- Schedules             │                                                                                              █
- Scripts               │   •   Server rental expiring soon                          2 hours ago       [Open Servers] ⋯█
- Logs                  │       ! Warning  Your rental of fra-7 (Frankfurt) ends in 3 days. Renew before then to keep  █
- Tunnels               │       it running.                                                                            █
- Notes                 │                                                                                              █
- AI    Waiting for you │  ▾ Today · 5                                                                                 █
- VMs                   │   •   Hoody SDK and CLI 1.0.2                              22 minutes ago   [Release notes] ⋯█
-                       │        From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and█
-                       │       the Hub in one package.                                                                █
-                       │                                                                                              █
-                       │  ▌    API token created                                    26 minutes ago       [Review keys]█
-                       │        Security   A new API token "ci-deploy" was created on your account. If you didn't make░
-                       │       this change, revoke it right away under Keys and tokens in the Hub.                    ░
-Account                │                                                                                              ░
- Plans & Billing       │   •   API token created                                    28 minutes ago     [Review keys] ⋯░
- Referrals             │        Security   A new API token "laptop" was created on your account. If you didn't make   ░
- Keys and tokens       │       this change, revoke it right away under Keys and tokens in the Hub.                    ░
- API                   │                                                                                              ░
-▌Notifications      11 │   •   API token created                                    30 minutes ago     [Review keys] ⋯░
- Account               │        Security   A new API token "old-backup-script" was created on your account. If you    ░
-                       │       didn't make this change, revoke it right away under Keys and tokens in the Hub.        ░
- + Rent servers        │                                                                                              ░
- Guide                 │   •   Two-factor authentication enabled                    41 minutes ago    [Open Account] ⋯░
- Support             2 │        Security   Two-factor authentication is now active on your account.                   ░
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 11   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │
+   Scripts             │  / Search                   Filters ▾
+   Logs                │  16 notices  [Show oldest first]  [Mark all read (11)]  [↻ Refresh]  View options ▾
+ Apps                  │
+ Browsers              │  ▾ Needs you · 2                                                                             █
+ Files                 │   •    Computer failed                                     14 minutes ago  [Open Computers] ⋯█
+ Notes                 │        ✗ Error  ember on fra-7 stopped working. Try restarting it from Computers in the Hub. █
+ Email               3 │                                                                                              █
+ Web addresses         │   •    Notice about one of your servers                    1 hour ago     [Read the notice] ⋯█
+   Tunnels             │        ◆ Warning  You received a notice about one of your servers.                           █
+ Board                 │                                                                                              █
+ Account & help        │  ▾ Today · 5                                                                                 █
+   Billing             │   •    Hoody SDK and CLI 1.0.2                             22 minutes ago   [Release notes] ⋯█
+   Keys and tokens     │         From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command   ░
+   API                 │        and the Hub in one package.                                                           ░
+   Vault               │                                                                                              ░
+   Referrals           │  ▌     API token created                                   26 minutes ago       [Review keys]░
+   Guide               │         Security   A new API token "ci-deploy" was created on your account. If you didn't    ░
+   Support           2 │        make this change, revoke it right away under Keys and tokens in the Hub. Request came ░
+▌  Notifications    15 │        from 192.0.2.x.                                                                       ░
                        │                                                                                              ░
-hub.example.test       │  ▾ Earlier this week · 4                                                                     ░
+                       │   •    API token created                                   28 minutes ago     [Review keys] ⋯░
+                       │         Security   A new API token "home-server" was created on your account. If you didn't  ░
+                       │        make this change, revoke it right away under Keys and tokens in the Hub. Request came ░
+                       │        from 192.0.2.x.                                                                       ░
+                       │                                                                                              ░
+ Plans                 │   •    API token created                                   30 minutes ago     [Review keys] ⋯░
+ + Rent servers        │         Security   A new API token "old-backup-script" was created on your account. If you   ░
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

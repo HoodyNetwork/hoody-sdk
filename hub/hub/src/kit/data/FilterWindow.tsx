@@ -50,7 +50,7 @@ function Choices({ f }: { f: FilterChip }) {
   const multi = f.kind === 'multi';
   const chosen = chosenIds(f);
   const any: FilterOption[] = multi || f.required || q ? [] : [{ value: ANY, label: f.anyLabel ?? kt('table.filterAny'), ...(f.anyDescription ? { description: f.anyDescription } : {}) }];
-  const found = q ? f.options.filter((o) => matchesSearch([o.label, o.description, ...(o.facts ?? [])], q)) : f.options;
+  const found = q ? f.options.filter((o) => matchesSearch([o.label, o.description, o.says, ...(o.facts ?? [])], q)) : f.options;
   const signs = f.options.some((o) => hasSign(o, f.id));
   const pick = (ids: readonly string[]) => {
     // A search shows a part of the choices: what is chosen outside it stays chosen.

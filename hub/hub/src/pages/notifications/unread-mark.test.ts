@@ -1,6 +1,6 @@
 // Vitest: how the Inbox tells unread from read, as every message list does (kit MessageRows): an unread row has a dot
 // that says "Unread" and a bold title; a read row has neither. A row's icon says what the notice is about; on a notice
-// the platform marked a warning or an error the level stands beside the title, in its tone while unread, quiet once read.
+// the platform marked a warning or an error the icon has a lamp while unread, and none once read.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bootFixtureCore } from '@core';
 import { renderPage, screen, waitFor, within } from '@app/testing';
@@ -46,36 +46,37 @@ describe('Inbox unread mark', () => {
     await waitFor(() => expect(dataRows(table).map(look)).toEqual(expect.arrayContaining(['unread', 'read'])));
   });
 
-  // The level beside the title (Error, Warning): the pill that holds the word.
+  // The level (Error, Warning) is a lamp on the row's sign, as in the bell, and a word for a screen reader.
   const levelWords = [strings['sev.ERROR'], strings['sev.WARNING']];
-  const sevMarks = (table: HTMLElement) =>
+  /** The signs of the rows that have a level. */
+  const withLevel = (table: HTMLElement) =>
     dataRows(table)
       .flatMap((row) => levelWords.flatMap((w) => within(row).queryAllByText(w)))
-      .map((word) => word.closest('[class*="pill"]'))
-      .filter((pill) => pill !== null);
+      .map((word) => word.parentElement as HTMLElement);
+  const hasLamp = (sign: HTMLElement) => sign.querySelector('[class*="lamp"]') !== null;
 
-  it('a read row\'s error or warning mark takes the quiet tone', async () => {
+  it('a read row with an error or a warning says it and has no lamp', async () => {
     await renderPage(page, { path: '/notifications?box=archive' });
     const read = await screen.findByRole('table', {}, { timeout: 8000 });
-    await waitFor(() => expect(sevMarks(read).length).toBeGreaterThan(0));
-    for (const m of sevMarks(read)) expect(m.getAttribute('class') ?? '').toMatch(/neutral/);
+    await waitFor(() => expect(withLevel(read).length).toBeGreaterThan(0));
+    for (const m of withLevel(read)) expect(hasLamp(m)).toBe(false);
   });
 
-  it('an unread row\'s error or warning mark keeps the full tone', async () => {
+  it('an unread row with an error or a warning has a lamp on its sign', async () => {
     await renderPage(page, { path: '/notifications?box=unread' });
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
-    const marks = () => sevMarks(table);
-    await waitFor(() => expect(marks().length).toBeGreaterThan(0));
-    for (const m of marks()) expect(m.getAttribute('class') ?? '').toMatch(/danger|accent/);
+    await waitFor(() => expect(withLevel(table).length).toBeGreaterThan(0));
+    for (const m of withLevel(table)) expect(hasLamp(m)).toBe(true);
   });
 
-  it('a row with no level shows none: its icon is plain ink while unread, and no level word stands beside its title', async () => {
+  it('a row with no level shows none: no lamp on its icon and no level word', async () => {
     await renderPage(page);
     const table = await screen.findByRole('table', {}, { timeout: 8000 });
     await waitFor(() => expect(dataRows(table).length).toBeGreaterThan(0));
     const plain = dataRows(table).filter((row) => /Payment received/.test(row.textContent ?? ''));
     expect(plain.length).toBeGreaterThan(0);
     for (const row of plain) {
+      expect(hasLamp(row)).toBe(false);
       for (const w of [strings['sev.ERROR'], strings['sev.WARNING'], strings['sev.SUCCESS'], strings['sev.INFO']]) expect(within(row).queryByText(w)).toBeNull();
     }
   });

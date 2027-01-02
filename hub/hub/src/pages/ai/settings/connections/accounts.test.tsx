@@ -366,13 +366,49 @@ describe('GitHub accounts: add an account (device login)', () => {
     expect(document.querySelector('[data-outcome="pending"]')).toBeNull();
   });
 
-  it('a lost wait is proved by a new account in the list; nothing is sent again', async () => {
+  it('a lost wait: a new account in the list is asked about, never taken for this one; "yes" says linked, nothing is sent again', async () => {
     await show({ login: 'lost' });
     await startAdd();
-    await row('ada-lab');
+    expect(await screen.findByText(fill(strings['add.maybe'], { logins: 'ada-lab' }), { exact: false })).toBeInTheDocument();
+    expect(document.querySelector('[data-outcome="pending"]')).not.toBeNull();
+    expect(screen.queryByText(fill(strings['add.done'], { login: 'ada-lab' }))).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: strings['add.maybeYes'] }));
+    expect(await screen.findByText(fill(strings['add.done'], { login: 'ada-lab' }))).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector('[data-outcome="pending"]')).toBeNull());
     expect(posts('/github/auth/login/poll')).toHaveLength(1);
     expect(addOff()).toBe(false);
+  });
+
+  it('a lost wait and two new accounts: both are named, and "yes" says linked without choosing one', async () => {
+    await show({ login: 'lost', meanwhile: 'bob' });
+    await startAdd();
+    expect(await screen.findByText(fill(strings['add.maybe'], { logins: 'ada-lab, bob' }), { exact: false })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['add.maybeYes'] }));
+    expect(await screen.findByText(strings['add.doneUnnamed'], { exact: true })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-outcome="pending"]')).toBeNull());
+  });
+
+  it('once linked only the result stays; "Add another account" and a window opened again bring the form back', async () => {
+    await show();
+    await startAdd();
+    const done = fill(strings['add.done'], { login: 'ada-lab' });
+    expect(await screen.findByText(done)).toBeInTheDocument();
+    const dlg = addDialog()!;
+    const form = () => [within(dlg).queryByRole('radio', { name: strings['way.token'] }), within(dlg).queryByRole('switch')].filter((x) => x !== null).length;
+    expect(form()).toBe(0);
+    expect(within(dlg).getAllByRole('button', { name: strings['add.close'] }).length).toBeGreaterThan(0);
+    await userEvent.click(within(dlg).getByRole('button', { name: strings['add.again'] }));
+    await waitFor(() => expect(form()).toBe(2));
+    expect(screen.queryByText(done)).toBeNull();
+    // Asking for the form again sends nothing.
+    expect(posts('/github/auth/login')).toHaveLength(1);
+    await startAdd();
+    expect(await screen.findByText(done)).toBeInTheDocument();
+    await closeAdd();
+    expect(screen.getByText(done)).toBeInTheDocument();
+    await openAdd();
+    expect(within(addDialog()!).getByRole('radio', { name: strings['way.token'] })).toBeInTheDocument();
+    expect(screen.queryByText(done)).toBeNull();
   });
 
   it('a wait that did not link stays held (Add locked) after Check again; Stop tracking frees it after a warning', async () => {
@@ -836,7 +872,7 @@ describe('GitHub accounts: Global accounts', () => {
     await act(async () => { await result.current.use.run({ ...at, key: 'github.com/ada-work', login: 'ada-work' }); });
     await act(async () => { await result.current.out.run({ ...at, key: 'github.com/ada-work', login: 'ada-work' }); });
     await act(async () => {
-      await result.current.login.run({ ...at, activate: false, before: [], device: { handle: 'gh-global-h', interval: 0, expiresIn: 600 } });
+      await result.current.login.run({ ...at, activate: false, before: seed3.map((x) => x.key), device: { handle: 'gh-global-h', interval: 0, expiresIn: 600 } });
     });
     expect(result.current.use.outcome?.kind).toBe('pending');
     expect(result.current.out.outcome?.kind).toBe('pending');
@@ -929,7 +965,7 @@ describe('GitHub accounts: Global accounts', () => {
     const at = result.current.at!;
     await act(async () => { await result.current.out.run({ ...at, key: 'github.com/ada-work', login: 'ada-work' }); });
     await act(async () => {
-      await result.current.login.run({ ...at, activate: false, before: [], device: { handle: 'gh-global-l2', interval: 0, expiresIn: 600 } });
+      await result.current.login.run({ ...at, activate: false, before: seed3.map((x) => x.key), device: { handle: 'gh-global-l2', interval: 0, expiresIn: 600 } });
     });
     expect(result.current.out.outcome?.kind).toBe('pending');
     expect(result.current.login.outcome?.kind).toBe('pending');
@@ -1077,7 +1113,8 @@ describe('GitHub accounts is kit structure: no unstructured sections', () => {
     const frame = h.closest('section')!;
     expect(frame).not.toBeNull();
     expect(within(frame).getAllByRole('heading', { level: 2 })).toHaveLength(1);
-    expect(within(h.parentElement!).getByRole('button', { name: strings['add.start'] })).toBeInTheDocument();
+    // The title stands in a box of its own; the actions are beside that box, in the same head.
+    expect(within(h.parentElement!.parentElement!).getByRole('button', { name: strings['add.start'] })).toBeInTheDocument();
     expect(within(frame).getByRole('radiogroup', { name: strings.place })).toBeInTheDocument();
     expect(rowEl('ada').closest('ul')).toHaveAccessibleName(strings.title);
     // With an account there, nothing here is the page's accent: the add flow's own start is in its dialog.
@@ -1171,12 +1208,14 @@ describe('GitHub accounts: adding one with a token', () => {
         await showToken(token ? { token } : {});
         await openToken();
         await sendToken();
-        // A lost answer that did link is proved by the list read back at once; the others say their own words.
+        // A lost answer that did link shows its account in the list; the others say their own words.
         await screen.findByText(token === 'lost' ? 'ada-lab' : strings[words].replace('{{login}}', 'ada-lab'), { exact: true });
         expect(logins()[0]!.body).toMatchObject({ token: TOKEN });
         expect(kept.length).toBeGreaterThan(0);
         expect(codesWaiting()).toBe(0);
         expect(JSON.stringify(kept)).not.toContain(TOKEN);
+        // Once linked the form is gone: asked for again, its field is empty.
+        if (!token) await userEvent.click(within(await tokenDialog()).getByRole('button', { name: strings['add.again'] }));
         expect((await tokenField()).value).toBe('');
         expect(everywhere()).not.toContain(TOKEN);
         expect(JSON.stringify(said.map((s) => s.mock.calls))).not.toContain(TOKEN);
@@ -1237,12 +1276,19 @@ describe('GitHub accounts: adding one with a token', () => {
     expect(everywhere()).not.toContain(TOKEN);
   });
 
-  it('a lost answer that linked is proved by the list: nothing to press, sent once', async () => {
+  it('a lost answer: a new account in the list may be somebody else\'s, so it is asked about and Check again does not take it; sent once', async () => {
     await showToken({ token: 'lost' });
     await openToken();
     await sendToken();
-    await screen.findByText('ada-lab', { exact: true });
-    await waitFor(() => expect(document.querySelector('[data-outcome="pending"]')).toBeNull());
+    const asks = fill(strings['add.maybe'], { logins: 'ada-lab' });
+    expect(await screen.findByText(asks, { exact: false })).toBeInTheDocument();
+    const before = reads().length;
+    await userEvent.click(within(screen.getByRole('alert')).getByRole('button', { name: /check again/i }));
+    await waitFor(() => expect(reads().length).toBeGreaterThan(before));
+    await waitFor(() => expect(within(screen.getByRole('alert')).getByRole('button', { name: /check again/i })).not.toBeDisabled());
+    expect(screen.getByText(asks, { exact: false })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: strings['add.maybeYes'] }));
+    expect(await screen.findByText(fill(strings['add.done'], { login: 'ada-lab' }))).toBeInTheDocument();
     expect(logins()).toHaveLength(1);
   });
 

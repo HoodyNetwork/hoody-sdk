@@ -8,6 +8,8 @@
 
 .tiles {
   display: grid;
+
+  /* auto-fill: one or two images keep the size of a tile; stretched, the menu would stand far from the name. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: var(--sp-4);
 }

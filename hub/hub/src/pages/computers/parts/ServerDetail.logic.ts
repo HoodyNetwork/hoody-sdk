@@ -3,7 +3,7 @@
 // specs as { cpu: { cores }, ram: { capacity_gb }, disks: { config, total_gb, summary }, network, additional }; the computers page's
 // computer snapshot spells them cpu_cores / ram_gb / disk_gb. Both are read, so a row of either shape fills the panel.
 // The runtime read (GET /rentals/:id/runtime) is a server's whole-box reading or a slice's own.
-import { savedServerName, serverFragment, commerceRules, stringOrEmpty as str } from '@core';
+import { savedServerName, serverFragment, commerceRules, listingRules, stringOrEmpty as str } from '@core';
 import { serverFull } from '../logic';
 import type { Server } from '../types';
 
@@ -87,7 +87,7 @@ export function factsOf(row: unknown): ServerFacts | null {
     name: str(v?.name),
     displayName,
     ...(editable ? { version } : {}),
-    city: serverFragment(v?.city),
+    city: serverFragment(listingRules.cityHere(v?.city, v?.country)),
     cc: str(v?.country),
     datacenter: str(v?.datacenter),
     model: str(v?.model),

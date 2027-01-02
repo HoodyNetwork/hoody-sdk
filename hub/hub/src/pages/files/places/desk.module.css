@@ -91,7 +91,6 @@
   block-size: 100%;
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .scroll {
@@ -139,7 +138,6 @@
   .desk[data-files-desk='two'] :global(#files-pane-b) > section {
     overflow: hidden auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
 }
 

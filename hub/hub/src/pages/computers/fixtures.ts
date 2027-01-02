@@ -1,17 +1,19 @@
 import { lifecycleFixtures, projectStatsRoute, buyerFixtures, loginFixtures } from '@core';
 // Fake-API states of the computers page for hub:dev, hub:shots, tests and specs. Every name comes
 // from core's fixtureWorld (ONE FIXTURE WORLD): atlas is the current computer, the top bar's.
-import { accountContainersRoute, accountServersRoute, answers, capture, commerce, defineRoute, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, realmUsageFixture, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, crowdedComputers, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
-import { shotRoutes } from '@kit';
+import { accountContainersRoute, accountServersRoute, answers, capture, commerce, defineRoute, realmsFixture, routingNode, computerLifecycleRoute, portAddress, containersRoute, defineFixtures, realmUsageFixture, freeTierRoute, fixtureSession, fixtureWorld, manyComputers, probeRoute, programRoutes, crowdedComputers, redeemRoute, reply, retrySetupRoute, setupFixtures, subsListRoute, versionRoute, type FixtureAnswer, type FixtureRequest, type FixtureRule, type WorldComputer } from '@core';
+import { shotRoutes, zoneOffset } from '@kit';
 import { desktopPng } from './parts/inside/overview/fixtures.desktop';
 import { eventRules } from './parts/inside/overview/fixtures.events';
 import { resourcesRoute } from './parts/inside/overview/traffic';
 import { programLogRules } from './parts/inside/programs/fixtures.log';
 import { effectiveSample, type SampleDoc } from './fixtures.effective';
 import { chatsElsewhere, thingRules, withVms } from './fixtures.things';
+import { SAMPLE_NOW } from '../ai/fixtures.links';
 import { DESKTOP_ENV_PROGRAMS } from './desktop';
 import { routes } from './routes';
 import { envRoutes } from './parts/Env.pure';
+import { zoneRoutes } from './parts/Zone.pure';
 import { serverDetailRoutes } from './parts/ServerDetail.data';
 import { memoryHereRoute } from './parts/MemoryHere.data';
 import { canonical } from './parts/ServerDetail.rename';
@@ -1355,7 +1357,7 @@ const reads = (o: Opts = {}): FixtureRule[] => [
   reply(serverDetailRoutes.rebootGraceful, (r) => (o.rebootLost ? answers.refused(502, 'SERVER_REBOOT_OUTCOME_UNKNOWN') : ok({ data: { server_id: sidOf(r), reboot: 'graceful', status: 'started', command_log_id: '6c0000000000000000000001', started_at: new Date(Date.now()).toISOString() } }))),
   reply(serverDetailRoutes.rebootForced, (r) => (o.rebootLost ? answers.refused(502, 'SERVER_REBOOT_OUTCOME_UNKNOWN') : ok({ data: { server_id: sidOf(r), reboot: 'forced', status: 'started', command_log_id: '6c0000000000000000000002', started_at: new Date(Date.now()).toISOString() } }))),
   // The other computers' own programs, chats, Bots and VMs; what follows is atlas's.
-  ...thingRules(),
+  ...thingRules(SAMPLE_NOW),
   ...programAnswers(() => overview),
   ...programLogRules,
   // The window "Connect to an SSH server" opens over this page.
@@ -1770,6 +1772,33 @@ const envRules: FixtureRule[] = [
     return envAnswer(id);
   }),
 ];
+/** The time zone of each computer, as saved in this tab. `can` off: a program from before it could be changed. `put`: how the change
+ *  ends; a lost one is saved all the same. `agent`: whether its agent can move its timers, or does not answer. `left`: the timers that
+ *  did not follow. `moves`: whether the drawer can read the commands (`usual`: none of them runs only once); `slow` is how late, in ms. `late`: a lost change shows only once this is off again. */
+export const zoneSample: { can: boolean; moves: 'all' | 'usual' | 'some' | 'fail'; slow: number; late: boolean; agent: 'new' | 'old' | 'silent'; put: 'done' | 'unknownThere' | 'lost'; left: string[]; unread: boolean; read: 'ok' | 'fail'; sends: unknown[]; set: Map<string, string> } = { can: true, moves: 'all', slow: 0, late: false, agent: 'new', put: 'done', left: [], unread: false, read: 'ok', sends: [], set: new Map() };
+const zoneRules: FixtureRule[] = [
+  reply(versionRoute, () => zoneSample.agent === 'silent' ? answers.refused(503, 'UNAVAILABLE')
+    : ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: zoneSample.agent === 'old' ? [] : [{ name: 'timer_any_clock', supported: true, available: true }] }),
+    { when: (r) => !lifecycleFixtures.restarting(r.target?.container.id ?? '') }),
+  // What the drawer says of the scheduled commands: two at a set hour, one of them only once, and one every 12 minutes.
+  reply(routes.cronEntries, () => zoneSample.moves === 'fail' ? answers.refused(500, 'BACKEND_ERROR') : ({ ...ok({ total: zoneSample.moves === 'usual' ? 2 : 3, unreadable_users: zoneSample.moves === 'some' ? ['postgres'] : [], entries: [
+    { user: 'user', id: 'backup', name: 'Nightly backup', enabled: true, schedule: '0 2 * * *', command: 'backup.sh', next_runs: [hoursFromNow(9)] },
+    ...(zoneSample.moves === 'usual' ? [] : [{ user: 'user', id: 'report', name: 'Year report', enabled: true, schedule: '0 9 14 1 *', command: 'report.sh', expires_at: '2027-01-15T09:00:00Z', next_runs: [hoursFromNow(40)] }]),
+    { user: 'user', id: 'assets', name: 'sync-assets', enabled: true, schedule: '*/12 * * * *', command: 'sync.sh', next_runs: [hoursFromNow(0.2)] },
+  ] }), delayMs: zoneSample.slow }), { when: (r) => String(r.query.limit) === '200' }),
+  reply(zoneRoutes.info, (r) => {
+    if (zoneSample.read === 'fail') return answers.refused(500, 'BACKEND_ERROR');
+    const zone = (zoneSample.late ? undefined : zoneSample.set.get(r.target?.container.id ?? '')) ?? 'Etc/UTC';
+    return ok({ timezone: zone, utc_offset_seconds: zoneOffset(zone, Date.now()) ?? 0, features: ['entries_all', ...(zoneSample.can ? ['set_timezone'] : [])] });
+  }),
+  reply(zoneRoutes.set, (r) => {
+    const { timezone } = r.body as { timezone: string };
+    zoneSample.sends.push(r.body);
+    if (zoneSample.put === 'unknownThere') return answers.refused(400, 'INVALID_TIMEZONE');
+    zoneSample.set.set(r.target?.container.id ?? '', timezone);
+    return zoneSample.put === 'lost' ? answers.lost() : ok({ timezone, utc_offset_seconds: zoneOffset(timezone, Date.now()) ?? 0, timers_left: zoneSample.left, timers_unread: zoneSample.unread });
+  }),
+];
 /** The computer each copy sent in this tab made (by its copySends entry): listed as being copied at first, running a little later. */
 /** How long a copy takes here and how it ends; a test sets them. */
 export const copyRuns: { ms: number; ends: 'running' | 'failed' } = { ms: 12_000, ends: 'running' };
@@ -1807,6 +1836,7 @@ const world = (): FixtureRule[] => [
   ...lifecycleFixtures.atlasRestart,
   ...worldPresses,
   ...envRules,
+  ...zoneRules,
   ...defaultRules({ defaultId: '' }, worldRows),
   // The check a page makes before it puts a computer's screen or notes in a frame: every running one answers.
   reply(filesHealth, ok({ status: 'ok' })),
@@ -1874,8 +1904,18 @@ export default defineFixtures({
     eligible: [...buyerFixtures('eligible'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     inLine: [...buyerFixtures('inLine'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
     availabilityUnread: [...buyerFixtures('availabilityUnread'), ...base({ computers: [], servers: [], realmProjects: [], projectRows: [], subs: { rows: [] } })],
+    /** The agent is from before it could move its timers: the time zone is shown and cannot be changed. */
+    zoneOld: [reply(versionRoute, ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [] })), ...world()],
+    /** Save's answer is lost, and the computer cannot be read after it: the drawer stays open and says so. */
+    zoneCut: [reply(zoneRoutes.set, () => { zoneSample.read = 'fail'; return answers.lost(); }), ...world()],
+    /** After Save two timers have not followed the new time zone yet. */
+    zoneLeft: [reply(zoneRoutes.set, (r) => {
+      const { timezone } = r.body as { timezone: string };
+      zoneSample.set.set(r.target?.container.id ?? '', timezone);
+      return ok({ timezone, utc_offset_seconds: zoneOffset(timezone, Date.now()) ?? 0, timers_left: ['drink-water', 'price-watch'], timers_unread: false });
+    }), ...world()],
     /** 12 computers, mixed states, two servers. */
-    many: [...lifecycleFixtures.atlasRestart, list([...withVms(computers), ...stateSamples], worldAlso), ...envRules, ...defaultRules({ defaultId: '' }, [...withVms(computers), ...stateSamples]), ...base({ computers: [...withVms(computers), ...stateSamples], also: worldAlso })],
+    many: [...lifecycleFixtures.atlasRestart, list([...withVms(computers), ...stateSamples], worldAlso), ...envRules, ...zoneRules, ...defaultRules({ defaultId: '' }, [...withVms(computers), ...stateSamples]), ...base({ computers: [...withVms(computers), ...stateSamples], also: worldAlso })],
     /** Two new computers: atlas is made since a few seconds, borealis since three minutes (its server is being prepared). */
     making: base({ computers: computers.map((c, i) => (i > 1 ? c : { ...c, status: 'creating', owned_since: new Date(Date.now() - (i === 0 ? 10_000 : 180_000)).toISOString() })) }),
     /** atlas has free addresses (Domains' fake API) and none of the person's own names. */

@@ -197,6 +197,7 @@
     "ask.lockUnavailable": "The Hub could not make sure that nothing else is sending here, so nothing was sent. Try again in a moment.",
     "ask.forkMarksFull": "This device can't fork more chats: too many earlier forks ran on another computer, realm or account. To fork again, use Remove all local data in Account settings.",
     "ask.dupEarlier": "A message sent earlier is still waiting, and its text isn't kept after you quit the Hub. If this is the same message, it's already waiting.",
+    "ask.textNotKept": "Its text and files aren't kept after you quit the Hub.",
     "ask.followLost": "Its text and files aren't kept after you quit the Hub. If it doesn't show in the conversation once the agent reads it, send it again.",
     "ask.retypeSameKey": "Its text and files aren't kept after you quit the Hub. Type it again and send: it goes with the same key, so it can't run twice.",
     "ask.sendingElsewhere": "Another Hub may still be sending this. Check again in a moment.",

@@ -64,7 +64,7 @@ interface Made {
 /** `readOnly`: why nothing may be changed here (an expired computer): the entries show, every action is off with it. */
 /** `onSecret`: told while the shown-once secret's drawer is open; `heldBand`: the held step's band (Check again, Stop
  *  tracking), drawn inside that drawer while it is open so it stays in reach with the secret still on screen. */
-export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, heldBand, readOnly }: { c: Computer; rules: AccessRules; mode: AccessMode; held: boolean; read: () => Promise<AccessRules | null>; onBusy: (waiting: boolean, sending: boolean) => void; onSecret?: (open: boolean) => void; heldBand?: ReactNode; readOnly?: string }) {
+export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, heldBand, openSites, readOnly }: { /** The ports the rules leave open to everyone, in words: adding somebody closes none of them. */ openSites: string | null; c: Computer; rules: AccessRules; mode: AccessMode; held: boolean; read: () => Promise<AccessRules | null>; onBusy: (waiting: boolean, sending: boolean) => void; onSecret?: (open: boolean) => void; heldBand?: ReactNode; readOnly?: string }) {
   const t = useStrings(strings);
   const tp = useStrings(pageStrings);
   const m = useAccessSteps();
@@ -164,6 +164,11 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
   const keepsOut = rules.allowByDefault === false && rules.groups.length > 0;
   // The addresses an add removes (Only my IP, Only these IPs): its confirm names them.
   const going = addrGoing(rules);
+  // The addresses an add (or its end) removes, and the ports that stay open beside it: rows of both questions.
+  const keptOrGone = going.length || openSites ? [
+    ...(going.length ? [t('acc.p.confirmAddrGo', { ips: going.map(shownRange).join(', ') })] : []),
+    ...(openSites ? [t('acc.p.confirmOpen', { sites: openSites })] : []),
+  ] : undefined;
 
   // The entries are one list in a "People and key links" block inside the choice's card. Add a person and Add a
   // key link are its head actions (off while a change is out or held, a secret waits for Done, or the form is open);
@@ -315,8 +320,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
             {keepsOut ? null : <p>{t('acc.p.confirmKeepOut')}</p>}
           </>
         ) : ''}
-        // The addresses the add removes, as the confirm's own row.
-        consequences={going.length ? [t('acc.p.confirmAddrGo', { ips: going.map(shownRange).join(', ') })] : undefined}
+        consequences={keptOrGone}
         confirmLabel={t('acc.p.confirmGo')}
         onConfirm={() => { if (asking) add(asking); }}
       />
@@ -348,6 +352,7 @@ export function AccessPeople({ c, rules, mode, held, read, onBusy, onSecret, hel
         onOpenChange={(o) => !o && setFinishing(false)}
         title={t('acc.p.finishTitle', { computer: c.name })}
         body={t('acc.p.finishBody')}
+        consequences={keptOrGone}
         confirmIcon="lock"
         confirmLabel={t('acc.p.finishGo')}
         busy={busy}

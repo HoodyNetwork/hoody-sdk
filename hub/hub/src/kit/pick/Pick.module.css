@@ -129,6 +129,7 @@
   background: var(--sign-off);
 }
 
+.drawn { display: inline-flex; flex: none; }
 .dot[data-tone="ok"] { background: var(--sign-works); }
 .dot[data-tone="soon"] { background: var(--sign-soon); }
 .dot[data-tone="wait"] { background: var(--sign-unsure); }
@@ -369,8 +370,6 @@
   margin-block: var(--sp-2);
   overflow: hidden auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pk-edge) transparent;
   outline: none;
 }
 
@@ -505,8 +504,6 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
-  scrollbar-width: thin;
-  scrollbar-color: var(--pk-edge) transparent;
 }
 
 .scene {

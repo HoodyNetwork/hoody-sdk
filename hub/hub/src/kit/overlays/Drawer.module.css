@@ -316,6 +316,7 @@
   --body-end: max(var(--sp-2), calc(var(--surface-inset) - var(--bar-room)));
   --part-bleed: var(--body-end); /* a SubSection's band runs to the bar's room, and as far on its other side */
   --form-surface: var(--drawer-body-bg); /* a FormSection summary stays above the footer on the body's fill */
+  --stick-top: calc(-1 * var(--surface-inset)); /* what sticks at the top stands on the body's edge, not below its padding, where rows would show above it */
 
   overflow: auto;
   scrollbar-gutter: stable;
@@ -337,6 +338,7 @@
 /* The rail stays against the header. Its content column owns the usual insets. */
 .body:has(> [data-panel-sections]) {
   container-type: size;
+  scrollbar-gutter: var(--sections-gutter, stable);
   padding: 0;
 }
 
@@ -483,6 +485,11 @@
 
   .resizer {
     display: none;
+  }
+
+  /* The sections are one bar over the content: it runs to the sheet's edge, with no room kept for a scrollbar beside it. */
+  .body {
+    --sections-gutter: auto;
   }
 
   :root[data-hx-theme='dark'] .drawer::after {

@@ -2,7 +2,7 @@
 // checks through the launcher's own hook (launch/useApps.ts), so the rules for a second copy and for an answer that did
 // not come are the ones Programs and the Board have. Beside it: on which of the person's computers the app is there.
 import { useCurrentComputer, type Target } from '@core';
-import { AddressField, Button, CodeBlock, ComputerLink, Disclosure, Facts, Link, LinkButton, OutcomeBanner, RestartLine, SecretField, Tooltip, When, askOn, useAskDock, useGo, usePageLink, useShellData, useStringParts, useStrings, useWindowTitleDetail, type Fact, type ShellComputer } from '@kit';
+import { AddressField, Band, Button, CodeBlock, ComputerLink, Disclosure, Facts, Link, LinkButton, OutcomeBanner, RestartLine, SecretField, Tooltip, When, askOn, useAskDock, useGo, usePageLink, useShellData, useStringParts, useStrings, useWindowTitleDetail, type Fact, type ShellComputer } from '@kit';
 import { Area, Areas, LookPage, PageLead, Rows, ThingRow } from '@kit/look';
 import type { ReactNode } from 'react';
 import { agentBadge, agentById, programOf, type AgentBadge } from '../agents';
@@ -150,7 +150,7 @@ function Ready({ a, thing, computer, cid, badge, answer, openAgent }: AppViewPro
       <Button chip={false} onPress={() => a.setOptions(item)}>{t('view.change')}</Button>
     </>}>
       <p>{t(item.installed || there ? 'view.there' : 'view.first')}</p>
-      {item.shares ? <p className={s.care}>{tp('view.shares', { computer: on })} {who}</p> : null}
+      {item.shares ? <Band tone="warn" size="table" live="off" /* noDetails: says what opening the app shares, nothing failed */>{tp('view.shares', { computer: on })} {who}</Band> : null}
     </Say>
   );
 }

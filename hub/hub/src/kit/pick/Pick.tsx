@@ -134,8 +134,8 @@ function Bits({ bits, className }: { bits: readonly PickBit[]; className?: strin
   return (
     <span className={cx(s.bits, className)}>
       {bits.map((b, i) => (
-        <span key={i} className={cx(s.bit, (b.keep || b.tone) && s.keep, b.mono && s.mono)}>
-          {b.tone ? <span className={s.dot} data-tone={b.tone} aria-hidden="true" /> : null}
+        <span key={i} className={cx(s.bit, (b.keep || b.tone) && s.keep, b.mono && s.mono)} {...(b.tone ? { 'data-state-bit': '' } : {})}>
+          {b.tone ? <span className={b.mark ? s.drawn : s.dot} data-tone={b.tone} aria-hidden="true">{b.mark}</span> : null}
           {b.flag ? <PickFlag code={b.flag} /> : null}
           <bdi data-tip={b.text}>{b.text}</bdi>{' '}
         </span>

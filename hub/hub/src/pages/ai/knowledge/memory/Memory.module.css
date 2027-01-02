@@ -39,7 +39,16 @@
 .keptBar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-7); }
 .keptBar > :first-child { flex: 1 1 320px; }
 .scope { flex: 0 1 320px; }
-.keptCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.keptCards {
+  display: grid;
+
+  /* auto-fill: a project can hold one or two memories; a short sentence in a card as wide as the page would look empty. */
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .keptCards > li { display: flex; min-inline-size: 0; }
 .keptCard.keptCard { flex-direction: column; justify-content: space-between; gap: var(--sp-4); min-block-size: 128px; padding: var(--sp-5) var(--sp-6); text-decoration: none; }
 .keptCard:hover::before { background: var(--hx-line-strong); }

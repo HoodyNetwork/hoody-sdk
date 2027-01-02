@@ -7,7 +7,7 @@ import type { Computer } from './types';
 
 const ATLAS = W.current.id;
 const MIN = 60_000;
-const iso = (ago: number) => new Date(Date.now() - ago * MIN).toISOString();
+const iso = (now: number, ago: number) => new Date(now - ago * MIN).toISOString();
 
 type Prog = [name: string, port: number | null, status?: 'running' | 'fatal' | 'stopped'];
 interface Chat { id: string; name: string; ago: number; works?: true; waits?: true }
@@ -61,11 +61,11 @@ const chatsNow = (r: FixtureRequest) => (thingsOf(r).chats ?? []).map(({ works, 
   const now = fixtureAgentDoing(r.target?.container.id ?? '', c.id) ?? (sampleTaskStops.has(c.id) ? 'idle' : null);
   return { ...c, works: now === null ? works === true : now === 'running', waits: now === null ? waits === true : now === 'waiting' };
 });
-const sessions = (r: FixtureRequest) => {
+const sessions = (now: number) => (r: FixtureRequest) => {
   const realm = realmOf(r);
   const items = chatsNow(r).map((c) => ({
     id: c.id, realm, name: c.name, first_message: c.name, cwd: '/home/ada/projects', model: 'hoody-ai/hoody-free', state: c.works ? 'running' : 'idle',
-    started_at: iso(c.ago + 60), last_request_at: iso(c.ago), ...(c.waits ? { pending_gate: true } : {}),
+    started_at: iso(now, c.ago + 60), last_request_at: iso(now, c.ago), ...(c.waits ? { pending_gate: true } : {}),
   }));
   return answers.ok({ items, meta: { total: items.length } });
 };
@@ -90,14 +90,15 @@ export const chatsElsewhere = (rules: readonly FixtureRule[]): FixtureRule[] => 
   return rules.filter((r) => !lists.has(r.route));
 };
 
-export const thingRules = (): FixtureRule[] => [
+/** `now`: the moment every time here counts back from. fixtures.ts gives the one of all pages, so a chat that two of them list has one time. */
+export const thingRules = (now = Date.now()): FixtureRule[] => [
   reply(programRoutes.overview, (r) => answers.ok({ programs: thingsOf(r).programs.map(program), features: ['restart', 'boot_switch'] }), others),
-  reply(chatListRoutes.sessions, sessions, others),
-  reply(chatListRoutes.sessionsHere, sessions, others),
+  reply(chatListRoutes.sessions, sessions(now), others),
+  reply(chatListRoutes.sessionsHere, sessions(now), others),
   reply(chatListRoutes.gates, gates, others),
   reply(chatListRoutes.gatesHere, gates, others),
   reply(botsListRoute, (r) => {
-    const items = (thingsOf(r).bots ?? []).map((id) => ({ id, name: id, realm: realmOf(r), pending_gate: null, last_activity: iso(12) }));
+    const items = (thingsOf(r).bots ?? []).map((id) => ({ id, name: id, realm: realmOf(r), pending_gate: null, last_activity: iso(now, 12) }));
     return answers.ok({ items, suspended_count: 0, meta: { total: items.length } });
   }, others),
   reply(vmListRoute, (r) => answers.ok(vmsOf(r))),

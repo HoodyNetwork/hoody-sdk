@@ -30,7 +30,13 @@
      column: the frame is the region's height, so without this the whole main area scrolled and took the rail with it,
      leaving a blank column where the rail stood. Pages that fill the height have nothing to scroll. */
   overflow-y: auto;
+
+  /* The window's bar room is kept here instead of beside the frame (shell/AppShell.module.css), so this column's bar stands at
+     the window's edge. A page in it that scrolls inside keeps that room itself. */
+  scrollbar-gutter: var(--shell-inner-gutter, auto);
 }
+
+.frame[data-rail-fill][data-rail-page-scrolls] > :last-child { scrollbar-gutter: auto; }
 
 .frame[data-rail-fill] > :last-child > :last-child {
   flex: 1 1 0;

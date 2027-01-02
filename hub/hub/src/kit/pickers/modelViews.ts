@@ -115,13 +115,14 @@ export const PLAN_PROVIDER = 'anthropic';
  * Claude Code (claudePlan.ts planOffered, the caller's read): Anthropic's key then reads 'claude', the Claude plan or an
  * API key. The plan is Claude Code's own sign-in, never one of the provider's methods, so the catalogue cannot say it.
  */
-export function howOf(cat: Catalogue, id: string, claudePlan = false): 'key' | 'claude' | 'chatgpt' | 'openrouter' | 'endpoint' | 'ai' {
+export function howOf(cat: Catalogue, id: string, claudePlan = false): 'key' | 'claude' | 'chatgpt' | 'grok' | 'openrouter' | 'endpoint' | 'ai' {
   const p = cat.byId[id];
   if (!p || !p.status || !Array.isArray(p.status.methods)) return 'ai';
   const m = p.status.methods;
   if (p.custom) return 'endpoint';
   if (id === 'openrouter' && m.includes('signin')) return 'openrouter';
   if (id === 'openai' && m.includes('signin')) return 'chatgpt';
+  if (id === providers.XAI && m.includes('signin')) return 'grok';
   if (!m.includes('api_key')) return 'ai';
   return claudePlan && id === PLAN_PROVIDER ? 'claude' : 'key';
 }

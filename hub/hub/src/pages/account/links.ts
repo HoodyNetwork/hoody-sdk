@@ -9,6 +9,8 @@ export const links = {
   password: '/account?sheet=password',
   twoStep: '/account?sheet=setup',
   sessions: '/account?section=sessions',
+  /** Settings, Theme; only the settings while a build has no designer. */
+  theme: __HUB_DESIGNER__ ? '/account?section=theme' : '/account',
   /** Settings, Theme, with "Make with AI" open; only the settings while a build has no designer. */
   makeTheme: __HUB_DESIGNER__ ? '/account?section=theme&make=1' : '/account',
 } as const;

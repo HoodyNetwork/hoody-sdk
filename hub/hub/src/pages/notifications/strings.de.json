@@ -330,6 +330,7 @@
   "state.read": "Gelesen",
   "fold.count": "{{n}} gleiche",
   "fold.read": "Alle {{n}} als gelesen markieren",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "Diese Zeile steht für {{n}} Meldungen mit demselben Inhalt. Das hier ist die neueste.",
   "fold.showAll": "Einzeln anzeigen",
   "fold.showOne": "Als eine Zeile anzeigen",

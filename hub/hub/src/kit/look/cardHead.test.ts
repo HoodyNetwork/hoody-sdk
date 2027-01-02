@@ -59,6 +59,27 @@ it('a look without that shade (Studio) gets no line and no room under its titles
   for (const line of own) expect(line.trim()).toMatch(/^:root:is\(:not\(\[data-hx-look="studio"\]\), \[data-hx-skin\]\) /);
 });
 
+it('a long title wraps beside its sign, and a sign alone at the end ("!", the "i") never takes a line of its own', () => {
+  const sheet = css('look.module.css');
+  // Sign, title and number are one part of the head, which does not wrap inside; all begin with the title's first line.
+  expect(rule(sheet, '.headName')).toMatch(/display: flex; align-items: flex-start;/);
+  expect(rule(sheet, '.headName')).not.toMatch(/flex-wrap/);
+  expect(rule(sheet, '.headMark')).toMatch(/block-size: 24px/);
+  expect(rule(sheet, '.areaTitle')).toMatch(/min-inline-size: 0;[^}]*16px\/24px/);
+  const alone = sheet.split('\n').filter((line) => line.includes(':is(svg, button[aria-label]') && line.includes(':only-child'));
+  expect(alone).toHaveLength(2);
+  for (const line of alone) expect(line).toMatch(/^\.areaHead:not\(\[data-both\]\)/);
+  expect(alone[0]).toMatch(/display: grid; grid-template-columns: minmax\(0, 1fr\) auto; align-content: center; align-items: start;/);
+  // A button is higher than that line: only without wrapping is it centred on it, else it hangs down from it.
+  expect(alone[1]).toMatch(/flex-wrap: nowrap; align-items: center; block-size: 24px; margin-block: 0;/);
+});
+
+it('the four Billing cards whose sentence is the heading hide the head itself, however deep its title lies', () => {
+  for (const [file, card] of [['codes/codes', '.first'], ['usage/usage', '.first'], ['movements/Movements', '.sheet'], ['parts/Statement', '.sheet']] as const) {
+    expect(rule(css(`../../pages/billing/${file}.module.css`), `${card} > div:first-of-type`)).toMatch(/clip-path: inset\(50%\)/);
+  }
+});
+
 it('a card with nothing under its head follows the lower corners too', () => {
   expect(css('look.module.css')).toMatch(/\.areaHead:has\(\+ \.areaBody:empty:last-child\)::after \{[^}]*clip-path: var\(--steps\);/);
 });

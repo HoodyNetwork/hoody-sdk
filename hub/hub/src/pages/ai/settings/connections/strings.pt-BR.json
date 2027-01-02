@@ -76,6 +76,8 @@
   "add.done": "Vinculado como {{login}}",
   "add.doneUnnamed": "Vinculado",
   "add.held": "O GitHub pode ter vinculado a conta. Verificar de novo lê as contas sem enviar nada.",
+  "add.maybe": "Nenhuma resposta chegou. Novo na lista desde então: {{logins}}. A conta que você adicionou está aí?",
+  "add.maybeYes": "Sim, está aí",
   "add.heldElsewhere": "Outra página está adicionando uma conta do GitHub neste computador. Verifique lá.",
   "add.expired": "O código expirou antes da aprovação. Nada foi vinculado. Recomece.",
   "add.denied": "O login foi recusado no GitHub. Nada foi vinculado.",

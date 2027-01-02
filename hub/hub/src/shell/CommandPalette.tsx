@@ -23,6 +23,7 @@ import { RowNote } from '@kit/data/Display';
 import { Icon } from '@kit/icons';
 import { useGo, usePathname, useSearch } from '@kit/nav';
 import { hidesTail, type PageManifest, type SearchFound, type SearchHide } from '@kit/page';
+import { foundByBoth } from '@kit/placeNames';
 import { makeT, useStrings } from '@kit/strings';
 import { useShellData } from './context';
 import { JUMPS } from './keys';
@@ -392,8 +393,8 @@ export function CommandPalette({ pages, isOpen, onOpenChange, tools = false, the
     [computers, pages, t],
   );
   const thingEntries = useMemo(
-    // None whose page this load hides.
-    () => held.things.filter((x) => servesPath(pages, x.to)).map((x) => prepare<Entry>({ id: x.id, kind: 'page', label: x.name, to: x.to, icon: 'apps', keywords: x.state?.word ?? '', under: x.line, thing: x } as Entry)),
+    // None whose page this load hides. A computer's line is its city: found by both its names.
+    () => held.things.filter((x) => servesPath(pages, x.to)).map((x) => prepare<Entry>({ id: x.id, kind: 'page', label: x.name, to: x.to, icon: 'apps', keywords: x.state?.word ?? '', under: foundByBoth(x.line ?? ''), thing: x } as Entry)),
     [held.things, pages],
   );
   const anyTyped = query.trim() !== '';

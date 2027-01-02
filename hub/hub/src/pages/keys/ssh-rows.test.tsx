@@ -69,4 +69,17 @@ describe('keys: the SSH list', () => {
     const save = screen.getByRole('button', { name: strings['ssh.saveReplace'] });
     expect(cancel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   }, 30000);
+
+  // A removed or replaced key works a little longer: said before the press, as the computer's page does.
+  it('the question before removing says that the key works a little longer', async () => {
+    await openSsh();
+    await findSshReplace();
+    expect(await askSshRemove()).toHaveTextContent('It takes about a minute, sometimes longer, until the key stops working.');
+  }, 30000);
+
+  it('so does the form that replaces one', async () => {
+    await openSsh();
+    await userEvent.click(await findSshReplace());
+    expect(await screen.findByText('The old key still works for about a minute after you save, sometimes longer.', undefined, { timeout: 15000 })).toBeInTheDocument();
+  }, 30000);
 });

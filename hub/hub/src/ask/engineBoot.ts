@@ -9,6 +9,7 @@ import { askActiveConversations } from './active';
 import { askForkList } from './forkList';
 import { provideExportFailure } from '@kit/agent/exportMessages';
 import { failureKey } from './logic';
+import { refusalWords } from './refusal';
 import words from './strings.en.json';
 import { askConversations } from './source';
 // Pages reach a conversation's (read-only) source through kit/agent/conversations, never ask/.
@@ -20,5 +21,5 @@ provideForkList(askForkList);
 
 provideExportFailure(code => {
   const key = failureKey(code);
-  return words[(key === 'ask.failed' ? 'ask.o.failed' : key) as keyof typeof words];
+  return refusalWords(code) ?? words[(key === 'ask.failed' ? 'ask.o.failed' : key) as keyof typeof words];
 });

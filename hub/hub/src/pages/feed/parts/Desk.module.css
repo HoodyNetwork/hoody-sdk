@@ -277,6 +277,10 @@
   --peek: 0px;
   --stop-start: 0px;
   --card-width: 100%;
+
+  /* The side stands between it and the window's edge: its bar is at the card. */
+  margin-inline-end: 0;
+  scrollbar-gutter: auto;
 }
 
 .desk.desk[data-split] [data-feed-cards]::after {

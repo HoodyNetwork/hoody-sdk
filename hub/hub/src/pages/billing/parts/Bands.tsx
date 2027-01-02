@@ -8,10 +8,10 @@ import { type UnknownCheckout, dropPaymentReturn, useBalance, usePaymentReturn, 
 import { type SubRow, centsFromUsd, displayHost, heldRef, heldRows, returnView, subRows, usd, utcMoment } from '../logic';
 import { type BillingView, links, viewOf } from '../links';
 import type { ReturnState, Word } from '../types';
-import { usePlace } from '../pagelinks';
 import { Band, type T, say } from './Bits';
 import { CannotBuy, useMayBuy } from './MayBuy';
 import { PaidBand } from './PaidBand';
+import { WayBack } from './WayBack';
 import s from './parts.module.css';
 
 export const BandView = createContext<BillingView | null>(null);
@@ -192,9 +192,7 @@ export function HeldServerBands({ t, banned, oneBelow }: { t: T; banned: boolean
 export function ReturnBand({ t }: { t: T }) {
   const ret = usePaymentReturn();
   const resume = useResume();
-  const go = useGo();
   const view = useHereView();
-  const market = usePlace('market');
   const [dismissed, setDismissed] = useState(false);
   // A verified credit changes the wallet: read the balance again (Billing's and Bare metal's) rather than wait out the
   // stale window.
@@ -248,27 +246,7 @@ export function ReturnBand({ t }: { t: T }) {
       actions={
         <>
           {/* Only a verified credit offers the way back, and only to the purchase that was waiting. */}
-          {received && r?.kind === 'buy' && (
-            <Button variant="secondary" size="sm" onPress={() => go(links.checkout('buy', { plan: r.plan, view }))}>
-              {t('market.continuePurchase')}
-            </Button>
-          )}
-          {received && r?.kind === 'pay' && (
-            <Button variant="secondary" size="sm" onPress={() => go(links.checkout('pay', { sub: r.sub, view }))}>
-              {t('subs.continuePay')}
-            </Button>
-          )}
-          {/* Add funds left from a domain's checkout or renewal: back to it (its choices ride the path). */}
-          {received && r?.kind === 'domain' && (
-            <Button variant="secondary" size="sm" literal={!!r.title} onPress={() => go(r.path)}>
-              {r.title ? t('ret.backToDomain', { name: r.title }) : t('ret.backToDomains')}
-            </Button>
-          )}
-          {received && r?.kind === 'market' && market && (
-            <Button variant="secondary" size="sm" onPress={market.open}>
-              {t('toMarket')}
-            </Button>
-          )}
+          {received && <WayBack r={r} view={view} t={t} />}
           {/* The press reads the payment's status again and sends nothing else: it says Check again, as the words beside it do. */}
           {v.refresh && (
             <Button size="sm" icon="reload" onPress={() => void ret.refetch()}>

@@ -11,6 +11,8 @@ export interface PickBit {
   text: string;
   /** Draws a state dot before the text. The text names the state: the dot is never the only sign. */
   tone?: PickTone;
+  /** A small drawing in the place of the dot, or before a quiet fact. Decorative: the text says it. */
+  mark?: ReactNode;
   /** A country (alpha-2 code or its flag) before the text. */
   flag?: string;
   mono?: boolean;

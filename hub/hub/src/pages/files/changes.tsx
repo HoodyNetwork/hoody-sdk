@@ -426,7 +426,8 @@ function sourceGone(l: { readonly data?: { readonly entries: readonly Entry[]; r
 /** The listing's answer time (`dataUpdatedAt`) as it stood when this component last saw a read start (fetching turning
  *  on after it was seen off), or null. A proof needs the answer time to have MOVED since: a new answer to that read (or
  *  a later one). A read that ends with no new answer (cancelled, failed) leaves it unmoved, whatever the clock says;
- *  nothing writes a folder listing into the cache but its read (no setQueryData). A read already running when this
+ *  only its read writes a folder listing into the cache, and a look at the folder shown (source.lookAgain), whose
+ *  answer is dropped when a read started after it was asked, even one cancelled since. A read already running when this
  *  mounted may have started before, so only its successors count. */
 function useAnswerBeforeSeenRead(fetching: boolean, updatedAt: number): number | null {
   const [before, setBefore] = useState<number | null>(null);

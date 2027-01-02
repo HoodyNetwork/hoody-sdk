@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
+ Messages about your account: computers, rentals, sign-in and keys.
+  Inbox 10   Server notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ── Needs you ─────────────────────────────────────────────────────────────────
+ Deploy the staging site
+ Find out why the game server stutters
+ / Search               Filters ▾
+ 14 notices  [Show oldest first]  [Mark all read (10)]  [↻ Refresh]
+ View options ▾
+ ▾ Needs you · 5                                                              █
+ ▌•    Paid subserver "Plus": renewal need… 11 minutes ago       [Add funds] ⋯█
+       ◆ Warning  Your paid subserver "Plus" (Bright Lynx) renews on 3 Jan    ░
+       2027, 10:00 UTC, and your wallet does not cover the $12.00 renewal. Add░
+       funds to keep it.                                                      ░
+  •    Computer failed                      32 minutes ago  [Open Computers] ⋯░
+       ✗ Error  atlas on n12 stopped working. Try restarting it from Computers░
+       in the Hub.                                                            ░
+  •    Notice about one of your servers     1 hour ago     [Read the notice] ⋯░
+       ◆ Warning  You received a notice about one of your servers.            ░
+ New notices appear here and are counted      [How it works] [Dismiss this tip]
+ beside Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

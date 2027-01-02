@@ -32,7 +32,7 @@ const MEMBERS: Record<string, readonly string[]> = {
     // A schedule in words on the reader's clock, for pages/schedules/parts/words.ts.
     'cronFits', 'cronText', 'type CronClock',
     // An agent's timer that runs once, for pages/schedules (logic.ts, live.ts, parts/words.ts, parts/Detail.tsx).
-    'onceState', 'onceTime', 'onceTimer', 'type OnceState',
+    'onceByClock', 'onceState', 'onceTime', 'onceTimer','type OnceState',
     // The usage rollup parser, for pages/ai/logic.ts (spendTable).
     'rollupOf',
     // The chat title rule, for pages/ai/parts/chats.logic.ts (the same title as the Board's picker and Recent).

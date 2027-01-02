@@ -10,6 +10,7 @@ import type { ReactNode } from 'react';
 import type { PageManifest } from '@kit/page';
 import { FocusRoot, ScreenRoot } from '../prim';
 import { OverlayHost, useLayerCount } from '../prim/Overlay';
+import { CommandsKey } from '../shell/CommandsKey';
 import { createShellKeymap, type ShellKeymap } from '../shell/keymap';
 import { KeyCapture, TermShell } from '../shell/TermShell';
 import { WindowTitle } from '../shell/windowTitle';
@@ -61,6 +62,7 @@ export function createTermApp(o: TermAppOptions): { element: ReactNode; router: 
       <FocusRoot>
         <OverlayHost>
           <PageRoot {...(o.bare ? {} : { keymap })}>
+            <CommandsKey />
             <RouterProvider router={router} />
           </PageRoot>
         </OverlayHost>

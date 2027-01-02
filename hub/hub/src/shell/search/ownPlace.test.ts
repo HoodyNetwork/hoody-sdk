@@ -52,7 +52,9 @@ describe('a place typed by its name is the first hit', () => {
   });
   it('every New ... of the menu has its place in the list below', () => {
     const says = new Set(SAID.map(([say]) => say));
-    expect(Object.values(areaStrings).filter((x) => /^new /i.test(x) && !x.includes('{{')).map(typed).filter((x) => !says.has(x)).join('; ')).toBe('');
+    // `fresh` names the sign of a chat with something unread: nothing a person makes.
+    const { fresh: _sign, ...menu } = areaStrings;
+    expect(Object.values(menu).filter((x) => /^new /i.test(x) && !x.includes('{{')).map(typed).filter((x) => !says.has(x)).join('; ')).toBe('');
   });
   it('chats: their list, not a setting about them', () => {
     expect(first('chats')?.to).toBe('/ai');

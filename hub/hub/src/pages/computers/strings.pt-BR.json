@@ -575,7 +575,7 @@
   "sshd.turnOff": "Remover chave e desativar SSH",
   "sshd.turnOffBody": "O acesso por SSH a {{name}} para em cerca de um minuto, e as conexões abertas agora são encerradas. As formas de acesso que dispensam chave, em Acesso, continuam funcionando.",
   "sshd.remove": "Remover chave…",
-  "sshd.removeBody": "Você só poderá se conectar a {{name}} por SSH depois de adicionar uma chave.",
+  "sshd.removeBody": "Você só poderá se conectar a {{name}} por SSH depois de adicionar uma chave. A chave antiga leva cerca de um minuto, às vezes mais, para parar de funcionar.",
   "sshd.removeGo": "Remover chave",
   "sshd.removeHelp": "O acesso por SSH fica bloqueado até você adicionar outra chave.",
   "sshd.removeTitle": "Remover a chave SSH?",

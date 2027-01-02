@@ -281,7 +281,7 @@ export function containerRowOf(raw: unknown, realms: readonly RealmRow[] | null)
   // The server's facts, by the names the computers list sends (computer.wire.test.ts holds them against the API).
   const facts = computerPresentation({
     server_id: r.server_id, server_display_name: r.server_display_name,
-    ...(server ? { server: { display_name: server.display_name, is_free: server.is_free, paid_subserver: server.paid_subserver, city: server.city, specs: server.specs } } : {}),
+    ...(server ? { server: { display_name: server.display_name, is_free: server.is_free, paid_subserver: server.paid_subserver, city: server.city, country: server.country, specs: server.specs } } : {}),
   });
   const shown = serverDisplay(facts);
   const flag = str(server?.country), city = shown.includesCity ? undefined : facts.city;

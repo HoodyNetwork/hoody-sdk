@@ -52,5 +52,68 @@
     "reason": "The opened notice is a card on the page's grey. The keyboard ring takes its gap from the ground under it, so the card names the gap and the ring again, as kit/tokens.css asks of every surface with a ground of its own.",
     "reader": "independent reader",
     "date": "2026-12-31"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "display",
+    "by": 2,
+    "reason": "A row now has a sign with a lamp on its corner (.face) and a second line of up to three parts: which one it is about, where from, when. Each needs its own line-up; before, the row had a dot and the time only.",
+    "reader": "independent reader",
+    "date": "2027-01-01"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "flex",
+    "by": 1,
+    "reason": "The words take what the sign and the tick leave.",
+    "reader": "independent reader",
+    "date": "2027-01-01"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "position",
+    "by": 2,
+    "reason": "The lamp for a warning or a failure sits on the corner of the sign, as in the rows above this list (shell/bar/now).",
+    "reader": "independent reader",
+    "date": "2027-01-01"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "inset-block-start",
+    "by": 1,
+    "reason": "The place of that lamp on the corner of the sign, upwards.",
+    "reader": "independent reader",
+    "date": "2027-01-01"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "inset-inline-end",
+    "by": 1,
+    "reason": "The place of that lamp on the corner of the sign, sideways, also in a language written from right to left.",
+    "reader": "independent reader",
+    "date": "2027-01-01"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "place-items",
+    "by": 1,
+    "reason": "The 24px sign stands in the middle of the 32px that the faces of the rows above it have, so all names begin on one edge.",
+    "reader": "independent reader",
+    "date": "2027-01-01"
+  },
+  {
+    "path": "src/pages/notifications/bell.module.css",
+    "rule": "page.ownLayout",
+    "kind": "padding-inline-start",
+    "by": 1,
+    "reason": "The least gap between the detail and the time, which ends on one edge in all rows.",
+    "reader": "independent reader",
+    "date": "2027-01-01"
   }
 ]

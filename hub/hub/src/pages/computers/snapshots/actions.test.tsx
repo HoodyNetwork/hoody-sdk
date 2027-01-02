@@ -325,6 +325,24 @@ describe('restore', () => {
     expect(w.restores).toHaveLength(1);
   });
 
+  it('SNAPSHOT_RESTORED_NOT_STARTED (409): says it is restored and to start the computer, never to try again', async () => {
+    const w = world();
+    bootFixtureCore({ rules: rules(w, { restore: 'SNAPSHOT_RESTORED_NOT_STARTED' }) });
+    mount();
+    await within(tab()).findByText('before-upgrade');
+    await user().click(restoreIn('before-upgrade'));
+    await user().click(within(await ask()).getByRole('button', { name: strings['restore.go'] }));
+    const said = await within(tab()).findByText(strings['err.SNAPSHOT_RESTORED_NOT_STARTED']);
+    expect(said).toBeInTheDocument();
+    // Read before the question, before the send, and after it.
+    await waitFor(() => expect(w.lists).toBeGreaterThanOrEqual(3));
+    expect(tab()).toHaveTextContent(strings['restore.done']);
+    expect(tab()).not.toHaveTextContent(/didn't go through/);
+    expect(tab()).not.toHaveTextContent(states['err.conflict']);
+    expect(within(tab()).queryByText(/may already have gone through/)).toBeNull();
+    expect(w.restores).toHaveLength(1);
+  });
+
   it('a refusal shows its own sentence and is not held', async () => {
     const w = world();
     bootFixtureCore({ rules: rules(w, { restore: 'COMPUTER_NETWORK_POLICY_MISSING' }) });

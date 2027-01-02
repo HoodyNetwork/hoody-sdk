@@ -15,7 +15,7 @@ import page from './page';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
-  await import('./view');
+  await Promise.all([import('./view'), import('./parts/ChatAppsTab')]);
 }, 30000);
 afterEach(() => resetCodesForTests());
 // The browser's own steps are in apps.guide.page.test.tsx.

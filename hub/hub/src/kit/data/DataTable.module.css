@@ -1710,13 +1710,15 @@ button.tbWords {
   margin-inline-start: var(--sign-row-gap);
 }
 
-/* Empty metadata keeps its line when other rows in this list have a second line. */
-.list:not(:has(.listLine2 :is(.listValue:not(:empty), [data-row-actions]))) .listLine2 {
+/* Empty metadata keeps its line when other rows in this list have a second line. A line with buttons carries the component's own
+   mark (data-line-acts) and is never hidden, whatever a `:has()` says: buttons that came to the line once the width was known
+   stayed hidden in Firefox until the next resize. */
+.list:not(:has(.listLine2[data-line-acts], .listLine2 .listValue:not(:empty))) .listLine2:not([data-line-acts]) {
   display: none;
 }
 
 /* Where the time has its own column, a row without a second line stands level with it: the title alone, in the middle. */
-.listGridRows[data-list-one-line] .listLine2:not(:has(.listValue:not(:empty), [data-row-actions])) {
+.listGridRows[data-list-one-line] .listLine2:not([data-line-acts], :has(.listValue:not(:empty))) {
   display: none;
 }
 
@@ -3734,8 +3736,12 @@ button.tbWords {
   --row-line: var(--hx-panel-line);
 }
 
+/* No height of its own (`.thead th` has one line's): where the cell has one, Firefox and Safari read the 100% below as that
+   line, the row stays as low as it, and a price and a button lie over the first rows. */
 .sheet .thead .th {
   overflow: visible;
+  inset-block-start: var(--stick-top, 0);
+  height: auto;
   padding: var(--sp-4);
   background-color: var(--hx-card);
   color: var(--hx-ink);
@@ -3825,6 +3831,11 @@ button.tbWords {
   align-items: baseline;
 }
 
+/* A value with an explanation is a button, whose line of writing is its last: on two lines its name stands beside the first. */
+.sheet .cards .cardValue button {
+  vertical-align: top;
+}
+
 /* The least width of a name: rows of short names start their values on one edge. */
 .sheet .cards .cardItem > .listLabel {
   min-inline-size: 5.5em;
@@ -3855,6 +3866,14 @@ button.tbWords {
 }
 
 @container content (width < 600px) {
+  .sheet .cards .tr > td.cardCell {
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+}
+
+/* In a window the page's own container is not there to ask. */
+@container window (width < 600px) {
   .sheet .cards .tr > td.cardCell {
     flex-direction: column;
     gap: var(--sp-2);
@@ -4201,4 +4220,59 @@ button.tbWords {
   :root[data-hx-look="studio"] .framed:is([data-table-cut]:not(.rail), [data-list-own], :global([data-list-home]) *):not(.rail) > .scroll > .table:not(.cards, .icons) > tbody > .tr > .listCell.listCell:has(.rowActionsWrap) {
     padding-inline-end: calc(var(--row-bar) + var(--end-room));
   }
+}
+
+/* pinned: the search line and the column heading stay while what is around the table scrolls, the rows pass under them. The box of
+   the rows is no scroller then (clip, where the plan makes the columns fit): a heading sticks to the nearest box that scrolls.
+   A low window keeps the room for the rows. What a key brings into view stops below all that stays. */
+.wrap[data-pinned] {
+  --pin-under: var(--pin-top, 0px);
+
+  scroll-margin-block-start: calc(var(--pin-inset, 0px) + var(--pin-top, 0px));
+}
+
+@media (height >= 600px) {
+  .wrap[data-pinned] {
+    --pin-under: calc(var(--pin-top, 0px) + var(--pin-tools, 0px));
+  }
+
+  .wrap[data-pinned] > .toolbar {
+    position: sticky;
+    z-index: calc(var(--z-sticky) + 1);
+    inset-block-start: var(--pin-top, 0);
+    background: var(--hx-card);
+  }
+
+  .wrap[data-pinned] > .refreshBar {
+    z-index: calc(var(--z-sticky) + 2);
+  }
+
+  .wrap[data-pinned] > .scroll[data-x='fit'] {
+    overflow: clip visible;
+  }
+
+  .wrap[data-pinned] > .scroll[data-x='fit'] > .table > .thead th {
+    inset-block-start: var(--pin-under);
+  }
+
+  .wrap[data-pinned] > .scroll[data-x='fit'] > .table:not(.list) {
+    --pin-head: var(--th-h);
+  }
+}
+
+/* In a low window the search line and the heading go under what stays as the rows do. */
+@media (height < 600px) {
+  .wrap[data-pinned] > .toolbar :is(a, button, input, [tabindex]),
+  .wrap[data-pinned] > .scroll > .table > .thead :is(a, button, input, [tabindex]) {
+    scroll-margin-block-start: calc(var(--pin-inset, 0px) + var(--pin-under));
+  }
+}
+
+.wrap[data-pinned] > :is(.toolbarNote, .tierBar) :is(a, button, input, [tabindex]) {
+  scroll-margin-block-start: calc(var(--pin-inset, 0px) + var(--pin-under));
+}
+
+.wrap[data-pinned] > .scroll > .table > tbody > tr,
+.wrap[data-pinned] > .scroll > .table > tbody > tr :is(a, button, input, [tabindex]) {
+  scroll-margin-block-start: calc(var(--pin-inset, 0px) + var(--pin-under) + var(--pin-head, 0px));
 }

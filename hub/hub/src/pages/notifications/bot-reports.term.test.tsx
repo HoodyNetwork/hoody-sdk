@@ -20,9 +20,10 @@ let s: PageSession | null = null;
 afterEach(() => { s?.close(); s = null; });
 
 const TITLE = 'New from your Bots';
+/** The newest first. */
 const REPORTS = [
-  ['Scout', 'Run failed', 'Nightly deploy check'],
   ['Digest', 'New report', 'Morning summary'],
+  ['Scout', 'Run failed', 'Nightly deploy check'],
   ['Notes', 'New report', 'Notes of the week'],
 ] as const;
 const tree = (): SemNode[] => { const r = s!.renderer as unknown as { root: never; stdin: never }; return semanticsOf({ root: r.root, stdin: r.stdin }); };

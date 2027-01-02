@@ -17,8 +17,7 @@ import { isValidElement, useCallback, useEffect, useMemo, useRef, useState, type
 import type * as Web from './Composer';
 import type { ComposerProps, ComposerNote } from './Composer';
 import { Box, Text } from '@term/prim';
-import { Compose, Pressable, focusInk, gutterText, rowGround, useKeyScope, useFocusControl, openCommands, registerCommands, useSearchFieldPresent, type BoxRenderable, type ComposeHandle } from '@term/kit';
-import { usePageShortcuts } from '../../shell/pageShortcuts';
+import { Compose, Pressable, focusInk, gutterText, rowGround, useKeyScope, useFocusControl, commandsKeyNamed, registerCommands, useSearchFieldPresent, type BoxRenderable, type ComposeHandle } from '@term/kit';
 import { addMessageBox, messageBoxChanged } from './waitingCard.pure';
 import { askPlain } from '../ask';
 import { TextButton } from '../controls/Link';
@@ -324,11 +323,13 @@ export const Composer: typeof Web.Composer = (p: ComposerProps) => {
       return true;
     } });
   }, [hasSlash, fc]);
-  // While "/ Search" stands on the screen `/` is the search's, so the button names a key of its own: one key never promises two things.
+  // While "/ Search" stands on the screen `/` is the search's, so the button names a key of its own, which the shell holds
+  // (term/shell/CommandsKey.tsx): one key never promises two things.
   // With the keyboard in the box `:` is text, so no key is named then; its two cells stay, and nothing beside it moves.
   const searchShown = useSearchFieldPresent();
   const slashSign = !searchShown ? '/ ' : focused ? '' : ': ';
-  usePageShortcuts([{ key: ':', label: t('agent.slash'), enabled: hasSlash && searchShown, run: () => { openCommands(); } }]);
+  const ownKey = hasSlash && searchShown;
+  useEffect(() => (ownKey ? commandsKeyNamed() : undefined), [ownKey]);
   const hostCmd = p.slash ? slashRunOf(p.slash.items, composerPlain(draft)) : null;
   // A draft that starts with "/" waits while the host still reads its list (it may name a command that is not text for
   // the agent), for SLASH_HOLD_MS at most; then it sends as typed. The read starts for any such draft, typed or not.

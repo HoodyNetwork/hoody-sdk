@@ -22,17 +22,17 @@
   text-align: center;
 }
 
-/* Before the button, so the button keeps its place at the end of a header's line. */
+/* After the button: in a card and under the title of a narrow header the line reads from the start, and a button
+   without its number stands where it stands with it. */
 .room {
-  order: -1;
   flex: none;
   visibility: hidden;
 }
 
-/* Under the title of a narrow header the line reads from the start: there the room follows the button. */
-@container pagehead (width < 600px) {
+/* At the end of a wide header's line the room goes before the button, so the button keeps its place there. */
+@container pagehead (width >= 600px) {
   .room {
-    order: 1;
+    order: -1;
   }
 }
 

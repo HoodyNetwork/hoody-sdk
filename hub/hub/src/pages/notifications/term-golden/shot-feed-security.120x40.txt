@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │   Inbox 11   Notices   Get notified
- Computers             │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+ AI & Bots             │   Inbox 11   Server notices   Get notified
+   Bots              1 │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+   AI  Waiting for you │
+   Schedules           │  ‹ Notifications  Esc
+   Demo                │  API token created
+ Computers             │  Security and keys 26 minutes ago Read
+   Servers             │
+   Programs            │  Newest of 3 alike Show each one
+   VMs                 │
+   Scripts             │  A new API token "ci-deploy" was created on your account. If you didn't make this change,
+   Logs                │  revoke it right away under Keys and tokens in the Hub. Request came from 192.0.2.x.
+ Apps                  │
+ Browsers              │  [Not you? Revoke it]  Review keys
  Files                 │
- Bots                  │  ‹ Notifications  Esc
- Email               3 │  API token created
- Domains               │  Security and keys 26 minutes ago Read
- Board                 │
- Demo                  │  Newest of 3 alike Show each one
- Vault                 │
-                       │  A new API token "ci-deploy" was created on your account. If you didn't make this change,
-On atlas ▾             │  revoke it right away under Keys and tokens in the Hub.
- Programs & apps       │
- Schedules             │  [Not you? Revoke it]  Review keys
- Scripts               │
- Logs                  │
- Tunnels               │
  Notes                 │
- AI    Waiting for you │
- VMs                   │
+ Email               3 │
+ Web addresses         │
+   Tunnels             │
+ Board                 │
+ Account & help        │
+   Billing             │
+   Keys and tokens     │
+   API                 │
+   Vault               │
+   Referrals           │
+   Guide               │
+   Support           2 │
+▌  Notifications    15 │
                        │
                        │
                        │
                        │
                        │
                        │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
-▌Notifications      11 │
- Account               │
-                       │
+ Plans                 │
  + Rent servers        │
- Guide                 │
- Support             2 │
                        │
 hub.example.test       │
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

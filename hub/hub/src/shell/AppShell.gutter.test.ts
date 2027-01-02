@@ -85,14 +85,16 @@ describe('scrollbar room on a phone-width window: neither box keeps it', () => {
     expect(shell.match(/--shell-scrollbar-room:/g)).toHaveLength(2);
   });
 
-  it('nothing else sets the room: the base rules, the canvas, a canvas page with edges, a detail alone in the window and the phone blocks only', () => {
+  it('nothing else sets the room: the base rules, the canvas, a canvas page with edges, a detail alone in the window, a page that scrolls inside itself and the phone blocks only', () => {
     // Focus mode has no top bar to line up with, and its conversation scrolls inside itself.
     expect(rule(shell, '.main:has([data-detail-alone])')).toMatch(/scrollbar-gutter:\s*auto;/);
     // The Feed is a canvas page whose cards end where the top bar ends; on a phone it keeps no room, as no page does.
     expect(shell).toMatch(/@media \(width >= 768px\) \{\s*\.canvas:has\(\[data-canvas-edges\]\) \{\s*scrollbar-gutter:\s*stable;/);
     // Said by the page itself, not by a part that comes later: the page would move when that part is drawn.
     expect(read('../pages/feed/view.tsx')).toMatch(/<Place key=\{gen\} \/>\s*(?:\{\s*\}\s*)?<span data-canvas-edges="" hidden \/>/);
-    expect(gutters(shell)).toBe(5);
+    // A page that scrolls inside itself keeps the room there: the bar stands at the window's edge, and nothing on the page moves.
+    expect(shell).toMatch(/@media \(width >= 1024px\) \{\s*\.main\[data-page-scrolls\]:not\(\[data-page-alone\]\) \{\s*--shell-inner-bar:\s*var\(--bar-room\);\s*--shell-inner-gutter:\s*stable;\s*scrollbar-gutter:\s*auto;/);
+    expect(gutters(shell)).toBe(6);
     expect(phoneBlocks(shell).reduce((n, b) => n + gutters(b), 0)).toBe(1);
     expect(gutters(bar)).toBe(2);
     expect(phoneBlocks(bar).reduce((n, b) => n + gutters(b), 0)).toBe(1);

@@ -1,6 +1,6 @@
 /* The sheet: a sentence in large type, then the next 60 days. */
 /* The sentence is the heading one sees; the area keeps its name for screen readers. */
-.sheet > :has(> h2) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.sheet > div:first-of-type { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .flow { display: grid; gap: var(--sp-2); min-inline-size: 0; padding-block-start: var(--sp-3); }
 

@@ -9,6 +9,7 @@ import { DOCS } from './plans-compare-logic';
 import { BARE_AI, cheapest } from './lineup/offers.pure';
 import { useOffers } from './lineup/offers.data';
 import strings from './faqRich.strings.en.json';
+import billing from './strings.en.json';
 
 type Use = () => FaqRich;
 
@@ -50,6 +51,7 @@ const useKeep: Use = () => {
 
 const useUpgrade: Use = () => {
   const t = useStrings(strings);
+  const said = useStrings(billing);
   const plans = usePlans();
   // The normal prices: an upgrade never uses a discount code. Said only where two plans are sold by the month.
   const cards = comparison((plans.isError ? [] : (plans.data ?? [])).map(atListPrice)).plans.map((c) => {
@@ -59,7 +61,7 @@ const useUpgrade: Use = () => {
   const [a, b] = cards;
   const priced = cards.length === 2 && a && b && a.cents !== null && b.cents !== null && b.cents > a.cents
     ? t('up.priced', { from: a.name, fromPrice: priceShort(a.cents), to: b.name, toPrice: priceShort(b.cents) }) : null;
-  return { short: t('up.short'), text: priced ?? t('up.text') };
+  return { short: `${said('up.keeps')} ${t('up.short')}`, text: priced ?? t('up.text') };
 };
 
 const usePay: Use = () => {

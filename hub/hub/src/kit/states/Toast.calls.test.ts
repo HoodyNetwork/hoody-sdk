@@ -259,6 +259,8 @@ export function tonesIn(toastSource: string): Set<string> {
 
 /** Calls whose tone the guard cannot read, each read by hand: why the condition picks the right tone. */
 const TONE_REVIEW: Record<string, string> = {
+  'shell/notices.tsx|t(`announce.kind.${bar.kind}`)':
+    "Good news is ok, a notice is info: an incident and a maintenance are rows, never notes. The spread adds only the bar's link as the button.",
   'shell/SoftLaunchNotice.tsx|title':
     'Tone literal info; the spreads add only the text and Support, when this load serves that page.',
   'shell/rowActions/RowActions.tsx|lost':
@@ -325,6 +327,10 @@ const NO_PLACE = 'No place on screen: the place is gone (drawer or dialog closed
 const HELD_ROW = 'Also a Check again result of a held keys row, which shows it too.';
 const inPlace = (owner: string) => `Shows in place too, no Undo: ${owner} decides inline or keep (inline first).`;
 const QUIET: Record<string, string> = {
+  'shell/ComputerLogin.tsx|line.lapsed|line.asks': 'The computer asked once the page stood: a row for it would push the page down.',
+  "kit/pickers/CodeStep.tsx|said.title": `${NO_PLACE} The sign-in step was left before its end; signed in, but the computer still uses the key beside it.`,
+  'kit/pickers/ProviderSetup.tsx|keyUnused': `${NO_PLACE} The key step was left before its answer; saved, but the computer still uses the sign-in beside it.`,
+  'pages/ai/parts/KeyStep.tsx|keyUnused': `${NO_PLACE} The key step was left before its answer; saved, but the computer still uses the sign-in beside it.`,
   'kit/states/restartNotice.ts|update.one|update.many': 'Its place is the first row of the page, and there it would push away the rows one is about to press.',
   'shell/SoftLaunchNotice.tsx|title': 'The welcome never had a place on screen: as a row above the shell it moved the left bar and the page.',
   'pages/board/quick/Host.tsx|late': `${NO_PLACE} The window was closed while the answer was out; the connection runs after all, and the button opens its terminal.`,
@@ -1168,6 +1174,11 @@ export function copyCalls(file: string, text: string, load: LoadJson, ownerJsons
 
 /** Titles with no interpolation that still name their subject: the subject they spell out. */
 const SUBJECT_OK: Record<string, string> = {
+  'shell/notices.tsx|t(`announce.kind.${bar.kind}`)#announce.kind.good_news': "The label of a piece of news, as in its row: the operator's own sentence under it names the subject.",
+  'shell/notices.tsx|t(`announce.kind.${bar.kind}`)#announce.kind.notice': "The label of a notice, as in its row: the operator's own sentence under it names the subject.",
+  'kit/pickers/CodeStep.tsx|said.title#done': 'Names Grok, and that the person is signed in; the body says what the computer may still use.',
+  'kit/pickers/ProviderSetup.tsx|keyUnused#keyUnused': 'Names the key just saved and the Grok sign-in that may still be used.',
+  'pages/ai/parts/KeyStep.tsx|keyUnused#keyUnused': 'Names the key just saved and the Grok sign-in that may still be used.',
   'pages/computers/quick/Together.tsx|all.gone|all.unlisted': 'Says of the computers chosen a moment ago that none is in the list, or none was among those read; without their rows there is no name to give.',
   'pages/computers/quick/Host.tsx|lacks()#gone': 'Says of the one computer just pressed that it is not in the list; without its row there is no name to give.',
   'pages/computers/quick/Host.tsx|lacks()#unlisted': 'Says of the one computer just pressed that it was not among those read; without its row there is no name to give.',
@@ -1659,6 +1670,10 @@ interface Reviewed {
   why: string;
 }
 const COPY_REVIEW: Record<string, Reviewed> = {
+  'shell/notices.tsx|t(`announce.kind.${bar.kind}`)': { strings: 'shell/strings.en.json', keys: ['announce.kind.good_news', 'announce.kind.notice'], why: "The bar's label; the operator's own sentence is the body." },
+  'kit/pickers/CodeStep.tsx|said.title': { strings: 'kit/pickers/Grok.strings.en.json', keys: ['done'], why: "The caller's unusedText (kit/pickers/grok.ts grokUnused), the one there is." },
+  'kit/pickers/ProviderSetup.tsx|keyUnused': { strings: 'kit/pickers/Grok.strings.en.json', keys: ['keyUnused'], why: "Grok's own words (grokWords)." },
+  'pages/ai/parts/KeyStep.tsx|keyUnused': { strings: 'kit/pickers/Grok.strings.en.json', keys: ['keyUnused'], why: "Grok's own words (grokWords)." },
   'shell/SoftLaunchNotice.tsx|title': { strings: 'shell/strings.en.json', keys: ['softLaunch.text'], why: 'Its sentences before the one that names Support (partedAtSupport).' },
   'pages/computers/quick/Host.tsx|lacks()': { strings: 'pages/computers/quick/strings.en.json', keys: ['gone', 'unlisted'], why: 'The two reasons a pressed computer has no row: it left the list, or the list could not be read whole.' },
   'pages/computers/quick/Host.tsx|t(`did.${op}`, { name: c.name })': { strings: 'pages/computers/quick/strings.en.json', keys: ['did.*'], why: 'One text for each change (Op).' },
@@ -1774,10 +1789,10 @@ const COPY_REVIEW: Record<string, Reviewed> = {
     keys: ['test.savedToast', 'test.removedToast'],
     why: "writeCases' doneText, from its two callers in TestTab.tsx.",
   },
-  'kit/pickers/signinLeave.ts|left.title': {
+  "kit/pickers/signinLeave.ts|words?.title ?? t('left.title', { provider })": {
     strings: 'kit/pickers/ProviderSetup.strings.en.json',
     keys: ['left.title'],
-    why: "`t` is built on use (a kit module does nothing at load), so the guard cannot follow it: it is makeT(strings) over ProviderSetup's table, and the title names the provider's sign-in.",
+    why: "`t` is built on use (a kit module does nothing at load), so the guard cannot follow it: it is makeT(strings) over ProviderSetup's table, and the title names the provider's sign-in. `words` is the AI page's own gpt.leftTitle (pages/ai/parts/GptStep.tsx), the same English.",
   },
   "pages/mail/parts/Reader.tsx|t(`reader.moved.${where}`)": {
     strings: 'pages/mail/strings.en.json',
@@ -1936,6 +1951,12 @@ const openCopy = (c: CopyCall) => c.breaks.filter((b) => !(b === 'subject' && SU
 describe('toast copy names its subject and what happened', () => {
   it('reads the copy of every call', () => {
     expect(called.length).toBe(calls.length + called.filter((c) => c.at.endsWith('pendingTitle') || c.at.endsWith(' spread')).length);
+  });
+
+  it("a sign-in left on the AI page is said in that page's own title, held to the same rules", () => {
+    const own = textsIn(loadJson('pages/ai/strings.en.json') ?? {}, 'gpt.leftTitle');
+    expect(own).toHaveLength(1);
+    expect(own.flatMap(copyBreaks)).toEqual([]);
   });
 
   it('names the saved display name in its title; the unavailable share and the device sharing fallback are said in place', () => {

@@ -407,6 +407,21 @@ describe('the key', () => {
     expect(within(screen.getByRole('dialog')).getByText(strings['key.shownBody'])).toBeTruthy();
   });
 
+  it('a new key stays on the screen when the settings cannot be read again: its window holds every way out until it is seen', async () => {
+    mount();
+    await key();
+    await click(strings['magic.saveAct']);
+    await click(/^Save \d+ changes?$/);
+    expect(await screen.findByText(strings['key.shownTitle'])).toBeTruthy();
+    onFetch((c) => (c.url.includes('/magic-comments/read') ? { status: 404, body: { error: 'NOT_FOUND' } } : reply(c)));
+    await act(async () => { void queryClient.invalidateQueries(); await flush(); });
+    // The settings have given way to the error screen behind the window.
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Try again', hidden: true })).toBeTruthy());
+    expect(screen.getByText(strings['key.shownTitle'])).toBeTruthy();
+    await click(strings['key.done']);
+    expect(screen.queryByText(strings['key.shownTitle'])).toBeNull();
+  });
+
   it('a key whose save may have gone through is not shown; the Check by op that proves it shows it', async () => {
     mount();
     await key();

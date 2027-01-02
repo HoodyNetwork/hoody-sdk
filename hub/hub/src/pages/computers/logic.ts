@@ -1,7 +1,7 @@
 // Pure rules of the computers page: states and
 // their allowed actions, the access padlock, id masking, handles for the URL, listeners and
 // server rows. No React, no I/O.
-import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, computerDisplayState, computerNeedsLook, computersByHandle, computerSel, isoTime, namesOneComputer, paidPlaceable, type ComputerDisplayState } from '@core';
+import { computerPresentation, serverDisplay, serverDisplays, serverFragment, subscriptionPresentation, type ServerPresentation, commerceRules, listingRules, computerDisplayState, computerNeedsLook, computersByHandle, computerSel, isoTime, namesOneComputer, paidPlaceable, type ComputerDisplayState } from '@core';
 import { hubLocale, formatDateTimeUtc, formatMemory, formatPercent, keepUnits } from '@kit';
 import type { Computer, Project, Server, Subscription, Usage } from './types';
 
@@ -191,7 +191,7 @@ export function serverLabel(c: Partial<Computer>): { name: string; place: string
   const sv = c.server ?? {};
   const out: { name: string; place: string; cc?: string } = {
     name: serverDisplay(computerPresentation(c)).label,
-    place: serverFragment(sv.city || sv.country_name),
+    place: serverFragment(listingRules.cityHere(sv.city || sv.country_name, sv.country)),
   };
   if (typeof sv.country === 'string' && /^[A-Za-z]{2}$/.test(sv.country)) out.cc = sv.country.toUpperCase();
   return out;
@@ -383,7 +383,7 @@ export function placeServers(list: readonly Server[], subs: readonly Subscriptio
     const wait = r ? null : s.state === 'wiping' && subServerId(s) ? 'wiping' : paidWaitOf(s, now);
     // A plan that names no server yet has no server id: its row is keyed by the subscription (never a server's id, so
     // no computer, link or copy matches it), only so the pickers can say the server is being set up.
-    const blank = { id: s.server_id ?? `plan:${s.id}`, name: s.server_name ?? '', displayName: '', planTitle: serverFragment(s.plan?.title), place: serverFragment(s.region?.city), cpu: null, ram: null, disk: null, free: false, days: null, cap: null, kind: 'subserver' as const };
+    const blank = { id: s.server_id ?? `plan:${s.id}`, name: s.server_name ?? '', displayName: '', planTitle: serverFragment(s.plan?.title), place: serverFragment(listingRules.cityHere(s.region?.city, s.region?.country)), cpu: null, ram: null, disk: null, free: false, days: null, cap: null, kind: 'subserver' as const };
     const w = wait && (s.server_id || subUnplaced(s)) ? { ...((s.server_id ? subServer({ ...s, state: 'active' }) : null) ?? blank), status: wait } : null;
     const row = r ?? w;
     if (!row || have.has(row.id)) continue;

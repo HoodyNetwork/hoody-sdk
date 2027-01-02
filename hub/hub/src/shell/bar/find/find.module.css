@@ -9,8 +9,12 @@
   flex: 1;
   min-inline-size: 0;
   padding: var(--sp-2);
+
+  /* The bar comes and goes while one types: its room is kept, so the rows stand still (kit/base.css --bar-room). */
+  padding-inline-end: max(0px, calc(var(--sp-2) - var(--bar-room)));
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
   outline: none;
 }
 
@@ -148,9 +152,11 @@
   box-sizing: border-box;
   inline-size: 320px;
   padding: var(--sp-5);
+  padding-inline-end: max(0px, calc(var(--sp-5) - var(--bar-room)));
   border-inline-start: var(--bw) solid var(--pop-line);
   background: var(--hx-bg);
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .detailHead {

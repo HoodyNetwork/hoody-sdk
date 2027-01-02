@@ -31,7 +31,7 @@ import {
 } from '@kit';
 import { commerceRules, type ErrorInfo, hostEnv, isStandalone, servedHubUrl } from '@core';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { leaveTo, noteTopUpEnded, type TopUpShown, useBalance, useTopUp } from '../data';
+import { leaveTo, noteTopUpEnded, type TopUpIgnored, type TopUpResult, type TopUpShown, useBalance, useTopUp } from '../data';
 import { pageFaq } from '../faq';
 import { amountFits, boundsText, cents, centsFromUsd, isPresetAmount, narrowedRange, normalizeAmount, presets, usd } from '../logic';
 import type { TopUpMethod, Word } from '../types';
@@ -73,6 +73,8 @@ export interface Funds {
   /** What the form would start with for a shortfall in cents: raised to the provider's smallest payment, as it is read from
    *  the server. Null while that is not known, or while another payment is still open. */
   adds: (missing: number) => number | null;
+  /** The way to pay that smallest payment belongs to; null while none is known. */
+  by: TopUpMethod['key'] | null;
   /** The button that named this amount (in cents) was pressed: the form starts with it, whatever was typed or refused before. */
   begin: (amount: number) => void;
   /** The form holds an amount: leaving it asks nothing, but the drawer counts it as input. */
@@ -93,8 +95,14 @@ export interface FundsHome {
   /** A home that keeps this hook while the form is away (a checkout's funds step) says whether it is shown now. Leaving
    *  it after a hand-off ends that hand-off: the next entry is a fresh form. Without it the form counts as shown. */
   open?: boolean;
+  /** Called at the press that asks for the payment ("Continue to payment", or an open one sent again), before it leaves. What it
+   *  returns takes that back: it runs when no payment was asked for after all (refused, or another window was sending). */
+  onSend?: () => () => void;
 }
 
+
+/** The press asked for a payment, or may have: an answer that never came. */
+const askedFor = (r: TopUpResult | TopUpIgnored): boolean => !('ignored' in r) && (r.ok || (r.unknown && !r.elsewhere));
 
 /** Cents as the amount field's text ("300" is "3.00"). */
 const amountText = (c: number): string => `${Math.floor(c / 100)}.${String(c % 100).padStart(2, '0')}`;
@@ -289,7 +297,10 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     // What was found about an earlier payment is over: it says nothing about this one.
     setLooked(false);
     setAgain(null);
-    finish(await topup.submit(chosen.key, amount));
+    const undo = home.onSend?.();
+    const r = await topup.submit(chosen.key, amount);
+    if (!askedFor(r)) undo?.();
+    finish(r);
   };
 
   // The payment page is next: the form gives way to the receipt of what was asked for.
@@ -321,7 +332,10 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
         const at = Date.now();
         setLooked(false);
         setAgain(null);
+        // Sent again from here, it pays for what this checkout buys, whatever it was first meant for.
+        const undo = home.onSend?.();
         void topup.resend(shown && shown.amount === (held?.amount ?? null) ? shown : null).then((r) => {
+          if (!askedFor(r)) undo?.();
           if (!r.ok && 'info' in r && r.info?.outcome === 'pending' && r.info.route) setAgain(at);
           finish(r);
         });
@@ -683,5 +697,5 @@ export function useFunds(t: T, onCancel: () => void, cancelLabel: string, need: 
     setTyped(false);
     setPhase((p) => (p.kind === 'error' && !p.unknown ? { kind: 'form' } : p));
   };
-  return { stage, body, footer, changed, safe, adds, begin, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
+  return { stage, body, footer, changed, safe, adds, by: chosen?.key ?? null, begin, dirty: phase.kind === 'form' && typed && entry.trim() !== '' && !held, busy: topup.running };
 }

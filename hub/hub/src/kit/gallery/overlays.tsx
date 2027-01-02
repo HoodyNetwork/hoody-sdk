@@ -35,6 +35,8 @@ import { HUB_LANGUAGES, HUB_SOURCE_LANGUAGE, languageName } from '../lang';
 import { LanguageMenu } from '../pickers/LanguageMenu';
 import { PickField } from '../pick/PickField';
 import { RealmHelp } from '../pick/RealmHelp';
+import { ZonePick } from '../pick/ZonePick';
+import zoneStrings from '../pick/zone.strings.en.json';
 import { PickerPanel } from '../pickers/PickerPanel';
 import { showToast } from '../states/Toast';
 import { useStrings } from '../strings';
@@ -58,6 +60,9 @@ const LONG = ['logs', 'files', 'terminal', 'ports', 'domains', 'backups', 'sched
 
 /** The footer demos' 20 realms: enough rows that the menu and the picker scroll. */
 const REALMS20 = Array.from({ length: 20 }, (_, n) => n + 1);
+
+/** The moment the time zone specimen's clocks show. */
+const ZONE_NOW = Date.UTC(2026, 8, 14, 8, 30);
 
 const DRAWERS = ['drawer-sm', 'drawer-md', 'drawer-lg', 'drawer-dirty', 'drawer-pending', 'drawer-busy', 'drawer-sub', 'drawer-setup'] as const;
 const DIALOGS = ['confirm', 'danger-plain', 'danger', 'rename', 'forced', 'confirm-pending', 'code'] as const;
@@ -244,6 +249,7 @@ export function OverlaysTab() {
             <FooterPicker t={t} />
           </Stack>
           <CappedPicker t={t} />
+          <ZoneSpecimen />
         </div>
         {/* InfoTip in its icon form after a label, its term form, and a Tag and a StatusPill that explain themselves. */}
         <Stack gap={3}>
@@ -610,6 +616,13 @@ function CappedPicker({ t }: { t: T }) {
       )}
     </PickField>
   );
+}
+
+/** A time zone: the person's own on top, a search over the rest. The clocks stand at one moment; which zone is on top follows the device. */
+function ZoneSpecimen() {
+  const z = useStrings(zoneStrings);
+  const [zone, setZone] = useState<string | undefined>('Europe/Paris');
+  return <PickField label={z('pick')}>{(field) => <ZonePick {...field} value={zone} onChange={setZone} now={ZONE_NOW} />}</PickField>;
 }
 
 /** The picker footer demo: 20 realms in a short scrolling box, "Use this realm" / Cancel after the options. */

@@ -128,7 +128,7 @@ const scripts: readonly WorldScript[] = [
 
 const keys: readonly WorldKey[] = [
   { id: 'key_ci_deploy', alias: 'ci-deploy', hint: 'hdy_…3f9a', realm: ACME, created: ago(60 * 24 * 60), expires: ahead(30), lastUsed: ago(45) },
-  { id: 'key_laptop', alias: 'laptop', hint: 'hdy_…c71e', realm: 'all', created: ago(60 * 24 * 120), expires: null, lastUsed: ago(60 * 3) },
+  { id: 'key_home_server', alias: 'home-server', hint: 'hdy_…c71e', realm: 'all', created: ago(60 * 24 * 120), expires: null, lastUsed: ago(60 * 3) },
   { id: 'key_old_script', alias: 'old-backup-script', hint: 'hdy_…0b42', realm: PERSONAL, created: ago(60 * 24 * 300), expires: ago(60 * 24 * 10), lastUsed: null },
 ];
 

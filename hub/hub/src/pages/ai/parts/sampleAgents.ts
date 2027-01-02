@@ -1,5 +1,6 @@
 // Sample data only (?fx=manyAgents): Bots with many agents at once. The samples of the Bots page and of the AI pages both read it, so
 // the menu, a Bot's page Tasks and its chat count and name the same ones.
+
 export interface SampleAgent {
   id: string;
   title: string;

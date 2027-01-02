@@ -51,6 +51,18 @@ export function registerCommands(t: { open(): boolean }): () => void {
 const commandsPresent = (): boolean => commands.length > 0;
 /** True while a message box with commands is on the page: with no search field drawn, `/` is theirs. */
 export function useCommandsPresent(): boolean { return useSyncExternalStore(subscribe, commandsPresent, commandsPresent); }
+const named = new Set<object>();
+/** A message box whose commands have `:` from now until the returned function runs, `/` being a search field's. The box says it with
+ *  what it drew: a search field that is only hidden or shown again tells nobody, so a reader elsewhere would be late. */
+export function commandsKeyNamed(): () => void {
+  const box = {};
+  named.add(box);
+  emit();
+  return () => { if (named.delete(box)) emit(); };
+}
+const anyNamed = (): boolean => named.size > 0;
+/** True while a message box names `:` for its commands. */
+export function useCommandsKeyNamed(): boolean { return useSyncExternalStore(subscribe, anyNamed, anyNamed); }
 /** `/` with no search field to go to: the newest box that opens its commands; false when none does. */
 export function openCommands(): boolean {
   for (let i = commands.length - 1; i >= 0; i--) if (commands[i]!.open()) return true;

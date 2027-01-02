@@ -47,7 +47,9 @@ describe('needs you: a new version', () => {
     await waitFor(() => expect(line()).toBeNull());
     const atlas = fixtureWorld.current;
     void beginRestart({ project: { id: atlas.project_id }, container: { id: atlas.id, server_name: atlas.server_name } }, 'restart', null);
-    expect((await drawn()).textContent).toMatch(/Restarting/);
+    const at = (await drawn()).querySelector('[data-computer-wait="line"] [role="group"]');
+    expect(at?.getAttribute('aria-label')).toMatch(/^(?:Waiting for|Restarting) atlas/);
+    expect(at?.querySelector('[aria-current="step"]')).not.toBeNull();
   });
 
   it('several: one line, with the way to the window on Computers', async () => {

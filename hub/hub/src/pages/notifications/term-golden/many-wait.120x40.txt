@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 10   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │
+   Scripts             │  / Search                   Filters ▾
+   Logs                │  14 notices  [Show oldest first]  [Mark all read (10)]  [↻ Refresh]  View options ▾
+ Apps                  │
+ Browsers              │  ▾ Needs you · 5                                                                             █
+ Files                 │  ▌•    Paid subserver "Plus": renewal needs attention      11 minutes ago       [Add funds] ⋯█
+ Notes                 │        ◆ Warning  Your paid subserver "Plus" (Bright Lynx) renews on 3 Jan 2027, 10:00 UTC,  █
+ Email               3 │        and your wallet does not cover the $12.00 renewal. Add funds to keep it.              █
+ Web addresses         │                                                                                              █
+   Tunnels             │   •    Computer failed                                     32 minutes ago  [Open Computers] ⋯█
+ Board                 │        ✗ Error  atlas on n12 stopped working. Try restarting it from Computers in the Hub.   █
+ Account & help        │                                                                                              █
+   Billing             │   •    Notice about one of your servers                    1 hour ago     [Read the notice] ⋯█
+   Keys and tokens     │        ◆ Warning  You received a notice about one of your servers.                           █
+   API                 │                                                                                              ░
+   Vault               │   •    Server rental expiring soon                         1 day ago         [Open Servers] ⋯░
+   Referrals           │        ◆ Warning  Your rental of fra-7 ends on 4 Jan 2027, 09:00 UTC. Extend it to keep your ░
+   Guide               │        computers running.                                                                    ░
+   Support           2 │                                                                                              ░
+▌  Notifications    12 │   •    Server hold period ending: data will be deleted     1 day ago         [Open Servers] ⋯░
+                       │        ✗ Error  The hold period on ash-3 ends on 2 Jan 2027, 09:00 UTC. After that its       ░
+                       │        computers and their files are deleted.                                                ░
+                       │                                                                                              ░
+                       │  ▾ Today · 3                                                                                 ░
+                       │   •    API token created                                   21 minutes ago     [Review keys] ⋯░
+                       │         Security   A new API token "deploy-from-ci" was created on your account. If you      ░
+ Plans                 │        didn't make this change, revoke it right away under Keys and tokens in the Hub.       ░
+ + Rent servers        │        Request came from 192.0.2.x.                                                          ░
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

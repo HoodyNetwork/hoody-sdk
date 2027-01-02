@@ -12,6 +12,7 @@ import { useAskWaiting } from '../../ask/dockState';
 import { bellCount, countText, useShellData } from '../../shell/context';
 import areasStrings from '../../shell/areas.strings.en.json';
 import { unreadCounted, useNavTotals } from '../../shell/navCount';
+import { useNewBots, useNewChats } from '../../shell/news';
 import { usePageLink } from '../../shell/pageLinks';
 import shellStrings from '../../shell/strings.en.json';
 import { lineNow, menuLines, type MenuLine } from './areas';
@@ -62,18 +63,25 @@ export function useFootLines(): readonly { id: string; name: string; /** Drawn b
   ];
 }
 
+/** Something new: what the web draws as the dot of an unread message. */
+const NEW_MARK = '•';
+
 /** The sidebar badge of a page, as text with its meaning in words (never a dot alone). The narrow page list
  *  (Menus.tsx NavMenu) shows the same badge: below SIDEBAR_MIN_COLS it is the only place the count is. `totals`: the
  *  pages' own unread counts (their manifest navCount marked `unread`, read by useTermNavTotals: Email's unread mail,
- *  Support's replies). AI's says that an agent waits for the person (the web's dot on the same row). */
+ *  Support's replies). AI's says that an agent waits for the person (the web's dot on the same row). A message nobody has seen is the
+ *  web's dot with its number, where nothing waits. */
 export function useBadge(totals: Readonly<Record<string, number>> = {}): (p: PageManifest) => string | undefined {
   const t = useStrings(shellStrings);
   const data = useShellData();
   const askWaiting = useAskWaiting();
+  const bots = useNewBots().length, chats = useNewChats().size;
   return (p) => {
     if (p.id === 'ai' && askWaiting) return t('nav.waiting');
     if (p.id === 'bots' && (data.botsWaiting ?? 0) > 0) return countText(data.botsWaiting ?? 0, !!data.botsWaitingAtLeast);
     if (p.id === 'notifications' && (bellCount(data) ?? 0) > 0) return countText(bellCount(data) ?? 0, data.unreadCapped);
+    const fresh = p.id === 'bots' ? bots : p.id === 'ai' ? chats : 0;
+    if (fresh) return `${NEW_MARK} ${countText(fresh)}`;
     const n = totals[p.id];
     return n ? countText(n) : undefined;
   };
@@ -88,11 +96,11 @@ export function useTermNavTotals(pages: readonly PageManifest[]): ReturnType<typ
 
 /** One page row. A count is muted like the web's neutral count; only what waits on the person (`urgent`: Bots or an
  *  agent waiting, the web's accent) is drawn in the warn colour, so Email's or Support's count never reads as a waiting Bot. */
-function Item({ label, name = label, under = false, current, badge, urgent = false, onPress }: { label: string; /** The accessible name, when the label carries a mark ("+ "). */ name?: string; /** A page of the area above it. */ under?: boolean; current: boolean; badge?: string; urgent?: boolean; onPress: () => void }) {
+function Item({ label, name = label, under = false, current, badge, said = badge, urgent = false, onPress }: { label: string; /** The accessible name, when the label carries a mark ("+ "). */ name?: string; /** A page of the area above it. */ under?: boolean; current: boolean; badge?: string; /** The badge in words, where it is a sign. */ said?: string; urgent?: boolean; onPress: () => void }) {
   return (
     // Named by the page alone (the current mark and the count are drawn, not part of the name); the current page says so
     // as a state, the count as its description.
-    <Pressable dir="row" height={1} onPress={onPress} sem={{ name, ...(current ? { current: 'page' } : {}), ...(badge ? { description: badge } : {}) }}>
+    <Pressable dir="row" height={1} onPress={onPress} sem={{ name, ...(current ? { current: 'page' } : {}), ...(said ? { description: said } : {}) }}>
       {({ focused, hovered }) => {
         // The plate is the row's, not the words': the whole row is filled to the rule (a plate under the label alone
         // left a ragged right edge, a different width on every page).
@@ -124,6 +132,7 @@ export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]
   const foot = useFootLines();
   const { totals, probes } = useTermNavTotals(pages);
   const badge = useBadge(totals);
+  const area = useStrings(areasStrings);
   // The web Hub's address (the host's web origin, servedHubUrl): none when the host gave no origin. It shows only with
   // the sidebar, from SIDEBAR_MIN_COLS columns: below that the status line is the only row left, and its key hint
   // already fills 80 columns.
@@ -134,7 +143,10 @@ export function Sidebar({ pages, current, go }: { pages: readonly PageManifest[]
       {probes}
       <Box dir="column" grow={1}>
         <Scroll dir="column" grow={1} followFocus>
-          {lines.map((l) => <Item key={l.id} label={name(l)} under={!l.head} current={l.id === now} badge={l.page && badge(l.page)} urgent={l.id === 'bots' || l.id === 'ai'} onPress={() => go(l.to)} />)}
+          {lines.map((l) => {
+            const mark = l.page && badge(l.page), fresh = !!mark?.startsWith(NEW_MARK);
+            return <Item key={l.id} label={name(l)} under={!l.head} current={l.id === now} badge={mark} {...(fresh ? { said: area('fresh') } : {})} urgent={!fresh && (l.id === 'bots' || l.id === 'ai')} onPress={() => go(l.to)} />;
+          })}
         </Scroll>
         {/* Pinned: the foot and the address keep the bottom rows; only the areas above them scroll. */}
         <Box dir="column" shrink={0}>

@@ -175,7 +175,7 @@ describe('ChatGPT sign-in: one attempt, one key', () => {
     env.sleep = () => Promise.resolve();
     let polls = 0;
     const poll = a.api.oauthPoll;
-    a.api.oauthPoll = (id: string) => {
+    a.api.oauthPoll = (id, pid) => {
       polls++;
       // Without an end on 'cancelled' the poll would read the job until it expires: the agent forgets it at 50 reads.
       if (polls >= 50) return Promise.resolve(refusal('job_not_found', 404));
@@ -183,7 +183,7 @@ describe('ChatGPT sign-in: one attempt, one key', () => {
         const j = a.jobs.get(id);
         if (j) j.state = 'cancelled';
       }
-      return poll(id);
+      return poll(id, pid);
     };
     render(<ChatGptSetup {...props(a.api, env)} />);
     expect(await screen.findByText(strings['gpt.ended'])).toBeInTheDocument();

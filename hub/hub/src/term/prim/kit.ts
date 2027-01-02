@@ -12,6 +12,8 @@ export { NoTabStops, useFocusable, useKeys, isPressKey, useFocusControl, useFocu
 // Keys and pastes seen beside the focus: an approval card's waiting letter is called off by any other key, or by a paste.
 // `useGlobalKey`: the card's own way with Tab, which the focus would take before it; `useKeyScope`: whose keys they are.
 export { useGlobalKey, useKeyScope, useKeySeen } from './Overlay';
+// A layer over the page, and whether a part can be seen or stands behind one (SessionView: what counts as read).
+export { Layer, useInFrontNow } from './Overlay';
 export { usePasteText } from './FieldPaste';
 export { focusInk } from './FocusInk';
 export { useHoverFill } from './Hover';
@@ -43,4 +45,4 @@ export { useOncePerRead } from './paint';
 // What holds the page's own table: that table takes the first focus.
 export { TableHome } from './TableHome';
 // Whose key `/` is: a search field's while one is drawn, else the commands' of a message box.
-export { openCommands, registerCommands, useSearchFieldPresent } from './searchPresence';
+export { commandsKeyNamed, registerCommands, useSearchFieldPresent } from './searchPresence';

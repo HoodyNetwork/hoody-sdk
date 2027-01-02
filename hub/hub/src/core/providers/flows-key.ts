@@ -7,7 +7,8 @@
 // open; nothing here logs, stores or echoes the key.
 import { alive, capture, subscribe, target as shownTarget, type Ctx, type Target } from '../ctx';
 import { isStale, isUnknown, type Env, type ProvidersApi as Api } from './api';
-import { list, obj, str, type Names } from './catalogue';
+import { list, obj, str, XAI, type Names } from './catalogue';
+import { claimWay, takeWay } from './flows-oauth';
 import type { Outcome } from './types';
 
 /** Waits before each read-back: 2 s, then 6 s more (8 s), then 17 s more (25 s). The agent's own check takes up to 20 s. */
@@ -21,6 +22,8 @@ export interface KeyResult {
   err?: Outcome;
   /** not_confirmed: the fingerprint to check again with. */
   fp?: string | null;
+  /** Saved, but the computer was not seen to use it: it may still use the person's sign-in (Grok). */
+  unused?: true;
 }
 
 /**
@@ -29,7 +32,12 @@ export interface KeyResult {
  * endpoint's key goes through `saveEndpointKey`, which never sends without a revision.
  */
 export async function saveKey(api: Api, env: Env, pid: string, key: string, rev: string | null, live?: () => boolean): Promise<KeyResult> {
-  return putKey(api, env, pid, key, str(rev) ? rev : undefined, live ?? (() => true));
+  // Left before anything was sent (its revision read or its hold took long): no choice of the person, so a newer sign-in keeps its place.
+  if (live && !live()) return { state: 'ended' };
+  const mine = pid === XAI ? claimWay() : () => true;
+  const r = await putKey(api, env, pid, key, str(rev) ? rev : undefined, live ?? (() => true));
+  const saved = r.state === 'valid' || r.state === 'inconclusive' || r.state === 'untested' || r.state === 'saved';
+  return saved && !(await takeWay(api, pid, 'api_key', mine)) ? { ...r, unused: true } : r;
 }
 
 /**

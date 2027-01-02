@@ -103,6 +103,8 @@
   "made.payments_other": "결제할 항목 {{count}}건",
   "made.notices_other": "확인할 공지 {{count}}개",
   "unread": "{{name}}, {{count}}개 읽지 않음",
+  "freshIn": "{{name}}, 새 소식 있음",
+  "fresh": "새 메시지",
   "pinIt": "메뉴에 고정",
   "pinNamed": "{{name}} 고정",
   "unpin": "고정 해제",

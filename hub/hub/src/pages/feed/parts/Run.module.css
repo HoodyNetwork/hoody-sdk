@@ -246,10 +246,6 @@
   overflow-anchor: none;
   overscroll-behavior-y: contain;
   scroll-snap-type: y mandatory;
-
-  /* Said here too: today's Firefox takes the kit's rule for Chromium and Safari (base.css) and then draws a white bar. */
-  scrollbar-color: var(--hx-scroll-thumb) transparent;
-  scrollbar-width: thin;
 }
 
 /* While the page itself brings a card to its place (useStops.ts). */

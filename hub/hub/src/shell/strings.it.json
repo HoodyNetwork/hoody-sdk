@@ -379,6 +379,8 @@
   "hint.dismiss": "Chiudi il suggerimento",
   "alert.botTitle": "Un Bot è in attesa di te",
   "alert.botBody": "Apri la pagina Bot per rispondere.",
+  "alert.newTitle": "Nuovo messaggio dai tuoi Bot",
+  "alert.newBody": "Apri la pagina Bot per leggerlo.",
   "alert.body": "Apri l'Hub per leggere la notifica.",
   "alert.many": "{{n}} nuove notifiche",
   "alert.manyMore": "{{n}}+ nuove notifiche",

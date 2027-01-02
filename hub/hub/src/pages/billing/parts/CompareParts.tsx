@@ -7,6 +7,7 @@ import { Illustration } from '../../../kit/illus/Illustration';
 import s from '../concept/Showroom.module.css';
 import type { CmpCell } from '../plans-compare-logic';
 import { say, type T } from './Bits';
+import { priceParts } from './Bits.pure';
 
 /** What a plan's card above offers, made once by the page for both: its action, or the words in the action's place, and
  *  the page's recommendation. */
@@ -26,6 +27,8 @@ export interface ComparePlan {
   title: string;
   /** The plan's price for the term shown, with its lines (how it is billed, what it saves). */
   price: CmpCell | undefined;
+  /** In the price's place where it is said later: that it is. */
+  later?: string | undefined;
   choice?: CompareChoice;
 }
 
@@ -49,15 +52,15 @@ export function compareWhat(t: T): ReactNode {
 }
 
 /** The head of one plan's column: name and recommendation, price and its lines, then the card's own action or its words. */
-export function compareHead({ t, title, price, choice }: ComparePlan): ReactNode {
+export function compareHead({ t, title, price, later, choice }: ComparePlan): ReactNode {
   const words = priceLines(t, price);
-  const [big, per] = words.price.split(' / ');
+  const [big, per] = priceParts(words.price);
   return (
     <div className={s.head}>
       <div className={s.headWords}>
         <bdi className={s.headPick}>{choice?.pick}</bdi>
         <bdi className={s.headTitle}>{title}</bdi>
-        <bdi className={s.headPrice}><span>{big}</span>{per !== undefined && <> <small>/ {per}</small></>}</bdi>
+        {later ? <bdi className={s.per}>{later}</bdi> : <bdi className={s.headPrice}>{big}{per && <>{per.startsWith('/') ? <wbr /> : ' '}<small>{per.trimStart()}</small></>}</bdi>}
         {words.notes.map((n) => <bdi key={n} className={s.per}>{n}</bdi>)}
         {choice?.purpose && <bdi className={s.headUse}>{choice.purpose}</bdi>}
         {choice?.owned && <span className={s.headOwned}><SignText sign={{ pixel: 'server' }}><bdi>{choice.owned}</bdi></SignText></span>}
@@ -68,14 +71,15 @@ export function compareHead({ t, title, price, choice }: ComparePlan): ReactNode
 }
 
 /** One plan's value in the price row, where no head is drawn: the same words, then the same action. */
-export function comparePrice({ t, price, choice }: ComparePlan): ReactNode {
+export function comparePrice({ t, price, later, choice }: ComparePlan): ReactNode {
   const words = priceLines(t, price);
   return (
     <>
       <CellLines>
-        {words.price}
+        {later ? <RowNote>{later}</RowNote> : words.price}
         {words.notes.map((n) => <RowNote key={n}>{n}</RowNote>)}
         {choice?.pick && <RowNote>{choice.pick}</RowNote>}
+        {choice?.owned && <RowNote>{choice.owned}</RowNote>}
         {!choice?.action && choice?.actionNote && <RowNote>{choice.actionNote}</RowNote>}
       </CellLines>
       {choice?.action}

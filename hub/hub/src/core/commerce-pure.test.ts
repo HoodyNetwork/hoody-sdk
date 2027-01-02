@@ -697,8 +697,11 @@ describe('market: advisoryMatch, validResumeMarker, resume marker store', () => 
 
   it('validResumeMarker: shape-strict with a 24h expiry', () => {
     const now = Date.now();
-    const good = { kind: 'offer', id: 'o1', days: '7', at: now - 1000 };
+    const good = { user: 'u1', kind: 'offer', id: 'o1', days: '7', at: now - 1000 };
     expect(validResumeMarker(good, now)).toBe(true);
+    // No owner (a note of an earlier version too): never shown to anyone.
+    expect(validResumeMarker({ ...good, user: undefined }, now)).toBe(false);
+    expect(validResumeMarker({ ...good, user: '' }, now)).toBe(false);
     expect(validResumeMarker({ ...good, kind: 'stock' }, now)).toBe(true);
     expect(validResumeMarker({ ...good, kind: 'weird' }, now)).toBe(false);
     expect(validResumeMarker({ ...good, id: '' }, now)).toBe(false);
@@ -713,15 +716,15 @@ describe('market: advisoryMatch, validResumeMarker, resume marker store', () => 
     expect(market.RESUME_TTL_MS).toBe(24 * 60 * 60 * 1000);
   });
 
-  it('write/read/clear round-trip with the exact stored shape (kind/id/days/at only)', () => {
+  it('write/read/clear round-trip with the exact stored shape (user/kind/id/days/at only)', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-01T00:00:00.000Z'));
     expect(hasResume()).toBe(false);
-    writeResumeMarker('offer', 'o1', '7');
+    writeResumeMarker('u1', 'offer', 'o1', '7');
     expect(market.RESUME_KEY).toBe('hub_market_resume');
     const raw = sessionStorage.getItem('hub_market_resume') as string;
-    expect(Object.keys(JSON.parse(raw)).sort()).toEqual(['at', 'days', 'id', 'kind']);
-    expect(readResumeMarker()).toEqual({ kind: 'offer', id: 'o1', days: '7', at: Date.now() });
+    expect(Object.keys(JSON.parse(raw)).sort()).toEqual(['at', 'days', 'id', 'kind', 'user']);
+    expect(readResumeMarker()).toEqual({ user: 'u1', kind: 'offer', id: 'o1', days: '7', at: Date.now() });
     expect(hasResume()).toBe(true);
     clearResumeMarker();
     expect(sessionStorage.getItem('hub_market_resume')).toBeNull();
@@ -730,17 +733,17 @@ describe('market: advisoryMatch, validResumeMarker, resume marker store', () => 
   it('an expired, malformed or non-JSON marker reads as none', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-09-01T00:00:00.000Z'));
-    sessionStorage.setItem('hub_market_resume', JSON.stringify({ kind: 'offer', id: 'o1', days: '7', at: Date.now() - 25 * 3600 * 1000 }));
+    sessionStorage.setItem('hub_market_resume', JSON.stringify({ user: 'u1', kind: 'offer', id: 'o1', days: '7', at: Date.now() - 25 * 3600 * 1000 }));
     expect(readResumeMarker()).toBeNull();
     sessionStorage.setItem('hub_market_resume', '{not json');
     expect(readResumeMarker()).toBeNull();
-    sessionStorage.setItem('hub_market_resume', JSON.stringify({ kind: 'offer', id: 'o1', days: '7', at: Date.now() - 1000 }));
+    sessionStorage.setItem('hub_market_resume', JSON.stringify({ user: 'u1', kind: 'offer', id: 'o1', days: '7', at: Date.now() - 1000 }));
     expect(hasResume()).toBe(true);
   });
   it('storage that throws never throws out of the marker functions', () => {
     const boom = () => { throw new Error('denied'); };
     stubStorage('sessionStorage', { getItem: boom, setItem: boom, removeItem: boom });
-    expect(() => writeResumeMarker('offer', 'o1', '7')).not.toThrow();
+    expect(() => writeResumeMarker('u1', 'offer', 'o1', '7')).not.toThrow();
     expect(readResumeMarker()).toBeNull();
     expect(() => clearResumeMarker()).not.toThrow();
   });
@@ -990,6 +993,12 @@ describe('buy: parseResume', () => {
       .toMatchObject({ name: 'T', paid_through: null, holdDays: null });
     expect(parseResume(JSON.stringify({ ...base, name: 'paid-aabbccddeeff001122334455' }), now))
       .toMatchObject({ name: 'T', pay: 'sub_1-x' });
+  });
+  it('the upgrade continuation: the whole subscription id and the plan family, else nothing', () => {
+    const base = { kind: 'subserver-upgrade', user: 'u1', sub: 'sub_1-x', to: FAM, title: 'Pro', at: now };
+    expect(parseResume(JSON.stringify(base), now)).toEqual({ user: 'u1', upgrade: 'sub_1-x', to: FAM, title: 'Pro' });
+    for (const bad of [{ sub: '../x' }, { sub: undefined }, { to: 'x' }, { to: undefined }, { at: now - 25 * 3600_000 }])
+      expect(parseResume(JSON.stringify({ ...base, ...bad }), now)).toBeNull();
   });
 });
 

@@ -1,10 +1,11 @@
 // AI → Settings → Connections → GitHub accounts: the realm's linked accounts on the top bar's
 // computer, which one is in use and whether GitHub still accepts it; add one with a device code or a token, switch the one in use, log
 // one out. No session is needed: it loads at once. Every change is sent once; a lost answer is "may have gone through" with
-// Check again (a status read, nothing sent) until the account list shows it, or Stop waiting. Logging out says what it
+// Check again (a status read, nothing sent) until the account list shows it, or Stop waiting; a sign-in's until the person says that
+// what is new in the list is theirs. Logging out says what it
 // cannot reach: copies of the token in stopped computers or in folders no open chat uses stay until revoked on GitHub.
 // github.com only (no GitHub Enterprise Server host yet). Mounted in Connections by the /ai routes.
-import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, InfoTip, LinkButton, MarkCell, Outcome, RowNote, SecretInput, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone } from '@kit';
+import { Band, Button, CellLines, ConfirmDialog, CopyField, DataTable, Dialog, EmptyState, Icon, IconButton, InfoTip, LinkButton, MarkCell, Outcome, Row, RowNote, SecretInput, SegmentedControl, SettingGroup, SettingRow, SettingSwitch, Spinner, Stack, StatusPill, StepList, createColumnHelper, useDataView, useStrings, type RowActionEntry, type Tone } from '@kit';
 import { Area } from '@kit/look';
 import { FEW, Thing, Things } from '../Things';
 import { refusal, useCurrentComputer } from '@core';
@@ -12,7 +13,7 @@ import { useRowWindows, useSettingsWindow } from '../useSettingsWindow';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { type AccountsPlace, type GitHubAt, pickAccountsPlace, useAccountsPlace, useActivate, useDeviceLogin, useGitHubAt, useGitHubStatus, useLateResult, useLogout, useLogouts, useTokenLogin, gotNoCode, noCodeAt } from './data';
 import { LEAD, LIST_NAME, TABLE_NAME } from '../../auto/nameColumns';
-import { factsFor, tokenOf, type GhAccount, type GhStatus, type Health } from './logic';
+import { factsFor, newAccounts, tokenOf, type GhAccount, type GhStatus, type Health } from './logic';
 import { ChooseRealm } from '@app/PickRealm';
 import { useTargetName } from '../../useTargetName';
 import strings from './strings.en.json';
@@ -383,7 +384,7 @@ function LogoutDialog({ at, a, t, onClose, onSent, onDone, onFailed }: {
 function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: GhStatus; t: T; open: boolean; onOpen: (open: boolean) => void; onFlowOut: (out: boolean) => void }) {
   const computer = useTargetName(at.target);
   const flow = useDeviceLogin(at);
-  const { start, login, shown, bad, linked } = flow;
+  const { start, login, shown, bad, linked, setLinked: setCodeLinked } = flow;
   // How a wait sent before the page was left ended (shown once it is no longer out; cleared by the next start).
   const late = useLateResult(at);
   const tok = useTokenLogin(at);
@@ -407,6 +408,27 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
   const failCode = login.outcome?.kind === 'failed' ? login.outcome.code ?? '' : '';
   const busy = checking || tokHeld || start.busy || login.busy || held || earlier || start.outcome?.kind === 'pending';
   const done = linked ?? tok.linked;
+  const { setLinked: setTokLinked } = tok;
+  const unlink = useCallback(() => { setCodeLinked(null); setTokLinked(null); }, [setCodeLinked, setTokLinked]);
+  // Opened again after an account was linked: the form, not the last result.
+  useEffect(() => { if (open) unlink(); }, [open, unlink]);
+  // An answer that never came: what is new in the list may be this account or somebody else's, so the person is asked.
+  const lost = tokHeld ? tok : held ? login : null;
+  const fresh = lost && !lost.elsewhere ? newAccounts(lost.held, s).map((a) => a.login) : [];
+  const lostWords = lost?.elsewhere ? t('add.heldElsewhere') : fresh.length > 0 ? t('add.maybe', { logins: fresh.join(', ') }) : t('add.held');
+  /** The one place a held sign-in stops being tracked: after Stop tracking, and when the person says which account it was. */
+  const letGo = (w: Way) => (w === 'token' ? tok : login).dismiss();
+  const mine = () => {
+    const name = fresh.length === 1 ? fresh[0]! : '';
+    // Linked only once the wait is really no longer held.
+    void letGo(tokHeld ? 'token' : 'code').then((ok) => { if (ok) setCodeLinked(name); });
+  };
+  const lostWays = lost && !lost.elsewhere && (
+    <Row gap={2}>
+      {fresh.length > 0 && <Button size="sm" onPress={mine}>{t('add.maybeYes')}</Button>}
+      <Button size="sm" variant="ghost" onPress={() => setAsked(tokHeld ? 'token' : 'code')}>{t('dismiss')}</Button>
+    </Row>
+  );
   const before = () => s.accounts.map((a) => a.key);
   const askCode = () => {
     tok.forget();
@@ -442,7 +464,7 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
         />
       )}
       {start.outcome && start.outcome.kind !== 'pending' && start.outcome.kind !== 'done' && !gotNoCode(start.outcome) && <Outcome outcome={start.outcome} error={refusal(start.outcome)} />}
-      {/* The window closed before the agent answered: the reason stands here instead of in the window. */}
+      {/* The window closed before the agent answered: the reason stands here, under the list. */}
       {!open && gotNoCode(start.outcome) && <Band tone="neutral" size="table" /* noDetails: said in plain words, the agent's answer holds nothing more */>{t('tok.noCode')}</Band>}
       {checking && <Band tone="neutral" size="table" icon="hourglass" /* noDetails: a request on its way, nothing was rejected */>{t('tok.sending')}</Band>}
       {tokHeld && (
@@ -451,9 +473,9 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
             // noDetails: a login whose answer never came has no rejection; Check again reads the accounts.
             outcome={tok.outcome}
             onCheck={tok.check}
-            detail={tok.elsewhere ? t('add.heldElsewhere') : t('add.held')}
+            detail={lostWords}
           />
-          {!tok.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked('token')}>{t('dismiss')}</Button>}
+          {lostWays}
         </>
       )}
       {tok.outcome && tok.outcome.kind !== 'pending' && tok.outcome.kind !== 'done' && (
@@ -472,9 +494,9 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
             // noDetails: a wait whose answer never came has no rejection; Check again reads the accounts.
             outcome={login.outcome}
             onCheck={login.check}
-            detail={login.elsewhere ? t('add.heldElsewhere') : t('add.held')}
+            detail={lostWords}
           />
-          {!login.elsewhere && <Button size="sm" variant="ghost" onPress={() => setAsked('code')}>{t('dismiss')}</Button>}
+          {lostWays}
         </>
       )}
       {login.outcome && login.outcome.kind !== 'pending' && login.outcome.kind !== 'done' && (
@@ -503,6 +525,8 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
       )}
     </>
   );
+  // Once an account is linked only the result stays, with Close and "Add another account".
+  const form = !waiting && done === null;
   // What to do with the code, while GitHub is waited for: it takes the place of the form.
   const steps = waiting && shown ? (
     <StepList
@@ -527,14 +551,18 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
         isOpen={open}
         onOpenChange={onOpen}
         title={t('add.title')}
-        body={t(way === 'token' && !waiting ? 'tok.body' : 'add.body', { place: placeWords(at, t), computer })}
+        {...(done === null ? { body: t(way === 'token' && !waiting ? 'tok.body' : 'add.body', { place: placeWords(at, t), computer }) } : {})}
         dirty={token !== ''}
-        {...(waiting ? {} : way === 'token' ? {
+        {...(waiting ? {} : done !== null ? {
+          primaryLabel: t('add.again'),
+          onPrimary: unlink,
+          primaryDisabled: busy || !s.known,
+        } : way === 'token' ? {
           primaryLabel: t('tok.go'),
           onPrimary: sendToken,
           primaryDisabled: busy || !s.known || token.trim() === '',
         } : {
-          primaryLabel: linked !== null ? t('add.again') : t('add.go'),
+          primaryLabel: t('add.go'),
           onPrimary: askCode,
           primaryDisabled: busy || !s.known,
         })}
@@ -542,7 +570,7 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
         cancelLabel={t(waiting || done !== null ? 'add.close' : 'add.cancel')}
       >
         <Stack gap={4}>
-          {!waiting && (
+          {form && (
             <SegmentedControl<Way>
               label={t('way.label')}
               showLabel
@@ -552,14 +580,14 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
               isDisabled={busy}
             />
           )}
-          {!waiting && noCode && <Band tone="neutral" size="table" /* noDetails: said in plain words, the agent's answer holds nothing more */>{t('tok.noCode')}</Band>}
-          {waiting ? steps : way === 'token' ? (
+          {form && noCode && <Band tone="neutral" size="table" /* noDetails: said in plain words, the agent's answer holds nothing more */>{t('tok.noCode')}</Band>}
+          {waiting ? steps : way === 'token' && done === null ? (
             <Stack gap={2}>
               <SecretInput label={t('tok.label')} description={t('tok.help')} value={token} onChange={type} errorMessage={notOne ? t('tok.notOne') : undefined} isDisabled={busy} />
               <Stack align="start"><LinkButton href={TOKEN_PAGE} size="sm" iconEnd="external">{t('tok.make')}</LinkButton></Stack>
             </Stack>
           ) : null}
-          {!waiting && (
+          {form && (
             <SettingGroup label={t('add.title')}>
               <SettingSwitch label={t('add.activate')} help={t('add.activateHelp')} isSelected={activate} onChange={setActivate} isDisabled={busy} />
             </SettingGroup>
@@ -567,7 +595,7 @@ function AddAccount({ at, s, t, open, onOpen, onFlowOut }: { at: GitHubAt; s: Gh
           {open ? lines : null}
         </Stack>
       </Dialog>
-      <StopTracking t={t} isOpen={asked !== null} onOpenChange={(o) => { if (!o) setAsked(null); }} onConfirm={() => void (asked === 'token' ? tok : login).dismiss()} />
+      <StopTracking t={t} isOpen={asked !== null} onOpenChange={(o) => { if (!o) setAsked(null); }} onConfirm={() => void letGo(asked ?? 'code')} />
     </>
   );
 }

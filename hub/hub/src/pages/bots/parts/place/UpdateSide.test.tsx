@@ -20,6 +20,8 @@ const TITLE = /Restart atlas to update it/;
 
 let sent: string[];
 let down: boolean;
+/** The computer runs the version before the newest. */
+let old: boolean;
 let answer: () => FixtureAnswer;
 
 /** `there`: the page's list has the computer, and it answers. */
@@ -38,19 +40,132 @@ const restart = async (): Promise<void> => {
 beforeEach(async () => {
   sent = [];
   down = false;
-  answer = () => answers.ok({ status: 'success', data: {} });
+  old = true;
+  answer =() => answers.ok({ status: 'success', data: {} });
   await bootFixtureCore({ rules: [
     reply(computerLifecycleRoute, (r) => { sent.push(r.path.split('/').at(-1) ?? ''); return answer(); }),
     reply(versionRoute, () => (down ? answers.pending5xx() : answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [] }))),
-    reply(computerStatsRoute, answers.ok({ data: { hoody_programs: { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: true } } })),
+    reply(computerStatsRoute, () => answers.ok({ data: { hoody_programs: { running_version: old ? '20261224-101112' : '20261228-124500', available_version: '20261228-124500', update_ready: old } } })),
   ] });
   await api(computerStatsRoute, { params: { id: ID } });
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
+/** The window's width, as the kit's phone question reads it (kit/overlays/shared.ts PHONE_QUERY). */
+let width: number | null = null;
+const asked = new Set<() => void>(), ownMedia = window.matchMedia;
+function windowIs(px: number): void {
+  width = px;
+  window.matchMedia = ((q: string) => ({
+    get matches() { return q === '(width < 600px)' && width !== null && width < 600; },
+    media: q, onchange: null, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false,
+    addEventListener: (_: string, fn: () => void) => { asked.add(fn); }, removeEventListener: (_: string, fn: () => void) => { asked.delete(fn); },
+  })) as unknown as typeof window.matchMedia;
+}
+/** The computer is silent for longer than core needs to call it down. */
+const goesDown = async (): Promise<void> => { down = true; await later(3 * RESTART_ASK_MS); };
+/** It answers again with the new version, and the clock goes on until that is seen. */
+async function comesBack(seen: () => boolean): Promise<void> {
+  down = false;
+  old = false;
+  for (let i = 0; i < 20 && !seen(); i++) await later(500);
+  expect(seen()).toBe(true);
+}
+const turnTo = (px: number): void => act(() => { width = px; for (const fn of [...asked]) fn(); });
 afterEach(() => {
   cleanup();
+  window.matchMedia = ownMedia;
+  asked.clear();
   resetRestarts();
   vi.useRealTimers();
+});
+
+it('with little room the restart is one line with its way out, and the keyboard goes to it from the button that is gone', async () => {
+  down = true;
+  const Short = () => { const update = useUpdate({ id: ID, name: 'atlas', state: 'running' }, target); return update && <UpdateRow update={update} short />; };
+  render(<ShellDataProvider value={shell}><Short /></ShellDataProvider>);
+  await restart();
+  const box = await screen.findByRole('group', { name: 'Waiting for atlas' });
+  expect(box).toHaveAttribute('data-form', 'short');
+  expect(within(box).getByRole('button', { name: 'Cancel' })).toBeVisible();
+  await later(500);
+  expect(box.contains(document.activeElement)).toBe(true);
+});
+
+it('on a phone the notice stays a line: its words say how far it is, Cancel takes the press back, and it goes when the computer is back', async () => {
+  windowIs(390);
+  down = true;
+  render(drawn({ wide: false }));
+  await restart();
+  expect(await screen.findByRole('button', { name: 'Cancel' })).toBeVisible();
+  expect(screen.getByText(TITLE)).toBeVisible();
+  expect(screen.queryByRole('group', { name: /atlas/ })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(await screen.findByRole('button', { name: 'Restart atlas' })).toBeVisible();
+  down = false;
+  await restart();
+  await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  await goesDown();
+  expect(screen.getByText(TITLE)).toBeVisible();
+  await comesBack(() => screen.queryByText(TITLE) === null);
+  // Nothing asks for the same restart again.
+  await later(120_000);
+  expect(screen.queryByText(TITLE)).toBeNull();
+});
+
+it('on a phone, when somebody else changes the computer and it stays silent, the line does not say that nothing was sent', async () => {
+  windowIs(390);
+  answer = () => answers.refused(409, 'COMPUTER_OPERATION_IN_PROGRESS');
+  render(drawn({ wide: false }));
+  await restart();
+  await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  down = true;
+  for (let i = 0; i < 60 && !screen.queryByText(/hasn't come back yet/); i++) await later(RESTART_ASK_MS);
+  expect(screen.getByText(/hasn't come back yet/)).toBeVisible();
+  expect(screen.queryByText(/Nothing was sent/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
+});
+
+it.each([[599, false], [600, true]])('at %i px the drawn computer: %s', async (px, box) => {
+  windowIs(px);
+  down = true;
+  render(drawn({ wide: false }));
+  await restart();
+  expect(await screen.findByRole('button', { name: 'Cancel' })).toBeVisible();
+  expect(screen.queryAllByRole('group', { name: 'Waiting for atlas' })).toHaveLength(box ? 1 : 0);
+  expect(screen.queryAllByText(TITLE)).toHaveLength(box ? 0 : 1);
+});
+
+it('a phone that is turned while the computer restarts changes the line for the box and back, sends nothing twice, and leaves neither behind', async () => {
+  const line = (n: number): void => { expect(screen.queryAllByText(TITLE)).toHaveLength(n); expect(screen.queryAllByRole('group', { name: /atlas/ })).toHaveLength(1 - n); };
+  windowIs(390);
+  down = true;
+  render(drawn({ wide: false }));
+  await restart();
+  await screen.findByRole('button', { name: 'Cancel' });
+  line(1);
+  turnTo(844);
+  line(0);
+  expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
+  turnTo(390);
+  line(1);
+  down = false;
+  await later(2 * RESTART_ASK_MS);
+  await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  await goesDown();
+  line(1);
+  turnTo(844);
+  line(0);
+  await comesBack(() => screen.queryByRole('group', { name: /atlas is (back|up to date)/ }) !== null);
+  // Turned back while the good end still stands: it goes at once, and does not come again.
+  for (const px of [390, 844]) {
+    turnTo(px);
+    await later(500);
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(screen.queryByRole('group', { name: /atlas/ })).toBeNull();
+  }
+  await later(120_000);
+  expect(screen.queryByText(TITLE)).toBeNull();
+  expect(sent).toEqual(['restart']);
 });
 
 it('a press that waits for the computer stands in the block and in the row, goes on when they change places, and Cancel takes it back', async () => {
@@ -58,12 +173,16 @@ it('a press that waits for the computer stands in the block and in the row, goes
   const { rerender } = render(drawn({ wide: true }));
   await restart();
   expect(await screen.findByRole('button', { name: 'Cancel' })).toBeVisible();
+  // The title says what happens now, no longer what was asked.
+  expect(screen.queryByText(TITLE)).toBeNull();
+  expect(screen.getByRole('group', { name: 'Waiting for atlas' })).toBeVisible();
   rerender(drawn({ wide: false, there: false }));
-  expect(screen.getByText(TITLE)).toBeVisible();
+  expect(screen.getByRole('group', { name: 'Waiting for atlas' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeVisible();
   rerender(drawn({ wide: true, there: false }));
   await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByText(TITLE)).toBeNull();
+  expect(screen.queryByRole('group', { name: /atlas/ })).toBeNull();
   down = false;
   await later(3 * RESTART_ASK_MS);
   expect(sent).toEqual([]);
@@ -126,18 +245,58 @@ it('refused: says that nothing changed, with Check again', async () => {
   answer = () => answers.refused(409, 'CONFLICT');
   render(drawn({ wide: false }));
   await restart();
-  expect(await screen.findByText(/atlas was not restarted\. Nothing changed\./)).toBeVisible();
+  expect(await screen.findByRole('group', { name: 'atlas was not restarted' })).toHaveTextContent('Nothing changed.');
   expect(screen.getByRole('button', { name: 'Check again' })).toBeVisible();
 });
 
-it('sent, and the computer does not come back: the words stay all the while and say so at the end', async () => {
+it('goes through its steps without a button once it is sent, says that it is back, and then the box is gone for good', async () => {
+  let done = false;
+  answer = () => ({ ...answers.ok({ status: 'success', data: {} }), delayMs: 4_000 });
+  render(drawn({ wide: true }));
+  await restart();
+  await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  const now = (name: string) => screen.getByRole('group', { name });
+  expect(within(now('Restarting atlas')).queryByRole('button')).toBeNull();
+  expect(within(now('Restarting atlas')).getAllByRole('listitem').map((x) => x.getAttribute('aria-current'))).toEqual([null, 'step', null]);
+  down = true;
+  old = false;
+  // The answer, and then silent for longer than core needs to call it down.
+  await later(4_000 + 3 * RESTART_ASK_MS);
+  expect(within(now('Starting atlas')).getAllByRole('listitem').map((x) => x.getAttribute('aria-current'))).toEqual([null, null, 'step']);
+  down = false;
+  for (let i = 0; i < 20 && !done; i++) { await later(500); done = screen.queryByRole('group', { name: /atlas is (back|up to date)/ }) !== null; }
+  expect(done).toBe(true);
+  await later(3_500);
+  expect(screen.queryByRole('group', { name: /atlas/ })).toBeNull();
+  // It runs the new version now: nothing asks for the same restart again.
+  await later(120_000);
+  expect(screen.queryByText(TITLE)).toBeNull();
+});
+
+it('in the row of a phone: from the question to the wait, with the keyboard in it, whatever the row looked like before', async () => {
+  down = true;
+  render(drawn({ wide: false }));
+  // A phone may show a short notice first: its button opens the same question.
+  await restart();
+  const box = await screen.findByRole('group', { name: 'Waiting for atlas' });
+  expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+  expect(screen.queryByText(TITLE)).toBeNull();
+  await later(500);
+  expect(box).toHaveFocus();
+  down = false;
+  await later(2 * RESTART_ASK_MS);
+  await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  expect(within(screen.getByRole('group', { name: /atlas/ })).queryByRole('button')).toBeNull();
+});
+
+it('sent, and the computer does not come back:the words stay all the while and say so at the end', async () => {
   const { rerender } = render(drawn({ wide: true }));
   await restart();
   await vi.waitFor(() => expect(sent).toEqual(['restart']));
   down = true;
   rerender(drawn({ wide: true, there: false }));
-  expect(screen.getByText(TITLE)).toBeVisible();
+  expect(screen.getByRole('group', { name: /atlas/ })).toBeVisible();
   await later(2 * RESTART_ENDS_MS);
-  expect(await screen.findByText(/atlas hasn't come back yet/)).toBeVisible();
+  expect(await screen.findByRole('group', { name: "atlas isn't back yet" })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Check again' })).toBeVisible();
 });

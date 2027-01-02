@@ -165,6 +165,7 @@
   "pick.open": "Parcourir les dossiers",
   "snap.partialOld": "La liste affichée était déjà incomplète, car certaines versions enregistrées n’avaient pas pu être lues.",
   "err.SNAPSHOT_REPLACED": "Ce nom désigne désormais une autre version enregistrée (celle que vous aviez choisie a été remplacée) : rien n’a donc été fait. Choisissez à nouveau dans la liste.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "La version enregistrée est restaurée, mais l’ordinateur est à l’arrêt. Démarrez-le et ne relancez pas la restauration.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Cet ordinateur a été déplacé vers un autre serveur pendant la préparation de la demande : rien n’a donc été fait. Réessayez.",
   "held.restoreOvertaken": "La dernière restauration enregistrée pour cet ordinateur en est une autre. Si une restauration ultérieure a remplacé la trace de celle-ci, cette restauration ne peut pas être confirmée ici : vérifiez l’ordinateur, puis arrêtez le suivi.",
   "glance.kept.room_one": "Place pour {{count}} de plus",

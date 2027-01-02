@@ -64,7 +64,13 @@ export const listCard: typeof Web.listCard = (_title, list) => list;
 export const feedColumn: typeof Web.feedColumn = (parts) => <>{parts}</>;
 export const feedFrame: typeof Web.feedFrame = (page) => page;
 export const openCard: typeof Web.openCard = (notice) => notice;
-export const quietWhen: typeof Web.quietWhen = (when) => when;
+// A terminal has one pane and the kit's own rows: the page asks for none of these there.
+export const readingPane: typeof Web.readingPane = (read) => read;
+export const needsCount: typeof Web.needsCount = (count) => String(count);
+export const rowsBox: typeof Web.rowsBox = (list) => list;
+export const rowSign: typeof Web.rowSign = () => null;
+export const rowLabels: typeof Web.rowLabels = () => null;
+export const rowLine: typeof Web.rowLine = ({ what }) => what;
 
 // The menu's number counts these too, so they are drawn: a number whose rows are nowhere on its page can't be followed.
 export const countedRow: typeof Web.countedRow = (rows) => <Box dir="column" shrink={0}>{rows}</Box>;

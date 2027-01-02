@@ -34,6 +34,8 @@ export const links = {
   /** That computer's Permissions tab with "Also open to everyone" in view and focused, and with `port` its field filled in
    *  (the keys `at` and `port` are dropped once read). Nothing is saved by the link. */
   openSites: (handle: string, port?: number) => `/computers?sel=${encodeURIComponent(handle)}&tab=permissions&at=open${port === undefined ? '' : `&port=${port}`}`,
+  /** That computer's Settings with the window that changes its time zone (a schedule's times link here). */
+  timezone: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=settings&win=timezone`,
   /** That computer's Network tab (a firewall change that ended elsewhere links here). */
   network: (handle: string) => `/computers?sel=${encodeURIComponent(handle)}&tab=network`,
   /** That computer's Network tab with its Firewall section in view and focused (the key `at` is dropped once read). */

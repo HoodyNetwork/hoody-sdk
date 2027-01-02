@@ -71,7 +71,7 @@ test('the figures are the ones the web card draws', async () => {
   const p = plan();
   const frame = await draw({ plan: p });
   const words = figureWords(t, offerFacts(t, p, { owned: null }).figures);
-  expect(words).toEqual(['3 vCPU', '6 GB memory', '75 GB disk', 'Network up to 50 Mbps']);
+  expect(words).toEqual(['3 vCPU', '6 GB memory', '75 GB disk', 'Network up to 50 Mbit/s']);
   expect(frame).toContain(words.join(' · '));
 });
 

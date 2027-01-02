@@ -62,6 +62,41 @@
   background: var(--hx-ink);
 }
 
+.newDot {
+  position: absolute;
+  display: grid;
+  pointer-events: none;
+}
+
+.newDot_row {
+  inset-block-start: calc(50% - var(--sp-1));
+  inset-inline-start: 1px;
+}
+
+.newDot_figure {
+  inset-block-start: var(--sp-2);
+  inset-inline-start: calc(-1 * var(--sp-3));
+}
+
+.newDot_list {
+  inset-block-start: var(--sp-2);
+  inset-inline-start: -10px;
+}
+
+.newDot_sign {
+  inset-block-start: -2px;
+  inset-inline-start: -11px;
+}
+
+/* Twice the class: the place it stands in gives its names a weight of their own. */
+.newName.newName {
+  font-weight: var(--fw-bold);
+}
+
+.newEdge {
+  -webkit-text-stroke: 0.4px currentcolor;
+}
+
 /* NeedsMark: an 8 px accent square (square in every look: --r-mark-square), edged where the accent is pale. */
 .needsMark {
   display: inline-block;

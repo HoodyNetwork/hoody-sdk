@@ -25,7 +25,7 @@
 .view button:hover { color: var(--hx-ink); }
 .view button[aria-pressed='true'] { background: var(--hx-hover); color: var(--hx-ink); }
 
-.list { overflow-y: auto; max-block-size: 50dvh; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
+.list { overflow-y: auto; max-block-size: 50dvh; margin: 0; padding: 0; list-style: none; }
 
 .entry {
   display: block;

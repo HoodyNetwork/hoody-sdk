@@ -379,6 +379,8 @@
   "hint.dismiss": "Dispensar esta dica",
   "alert.botTitle": "Um Bot aguarda você",
   "alert.botBody": "Abra Bots para responder.",
+  "alert.newTitle": "Nova mensagem dos seus Bots",
+  "alert.newBody": "Abra Bots para ler.",
   "alert.body": "Abra o Hub para ler.",
   "alert.many": "{{n}} novas notificações",
   "alert.manyMore": "{{n}}+ novas notificações",

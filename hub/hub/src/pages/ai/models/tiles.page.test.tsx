@@ -2,10 +2,12 @@
 // once on the page, each saying who uses it; a tile for every other connected provider; and under them the way to all the providers there are.
 // Also the thinking level of the Bots, which each Bot keeps for itself, with the way there.
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { chooseComputer, fixtureWorld } from '@core';
+import { chooseComputer, fixtureWorld, providers } from '@core';
 import { describe, expect, it } from 'vitest';
 import agentWords from '../agents/strings.en.json';
 import finder from '@kit/pickers/ProviderFinder.strings.en.json';
+import grok from '@kit/pickers/Grok.strings.en.json';
+import setup from '@kit/pickers/ProviderSetup.strings.en.json';
 import calm from '../calm.strings.en.json';
 import page from '../page';
 import strings from '../strings.en.json';
@@ -50,6 +52,114 @@ it('the thinking level stands beside the chats model and, for the Bots, says whe
   expect(screen.getByRole('button', { name: calm['now.botsLevel.go'] })).toBeEnabled();
   expect((await screen.findAllByRole('group', { name: agentWords['ov.effort'] }, SLOW)).length).toBe(2);
 }, 60_000);
+
+describe('Grok', () => {
+  it('its window says what xAI decides at the choice, before the press that begins the sign-in', async () => {
+    await renderPage(page, { path: '/ai/models?connect=xai', state: 'grok' });
+    act(() => chooseComputer(fixtureWorld.computers.find((c) => c.name === 'atlas')!));
+    const way = await screen.findByRole('radio', { name: new RegExp(`^${grok.plan}`) }, SLOW);
+    expect(screen.getByText(grok.before)).toBeInTheDocument();
+    expect(screen.queryByText('ABCD-1234')).toBeNull();
+    await userEvent.click(way);
+    expect(await screen.findByText('ABCD-1234', undefined, SLOW)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: new RegExp(strings['gpt.open']) })).toHaveAttribute('href', 'https://accounts.x.ai/oauth2/device');
+  }, 60_000);
+
+  it('signed in, its tile names the sign-in and never a plan that pays', async () => {
+    await show('grokIn');
+    const item = (await within(await tiles()).findByText('Grok', { selector: 'strong' }, SLOW)).closest('li')!;
+    expect(within(item).getByText(grok.mine)).toBeInTheDocument();
+    expect(item.textContent).not.toContain(strings['page.accPlan']);
+  }, 60_000);
+
+  it('an account that has ended says so in its tile, with the way back in', async () => {
+    await show('grokEnded');
+    const item = (await within(await tiles()).findByText('Grok', { selector: 'strong' }, SLOW)).closest('li')!;
+    expect(await within(item).findByText(grok['no.signed_out'], undefined, SLOW)).toBeInTheDocument();
+    await userEvent.click(within(item).getByRole('button', { name: grok.sign }));
+    expect(await screen.findByText(grok.before, undefined, SLOW)).toBeInTheDocument();
+  }, 60_000);
+
+  it('the same among so many accounts that they stand in a table: a short state, and Sign in comes first in its menu', async () => {
+    await show('grokEndedMany');
+    const inRow = { selector: 'tr *, [role="row"] *' };
+    const row = (await screen.findByText(calm['own.out'], inRow, SLOW)).closest<HTMLElement>('tr, [role="row"]')!;
+    expect(within(row).getByText('Grok')).toBeInTheDocument();
+    expect(screen.queryByText(grok['no.signed_out'])).toBeNull();
+    await userEvent.click(within(row).getByRole('button', { name: /actions/i }));
+    const items = await screen.findAllByRole('menuitem');
+    expect(items[0]).toHaveTextContent(grok['do.sign']);
+    await userEvent.click(items[0]!);
+    expect(await screen.findByText(grok.before, undefined, SLOW)).toBeInTheDocument();
+  }, 60_000);
+});
+
+describe('one key for OpenCode and OpenCode Go', () => {
+  it('both tiles say what the models of each need, no other does, and so does the key field', async () => {
+    await show('goKey');
+    const list = await tiles();
+    for (const name of ['OpenCode', 'OpenCode Go']) {
+      const item = (await within(list).findByText(name, { selector: 'strong' }, SLOW)).closest('li')!;
+      expect(within(item).getByText(setup['key.goShared'])).toBeInTheDocument();
+    }
+    expect(screen.getAllByText(setup['key.goShared'])).toHaveLength(2);
+    const go = within(list).getByText('OpenCode Go', { selector: 'strong' }).closest('li')!;
+    await userEvent.click(within(go).getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['acc.act.replace'] }));
+    expect(within(await screen.findByRole('dialog', undefined, SLOW)).getByText(setup['key.goShared'], { exact: false })).toBeInTheDocument();
+  }, 60_000);
+
+  it('in the table it stands once, above the rows', async () => {
+    await show('goKeyMany');
+    const said = await screen.findByText(setup['key.goShared'], undefined, SLOW);
+    expect(said.closest('tr, [role="row"]')).toBeNull();
+  }, 60_000);
+
+  it('only these two, and only while the agent says that they share the key', () => {
+    const row = (id: string, shares_with?: unknown, custom = false) => providers.catalogue({ providers: { providers: [{ id, custom, status: { state: 'ready', shares_with } }] }, models: null }).byId[id];
+    expect(providers.sharesGoKey(row('opencode', ['opencode-go']))).toBe(true);
+    expect(providers.sharesGoKey(row('opencode-go', ['opencode']))).toBe(true);
+    for (const other of [row('opencode', []), row('opencode'), row('opencode', 'opencode-go'), row('opencode', ['opencode-go'], true), row('zai', ['zai-coding-plan']), undefined]) expect(providers.sharesGoKey(other)).toBe(false);
+  });
+});
+
+describe('CoralBricks and its subscription, two entries with a key each', () => {
+  const field = async (name: string) => {
+    const item = (await within(await tiles()).findByText(name, { selector: 'strong' }, SLOW)).closest('li')!;
+    await userEvent.click(within(item).getByRole('button', { name: 'More actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: strings['acc.act.replace'] }));
+    return within(await screen.findByRole('dialog', undefined, SLOW));
+  };
+
+  it('each key field says which key belongs there', async () => {
+    await show('coral');
+    const own = await field('CoralBricks Subscription');
+    expect(own.getByText(setup['key.coralPlan'], { exact: false })).toBeInTheDocument();
+    expect(own.queryByText(setup['key.coralUse'], { exact: false })).toBeNull();
+    await userEvent.click(own.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), SLOW);
+    const plain = await field('CoralBricks');
+    expect(plain.getByText(setup['key.coralUse'], { exact: false })).toBeInTheDocument();
+    expect(plain.queryByText(setup['key.coralPlan'], { exact: false })).toBeNull();
+  }, 60_000);
+
+  it('an agent that does not list the subscription: nothing on the page names it, the key field neither', async () => {
+    await show('coralOlder');
+    const plain = await field('CoralBricks');
+    expect(plain.getByLabelText(/CoralBricks API key/)).toBeInTheDocument();
+    expect(screen.queryByText(/CoralBricks Subscription/)).toBeNull();
+  }, 60_000);
+
+  it('only these two, never an endpoint of the person by the same id', () => {
+    const cat = (...rows: [id: string, custom?: boolean][]) => providers.catalogue({ providers: { providers: rows.map(([id, custom = false]) => ({ id, custom })) }, models: null });
+    const both = cat(['coralbricks'], ['coralbricks-subscription'], ['groq']);
+    expect(['coralbricks', 'coralbricks-subscription', 'groq', 'nobody'].map((id) => providers.keyNote(both, id))).toEqual(['coralUse', 'coralPlan', undefined, undefined]);
+    expect(providers.keyNote(cat(['coralbricks']), 'coralbricks')).toBeUndefined();
+    const own = cat(['coralbricks'], ['coralbricks-subscription', true]);
+    expect(['coralbricks', 'coralbricks-subscription'].map((id) => providers.keyNote(own, id))).toEqual([undefined, undefined]);
+    expect(providers.keyNote(null, 'coralbricks')).toBeUndefined();
+  });
+});
 
 describe('the other providers', () => {
   it('eight marks, all of them by the number the agent lists, and the own endpoint last', async () => {
@@ -98,14 +208,15 @@ describe('the other providers', () => {
     expect(await screen.findByRole('dialog', { name: 'Connect Groq' }, SLOW)).toBeInTheDocument();
   }, 60_000);
 
-  it.each(['xAI', 'Grok', 'SpaceXSI'])('"%s" finds the maker of Grok under the name the agent sends', async (typed) => {
+  it.each(['xAI', 'Grok', 'SpaceXSI'])('"%s" finds the maker of Grok, shown as Grok', async (typed) => {
     await show();
     const dlg = await openAll();
     await userEvent.type(within(dlg).getByRole('searchbox'), typed);
     // ("xai" stands in SCX.ai too.)
     const named = () => within(within(dlg).getByRole('list', { name: finder.named })).getAllByRole('listitem');
     await waitFor(() => expect(named().length).toBeLessThan(3));
-    expect(named().map((x) => x.textContent).join()).toContain('SpaceXSI');
+    expect(named().map((x) => x.textContent).join()).toContain('Grok');
+    expect(named().map((x) => x.textContent).join()).not.toContain('SpaceXSI');
   }, 60_000);
 
   it('by number of models the largest comes first', async () => {

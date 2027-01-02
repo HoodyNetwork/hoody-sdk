@@ -2,7 +2,7 @@
 // (coreSource over the declared routes), its fixtures under Billing's fixture states. No write is made here: the buy
 // button opens Billing's Checkout drawer. Reservations go through core's
 // own reservation walk (the classic market's), so their fixtures are core rules that answer each page by offset.
-import { capture, commerce, commerceRules, coreSource, meRoute, stringOrEmpty as str, useCore, pageFixtures } from '@core';
+import { capture, commerce, commerceRules, coreSource, listingRules, meRoute, stringOrEmpty as str, useCore, pageFixtures } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listingsOf } from './listing';
 import type { Listing, Reservation, ReservationPage } from './logic';
@@ -29,7 +29,7 @@ function toReservation(raw: unknown): Reservation {
     id: str(r.id),
     name: row?.name ?? '',
     ...(row?.country ? { country: row.country.toUpperCase() } : {}),
-    ...(row?.city ? { city: row.city } : {}),
+    ...(row?.city ? { city: listingRules.cityHere(row.city, row.country) } : {}),
     state,
     days: num(r.days),
     paidCents: num(r.total_paid_cents),

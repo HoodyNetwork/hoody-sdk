@@ -1,0 +1,266 @@
+/* ComputerWait (states/ComputerWait.tsx): a computer at work while somebody waits for it. What can be said later holds its room from the
+   start (.room), so nothing changes its size from the first step to the last. Only the screen, its lamp and the point of the running step
+   move, in steps; they stand still with reduced motion and in performance mode. */
+.wait {
+  container: computer-wait / inline-size;
+  min-inline-size: 0;
+}
+
+/* The card's title takes the whole head: the seconds stand at its end. */
+.wait section > span + div,
+.wait section > span + div > :first-child,
+.wait section h2 { flex: 1 1 auto; }
+
+.body {
+  --screen-dark: var(--hx-acc-ink);
+  --screen-light: var(--hx-acc);
+
+  display: grid;
+  align-items: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  color: var(--hx-ink);
+  text-align: start;
+}
+
+.body:focus { outline: none; }
+
+.room { visibility: hidden; pointer-events: none; }
+.room::before { content: attr(data-room); }
+
+.head { display: grid; grid-area: head; min-inline-size: 0; }
+.head > * { grid-area: 1 / 1; min-inline-size: 0; }
+.now { display: flex; align-items: baseline; gap: var(--sp-2); }
+
+.title,
+.timed { overflow-wrap: anywhere; }
+.timed { padding-inline-end: calc(var(--clock) + var(--sp-2)); }
+.time { flex: none; color: var(--hx-muted-text); font: var(--t-body); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wait h2 .time { margin-inline-start: auto; }
+
+.art { grid-area: art; justify-self: center; direction: ltr; inline-size: 100%; min-inline-size: 0; color: var(--hx-ink); }
+.art > svg { display: block; inline-size: 100%; block-size: auto; }
+
+.mid { display: flex; grid-area: mid; min-inline-size: 0; }
+.steps { display: flex; align-items: center; gap: var(--sp-4); margin: 0; padding: 0; list-style: none; color: var(--hx-muted-text); font: var(--t-body); }
+.steps > li { display: flex; align-items: center; gap: var(--sp-2); }
+
+/* The label is bold while its step runs: the room for that is there before. */
+.label { display: grid; }
+.label > span { grid-area: 1 / 1; }
+.label::after { grid-area: 1 / 1; visibility: hidden; font-weight: var(--fw-semibold); content: attr(data-room) / ""; }
+.steps > [aria-current] { color: var(--hx-title); font-weight: var(--fw-semibold); }
+
+.point { display: grid; flex: none; place-items: center; inline-size: 14px; block-size: 14px; border-radius: var(--r-2); }
+.point::before { box-sizing: border-box; inline-size: 8px; block-size: 8px; border: var(--bw) solid var(--hx-muted-fill); content: ""; }
+.point > svg { display: none; }
+[data-passed] > .point::before { display: none; }
+[data-passed] > .point > svg { display: block; inline-size: 100%; block-size: 100%; color: var(--hx-ink); }
+[data-stopped] > .point::before { block-size: 2px; border: 0; background: currentcolor; }
+[aria-current] > .point { background: var(--screen-dark); box-shadow: inset 0 0 0 var(--bw) var(--hx-line-strong); }
+[aria-current] > .point::before { inline-size: 6px; block-size: 6px; border: 0; background: var(--screen-light); animation: wait-beat calc(3 * var(--dur-pulse)) step-end infinite; }
+
+.note { display: grid; grid-area: note; min-inline-size: 0; margin: 0; color: var(--hx-muted-text); font: var(--t-body); text-wrap: pretty; }
+.note > * { grid-area: 1 / 1; min-inline-size: 0; overflow-wrap: anywhere; }
+
+.act { display: grid; flex: none; align-items: center; justify-items: start; }
+.act > * { grid-area: 1 / 1; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
+.actRoom { block-size: 0; padding-inline: var(--sp-5); font: var(--t-body-strong); white-space: nowrap; }
+
+/* ── A card beside a conversation ── */
+.body[data-form=block] {
+  grid-template-areas: "art mid" "note note";
+  grid-template-columns: minmax(0, 142px) minmax(0, 1fr);
+  gap: var(--sp-3) var(--sp-3);
+  padding-block-start: var(--sp-1);
+}
+.body[data-form=block] .mid { flex-direction: column; justify-content: center; gap: var(--sp-3); min-block-size: 116px; }
+.body[data-form=block] .steps { flex-direction: column; align-items: start; gap: var(--sp-2); }
+
+/* The button's room stays when it goes. Where a label is longer than the column, it goes on in a second line. */
+.body[data-form=block] .act { grid-template-columns: minmax(0, 1fr); align-self: stretch; align-items: start; min-block-size: max(var(--sp-7), var(--touch-min)); }
+.body[data-form=block] .ways > * { max-inline-size: 100%; white-space: normal; }
+
+@container computer-wait (width <= 340px) {
+  .body[data-form=block] { grid-template-columns: minmax(0, 112px) minmax(0, 1fr); }
+}
+
+/* ── In the middle of a page ── */
+.body[data-form=page] {
+  grid-template-areas: "art" "head" "mid" "note" "act";
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  max-inline-size: 520px;
+  margin-inline: auto;
+  text-align: center;
+}
+.body[data-form=page] .art { inline-size: clamp(170px, 58cqi, 224px); max-inline-size: 100%; margin-block-end: var(--sp-5); }
+.body[data-form=page] .head { color: var(--hx-title); font: var(--t-title-phone); text-wrap: balance; }
+.body[data-form=page] .now { justify-content: center; }
+.body[data-form=page] .mid { margin-block: var(--sp-4) var(--sp-3); }
+.body[data-form=page] .note { max-inline-size: 420px; font: var(--t-group); font-weight: var(--fw-regular); text-wrap: balance; }
+.body[data-form=page] .act { grid-area: act; justify-items: center; min-block-size: max(var(--sp-8), var(--touch-min)); margin-block-start: var(--sp-4); }
+
+/* ── Over a message box, and in a list ── */
+.body:is([data-form=row], [data-form=line]) {
+  grid-template-areas: "art head act" "art mid act" "art note act";
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: var(--sp-half) var(--sp-3);
+  padding-block: var(--sp-2);
+}
+.body[data-form=row] { padding-inline: var(--sp-3); border: var(--bw) solid var(--hx-line-strong); border-radius: var(--r-card); background: var(--hx-card); }
+.body:is([data-form=row], [data-form=line]) .head { color: var(--hx-title); font: var(--t-group); }
+.body:is([data-form=row], [data-form=line]) .steps { flex-wrap: wrap; gap: var(--sp-half) var(--sp-4); font: var(--t-small); }
+.body:is([data-form=row], [data-form=line]) .steps > li { gap: var(--sp-1); }
+.body:is([data-form=row], [data-form=line]) .point { inline-size: 12px; block-size: 12px; }
+.body:is([data-form=row], [data-form=line]) .act { grid-area: act; justify-items: end; min-block-size: max(var(--sp-7), var(--touch-min)); }
+.body:is([data-form=row], [data-form=line]) .ways { justify-content: end; max-inline-size: 45cqi; }
+
+@container computer-wait (width >= 720px) {
+  .body[data-form=row] {
+    grid-template-areas: "art head mid act" "art note note act";
+    grid-template-columns: 32px minmax(0, max-content) minmax(max-content, 1fr) auto;
+  }
+  .body[data-form=row] .head { font: var(--t-body-strong); font-weight: var(--fw-semibold); }
+}
+
+/* Too narrow for a title beside the longest button: it gets a line of its own. */
+@container computer-wait (width <= 490px) {
+  .body:is([data-form=row], [data-form=line]) {
+    grid-template-areas: "art head" "mid mid" "note note" "act act";
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: var(--sp-1) var(--sp-2);
+  }
+  .body:is([data-form=row], [data-form=line]) .act { justify-items: start; }
+  .body:is([data-form=row], [data-form=line]) .ways { justify-content: start; max-inline-size: 100%; }
+  .body:is([data-form=row], [data-form=line]) .art { align-self: start; }
+  .body:is([data-form=row], [data-form=line]) .head { align-self: start; padding-block-start: var(--sp-half); font: var(--t-body-strong); font-weight: var(--fw-semibold); }
+  .body:is([data-form=row], [data-form=line]) .steps { column-gap: 3cqi; }
+  .body[data-form=page] .steps { flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-3); font: var(--t-small); }
+  .body[data-form=page] .steps > li { gap: var(--sp-1); }
+}
+
+/* ── Over a message box with little room: one line. A long title takes two, which are no higher than its button ── */
+.body[data-form=short] {
+  grid-template-areas: "art head act";
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: var(--sp-2);
+  padding: var(--sp-half) var(--sp-2);
+  border: var(--bw) solid var(--hx-line-strong);
+  border-radius: var(--r-card);
+  background: var(--hx-card);
+}
+.body[data-form=short] .head { color: var(--hx-title); font: var(--t-body-strong); font-weight: var(--fw-semibold); }
+.body[data-form=short] .title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.body[data-form=short] .act { grid-area: act; justify-items: end; min-block-size: max(2 * var(--lh-box-body), var(--touch-min)); }
+.body[data-form=short] .ways { justify-content: end; }
+
+/* How it ended, and what to do, stay until somebody presses: the sentence and the ways get lines of their own. */
+.body[data-form=short]:is([data-phase=notSent], [data-phase=slow], [data-phase=refused]) {
+  grid-template-areas: "art head" "note note" "act act";
+  grid-template-columns: 28px minmax(0, 1fr);
+  padding-block: var(--sp-2);
+}
+.body[data-form=short]:is([data-phase=notSent], [data-phase=slow], [data-phase=refused]) .act { justify-items: start; }
+.body[data-form=short]:is([data-phase=notSent], [data-phase=slow], [data-phase=refused]) .ways { justify-content: start; }
+
+/* ── The computer ── */
+.glass { fill: var(--screen-dark); }
+.dark { fill: var(--screen-dark); }
+.face { fill: color-mix(in srgb, var(--hx-card) 75%, var(--hx-bg)); }
+.side { fill: color-mix(in srgb, var(--hx-ink) 11%, var(--hx-card)); }
+.keys { stroke: var(--hx-paper); }
+.shade { opacity: 0.37; stroke: var(--hx-paper); }
+.foot { stroke: var(--hx-card); }
+.socket { fill: var(--screen-dark); stroke: var(--screen-dark); }
+.mark { stroke: var(--screen-dark); }
+.display { fill: currentcolor; color: var(--screen-light); }
+.enter { fill: var(--screen-light); stroke: var(--screen-light); }
+.lamp { fill: var(--screen-light); }
+.body:is([data-phase=slow], [data-phase=refused], [data-phase=notSent]) { --screen-light: var(--hx-muted-fill); }
+.body:is([data-phase=slow], [data-phase=refused]) .display { color: var(--hx-acc); }
+.body[data-phase=done] .glass { fill: var(--screen-light); }
+.body[data-phase=done] .display { color: var(--screen-dark); }
+.body[data-phase=done] .shade { opacity: 0.55; stroke: var(--screen-dark); }
+
+.body[data-phase=reach] .lamp { animation: wait-blink calc(3 * var(--dur-pulse)) step-end infinite; }
+.echo { animation: wait-ping calc(3 * var(--dur-pulse)) step-end infinite; }
+.echo:nth-child(2) { opacity: 0.72; animation-delay: calc(0.35 * var(--dur-pulse)); }
+.echo:nth-child(3) { opacity: 0.38; animation-delay: calc(0.7 * var(--dur-pulse)); }
+
+/* A dark cover and one lit row move by whole rows of dots: nine on the drawn screen, five on the small one. */
+.sweep { transform: translateY(30px); animation: wait-scan calc(4 * var(--dur-pulse)) steps(9, end) calc(-0.4 * var(--dur-pulse)) infinite; }
+.body:is([data-form=row], [data-form=short], [data-form=line]) .sweep { transform: translateY(36px); animation-timing-function: steps(5, end); }
+.body[data-phase=restart] .lamp { animation: wait-power calc(4 * var(--dur-pulse)) step-end calc(-0.4 * var(--dur-pulse)) infinite; }
+
+.build > *,
+.apps > * { animation: wait-load calc(4 * var(--dur-pulse)) step-end infinite backwards; }
+.build > :nth-child(2) { animation-delay: calc(0.17 * var(--dur-pulse)); }
+.build > :nth-child(3) { animation-delay: calc(0.33 * var(--dur-pulse)); }
+.build > :nth-child(4) { animation-delay: calc(0.5 * var(--dur-pulse)); }
+.build > :nth-child(5) { animation-delay: calc(0.67 * var(--dur-pulse)); }
+.apps > :nth-child(1) { animation-delay: var(--dur-pulse); }
+.apps > :nth-child(2) { animation-delay: calc(1.3 * var(--dur-pulse)); }
+.apps > :nth-child(3) { animation-delay: calc(1.6 * var(--dur-pulse)); }
+.body[data-phase=programs] .lamp { animation: wait-blink calc(2 * var(--dur-pulse)) step-end infinite; }
+
+.wink > :last-child { transform-box: fill-box; transform-origin: center bottom; animation: wait-wink var(--dur-pulse) step-end; }
+
+@keyframes wait-beat {
+  0%, 75% { opacity: 1; }
+  61% { opacity: 0.64; }
+}
+
+@keyframes wait-blink {
+  0%, 75% { opacity: 1; }
+  61% { opacity: 0.28; }
+}
+
+@keyframes wait-ping {
+  0% { opacity: 1; }
+  21% { opacity: 0.8; }
+  38% { opacity: 0.58; }
+  58% { opacity: 0.36; }
+  78%, 100% { opacity: 0.23; }
+}
+
+@keyframes wait-scan {
+  0%, 88%, 100% { transform: translateY(90px); }
+  44%, 54% { transform: translateY(0); }
+}
+
+@keyframes wait-power {
+  0%, 88% { opacity: 0.1; }
+  7% { opacity: 1; }
+}
+
+@keyframes wait-load {
+  0%, 100% { opacity: 0.2; }
+  1% { opacity: 1; }
+  62% { opacity: 0.8; }
+  71% { opacity: 0.2; }
+}
+
+@keyframes wait-wink {
+  0%, 62% { transform: scaleY(1); }
+  33% { transform: scaleY(0.62); }
+  38% { transform: scaleY(0.28); }
+  55% { transform: scaleY(0.62); }
+}
+
+/* Each by the selector that set it going, so none of them wins over this. */
+@media (prefers-reduced-motion: reduce) {
+  .echo,
+  .sweep,
+  .build > *,
+  .apps > *,
+  .wink > :last-child,
+  [aria-current] > .point::before,
+  .body[data-phase=reach] .lamp,
+  .body[data-phase=restart] .lamp,
+  .body[data-phase=programs] .lamp { animation: none; }
+}
+
+:root[data-hx-perf] .body *,
+:root[data-hx-perf] .body *::before { animation: none; }

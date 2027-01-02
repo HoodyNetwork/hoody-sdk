@@ -12,7 +12,12 @@
 //   - boardHtml builds the page: a policy that allows nothing but the framed origins and the one style (by its hash),
 //     a bar, the split tree as nested flex boxes, each tile a header and a frame or a card. No script, no style
 //     attribute, no request of its own. Every value goes through esc; an address goes through webUrl again here.
+//   - Safari's engine shows no program of a computer in a page opened from a file (core/frame-list.ts). There one sentence
+//     lies behind the program's frame, which has no ground of its own there: it is read where the frame stays empty, and a
+//     program that does show (the same file at a web address) covers it with its ground. Known: one without a ground (Files
+//     with its see-through option) does not, and no style can tell the two places apart.
 //   - Nothing else enters the file: no id, nothing from storage, no session value.
+import { framedByList } from '@core';
 import { webUrl, type Tile } from './model/boards';
 import { isSlot, type Node } from './model/tree';
 import { FRAME_SANDBOX } from './parts/Frame';
@@ -27,6 +32,7 @@ export interface HtmlText {
   readonly cardHub: string;
   readonly cardNoAddress: string;
   readonly frameHelp?: string;
+  readonly safari?: string;
 }
 
 export interface HtmlTile {
@@ -100,7 +106,12 @@ const CSS = [
   'section>div a{white-space:nowrap}',
   'iframe{flex:1 1 0;min-height:0;width:100%;border:0;background:#fff}',
   'section>p{margin:auto;padding:16px;max-width:40ch;text-align:center;color:#606060}',
-  '@media (prefers-color-scheme:dark){body{background:#111112;color:#ededed}a{color:#8da6ff}header,section>div{border-color:#ffffff12}section{background:#18181a;border-color:#ffffff3d}header p,h2 span,section>p{color:#9d9d9d}}',
+  'figure{position:relative;flex:1 1 0;min-height:0;display:flex;margin:0}',
+  'figure p{display:none;color:#606060}',
+  // The question of kit/states/fileFrame.ts, asked in a style. `light`: an empty frame is a light page, and on a dark one Safari
+  // would paint it white, over the sentence.
+  '@supports (-webkit-hyphens:none) and (not (-moz-appearance:none)){figure p{display:grid;place-content:center;position:absolute;inset:0;margin:0;padding:1em;text-align:center}figure iframe{position:relative;background:none;color-scheme:light}}',
+  '@media (prefers-color-scheme:dark){body{background:#111112;color:#ededed}a{color:#8da6ff}header,section>div{border-color:#ffffff12}section{background:#18181a;border-color:#ffffff3d}header p,h2 span,section>p,figure p{color:#9d9d9d}}',
   '@media (max-width:700px){html,body{height:auto}main,.row,.col{display:block}section{min-height:70vh}section.x{min-height:0}}',
 ].join('\n');
 
@@ -126,7 +137,8 @@ export async function boardHtml(input: HtmlInput): Promise<string> {
     const head = `<div><h2>${esc(t.name)}${t.computer ? ` <span>· ${esc(t.computer)}</span>` : ''}</h2>${url ? link(url, text.openNew) : ''}</div>`;
     if (t.kind === 'frame' && url) {
       origins.add(new URL(url).origin);
-      return `<section>${head}<iframe src="${esc(url)}" title="${esc(t.name)}" sandbox="${FRAME_SANDBOX}" allow="fullscreen" referrerpolicy="no-referrer" loading="lazy"></iframe></section>`;
+      const frame = `<iframe src="${esc(url)}" title="${esc(t.name)}" sandbox="${FRAME_SANDBOX}" allow="fullscreen" referrerpolicy="no-referrer" loading="lazy"></iframe>`;
+      return `<section>${head}${text.safari && framedByList(url) ? `<figure><p>${esc(text.safari)}</p>${frame}</figure>` : frame}</section>`;
     }
     return `<section class="x">${head}<p>${esc(url ? t.note : text.cardNoAddress)}</p></section>`;
   };

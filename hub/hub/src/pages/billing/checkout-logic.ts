@@ -50,6 +50,8 @@ export interface CheckoutQuote {
   place?: { region: string; country: string; city: string } | null;
   /** Upgrade: the plan version this price is for, as the quote describes it; absent when it does not (an older API). */
   toPlan?: UpgradePlan;
+  /** Upgrade: the next renewal on that plan, its term and its charge; absent when the quote does not say. */
+  renews?: { termMonths: number; chargeCents: number };
 }
 
 export interface CheckoutResult {
@@ -326,9 +328,13 @@ const BEFORE_OUTCOME: ReadonlySet<CheckoutPhase> = new Set<CheckoutPhase>(['quot
 const BALANCE_LINES: ReadonlySet<string> = new Set(['buy.wallet', 'buy.referral']);
 const termLines = (q: CheckoutQuote) => JSON.stringify(q.lines.filter((l) => !BALANCE_LINES.has(l.label)));
 
-/** The same purchase (subject), charge and term lines (label and cents, in order): what consent was given on is unchanged. */
+/** What an upgrade moves to and what comes after today: the plan's version, and the next renewal's term and charge. */
+const upgradeTo = (q: CheckoutQuote) => JSON.stringify([q.toPlan?.id, q.renews?.termMonths, q.renews?.chargeCents]);
+
+/** The same purchase (subject, an upgrade's version and renewal), charge and term lines (label and cents, in order): what consent
+ *  was given on is unchanged. */
 function sameMoney(a: CheckoutQuote | null, b: CheckoutQuote): boolean {
-  return !!a && a.subject === b.subject && a.chargeCents === b.chargeCents && termLines(a) === termLines(b);
+  return !!a && a.subject === b.subject && a.chargeCents === b.chargeCents && termLines(a) === termLines(b) && upgradeTo(a) === upgradeTo(b);
 }
 
 /** What the person last agreed to, kept while the box stays unticked. */

@@ -1,6 +1,15 @@
 /* The list of dashboards: a card each, with a small picture of its tiles as they stand on it. */
 
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 28px; margin: 0; padding: 0; list-style: none; }
+.cards {
+  display: grid;
+
+  /* auto-fill: one dashboard keeps the size of a card, so its small picture is not blown up to the width of the page. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .cards > li { display: flex; min-inline-size: 0; }
 .cards > li > * { flex: 1 1 auto; }
 

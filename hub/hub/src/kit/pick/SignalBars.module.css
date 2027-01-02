@@ -1,0 +1,24 @@
+/* The bars of SignalBars.tsx: as large as the sign of a state may be. */
+.bars { display: inline-block; flex: none; }
+
+/* One colour for the lit bars. On a light ground the yellow is a darker one. */
+.best { --signal-lit: var(--hx-ok); }
+.good { --signal-lit: color-mix(in srgb, var(--hx-ok) 60%, var(--hx-bg)); }
+.fair { --signal-lit: var(--hx-muted); }
+
+.slow {
+  --signal-lit: light-dark(color-mix(in srgb, var(--hand-mark) 40%, var(--hx-warn-text)), var(--hand-mark));
+}
+
+/* Orange: between the kit's warning and its danger. */
+.worst {
+  --signal-lit: color-mix(in srgb, var(--hx-danger-fill) 70%, var(--hx-warn-fill));
+}
+
+.on { fill: var(--signal-lit); }
+.off { fill: color-mix(in srgb, var(--hx-ink) 22%, transparent); }
+
+@media (forced-colors: active) {
+  .on { fill: canvastext; }
+  .off { fill: graytext; }
+}

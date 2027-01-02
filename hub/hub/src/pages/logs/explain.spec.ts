@@ -1,7 +1,7 @@
 // Playwright: the Explain drawer's model choice on fixtures. The chooser reads the computer's agent
 // (core provider routes: Hoody AI ready, OpenAI's key not set); Change opens the kit chooser inside the drawer, and a
 // ready model chosen there is what Ask sends. With HUB_PERF=1, the time from Change to the chooser's first rows on the
-// real chat catalogue (fixture state explain7k: 206 providers, 7,078 models) is recorded as evidence, never asserted.
+// real chat catalogue (fixture state explain7k: 206 providers, 7,042 models) is recorded as evidence, never asserted.
 import { expect, test, type Page } from '@playwright/test';
 import { gotoHub } from '@app/e2e';
 import strings from './strings.en.json';

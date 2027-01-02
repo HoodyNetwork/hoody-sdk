@@ -8,7 +8,7 @@
   "chat.stops": "Program yang memakai kunci ini tidak bisa lagi membaca seluruh percakapan, memulai atau menghentikan pekerjaan, menjawab pertanyaan Bot, atau menolak persetujuan. Ini bisa memakan waktu satu menit. Pekerjaan yang sudah dimulai tetap berjalan, dan pesan yang sudah dikirim tetap diproses.",
   "chat.agentOld": "Agen di komputer ini perlu diperbarui sebelum kunci bisa dibatasi untuk mengobrol saja. Sampai saat itu, kunci ditolak.",
   "chat.made": "Kunci ini hanya bisa mengobrol. Anda bisa mengubahnya di “Edit”.",
-  "opens": "Akses penuh: siapa pun yang memegang kunci ini bisa memakai komputer Anda seperti Anda sendiri, termasuk file dan login Anda.",
+  "opens": "Akses penuh: siapa pun yang memegang kunci ini bisa memakai komputer Anda seperti Anda sendiri, termasuk file dan login Anda. Semua orang yang punya kunci berbagi satu percakapan dengan Bot ini, termasuk Anda: masing-masing bisa membaca apa yang ditulis yang lain.",
   "full": "Akses penuh",
   "full.line": "Membaca seluruh percakapan, termasuk pesan Anda, dan melihat tugas Anda. Bisa membuat Bot menjalankan perintah dan mengubah file di komputer Anda, sering kali tanpa bertanya kepada Anda.",
   "full.work": "Bisa membuat Bot memulai dan menghentikan pekerjaan serta menjawab pertanyaannya.",

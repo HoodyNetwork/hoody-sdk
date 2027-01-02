@@ -2,16 +2,17 @@
 // drawn by the kit's DetailPage. Try it and the assistant ("Fix with the assistant" when it is failing) are the pane's footer
 // (DetailActions, the page's ListDetailPage `detailFooter`); on Code, where the code can be written, the detail's own save bar
 // (Discard, Save) holds them instead.
-import { BackButton, Band, Button, CodeBlock, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RestartLine, RowNote, Stack, useFieldAboveFoot, usePageShortcuts, useSearchParam, useStrings } from '@kit';
+import { BackButton, Band, Button, CodeBlock, ComputerLink, DetailFooter, DetailPage, EmptyState, InfoTip, RestartLine, RowNote, Stack, TextButton, useFieldAboveFoot, usePageShortcuts, useSearchParam, useStrings } from '@kit';
 import { DetailHeader, InfoTip as Tip, PixelSign, useContainerNarrow } from '@kit';
 import { hostEnv } from '@core';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AssistantLine, Bench, HowItRuns, type BenchView } from './Bench';
 import { useFailures, useScriptsTarget } from '../data';
 import { pageFaq } from '../faq';
-import { itemKey, writable } from '../logic';
+import { itemKey, probeRoute, writable } from '../logic';
 import strings from '../strings.en.json';
 import type { CompScripts, ScriptItem } from '../types';
+import { useAskOut } from './useAsk';
 import { InlineOutcome } from './Bits';
 import { CodeTab } from './CodeTab';
 import { StatusChip } from './List';
@@ -38,6 +39,8 @@ export interface DetailProps {
   onMoved?: (to: string) => void;
   /** Its move to `to` is sent now: the answer can be lost, and this detail with it. null: it was refused, nothing moved. */
   onMoving?: (to: string | null) => void;
+  /** A lost answer, found later: the script stands at `path`. This detail stays as it is until the person opens it there. */
+  moved?: { path: string; open: () => void };
   /** The page's kept drafts: a changed script keeps its text while another one is open. */
   drafts?: DraftStore;
   /** The page's kept Test requests, the same way. */
@@ -105,7 +108,7 @@ export function DetailActions({ item, comp, asks }: { item: ScriptItem; comp: Co
 }
 
 /** Show the selected script and keep edits with the script they belong to. */
-export function Detail({ item, comp, onChanged, onDeleted, onMoved, onMoving, drafts, forms, onUnsaved, asks: given, questions }: DetailProps) {
+export function Detail({ item, comp, onChanged, onDeleted, onMoved, onMoving, moved, drafts, forms, onUnsaved, asks: given, questions }: DetailProps) {
   const t = useStrings(strings);
   const { byId } = pageFaq(t);
   const phone = useContainerNarrow(520);
@@ -217,24 +220,39 @@ export function Detail({ item, comp, onChanged, onDeleted, onMoved, onMoving, dr
   const canMove = w === 'ok' && !!comp.caps?.moves && !!onMoved;
   const setWin = windowRoute[1];
   const closeMove = () => setWin(undefined, { replace: true, keepScroll: true, gone: true });
+  // What is chosen or typed in Settings and with the assistant lives in this detail only: a move would drop it.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const askOut = useAskOut(comp, item.path) === true;
+  // Found later: the list is read again and the page says where the script is (`moved`). An answer that comes once the window was
+  // left touches no window and no address: another one may stand there by then, of this script or of another.
+  const winNow = useRef<string | undefined>(undefined);
+  useEffect(() => { winNow.current = winAsked; return () => { winNow.current = undefined; }; }, [winAsked]);
+  const found = (to: string) => { if (winNow.current === 'rename') { onMoving?.(to); closeMove(); } onChanged(); };
   const moving = canMove && winAsked === 'rename' ? (
     <MoveScript
-      key={itemKey(item)} item={item} comp={comp} unsaved={ed.dirty}
+      key={itemKey(item)} item={item} comp={comp} unsaved={ed.dirty || settingsOpen || askOpen || askOut} moved={!!moved}
       onClose={closeMove}
       onSend={onMoving}
       // The window leaves the address first: it would open again on the script at its new place.
-      onMoved={(to) => { ed.forget(); closeMove(); onMoved(to); }}
+      onMoved={(to) => { if (winNow.current !== 'rename') { onChanged(); return; } ed.forget(); closeMove(); onMoved(to); }}
+      onFound={found}
     />
   ) : null;
   const menu = [
     // No step of its own in the history: after the move, Back would lead to the script's old place, where nothing is.
-    ...(canMove ? [{ id: 'rename', label: t('menu.rename'), icon: 'pen' as const, onAction: () => setWin('rename', { replace: true, keepScroll: true }) }] : []),
+    ...(canMove && !moved ? [{ id: 'rename', label: t('menu.rename'), icon: 'pen' as const, onAction: () => setWin('rename', { replace: true, keepScroll: true }) }] : []),
     ...(item.served ? [{ id: 'copy', label: t(item.dynamic ? 'menu.copyPattern' : 'menu.copy'), icon: 'copy' as const, copy: address, onAction: () => undefined }] : []),
     { id: 'delete', label: t('menu.delete'), icon: 'trash' as const, tone: 'danger' as const, onAction: askDelete },
   ];
-  const notice = w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined;
+  const notice = moved ? (
+    // A waiting question comes first: its answer can be read, or closed, only here.
+    <Band size="table" actions={askOut && canAi
+      ? <TextButton onPress={() => (web ? openAi() : setAiOpen(true))}>{t('bench.askWaiting')}</TextButton>
+      : <TextButton onPress={moved.open}>{t('menu.open')}</TextButton>}>{askOut ? `${t('move.asked')} ` : ''}{t('move.nowAt', { route: probeRoute(moved.path) ?? moved.path })}</Band>
+  ) : w === 'managed' ? <Band size="table">{t('notice.managed', { template: item.managed?.template ?? '' })}</Band> : w === 'old' && comp.instances !== null ? <Band size="table"><RestartLine computer={comp} onReady={onChanged}>{t('notice.old')}</RestartLine></Band> : w === 'old' || w === 'unknown' ? <OwnerHeld comp={comp} onChanged={onChanged} old={w === 'old'} /> : undefined;
   const overview = <Stack gap={4}><OverviewTab bench={web} windowRoute={windowRoute} item={item} comp={comp} onChanged={onChanged} linkFaq={byId.publicLink} onSetSchedule={openSchedule} onOpenSettings={w === 'ok' ? () => setTab('settings', { replace: true }) : undefined} onRunNow={() => runScript(item)} runShown={runShown} /><RunIt quiet={web} item={item} comp={comp} /></Stack>;
-  const settings = <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} />;
+  const settings = <SettingsTab key={itemKey(item)} item={item} comp={comp} onChanged={onChanged} onDeleted={() => { ed.forget(); onDeleted(); }} askDelete={deleteAsk} onAsked={() => setDeleteAsk(0)} secretsFaq={byId.secrets} settingsFaq={byId.settingsAtTop} focusSchedule={schedAsk} onScheduleFocused={() => setSchedAsk(0)} onUnsaved={setSettingsOpen} moved={!!moved} />;
 
   if (web) {
     const view: BenchView = tabParam === 'settings' ? 'settings' : tabParam === 'overview' || resultsAsked ? 'results' : 'code';
@@ -269,8 +287,8 @@ export function Detail({ item, comp, onChanged, onDeleted, onMoved, onMoving, dr
         assistant={canAi ? (
           <>
             {ed.out && ed.out.kind !== 'done' ? <div className={s.outcomeLine}><InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} /></div> : null}
-            {view === 'code' && (!aiOpen || folded) ? <AssistantLine failing={item.status === 'failing'} waiting={aiOpen} onOpen={openAi} /> : null}
-            <AiDrawer inline={{ folded: folded || view !== 'code', onFold: setFolded, lead: !ed.dirty }} isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} canUse={!ed.locked} onUse={(code) => { if (ed.setText(code)) show('code'); }} />
+            {view === 'code' && (!aiOpen || folded) ? <AssistantLine failing={item.status === 'failing'} waiting={aiOpen || askOut} onOpen={openAi} /> : null}
+            <AiDrawer onUnsaved={setAskOpen} inline={{ folded: folded || view !== 'code', onFold: setFolded, lead: !ed.dirty }} isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} canUse={!ed.locked} onUse={(code) => { if (ed.setText(code)) show('code'); }} />
           </>
         ) : ed.out && ed.out.kind !== 'done' ? <div className={s.outcomeLine}><InlineOutcome out={ed.out} what="save" onCheck={() => ed.check()} checking={ed.checking} onDismiss={ed.dismiss} onForce={ed.force} /></div> : null}
         run={(answerAt) => <TestTab bench answerAt={answerAt} quiet={ed.dirty || (aiOpen && !folded && view === 'code')} windowRoute={windowRoute} key={itemKey(item)} item={item} comp={comp} focusSend={tryIt} onSendFocused={asks.sendFocused} form={testForm} />}
@@ -308,19 +326,27 @@ export function Detail({ item, comp, onChanged, onDeleted, onMoved, onMoving, dr
         ]}
         footer={footer}
       />
-      <AiDrawer isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} canUse={!ed.locked} onUse={(code) => { if (ed.setText(code)) setTab('code', { replace: true }); }} />
+      <AiDrawer onUnsaved={setAskOpen} isOpen={aiOpen} onClose={() => setAiOpen(false)} item={item} comp={comp} current={ed.text} readFailed={ed.file.isError} failure={failures.data?.[0]} canUse={!ed.locked} onUse={(code) => { if (ed.setText(code)) setTab('code', { replace: true }); }} />
     </>
   );
 }
 
-/** Return to the list when the selected script is no longer available. `typed`: the code not saved the page still holds for it. */
-export function Gone({ onBack, typed }: { onBack: () => void; typed?: () => string | undefined }) {
+/** Return to the list when the selected script is no longer available. `typed`: the code not saved the page still holds for it.
+ *  `moved`: it was renamed here and stands at another place, which takes that code along. */
+export function Gone({ onBack, typed, moved }: { onBack: () => void; typed?: () => string | undefined; moved?: DetailProps['moved'] }) {
   const t = useStrings(strings);
   // The editor hands its text over only as it goes, after this was first drawn: read once this stands.
   const [text, setText] = useState<string>();
   useEffect(() => setText(typed?.()), [typed]);
   const back = <BackButton onPress={onBack}>{t('detail.backList')}</BackButton>;
-  if (text === undefined) return <EmptyState icon="not-found" title={t('detail.gone')} body={t('detail.goneBody')} action={back} />;
+  if (moved || text === undefined) return (
+    <EmptyState
+      icon={moved ? 'info' : 'not-found'}
+      title={moved ? t('move.nowAt', { route: probeRoute(moved.path) ?? moved.path }) : t('detail.gone')}
+      body={moved ? undefined : t('detail.goneBody')}
+      action={moved ? <Button variant="primary" onPress={moved.open}>{t('menu.open')}</Button> : back}
+    />
+  );
   return (
     <DetailPage header={{ title: t('detail.gone'), subtitle: t('detail.goneBody'), actions: back }}>
       <CodeBlock header={t('code.unsaved')} label={t('code.unsaved')} copyLabel={t('code.copy')} lang="ts" code={text} wrap exact />

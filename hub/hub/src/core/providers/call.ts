@@ -34,7 +34,6 @@ function normalise(e: unknown, change: boolean): Outcome {
 // would claim more than is known).
 const SECRET_STATUS: Record<string, Record<number, string>> = {
   'PUT /providers/:pid/auth/api-key': { 422: 'api_key_refused', 409: 'definition_changed' },
-  'POST /providers/openai/auth/oauth': { 409: 'oauth_in_progress' },
   'POST /providers/:pid/auth/oauth': { 409: 'oauth_in_progress' },
 };
 
@@ -68,7 +67,7 @@ export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: Abort
     const ctx = context();
     const result = await (cancel ? write : read)(route, input);
     if (!result.ok) invalidateModels(ctx);
-    else if (obj(result.body) && result.body.state === 'complete') invalidateModels(ctx, route === routes.oauthPoll || route === routes.oauthCancel);
+    else if (obj(result.body) && result.body.state === 'complete') invalidateModels(ctx, input.params?.pid === 'openai' && (route === routes.oauthPoll || route === routes.oauthCancel));
     return result;
   };
   const readerFor = (get: typeof read): CatalogueReader => ({
@@ -122,7 +121,7 @@ export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: Abort
       if (snap.ready === 'failed') return { ok: false, err: snap.readyErr ?? GONE };
       return { ok: true, body: snap.cat };
     },
-    oauthPoll: (job) => jobResult(routes.oauthPoll, { params: { job } }),
+    oauthPoll: (job, pid) => jobResult(routes.oauthPoll, { params: { pid, job } }),
     pkcePoll: (pid, job) => jobResult(routes.pkcePoll, { params: { pid, job } }),
 
     keyPut: async (pid, body) => {
@@ -132,9 +131,9 @@ export function providersApi(target?: Target, bound: { ctx?: Ctx; signal?: Abort
     },
     keyDelete: (pid) => change(routes.keyDelete, { params: { pid } }),
     authTest: (pid) => write(routes.authTest, { params: { pid } }),
-    authDefault: (which) => change(routes.authDefault, { params: { pid: 'openai' }, body: { default: which } }),
-    oauthStart: (_another, idem) => write(routes.oauthStart, { body: { method: 'device_code' }, idem }),
-    oauthCancel: (job) => jobResult(routes.oauthCancel, { params: { job } }, true),
+    authDefault: (which, pid) => change(routes.authDefault, { params: { pid }, body: { default: which } }),
+    oauthStart: (_another, idem, pid) => write(routes.oauthStart, { params: { pid }, body: { method: 'device_code' }, idem }),
+    oauthCancel: (job, pid) => jobResult(routes.oauthCancel, { params: { pid, job } }, true),
     signOut: (pid) => change(routes.signOut, { params: { pid } }),
     pkceStart: (pid, idem) => write(routes.pkceStart, { params: { pid }, body: {}, idem }),
     pkceCode: async (pid, job, body) => {

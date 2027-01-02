@@ -4,20 +4,26 @@
 // /sessions/cwds, GET /changes (scope + topic tokens) and GET /changes/stream (its snapshot frame), GET /bots and
 // /bots/{id}/delegates, and GET /pause. The world is atlas's (the top-bar computer); another computer lists only
 // its `elsewhere` chats, with no gates and no Bots.
-import { agent, answers, botsListRoute, computerLifecycleRoute, containersRoute, crowdedChiefs, crowdedSignedOut, crowdedSilent, fixtureAgentDoing, fixtureAgentKnows, fixtureAgentPicture, fixtureAgentStop, onFixtureAgentDoing, fixtureStarts, fixtureWorld, installFixtureChats, manyComputers, queryClient, realmsView, reply, type FixtureAnswer, type FixtureChatSeed, type FixtureRequest, type FixtureRule } from '@core';
+import { agent, answers, botsListRoute, chatSeenRoute, computerLifecycleRoute, containersRoute, crowdedChiefs, crowdedSignedOut, crowdedSilent, fixtureAgentDoing, fixtureAgentKnows, fixtureAgentPicture, fixtureAgentStop, onFixtureAgentDoing, fixtureStarts, fixtureWorld, installFixtureChats, manyComputers, queryClient, realmsView, reply, type FixtureAnswer, type FixtureChatSeed, type FixtureRequest, type FixtureRule } from '@core';
 import { sessionImageRoute } from '@kit';
 import { chatRoutes } from './data';
 import { crewCounts, SAMPLE_CREWS } from './sampleAgents';
 import { madeOnWire, sampleMade } from './sampleMade';
 import { sampleAnswered, sampleStopped, sampleTaskStops, sampleWrittenTo } from './sampleStops';
 
-const NOW = Date.now();
+/** The moment the samples count back from: one for all pages, so a chat that two of them list has one time. It is taken in a fixture
+ *  file, where the terminal tests hold their own clock (scripts/term/sample-clock.ts goes by the file's name). */
+export const SAMPLE_NOW = Date.now();
+const NOW = SAMPLE_NOW;
 const MIN = 60_000;
 const iso = (t: number) => new Date(t).toISOString();
 const PERSONAL = fixtureWorld.realms[0]!.id;
 
 export interface ChatFixture {
   card_status?: 'waiting' | 'not_decided';
+  /** Its last turn that ended, and whether nobody has seen it (agent capability chat_unseen). */
+  last_turn?: { turn_id: string; ended_at: string; outcome: string };
+  unseen?: true;
   id: string;
   realm?: string;
   name?: string;
@@ -170,6 +176,21 @@ export function wholeWorld(): ChatWorld {
       bot('patch', 'Patch', 0, { last_activity: null }),
     ],
   };
+}
+
+/** The whole Hub's world with one agent's chat that ended while nobody looked; opened, its agent is told and it is no longer new. What
+ *  the computer can and its Bots are the Bots page's state of the same name (`newMessages`);
+ *  the other computers' chats are told by their own samples. */
+export function unseenChats(rulesOf: (world: ChatWorld) => FixtureRule[]): FixtureRule[] {
+  const world = wholeWorld(), LISTS: ReadonlySet<unknown> = new Set([chatRoutes.sessions, chatRoutes.sessionsHere, chatRoutes.gates, chatRoutes.gatesHere]);
+  let seen = false;
+  const sessions = world.sessions.map((s): ChatFixture => (s.id !== 'c-done' ? s : Object.defineProperty(
+    { ...s, last_turn: { turn_id: 'turn-9', ended_at: iso(NOW - 47 * MIN), outcome: 'ok' } }, 'unseen', { enumerable: true, get: () => (seen ? undefined : true) })));
+  return [
+    reply(chatSeenRoute, () => { seen = true; return answers.ok({ unseen: false }); }),
+    ...rulesOf({ ...world, sessions }).filter((r) => r.route.path !== '/version' && r.route !== botsListRoute)
+      .map((r) => (LISTS.has(r.route) ? { ...r, when: (q: FixtureRequest) => (!q.target || q.target.container.id === ATLAS) && (!r.when || r.when(q)) } : r)),
+  ];
 }
 
 /** The whole Hub's world with many agents under several Bots at once (sampleAgents.ts). */

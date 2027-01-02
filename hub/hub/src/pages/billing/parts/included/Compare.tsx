@@ -70,7 +70,7 @@ export function Compare({ plans, bare, draw, prices = {} }: IncludedProps) {
       { label: 'hardware', tip: 'hardware.tip', cells: across(() => w('hardware.shared'), w('hardware.whole')) },
       { label: 'vms', tip: 'vms.tip', cells: across(() => no, w('vms.bare')) },
       { label: 'io', tip: 'io.tip', cells: across((p) => fact(p, 'io'), w('io.bare')) },
-      { label: 'net', cells: across((p) => { const n = fact(p, 'net')?.replace('Mbps', 'Mbit/s').replace(/^up to /i, ''); return n ? w('sends.upTo', { n }) : null; }, least(bare?.netMbps, listingRules.bandwidthLine) ?? w('hardware.whole')) },
+      { label: 'net', cells: across((p) => { const n = fact(p, 'net')?.replace(/^up to /i, ''); return n ? w('sends.upTo', { n }) : null; }, least(bare?.netMbps, listingRules.bandwidthLine) ?? w('hardware.whole')) },
       { label: 'realms', tip: 'realms.tip', cells: across((p) => (p.priceCents ? formatNumber(PLAN_REALMS.paid) : null), formatNumber(PLAN_REALMS.bareMetal)) },
     ] },
     { id: 'group.web', rows: [

@@ -182,7 +182,7 @@ export function SshDrawer({ c, canChange = true, onClose, onDone }: Omit<DrawerP
         )}
         {form ? (
         <>
-        {web && has ? <QuietNote>{t('sshd.whenChange', { name: c?.name ?? '' })}</QuietNote> : null}
+        {has ? <QuietNote>{t('sshd.whenChange', { name: c?.name ?? '' })}</QuietNote> : null}
         <KeyField
           field={field}
           host={c ? sshHost(c) : undefined}

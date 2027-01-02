@@ -467,6 +467,16 @@ export function useCoveredNow(): () => boolean {
   return useCallback(() => stack?.entries.some((e) => e.trap && !e.surface) === true, [stack]);
 }
 
+/** Asks at the moment of the call whether this part of the drawing can be seen: no layer that takes the keys stands over the page, or
+ *  the topmost one holds it. */
+export function useInFrontNow(): (node: Renderable | null) => boolean {
+  const stack = useStack();
+  return useCallback((node) => {
+    const top = stack?.entries.findLast((e) => e.trap && !e.surface);
+    return !top || inside(node, top.panel.current);
+  }, [stack]);
+}
+
 /** Whether the lock screen is open: what is drawn above every layer without being one (the notices) is not drawn then. */
 export function useLockOpen(): boolean {
   const stack = useStack();

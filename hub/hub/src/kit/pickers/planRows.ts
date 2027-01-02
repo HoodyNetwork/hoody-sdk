@@ -32,7 +32,7 @@ const SIGN = { claude: 'signClaude', antigravity: 'signGoogle' } as const satisf
 /** What connects a provider's own row, right under it (kit RowSetup). */
 export interface RowConnect {
   readonly provider: string;
-  /** The ChatGPT sign-in, or the provider's key. */
+  /** The provider's own sign-in (ChatGPT's, Grok's), or its key. */
   readonly how: 'signin' | 'key';
   /** The row is the provider's, under its plain name: connected, the person picks one of its models. Else the row is a model. */
   readonly any: boolean;
@@ -203,7 +203,7 @@ export function formRows(ev: Evidence | null, o: { chosen: string; word: string;
     out.push({
       spec: o.chosen, label: modelName(ev, o.chosen, o.word), icon: MEMBERS.find((m) => (p ? m.plan === p.member : m.provider === pid?.id))?.icon ?? 'ai',
       mark: p ? p.member : pid?.id === 'openai' && said?.pay === 'plan' ? 'chatgpt' : said?.pay === 'own_key' ? 'key' : said?.pay === 'included' ? 'free' : 'none', state: stateOf(ev, o.chosen),
-      ...(pid && (how === 'key' || how === 'chatgpt') ? { connect: { provider: pid.id, how: how === 'chatgpt' ? ('signin' as const) : ('key' as const), any: false } } : {}),
+      ...(pid && (how === 'key' || how === 'chatgpt' || how === 'grok') ? { connect: { provider: pid.id, how: how === 'key' ? ('key' as const) : ('signin' as const), any: false } } : {}),
     });
   }
   return out;

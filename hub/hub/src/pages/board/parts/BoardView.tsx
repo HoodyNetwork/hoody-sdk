@@ -18,7 +18,7 @@
 //     only from a tile's own frame window AND its address's origin; anything else is ignored silently.
 //   - While a divider or a tile is dragged, a shield covers every frame, and another tab's write waits (hold).
 //   - Copy link and ↗ use the share address (no Board options, no token); Export writes the Board only.
-import { botKeyOf, capture, computerState, errorInfo, save, useBotsAwaitingDecision, useCurrentComputer, useRealms, realmLabel, type WatchedBot } from '@core';
+import { botKeyOf, capture, computerState, errorInfo, maskAddress, save, useBotsAwaitingDecision, useCurrentComputer, useRealms, realmLabel, type WatchedBot } from '@core';
 import {
   Band, Button, ConfirmDialog, Dialog, Skeleton, TextField, showToast, useChromeHidden, openShortcutsSheet, useGateArm, useIsPhone, useMedia, usePageLink, useServedPageLink, usePageShortcuts,
   useWindow, useSearchParam, ActionMenu, IconButton, MenuThumb, PRESS_HOLD_MS, Splitter, cx, followPageLink, hubLanguage, useGo, type MenuAction, type MenuEntry, type MenuList, type PageShortcut, type TabsEditHandle, lazyPanel,
@@ -78,6 +78,7 @@ import { recentScope } from './recentUndo';
 import { useSampleBoard } from './Sample';
 import { BoardTile, steadyInfos, type TileActs } from './BoardTile';
 import { putDivider, putPlace } from './livePlaces';
+import { fileAddresses, FileOpensReads, useFileOpens } from './fileOpens';
 import { useHubScheme } from './scheme';
 import { boardHtml, htmlFileName, htmlTile, type HtmlText } from '../boardHtml';
 import { boardDefaults, boardInfo, browserTarget, browserViewMenu, shellShown, shellTarget, terminalMenu, tileName, wantsRest, type TileInfo } from './tileInfo';
@@ -427,6 +428,34 @@ function BoardReady({ api, adds, appLink, onRenaming, plainKeys }: { api: Boards
   });
   const [htmlFor, setHtmlFor] = useTargetWindow<string>('board-html', ([id]) =>
     (!id || id === board.id) && filledCount(board) > 0 ? board.id : null);
+  // What either file gives away. The page holds every tile's address, the exported Board only the web addresses in it. Export
+  // asks only when somebody could get in by them; where the rules take long to read, it asks with what is sure.
+  // One that isn't in the list (another account's) goes by its shortened id: "this computer" would point at the wrong one.
+  const computerName = (id: string) => comps.rows?.find((c) => c.id === id)?.name ?? maskAddress(id);
+  const htmlOpens = useFileOpens(fileAddresses(infos.map((i) => i.shareUrl)), htmlFor === board.id, computerName, t);
+  // An exported Board holds a web tile's address and a program's options word for word.
+  const jsonAddresses = fileAddresses(Object.values(board.tiles).flatMap((x) => (isUrlTile(x) ? [x.url] : isProgramTile(x) ? Object.values(x.params ?? {}) : [])));
+  const [exporting, setExporting] = useState<{ id: string; asks: boolean } | null>(null);
+  const jsonOpens = useFileOpens(jsonAddresses, exporting?.id === board.id, computerName, t);
+  const saveExport = () => {
+    setExporting(null);
+    const doc = { kind: 'hoody-board', v: 1, board: toStored({ v: 1, active: board.id, boards: [board], recents: [] }).boards[0] };
+    save(`board-${labelOf(board)}.json`, [JSON.stringify(doc, null, 2)], { maxBytes: 65536 }); // reason: the bytes of the downloaded Board file
+  };
+  const exportReady = exporting?.id === board.id && !exporting.asks && jsonOpens.settled;
+  useEffect(() => {
+    if (!exporting) return undefined;
+    // Another Board: the press is over.
+    if (exporting.id !== board.id) { setExporting(null); return undefined; }
+    if (exporting.asks) return undefined;
+    const ask = () => setExporting({ id: exporting.id, asks: true });
+    if (exportReady) { if (jsonOpens.lines.length) ask(); else saveExport(); return undefined; }
+    const late = setTimeout(ask, 1500);
+    return () => clearTimeout(late);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one press, answered once: by the read, or by the time it may take
+  }, [exporting, exportReady, board.id]);
+  // Another page: the press is over too. A Board that stays loaded runs no effect while it is hidden, only this cleanup.
+  useEffect(() => () => setExporting(null), []);
   const [renaming, renameWindow] = useTargetWindow<{ id: string; draft: string }>('board-rename', ([id]) =>
     !id || id === board.id ? { id: board.id, draft: labelOf(board) } : null);
   const setRenaming = (next: typeof renaming) => renameWindow(next, board.id);
@@ -1370,10 +1399,7 @@ function BoardReady({ api, adds, appLink, onRenaming, plainKeys }: { api: Boards
       return src ? duplicateBoard(st, id, r, copyName(labelOf(src), t('board.copyWord'), st.boards.map(labelOf)), held) : st;
     }).then((r) => sayLocked(r, fullRealmText));
   });
-  const exportBoard = () => {
-    const doc = { kind: 'hoody-board', v: 1, board: toStored({ v: 1, active: board.id, boards: [board], recents: [] }).boards[0] };
-    save(`board-${labelOf(board)}.json`, [JSON.stringify(doc, null, 2)], { maxBytes: 65536 }); // reason: the bytes of the downloaded Board file
-  };
+  const exportBoard = () => (jsonAddresses.length ? setExporting({ id: board.id, asks: false }) : saveExport());
   // Download as HTML: a static copy made here, in the browser, from what the Board shows (boardHtml.ts). No request.
   const downloadHtml = async () => {
     setHtmlFor(null);
@@ -1381,7 +1407,7 @@ function BoardReady({ api, adds, appLink, onRenaming, plainKeys }: { api: Boards
     const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const text: HtmlText = {
       saved: t('html.saved', { date }), notSynced: t('html.notSynced'), openHub: t('html.openHub'), openNew: t('tile.openNew'), empty: t('empty.chip'),
-      cardHub: t('html.cardHub'), cardNoAddress: t('html.cardNoAddress'), frameHelp: t('html.frameHelp'),
+      cardHub: t('html.cardHub'), cardNoAddress: t('html.cardNoAddress'), frameHelp: t('html.frameHelp'), safari: t('html.safari'),
     };
     const origin = hubOrigin();
     let ok = false;
@@ -2267,7 +2293,7 @@ function BoardReady({ api, adds, appLink, onRenaming, plainKeys }: { api: Boards
       )}
       <span ref={holdCast} hidden />
       {castNode && createPortal(<Broadcast empty={!filledCount(board)} panel={broadcastWindow} computers={comps.rows} read={comps} area={areaRef} shown={!(phone || focus)} restoreFocus={focusSurface} />, castNode)}
-      <div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip, !(phone || focus) && board.mode !== 'scroll' && s.endRoom)}>{area}</div>
+      <div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip, !(phone || focus) && board.mode !== 'scroll' && s.endRoom)} data-bar-host={phone || focus ? undefined : ''}>{area}</div>
       {chips}
       <DockWatch onChange={onDock} />
       {/* A line said again (the same words for a newer gate) is a new node, so it is announced again (sayAgain). */}
@@ -2327,9 +2353,22 @@ function BoardReady({ api, adds, appLink, onRenaming, plainKeys }: { api: Boards
         onOpenChange={(o) => { if (!o) setHtmlFor(null); }}
         title={t('html.title', { name: labelOf(board) })}
         body={t('html.body')}
+        consequences={htmlOpens.lines.length ? htmlOpens.lines : undefined}
         confirmLabel={t('html.download')}
         onConfirm={() => { void downloadHtml(); }}
       />
+      <FileOpensReads of={htmlOpens.reads} onCan={htmlOpens.onCan} />
+      <ConfirmDialog
+        overlayId="board-export" sign="disk"
+        isOpen={exporting?.id === board.id && exporting.asks}
+        onOpenChange={(o) => { if (!o) setExporting(null); }}
+        title={t('file.title', { name: labelOf(board) })}
+        body={t('file.body')}
+        consequences={jsonOpens.lines.length ? jsonOpens.lines : undefined}
+        confirmLabel={t('board.export')}
+        onConfirm={saveExport}
+      />
+      <FileOpensReads of={jsonOpens.reads} onCan={jsonOpens.onCan} />
       <Dialog
         overlayId="board-rename" sign="projects"
         why={t('board.renameWhy')}

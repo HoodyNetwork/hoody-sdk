@@ -74,6 +74,8 @@
   "add.done": "已关联 {{login}}",
   "add.doneUnnamed": "已关联",
   "add.held": "GitHub 可能已关联账号。“重新检查”会重新读取账号，不会发送任何内容。",
+  "add.maybe": "没有收到答复。此后列表中新增：{{logins}}。其中有你添加的账号吗？",
+  "add.maybeYes": "是的，有",
   "add.heldElsewhere": "另一个页面正在向此电脑添加 GitHub 账号。前往该页面查看。",
   "add.expired": "登录请求获批前，设备码已过期。未关联任何账号。重新开始。",
   "add.denied": "GitHub 上的登录请求已被拒绝。未关联任何账号。",

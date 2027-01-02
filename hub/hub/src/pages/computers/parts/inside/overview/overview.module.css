@@ -66,14 +66,13 @@
 
 /* The project's copy button stays beside its name; a long name breaks instead. */
 .project > span { flex-wrap: nowrap; gap: var(--sp-1); }
-.project button { flex: none; }
 .project a { min-inline-size: 0; overflow-wrap: anywhere; }
 
 /* The realms begin where every other value of the list begins; on a phone a realm's id goes under its name. */
 .realms > span { justify-content: flex-start; }
 .realms > span > span { flex-wrap: wrap; }
 
-/* When, then what: the two edges the facts beside it have (kit/look FactLines). */
+/* When, then what: each on one edge down the list. */
 .events > li > :first-child { flex: 2 1 0; min-inline-size: 96px; }
 .events > li > :last-child { flex: 3 1 0; min-inline-size: 0; }
 .events strong { color: var(--hx-title); font-weight: 600; }

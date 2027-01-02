@@ -6,5 +6,5 @@
   "things": "Alles, was aus deinen Antworten entstanden ist",
   "tone": "Wie deine Bots ihre Fragen formulieren.",
   "workOf": "Aufträge für deine Bots",
-  "work": "Ein Bot im Feed antwortet niemandem außer dir. Bots ohne Feed antworten Gästen weiterhin. Das endet, wenn du deinen letzten Feed löschst oder Feeds deaktivierst."
+  "work": "Außerhalb von Gruppen antwortet ein Bot im Feed nur dir, in einer Gruppe erst nach deinem Ja. Das kann auch nach dem Feed gelten, bis du seine Unterhaltung leerst."
 }

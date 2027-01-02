@@ -16,7 +16,7 @@ const WAIT = { timeout: 15_000 };
 
 it('Plans with the star line, then the first page: it draws', async () => {
   const waits = setupFixtures('waiting', { full: true });
-  const { router } = await renderPage(plans, { path: '/plans', state: 'waiting', realm: 'all', beside: [page], rules: [...waits, reply(socialStatsRoute, answers.ok({ data: { github: 941 } }))] });
+  const { router } = await renderPage(plans, { path: '/plans', state: 'waiting', realm: 'all', beside: [page], rules: [...waits, reply(socialStatsRoute, answers.ok({ data: { github: 1000 } }))] });
   expect(await screen.findByText(star.wait, undefined, WAIT)).toBeInTheDocument();
   await act(async () => { await router.navigate({ href: '/overview' }); });
   await waitFor(() => expect(screen.queryByText(star.wait)).toBeNull(), WAIT);

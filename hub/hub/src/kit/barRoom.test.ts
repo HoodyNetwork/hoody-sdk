@@ -1,29 +1,36 @@
-// Vitest: --bar-room is what a kept gutter takes from a box, measured. The sizes are given here (this DOM has no layout);
-// what a browser really draws is read in scrollroom.spec.ts.
+// Vitest: --bar-room is what a kept gutter takes from a box, --bar-own what a bar takes that stands there, measured. The sizes are
+// given here (this DOM has no layout); what a browser really draws is read in scrollroom.spec.ts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startBarRoom } from './barRoom';
 
 const root = document.documentElement;
 const room = () => root.style.getPropertyValue('--bar-room');
-const probe = () => document.querySelector<HTMLElement>('[data-bar-probe]');
-/** What the browser would answer: the probe's own width, and what a bar leaves inside it. */
+const own = () => root.style.getPropertyValue('--bar-own');
+const probes = () => [...document.querySelectorAll<HTMLElement>('[data-bar-probe]')];
+/** What the browser would answer: the probe's own width, and what a bar leaves inside it; `insideOwn` in the probe that has a bar,
+ *  where that is something else. */
 let whole = 64;
 let inside = 64;
-let changed: () => void = () => {};
+let insideOwn: number | undefined;
+let told: Array<() => void> = [];
+const changed = () => { for (const tell of told) tell(); };
 let watching = 0;
 
 beforeEach(() => {
   whole = 64;
   inside = 64;
+  insideOwn = undefined;
+  told = [];
   watching = 0;
   vi.stubGlobal('ResizeObserver', class {
-    constructor(cb: () => void) { changed = cb; }
+    constructor(cb: () => void) { told.push(cb); }
     observe() { watching++; }
     unobserve() {}
-    disconnect() { watching = 0; }
+    disconnect() { watching--; }
   });
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
-    return { width: this.hasAttribute('data-bar-probe') ? whole : inside } as DOMRect;
+    const left = this.parentElement?.getAttribute('data-bar-probe') === 'own' ? (insideOwn ?? inside) : inside;
+    return { width: this.hasAttribute('data-bar-probe') ? whole : left } as DOMRect;
   });
 });
 afterEach(() => {
@@ -36,6 +43,14 @@ describe('startBarRoom', () => {
     inside = left;
     const end = startBarRoom();
     expect(room()).toBe(said);
+    expect(own()).toBe(said);
+    end();
+  });
+
+  it('a browser that keeps nothing free, though its bar takes room (Safari): both are said as they are', () => {
+    insideOwn = 57;
+    const end = startBarRoom();
+    expect([room(), own()]).toEqual(['0px', '7px']);
     end();
   });
 
@@ -54,11 +69,12 @@ describe('startBarRoom', () => {
 
   it('is out of the way of a screen reader, and leaves nothing behind', () => {
     const end = startBarRoom();
-    expect(probe()).toHaveAttribute('aria-hidden', 'true');
-    expect(watching).toBe(1);
+    expect(probes()).toHaveLength(2);
+    for (const probe of probes()) expect(probe).toHaveAttribute('aria-hidden', 'true');
+    expect(watching).toBe(2);
     end();
-    expect(probe()).toBeNull();
+    expect(probes()).toEqual([]);
     expect(watching).toBe(0);
-    expect(room()).toBe('');
+    expect([room(), own()]).toEqual(['', '']);
   });
 });

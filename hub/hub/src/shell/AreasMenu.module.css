@@ -374,7 +374,9 @@
 .foot {
   flex: none;
   max-block-size: 50%;
+  margin-inline-end: var(--sp-1); /* the inner half of the line that resizes the menu (AppShell .edge): the bar ends before it */
   padding: 6px var(--sp-2) var(--sp-2);
+  padding-inline-end: var(--sp-1);
   overflow: hidden auto;
   border-block-start: var(--bw) solid var(--hx-line);
 }

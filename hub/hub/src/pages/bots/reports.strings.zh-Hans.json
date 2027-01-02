@@ -1,5 +1,6 @@
 {
   "new": "新报告",
+  "message": "新消息",
   "failed": "运行失败",
   "title": "Bot 的新消息",
   "one": "{{name}} 有一份新报告。",

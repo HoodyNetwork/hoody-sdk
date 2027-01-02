@@ -6,32 +6,80 @@ import { PixelSign, SrOnly, Stack, ThreadItem, WorldArt, type PixelSignName } fr
 import { noticeBlocks, type Segment } from '../logic';
 import { NoticePicture } from './NoticePicture';
 import s from './Inbox.module.css';
-import { Area } from '@kit/look';
+import { Lamp, type LampState } from '@kit/chat/Lamp';
+import { Surface } from '@kit/look';
 import feed from './NeedsFirst.module.css';
+import desk from './Desk.module.css';
 
-/** The page's column: its head, what needs the person, the list. */
-export function feedColumn(parts: ReactNode, ref?: Ref<HTMLDivElement>): ReactNode {
-  return <div ref={ref} className={feed.feed}>{parts}</div>;
+/** The page's column: its head and the list. `joined`: the list's side of the one frame (feedFrame). */
+export function feedColumn(parts: ReactNode, ref?: Ref<HTMLDivElement>, joined = false): ReactNode {
+  return <div ref={ref} className={joined ? desk.list : feed.feed}>{parts}</div>;
 }
 
-/** The page in its frame: the page edge every page has. */
-export function feedFrame(page: ReactNode): ReactNode {
-  return <div className={feed.frame}>{page}</div>;
+/** The page in its frame: the page edge every page has. `joined`: list and reading pane are one thing, with one line between them. */
+export function feedFrame(page: ReactNode, joined = false): ReactNode {
+  return <div className={joined ? `${feed.frame} ${desk.joined}` : feed.frame}>{page}</div>;
 }
 
-/** The list of notices in the card every list stands in. `note`: where the person stands today, under its title. */
-export function listCard(title: string, list: ReactNode, note?: ReactNode): ReactNode {
-  return <Area sign="list" title={title} note={note}>{list}</Area>;
+/** What the reading pane holds: the opened notice, or while none is opened (`atRest`) the one it shows by itself. */
+export function readingPane(read: ReactNode, ref?: Ref<HTMLDivElement>, atRest = false): ReactNode {
+  return <div ref={ref} className={desk.pane} {...(atRest ? { 'data-at-rest': '' } : {})}>{read}</div>;
+}
+
+/** The one number of "Needs you", in the head of its group. */
+export function needsCount(count: number): ReactNode {
+  return <span className={desk.number}>{count}</span>;
+}
+
+/** The list's rows: one grid, each as high as the next. `apart`: rows that stand outside the table and scroll by themselves. */
+export function rowsBox(list: ReactNode, apart = false): ReactNode {
+  return <div className={apart ? `${desk.rows} ${desk.apart}` : desk.rows}>{list}</div>;
+}
+
+/** The lamp on the corner of a row's sign. */
+function lampOn(state: LampState): ReactNode {
+  return <span className={desk.lamp}><Lamp state={state} size={12} /></span>;
+}
+
+/** A row's sign, as in the bell: what the notice is about, and on it the lamp of one that is a warning or an error. `words`: what
+ *  both say, for a screen reader. */
+export function rowSign(sign: PixelSignName, words: readonly string[] = [], lamp?: LampState): ReactNode {
+  return (
+    <span className={desk.sign}>
+      <PixelSign name={sign} size={24} />
+      {lamp && lampOn(lamp)}
+      {words.map((w) => <SrOnly key={w}>{w}</SrOnly>)}
+    </span>
+  );
+}
+
+/** A row's labels, at the end of its title's line: every one the same plain word. */
+export function rowLabels(labels: readonly string[]): ReactNode {
+  return <span key="labels" className={desk.labels}>{labels.map((w) => <span key={w}>{' '}{w}</span>)}</span>;
+}
+
+/** A row's second line: which one, where, and at its end the time. Only the first gives way, and the whole of it is in the opened notice:
+ *  an address is never cut; a name drawn as a part of its own (a computer) may be. The two have their own direction each, and what may be
+ *  cut has it on itself, so its end is cut. */
+export function rowLine({ what, where, when }: { what: string; where: ReactNode; when: ReactNode }): ReactNode {
+  return (
+    <span className={desk.line} data-message-fit="">
+      {what && <bdi className={desk.what}>{what}</bdi>}
+      {/* The spaces keep the parts apart where the row is read as one text; between the parts of a line they draw nothing. */}
+      {where && <>{' '}<span className={typeof where === 'string' ? desk.where : `${desk.where} ${desk.named}`}><bdi>{where}</bdi></span></>}
+      {when && <>{' '}<span className={desk.when}>{when}</span></>}
+    </span>
+  );
+}
+
+/** The list of notices with one pane: in the kit's card without a head. `name`: what it is, for a screen reader; the tab shows it. */
+export function listCard(name: string, list: ReactNode): ReactNode {
+  return <Surface label={name}><div className={desk.card}>{list}</div></Surface>;
 }
 
 /** The opened notice, in the card the page's other parts stand in. */
 export function openCard(notice: ReactNode, ref?: Ref<HTMLDivElement>): ReactNode {
   return <div ref={ref} className={feed.open}><span className={feed.openGround} />{notice}</div>;
-}
-
-/** A row's time where the list has no column for it: after its title's marks. */
-export function quietWhen(when: ReactNode): ReactNode {
-  return <span key="when" className={feed.when}>{when}</span>;
 }
 
 /** Plain text as typed: each line break kept, nothing read as markup, its direction its own (an isolate). */
@@ -135,7 +183,7 @@ function segments(segs: readonly Segment[]): ReactNode {
  *  control it can focus and press. */
 export function noticeMessage(message: string): ReactNode {
   return (
-    <div className={s.body}>
+    <div className={`${s.body} ${desk.readable}`}>
       {noticeBlocks(message, noticeTextLink).map((b, i) =>
         b.kind === 'text' ? (
           <p key={i} className={s.message}>

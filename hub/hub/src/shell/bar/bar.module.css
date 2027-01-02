@@ -17,7 +17,7 @@
   /* The way back (shell/way/way.module.css) is one arrow that always stands there, so the path begins at the left and nothing moves. */
   --back: 36px;
   /* What the bar needs beside the names in the path, with its smallest field; the names share the rest. Less where words give way below. */
-  --beside: 930px;
+  --beside: 936px;
   --name: clamp(60px, (100cqi - var(--beside)) / 2, 200px);
 
   grid-template-columns: minmax(max-content, 1fr) minmax(160px, var(--field)) minmax(max-content, 1fr);
@@ -69,12 +69,20 @@
 /* A name is whole up to about 24 letters where the bar has the room, and never under 60 px. */
 .where button.pick > :nth-child(2) { max-inline-size: var(--name); }
 
-/* The state is its dot; its word is the hint (ComputerPart.tsx) and stands in the list. */
+/* The state is its dot, or the signal's bars (SignalBars.tsx): the place is as wide for both, so nothing moves when they come. Its word
+   is the hint (ComputerPart.tsx) and stands in the list. */
 .computer button.pick > :nth-child(3):not(:last-child) {
-  display: var(--state-dot, flex); /* none beside the page's name, below */
+  display: flex;
   flex: none;
-  inline-size: 8px;
+  inline-size: 14px;
   font-size: 0;
+}
+
+/* Out of sight beside the page's name, below; its word stays for a screen reader. Without a state the third part is the button's own
+   label, with only the arrow after it: that one is out of sight by itself. */
+.computer button.pick > :nth-child(3):nth-last-child(n + 3) {
+  position: var(--state-place, static);
+  clip-path: var(--state-clip, none);
 }
 
 /* Its arrow goes while the bar names the page and has no room for both, below. */
@@ -546,9 +554,10 @@
 /* ── What gives way: in a narrower bar, or with the page's name in the path ── */
 
 /* Only where that name is drawn (from 1180px) and has no room of its own (under 1500px): anywhere else the bar says the
-   same before and after scrolling. */
+   same before and after scrolling. The state reads two properties from the bar: :has() and :nth-child() in one rule can make
+   Chromium work out the styles of much of the page again when parts come or go. */
 @container hubbar (width >= 1180px) and (width < 1500px) {
-  .in:has(.pageName) { --state-dot: none; }
+  .in:has(.pageName) { --state-place: absolute; --state-clip: inset(50%); }
   .in:has(.pageName) .key { display: none; }
 
   /* Then the realm is its colour alone; its name stays for a screen reader. */
@@ -583,7 +592,7 @@
 /* The two words of the path give up their arrows before the way back or the search gives up its words. */
 @container hubbar (width < 1180px) {
   .in {
-    --beside: 844px; /* a name of 13 letters is whole beside the open menu in a window of 1440 */
+    --beside: 850px; /* a name of 13 letters is whole beside the open menu in a window of 1440 */
 
     gap: var(--sp-3);
   }
@@ -598,11 +607,11 @@
 
 /* Without "Payment due", then without the GitHub mark (connect.module.css), the names have more room again. */
 @container hubbar (width < 1040px) {
-  .in { --beside: 776px; }
+  .in { --beside: 782px; }
 }
 
 @container hubbar (width < 960px) {
-  .in { --beside: 721px; }
+  .in { --beside: 727px; }
 }
 
 @container hubbar (width < 780px) {

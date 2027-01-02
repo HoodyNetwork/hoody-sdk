@@ -4,7 +4,7 @@
 // answer lost and the job's end unreadable, or the job still open after it) leaves the unknown-outcome toast, whose Check
 // again only reads the job's end (never a start or a second cancel) and closes once that end is known. It all belongs
 // to the scope the step ran in (account, realm, computer): once that ends nothing shows, and an open toast closes.
-// Kit-internal (OpenRouterSetup, ChatGptSetup); the AI page's own ChatGPT step keeps its copy in GptStep.
+// Kit-internal (OpenRouterSetup, CodeStep).
 import { providers } from '@core';
 import formStrings from '../forms/forms.strings.en.json';
 import { closeToast, showToast } from '../states/Toast';
@@ -18,25 +18,38 @@ type End = () => Promise<{ state: 'complete' | 'signed_out' | 'pending' | 'not_c
 const t: Translate<typeof strings> = (key, vars) => makeT(strings)(key, vars);
 const tf: Translate<typeof formStrings> = (key, vars) => makeT(formStrings)(key, vars);
 
-/** Sends the cancel of the job a step left (`provider`: the sign-in's name in the toast) and says what it cannot prove. */
-export async function leaveSignIn(sc: providers.StepScope, provider: string, cancel: Cancel, end: End): Promise<void> {
+/** The toast in a caller's own words. */
+export interface LeftWords {
+  title: string;
+  body: string;
+  check: string;
+}
+
+/** Sends the cancel of the job a step left (`provider`: the sign-in's name in the toast) and says what it cannot prove.
+ *  `onSigned`: told when the sign-in turns out finished (it won the race, or Check again reads it), in the step's scope. */
+export async function leaveSignIn(sc: providers.StepScope, provider: string, cancel: Cancel, end: End, { words, onSigned }: { words?: LeftWords; onSigned?: () => void } = {}): Promise<void> {
   const r = await cancel();
-  if (r.state !== 'not_confirmed' || !providers.stepScopeLive(sc)) return;
+  if (!providers.stepScopeLive(sc)) return;
+  if (r.state === 'complete') return onSigned?.();
+  if (r.state !== 'not_confirmed') return;
   const e = await end();
-  if ((e.state !== 'pending' && e.state !== 'not_confirmed') || !providers.stepScopeLive(sc)) return;
+  if (!providers.stepScopeLive(sc)) return;
+  if (e.state === 'complete') return onSigned?.();
+  if (e.state !== 'pending' && e.state !== 'not_confirmed') return;
   let off = () => {};
   const id = showToast({
     tone: 'unknown',
-    title: t('left.title', { provider }),
-    body: t('left.body'),
+    title: words?.title ?? t('left.title', { provider }),
+    body: words?.body ?? t('left.body'),
     action: {
-      label: tf('outcome.check'),
+      label: words?.check ?? tf('outcome.check'),
       // Known (complete or ended): the toast closes. Unreadable: "couldn't check". Still open: as it was.
       onAction: async () => {
         const x = await end();
         if (!providers.stepScopeLive(sc) || x.state === 'stale') return undefined;
         if (x.state === 'complete' || x.state === 'signed_out') {
           off();
+          if (x.state === 'complete') onSigned?.();
           return true;
         }
         return x.state === 'pending' ? undefined : false;

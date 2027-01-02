@@ -25,8 +25,9 @@
 .plusMinus > [data-t='-'] { color: var(--desk-cut-ink); }
 .entry:focus-visible, .fileHead:focus-visible, .two > button:focus-visible { outline: 2px solid var(--hx-focus); outline-offset: -2px; }
 
-/* The line one drags stands on the panel's own start. */
-.edge { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: -5px; inline-size: 10px; }
+/* The line one drags stands on the panel's own start, from its line inwards, not astride of it: the conversation's scrollbar ends at that line and keeps its whole breadth. */
+.edge { position: absolute; z-index: calc(var(--z-raised) + 1); inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--sp-2) + 2 * var(--sp-px)); }
+
 /* ── The panel ── */
 .bench { display: flex; flex: 1; flex-direction: column; min-block-size: 0; min-inline-size: 0; background: var(--hx-card); container: bench / inline-size; }
 

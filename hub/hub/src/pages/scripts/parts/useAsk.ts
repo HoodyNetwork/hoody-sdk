@@ -6,7 +6,7 @@
 // winner shows it, any other caller (a late read, another view, the warned close) shows nothing and changes no banner.
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAiTurn, useAskStore } from '../data';
-import type { AiAnswer, Place, WriterPick } from '../writer';
+import { askStoredFor, openRun, type AiAnswer, type Place, type WriterPick } from '../writer';
 import type { CompScripts } from '../types';
 import { useChange } from './ops';
 
@@ -26,6 +26,16 @@ export interface AskResult {
 
 const keyOf = (p: Place | null): string => (p ? JSON.stringify([p.compId, p.path, p.realm ?? null, p.owner ?? null]) : '');
 const final = (o: AiAnswer['outcome']): boolean => o === 'done' || o === 'failed' || o === 'not_sent';
+
+/** Whether a question about the script still waits for its answer, which is kept, and paid for, at the script's present place. The
+ *  store says so, with the assistant open or closed, and while the agent is still being read. An agent signed out or gone holds
+ *  nothing: nobody could end that here. */
+export function useAskOut(comp: CompScripts, path: string): boolean {
+  useAskStore();
+  const { writer, writerWhy, writerOwner } = comp.agent;
+  if (writer) return openRun({ compId: comp.id, path, realm: comp.agentRealm ?? null, owner: writerOwner }) === true;
+  return writerWhy === 'loading' && askStoredFor(comp.id, path);
+}
 
 export function useAsk(scope: string, comp: CompScripts | undefined, path: string | null) {
   const ai = useAiTurn();

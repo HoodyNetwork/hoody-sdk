@@ -38,8 +38,9 @@ export function LookPage({ children, className, isFileZone, form }: { children: 
   return <div className={cx(s.page, form && s.form, className)} data-page-body="" data-file-zone={isFileZone ? '' : undefined}>{children}</div>;
 }
 
-/** Areas beside each other, starting and ending at the same height; below each other where it is narrow. */
-export function Areas({ split = '2-1', children }: { split?: '2-1' | '1-2' | '1-1' | '1-1-1'; children: ReactNode }) {
+/** Areas beside each other, starting and ending at the same height; below each other where it is narrow.
+ *  `1`: one column at every width, for a place where an area comes and goes while the others stay the same elements. */
+export function Areas({ split = '2-1', children }: { split?: '2-1' | '1-2' | '1-1' | '1-1-1' | '1'; children: ReactNode }) {
   return <div className={s.areas} data-split={split}>{children}</div>;
 }
 
@@ -320,12 +321,16 @@ export interface AreaProps {
   note?: ReactNode;
   /** One quiet action at the right of the head. */
   action?: ReactNode;
+  /** The action stays beside a long title, which wraps first. Browser only. */
+  actionStays?: boolean;
   /** A small view switch in the head, before the action. */
   tools?: ReactNode;
   /** A last line inside the area. */
   foot?: ReactNode;
   /** The body runs to the edges (a table, an editor, a terminal). */
   flush?: boolean;
+  /** Where its place has less height than it needs, its body scrolls under its head. Browser only: a terminal's page scrolls. */
+  yields?: boolean;
   /** It holds the page's own list: in the terminal that list has the keys as soon as the page opens. One per page. */
   mainList?: boolean;
   id?: string;
@@ -338,20 +343,22 @@ export function Surface({ label, id, className, children }: { label?: string; id
   return <section id={id} aria-label={label} className={cx(s.surface, className)}><span className={s.ground} />{children}</section>;
 }
 
-export function Area({ title, name, signed, href, sign, tone, count, note, action, tools, foot, flush, id, className, children }: AreaProps) {
+export function Area({ title, name, signed, href, sign, tone, count, note, action, actionStays, tools, foot, flush, yields, id, className, children }: AreaProps) {
   const own = useId();
   const words = signed ?? title;
   return (
     <section id={id} aria-labelledby={own} className={cx(s.surface, s.area, tone && lit.tone, className)} data-lit={tone}>
       <span className={s.ground} />
-      <div className={s.areaHead}>
-        {sign && <span className={s.headMark}><PixelSign name={sign} size={20} /></span>}
-        <h2 id={own} aria-label={name} className={s.areaTitle} data-opens={href === undefined ? undefined : ''}>{href === undefined ? words : <Link variant="plain" href={href}><bdi>{words}</bdi></Link>}</h2>
-        {count != null && <span className={tone ? lit.count : s.count}>{count}</span>}
+      <div className={s.areaHead} data-both={tools && action ? '' : undefined} data-stays={actionStays ? '' : undefined}>
+        <div className={s.headName}>
+          {sign && <span className={s.headMark}><PixelSign name={sign} size={20} /></span>}
+          <h2 id={own} aria-label={name} className={s.areaTitle} data-opens={href === undefined ? undefined : ''}>{href === undefined ? words : <Link variant="plain" href={href}><bdi>{words}</bdi></Link>}</h2>
+          {count != null && <span className={s.headCount}><span className={tone ? lit.count : s.count}>{count}</span></span>}
+        </div>
         {(tools || action) && <div className={s.acts} {...toolbarSizeProps('32')}>{tools}{action}</div>}
       </div>
       {note && <p className={s.note}>{note}</p>}
-      <div className={s.areaBody} data-flush={flush ? '' : undefined}>{children}</div>
+      <div className={s.areaBody} data-flush={flush ? '' : undefined} data-yields={yields ? '' : undefined}>{children}</div>
       {foot && <div className={s.foot}>{foot}</div>}
     </section>
   );

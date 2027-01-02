@@ -43,7 +43,7 @@ export function AgentSide({ update, edits, more, meta, computer, onReview }: Pro
     <aside className={cx(desk.side, update && desk.updates)} aria-label={t('side')}>
       {update && <UpdateSide update={update} />}
       <Area
-        title={t('changed')} sign="list" count={edits.length + more || undefined}
+        yields title={t('changed')} sign="list" count={edits.length + more || undefined}
         action={edits.length > 0 ? <TextButton onPress={onReview}>{t('review')}</TextButton> : undefined}
       >
         {edits.length === 0 ? <p className={desk.quiet}>{t('changedNone')}</p> : (

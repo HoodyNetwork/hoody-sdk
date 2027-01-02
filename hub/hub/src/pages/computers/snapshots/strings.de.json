@@ -165,6 +165,7 @@
   "pick.open": "Ordner durchsuchen",
   "snap.partialOld": "Die Liste war bereits unvollständig, weil sich einige Snapshots nicht auslesen ließen.",
   "err.SNAPSHOT_REPLACED": "Unter diesem Namen liegt jetzt ein anderer Snapshot (der gewählte wurde ersetzt). Deshalb wurde nichts ausgeführt. Wähle erneut aus der Liste.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "Der Snapshot ist wiederhergestellt, aber der Computer ist aus. Starte ihn und stelle den Snapshot nicht noch einmal wieder her.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Dieser Computer wurde auf einen anderen Server verschoben, während die Anfrage vorbereitet wurde. Deshalb wurde nichts ausgeführt. Versuche es erneut.",
   "held.restoreOvertaken": "Die zuletzt erfasste Wiederherstellung des Computers ist eine andere. Wenn eine spätere Wiederherstellung den Eintrag dieser ersetzt hat, lässt sich diese Wiederherstellung hier nicht bestätigen: Sieh dir den Computer an und verfolge den Vorgang dann nicht weiter.",
   "glance.kept.room_one": "Platz für {{count}} weiteren",

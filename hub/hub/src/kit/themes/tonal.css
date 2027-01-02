@@ -70,6 +70,7 @@
   --btn-weight: 500;
   --btn-pad: var(--sp-5);
   --btn-pad-icon: var(--sp-5);
+  --btn-gap: var(--sp-2);
   --sh-control: 0 0 #0000;
 
   /* Switches, boxes to tick, a choice of views. */
@@ -170,7 +171,6 @@
   --pad-card-y: var(--sp-4);
   --pad-row-x: var(--sp-4);
   --pad-row-y: var(--sp-2);
-  --gap-dot: var(--sp-2);
   --gap-actions: var(--sp-2);
   --gap-section: var(--sp-6);
   --gap-between-sections: var(--sp-7);

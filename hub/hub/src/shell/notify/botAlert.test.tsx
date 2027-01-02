@@ -301,3 +301,35 @@ describe('useBotWaitingAlert', () => {
     expect(localStorage.getItem(`hub_notify_shown:${UID}:bots`)).toBe('[]');
   });
 });
+
+describe('a message of a Bot nobody has seen', () => {
+  const news = (seq: number) => ({ ['c1~global~b1~new:uid-1']: seq });
+
+  it('two computers with news: the second alert takes the place of the first, so one stands', async () => {
+    const at = (computer: string, t: number, things: Record<string, number>) => ({ ...waits(t, things), computer });
+    const h = tab([at('c1', 1, {}), at('c2', 1, {})]);
+    await flush();
+    await h.answer([at('c1', 2, news(4)), at('c2', 2, { ['c2~global~b2~new:uid-2']: 9 })]);
+    expect(new Set(world.alerts.map((a) => a.tag)).size).toBe(1);
+  });
+
+  it('alerts once, with words of its own, and again only for a later one', async () => {
+    const h = tab([waits(1, {})]);
+    await flush();
+    turn('hidden');
+    await h.answer([waits(2, news(6))]);
+    expect(world.alerts).toEqual([expect.objectContaining({ title: strings['alert.newTitle'], body: strings['alert.newBody'] })]);
+    await h.answer([waits(3, news(6))]);
+    expect(world.alerts).toHaveLength(1);
+    await h.answer([waits(4, news(9))]);
+    expect(world.alerts).toHaveLength(2);
+  });
+
+  it('found together with an approval it is one alert, about what waits', async () => {
+    const h = tab([waits(1, {})]);
+    await flush();
+    turn('hidden');
+    await h.answer([waits(2, { ...news(6), [gate('g')]: 1 })]);
+    expect(world.alerts).toEqual([expect.objectContaining({ title: strings['alert.botTitle'] })]);
+  });
+});

@@ -8,10 +8,12 @@
 //     changing that credential is sent. The hold is taken before the key leaves (refused: nothing is sent and the
 //     typed key stays); it goes when the answer is known, on a Check again that proves the key, or when the person
 //     stops tracking the save. An unknown save the step leaves stays held: the AI page shows it with Check again.
-//   - ChatGPT sign-in by device code (OpenAI, when the agent offers it): the code and the link live only while the
+//   - ChatGPT sign-in by device code (OpenAI, when the agent offers it), over CodeStep: the code and the link live only while the
 //     step is open; leaving cancels this attempt's job (one followed from another attempt is left running) and reads
 //     the answer (signinLeave: an end still unknown leaves the unknown toast), and a cancel that races a finished
 //     sign-in reads the job's end before it says anything. A login stored before the attempt proves nothing about this one.
+//   - Grok's sign-in (xAI, when the agent lists `signin` for it): the same CodeStep, begun by its own button, under the line that
+//     says who decides which plans work.
 //   - OpenRouter's own sign-in (when the agent lists `signin` for it): OpenRouterSetup, the same rules.
 //   - A custom endpoint's key (`endpoint`) goes only with the definition revision the step read when it opened,
 //     and only while the step's attempt and the context it opened in hold (endpointRev.tsx).
@@ -24,21 +26,20 @@
 // Creating a custom endpoint happens on the AI page: callers link there.
 import { providers } from '@core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BackButton } from '../controls/BackButton';
 import { Button } from '../controls/Button';
 import { Form, FormFooter, RadioGroup, SecretInput } from '../forms/more';
 import { useOutcome, usePendingToast } from '../forms/Outcome';
 import type { OutcomeLike } from '../outcome';
-import { DeviceCode } from './SignInSteps';
 import { Stack, Row } from '../layouts/Stack';
 import { Notice } from '../states/Band';
-import { EmptyState, ErrorState, OutcomeBanner } from '../states/States';
 import { showToast } from '../states/Toast';
+import { CodeStep, type CodeStepKey } from './CodeStep';
 import { EndpointRevNote, useEndpointRev } from './endpointRev';
+import { grokEnd, grokStep, grokUnused, grokWords } from './grok';
+import grokStrings from './Grok.strings.en.json';
 import { ConfirmDialog } from '../overlays/Dialog';
 import { OpenRouterSetup } from './OpenRouterSetup';
 import { PLAN_PROVIDER } from './modelViews';
-import { leaveSignIn } from './signinLeave';
 import { accountOption, MembershipAction, type Member, type Memberships } from './Memberships';
 import mcStrings from './ModelChooser.strings.en.json';
 import { useStrings } from '../strings';
@@ -86,10 +87,12 @@ export interface ProviderSetupProps {
   device?: boolean;
   /** A completed attempt can still need setup. Do not automatically launch another device job. */
   retryingSetup?: boolean;
-  /** The agent lists `signin` in this provider's `status.methods`: OpenRouter's own sign-in is offered (openrouter only). */
+  /** The agent lists `signin` in this provider's `status.methods`: its own sign-in is offered (openrouter and xai only). */
   signin?: boolean;
   /** A custom endpoint: the step reads its definition revision and sends the key only with it. */
   endpoint?: boolean;
+  /** What the field says about this provider's key (`providers.keyNote`): OpenCode's two plans, or which CoralBricks entry it belongs to. */
+  keyNote?: providers.KeyNote;
   /** The computer's agent lists Claude Code: "Use your Claude plan" is offered beside the key (anthropic only). */
   plan?: PlanWay;
   /** The computer `api` sends to (its project and container id): a key save is held on the provider's credential there.
@@ -112,8 +115,10 @@ export interface ProviderSetupProps {
 export function ProviderSetup(p: ProviderSetupProps) {
   const t = useStrings(strings);
   // A sign-in is offered only where the agent says it can run one: ChatGPT for openai (device), OpenRouter's own for
-  // openrouter (`signin` listed). Every other provider, or an agent that lists neither, gets the key alone.
+  // openrouter and Grok's for xai (`signin` listed). Every other provider, or an agent that lists neither, gets the key alone.
   const gpt = p.device === true && p.providerId === 'openai';
+  const grok = p.signin === true && p.providerId === providers.XAI;
+  const tg = useStrings(grokStrings);
   const or = p.signin === true && p.providerId === 'openrouter';
   // The Claude plan, Anthropic's second way: offered only where the caller says the agent lists Claude Code.
   const tm = useStrings(mcStrings);
@@ -121,10 +126,11 @@ export function ProviderSetup(p: ProviderSetupProps) {
   const cc = p.plan && p.providerId === PLAN_PROVIDER ? p.plan : null;
   // `how` keeps its first value: when the version read lands late and a sign-in appears, a person already on the key
   // stays there, with the choice shown above it. The plan is the first choice only where the caller's list can use it.
-  const [how, setHow] = useState<'sign' | 'key'>((gpt && !p.retryingSetup) || or || cc?.use === 'here' ? 'sign' : 'key');
+  const [how, setHow] = useState<'sign' | 'key'>((gpt && !p.retryingSetup) || grok || or || cc?.use === 'here' ? 'sign' : 'key');
+  const choice = gpt || grok || or || cc !== null || membership !== undefined;
   // Without a sign-in the key step shows, and it stays the choice when the sign-in comes back: whatever was typed or
   // sent there stays in place.
-  if (!gpt && !or && !cc && !membership && how !== 'key') setHow('key');
+  if (!choice && how !== 'key') setHow('key');
   const here = p.computer || t('ps.thisComputer');
   // The key step's send is in flight or its outcome is unknown: the choice waits, since leaving the key step would
   // drop that answer.
@@ -133,7 +139,7 @@ export function ProviderSetup(p: ProviderSetupProps) {
   // would drop the typed key and the answer of a save in flight.
   return (
     <div className={s.stack}>
-      {(gpt || or || cc || membership) && (
+      {choice && (
         <RadioGroup
           variant="cards"
           columns={2}
@@ -148,12 +154,14 @@ export function ProviderSetup(p: ProviderSetupProps) {
               ? { value: 'sign' as const, icon: 'claude' as const, label: t('ps.how.plan'), description: t('ps.how.planHint', { computer: here }) }
               : gpt
                 ? { value: 'sign' as const, icon: 'openai' as const, label: tm('mc.account.chatgpt'), description: t('ps.how.gpt') }
+              : grok
+                ? { value: 'sign' as const, label: tg('sign'), description: tg('plan') }
                 : { value: 'sign' as const, label: t('ps.how.or'), description: t('ps.how.orHint') },
-            { value: 'key' as const, label: t('ps.how.key'), description: t(cc || membership ? 'ps.how.keyHintPlan' : gpt ? 'ps.how.keyHint' : 'ps.how.keyHintOr') },
+            { value: 'key' as const, label: t('ps.how.key'), description: t(cc || membership || grok ? 'ps.how.keyHintPlan' : gpt ? 'ps.how.keyHint' : 'ps.how.keyHintOr') },
           ]}
         />
       )}
-      <div className={gpt || or || cc || membership ? s.detail : undefined}>
+      <div className={choice ? s.detail : undefined}>
         {how === 'key' ? (
           <KeySetup
             key="key"
@@ -169,6 +177,8 @@ export function ProviderSetup(p: ProviderSetupProps) {
           <ClaudePlanWay plan={cc} computer={here} />
         ) : gpt ? (
           <ChatGptSetup {...p} onBack={() => setHow('key')} />
+        ) : grok ? (
+          <GrokSetup {...p} />
         ) : (
           <OpenRouterSetup api={p.api} env={p.env} failedText={p.failedText} onSigned={() => p.onConnected({ how: 'signin' })} onBack={() => setHow('key')} />
         )}
@@ -205,7 +215,7 @@ function failedUi(err: Outcome, text: string): Ui {
   return { kind: err.kind === 'pending' || err.code === 'READ_BACK_FIRST' ? 'pending' : err.kind === 'not_sent' ? 'not_sent' : 'failed', code: err.code, message: text };
 }
 
-export function KeySetup({ api, env, providerId, providerLabel, computer, endpoint = false, at, failedText, onConnected, onLock }: ProviderSetupProps) {
+export function KeySetup({ api, env, providerId, providerLabel, computer, endpoint = false, keyNote, at, failedText, onConnected, onLock }: ProviderSetupProps) {
   const t = useStrings(strings);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
@@ -269,7 +279,12 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
     if (SAVED.has(r.state)) return true;
     // Not confirmed, ended or stale: the save's hold (none: its answer was known, or the key never left) is read back
     // once by the fingerprint this tab kept, in the send's scope, and goes on proof.
-    return !!r.held && (await providers.checkKeySave(api, scopedEnv(f.scope), providerId, r.held)) === 'saved';
+    return settledAfterLeft(r.held ? await providers.checkKeySave(api, scopedEnv(f.scope), providerId, r.held) : 'not_confirmed');
+  };
+  // A check of a step that is gone: whether the key is saved; saved but not in use is said where the person is now.
+  const settledAfterLeft = (r: Awaited<ReturnType<typeof providers.checkKeySave>>): boolean => {
+    if (r === 'unused') showToast({ tone: 'warn', title: grokWords('keyUnused') });
+    return r === 'saved' || r === 'unused';
   };
   // The step's one leave toast: the send in flight, else the footer's "may have been saved" (the footer's own toast is
   // off), so a scope's end retires whichever the step left.
@@ -294,8 +309,10 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
   // Check again. A scope that ended has closed that toast already (the send's watch), so its answer changes nothing.
   const afterLeft = (r: SaveResult, sc: providers.StepScope) => {
     if (!providers.stepScopeLive(sc)) return;
-    if (!notHeld(r) && SAVED.has(r.state)) settledLeft();
-    else if (notHeld(r) || NOT_SAVED.has(r.state)) {
+    if (!notHeld(r) && SAVED.has(r.state)) {
+      settledLeft();
+      if (r.unused) settledAfterLeft('unused');
+    } else if (notHeld(r) || NOT_SAVED.has(r.state)) {
       settledLeft();
       // The step is gone, so the fix is in the body: a kit step has no way back to where it was set up (Toast.calls KNOWN).
       showToast({
@@ -308,7 +325,9 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
 
   const apply = (r: providers.KeyResult) => {
     if (!live.current) return;
-    if (r.state === 'valid' || r.state === 'inconclusive' || r.state === 'untested' || r.state === 'saved') return onConnected({ how: r.state });
+    // Saved, but not seen in use: never said as done.
+    if (r.unused) return setOut({ kind: 'failed', message: grokWords('keyUnused') });
+    if (r.state === 'valid'|| r.state === 'inconclusive' || r.state === 'untested' || r.state === 'saved') return onConnected({ how: r.state });
     if (r.state === 'stale' || r.state === 'ended') return;
     if (endpoint && (r.state === 'def_changed' || r.state === 'not_sent')) return r.state === 'def_changed' ? ep.changed() : ep.read();
     if (r.state === 'refused') {
@@ -382,7 +401,7 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
     const reads = () => (mine.scope ? providers.stepScopeLive(mine.scope) : true) && (!live.current || owns(mine));
     const r = mine.held ? await providers.checkKeySave(api, scopedEnv(mine.scope), providerId, mine.held, reads) : 'not_confirmed';
     // The step went (its leave toast runs this Check again): the read alone answers, nothing here changes.
-    if (!live.current) return r === 'saved';
+    if (!live.current) return settledAfterLeft(r);
     if (checks.current === c) setChecking(false);
     // A newer save (or Type the key again) took over: this check is not its outcome and changes nothing.
     if (saves.current !== mine.n) return false;
@@ -390,8 +409,8 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
       reset();
       return false;
     }
-    if (r === 'saved') {
-      apply({ state: 'saved' });
+    if (r === 'saved' || r === 'unused') {
+      apply({ state: 'saved', ...(r === 'unused' ? { unused: true } : {}) });
       return true;
     }
     // No read can tell (the same key was stored before, or what was stored could not be read): the line says so.
@@ -422,7 +441,7 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
       <div className={s.stack}>
         <SecretInput
           label={t('key.label', { provider: providerLabel })}
-          description={t('key.stored', { computer: computer || t('ps.thisComputer') })}
+          description={(keyNote === 'go' ? t('key.goShared') + ' ' : keyNote === 'coralPlan' ? t('key.coralPlan') + ' ' : keyNote === 'coralUse' ? t('key.coralUse') + ' ' : '') + t('key.stored', { computer: computer || t('ps.thisComputer') })}
           value={key}
           onChange={setKey}
           isDisabled={locked}
@@ -459,249 +478,57 @@ export function KeySetup({ api, env, providerId, providerLabel, computer, endpoi
   );
 }
 
-type St = 'starting' | 'waiting' | 'verifying' | 'busy' | 'ended' | 'unconfirmed' | 'failed' | 'expired' | 'signedout';
-
+/** ChatGPT's sign-in by device code in a provider setup: CodeStep with the setup's words. */
 export function ChatGptSetup({ api, env, failedText, onConnected, onBack }: Omit<ProviderSetupProps, 'at'>) {
   const t = useStrings(strings);
-  const [st, setSt] = useState<St>('starting');
-  const [code, setCode] = useState<providers.DeviceCode>({ code: null, uri: null });
-  const [msg, setMsg] = useState('');
-  // The agent's refusal of the start: its words and Details show with the failed state.
-  const [refusal, setRefusal] = useState<Outcome | null>(null);
-  const job = useRef<string | null>(null);
-  // The last code seen stays here after a wipe: the link filter still hides a link that carries it, and a later poll
-  // cannot bring it back. It belongs to its job: another job's code is shown afresh.
-  const seen = useRef<{ job: string | null; code: string | null; wiped: boolean }>({ job: null, code: null, wiped: false });
-  const stop = useRef<providers.Stop>({ stopped: false });
-  const live = useRef(true);
-  // Whether a login was already stored before this attempt: then "signed in" proves nothing about it.
-  const before = useRef<boolean | null>(null);
-  const back = () => onBack?.();
-
-  // This attempt's job said it completed. Kept for the attempt: a login read that fails leaves it for Check again.
-  const proved = useRef(false);
-  // `jobDone`: the job said it completed. Without that (now or earlier in this attempt), only a login read as signed
-  // out before the attempt and signed in now is new; an unknown start (the first read failed) proves nothing. `on`:
-  // the caller's own fence, read again once the login is read.
-  const finish = async (jobDone: boolean, on: () => boolean) => {
-    job.current = null;
-    if (jobDone) proved.current = true;
-    setSt('verifying');
-    const r = await providers.signedIn(api);
-    if (!on() || r.state === 'stale') return;
-    const fresh = before.current === false || (proved.current && before.current === null);
-    if (r.state === 'signed_in' && !fresh) setSt('unconfirmed');
-    else if (r.state === 'signed_in') onConnected({ how: 'signin' });
-    else setSt(r.state === 'signed_out' ? 'signedout' : 'unconfirmed');
-  };
-
-  // One attempt is one Idempotency-Key: a start run again under the same attempt (the dev build mounts twice) replays
-  // the same job, where a new key would meet that job as a sign-in already in progress. Only "start again" mints a key.
-  const plan = useRef<providers.Plan | null>(null);
-  // Each start and each leave bumps it: an older start reads it after every wait and stops there.
-  const gen = useRef(0);
-  // The job is another attempt's (the agent named it when refusing a second sign-in): followed, never stopped on leaving.
-  const [adopted, setAdopted] = useState(false);
-  const followed = useRef(false);
-  const follow = (v: boolean) => {
-    followed.current = v;
-    setAdopted(v);
-  };
-
-  const start = async (fresh = false) => {
-    const g = ++gen.current;
-    const on = () => live.current && g === gen.current;
-    stop.current = { stopped: false };
-    proved.current = false;
-    follow(false);
-    setSt('starting');
-    setCode({ code: null, uri: null });
-    setRefusal(null);
-    const b = await providers.signedIn(api);
-    if (!on() || b.state === 'stale') return;
-    before.current = b.state === 'signed_in' ? true : b.state === 'signed_out' ? false : null;
-    if (fresh || !plan.current) plan.current = { idem: env.newKey(), another: false, replay: false };
-    else plan.current.replay = false;
-    const r = await providers.deviceStart(api, plan.current, on);
-    // Left while starting: the job this start made is cancelled too (one already in progress is not ours to stop). A
-    // start run again under the same attempt replays the same job, so a superseded start leaves it to that one.
-    if (!live.current && r.state === 'job') void providers.deviceCancel(api, r.job);
-    if (!on() || r.state === 'stale') return;
-    if (r.state === 'failed') {
-      setMsg(failedText?.(r.err) ?? '');
-      setRefusal(r.err);
-      return setSt('failed');
-    }
-    if (r.state === 'not_confirmed') return setSt('unconfirmed');
-    const j = r.job;
-    job.current = j;
-    if (r.state === 'job') {
-      seen.current = { job: j, code: r.code.code, wiped: false };
-      setCode(r.code);
-    } else {
-      if (seen.current.job !== j) seen.current = { job: j, code: null, wiped: false };
-      follow(true);
-    }
-    return watch(j, on);
-  };
-
-  // Follows the job until it ends. `on` is the start's (or the check's) own: false once a newer step or a leave came.
-  const watch = async (j: string, on: () => boolean) => {
-    setSt('waiting');
-    const res = await providers.devicePoll(api, env, j, (c) => {
-      if (c.code && !seen.current.wiped) seen.current.code = c.code;
-      setCode((x) => ({ code: seen.current.wiped ? null : (c.code ?? x.code), uri: c.uri ?? x.uri }));
-    }, stop.current);
-    if (!on()) return;
-    if (res.state === 'complete') return void finish(true, on);
-    if (res.state === 'stopped' || res.state === 'stale') return;
-    job.current = null;
-    // The job ending may be a finished sign-in (done in another tab): read the login before showing an end.
-    // Only a login new since the start is a sign-in (finish's rule), and only a login read as signed out is the end;
-    // an unreadable login, or one stored when the attempt began or whose start was never read, may have gone through.
-    if (res.state === 'expired' || res.state === 'gone') {
-      const r2 = await providers.signedIn(api);
-      if (!on() || r2.state === 'stale') return;
-      if (r2.state === 'signed_in' && before.current === false) return onConnected({ how: 'signin' });
-      if (r2.state !== 'signed_out') return setSt('unconfirmed');
-    }
-    setSt(res.state === 'expired' ? 'expired' : res.state === 'gone' || res.state === 'cancelled' ? 'ended' : 'failed');
-    if (res.state === 'error') setMsg(t('gpt.error'));
-  };
-
-  useEffect(() => {
-    live.current = true;
-    // The scope (account, realm, computer) this step runs in: what its leave says belongs to it.
-    const sc = providers.stepScope();
-    void start();
-    const stopRef = stop;
-    const jobRef = job;
-    const genRef = gen;
-    const followedRef = followed;
-    return () => {
-      live.current = false;
-      genRef.current++;
-      stopRef.current.stopped = true;
-      stopRef.current.wake?.();
-      // Leaving cancels this attempt's job and reads the answer (signinLeave); nothing here is kept. A followed job is
-      // another attempt's.
-      const j = jobRef.current;
-      if (j && !followedRef.current) void leaveSignIn(sc, 'ChatGPT', () => providers.deviceCancel(api, j), () => providers.jobEnd(api, j));
-      jobRef.current = null;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-
-  // Cancels the job, then `then` once it saved nothing. A sign-in that won the race is kept; a lost cancel answer
-  // reads the job's own end, and an end still unknown is "not confirmed" (Check again), never a new step.
-  const endJob = async (j: string, then: () => void) => {
-    const g = ++gen.current;
-    const on = () => live.current && g === gen.current;
-    setSt('busy');
-    const r = await providers.deviceCancel(api, j);
-    if (!on() || r.state === 'stale') return;
-    if (r.state === 'complete') return void finish(true, on);
-    if (r.state !== 'cancelled') {
-      const end = await providers.jobEnd(api, j);
-      if (!on() || end.state === 'stale') return;
-      if (end.state === 'complete') return void finish(true, on);
-      if (end.state !== 'signed_out') return setSt('unconfirmed');
-    }
-    job.current = null;
-    then();
-  };
-
-  const halt = () => {
-    stop.current.stopped = true;
-    stop.current.wake?.();
-  };
-
-  const cancel = () => {
-    const j = job.current;
-    halt();
-    if (!j) return back();
-    void endJob(j, back);
-  };
-
-  // The followed job is cancelled, then a new attempt starts under a new key.
-  const restart = () => {
-    const j = job.current;
-    halt();
-    if (!j) return void start(true);
-    void endJob(j, () => void start(true));
-  };
-
-  // "Check again": a job still held (its cancel or end never confirmed) is read, never dropped (checkHeldJob); without
-  // one, the stored sign-in decides. Every Check supersedes older work, its login read included.
-  const check = () => {
-    const j = job.current;
-    const g = ++gen.current;
-    const on = () => live.current && g === gen.current;
-    if (!j) return void finish(false, on);
-    setSt('verifying');
-    void providers.checkHeldJob(api, j, on, {
-      complete: () => void finish(true, on),
-      ended: () => void finish(false, on),
-      pending: () => {
-        stop.current = { stopped: false };
-        void watch(j, on);
-      },
-      unknown: () => setSt('unconfirmed'),
-    });
-  };
-
-  const link = code.uri ? providers.linkFor(code.uri, code.code ?? seen.current.code) : null;
-  if (st === 'starting' || st === 'verifying' || st === 'busy') return <p className={s.muted}>{t(st === 'verifying' ? 'gpt.verifying' : st === 'busy' ? 'gpt.cancelling' : 'gpt.starting')}</p>;
-  if (st === 'waiting') {
-    const more = (
-      <>
-        {adopted && <Button variant="secondary" onPress={restart}>{t('gpt.restart')}</Button>}
-        <Button variant="ghost" onPress={cancel}>{t('gpt.cancel')}</Button>
-      </>
-    );
-    return (
-      <DeviceCode link={link} open={t('gpt.open')} gives={t('ps.how.gpt')} code={code.code} label={t('gpt.code')} more={more} noLink={!link && code.uri ? t('gpt.noLink') : null}
-        quiet={`${t('gpt.waiting')} · ${t('gpt.minutes')}`}
-        onWipe={() => {
-          seen.current.wiped = true;
-          setCode((x) => ({ ...x, code: null }));
-        }} />
-    );
-  }
-  if (st === 'unconfirmed') {
-    return (
-      <div className={s.stack}>
-        <OutcomeBanner kind="pending" title={t('gpt.unconfirmedTitle')} body={t('gpt.unconfirmed')} onCheck={check} />
-        <BackButton onPress={back}>{t('gpt.back')}</BackButton>
-      </div>
-    );
-  }
-  const backBtn = (
-    <Button variant="ghost" onPress={back}>
-      {t('gpt.back')}
-    </Button>
-  );
-  if (st === 'failed' && refusal) {
-    // The body is the page's own mapping of this rejection (failedText, from its code and status) when given, else
-    // ErrorState's mapped sentence: never two mappings side by side.
-    // Details carries every fact; facts that say pending override both (ErrorState).
-    return <ErrorState size="sm" title={t('gpt.failedTitle')} body={msg || undefined} error={refusal} onRetry={() => void start(true)} secondary={backBtn} pendingSecondary={backBtn} />;
-  }
-  const body = st === 'expired' ? t('gpt.expired') : st === 'ended' ? t('gpt.ended') : st === 'signedout' ? t('gpt.signedOut') : msg || t('gpt.error');
-  // noDetails: no rejection exists here: the job ended, the code ran out, or the poll answered an error state
   return (
-    <EmptyState
-      size="sm"
-      icon="warn"
-      title={t('gpt.failedTitle')}
-      body={body}
-      action={
-        <Button variant="primary" onPress={() => void start(true)}>
-          {t('gpt.again')}
-        </Button>
-      }
-      secondary={backBtn}
+    <CodeStep
+      api={api}
+      env={env}
+      provider="openai"
+      name="ChatGPT"
+      t={(key) => t(key === 'gpt.gives' ? 'ps.how.gpt' : key)}
+      onSigned={() => onConnected({ how: 'signin' })}
+      onBack={() => onBack?.()}
+      refusedText={failedText}
+      refusalDetails
+      note={(text) => <p className={s.muted}>{text}</p>}
+      frame={(parts) => <div className={s.stack}>{parts}</div>}
+    />
+  );
+}
+
+/** Grok's sign-in in a provider setup. What xAI decides is said first; the sign-in begins on its button alone, never because this
+ *  part was drawn. Leaving it leads back to that line. */
+export function GrokSetup({ api, env, failedText, onConnected, isDisabled = false }: Pick<ProviderSetupProps, 'api' | 'env' | 'failedText' | 'onConnected'> & { isDisabled?: boolean }) {
+  const t = useStrings(strings);
+  const kt = useStrings(grokStrings);
+  const [begun, setBegun] = useState(false);
+  if (!begun) {
+    return (
+      <Stack gap={3}>
+        <p className={s.muted}>{kt('before')}</p>
+        <Row>
+          <Button variant="primary" isDisabled={isDisabled} onPress={() => setBegun(true)}>{kt('sign')}</Button>
+        </Row>
+      </Stack>
+    );
+  }
+  return (
+    <CodeStep
+      api={api}
+      env={env}
+      provider={providers.XAI}
+      name={providers.GROK_NAME}
+      t={(key) => grokStep(key) ?? t(key as Exclude<CodeStepKey, 'gpt.gives'>)}
+      endText={grokEnd}
+      unusedText={grokUnused}
+      onSigned={() => onConnected({ how: 'signin' })}
+      onBack={() => setBegun(false)}
+      refusedText={failedText}
+      refusalDetails
+      note={(text) => <p className={s.muted}>{text}</p>}
+      frame={(parts) => <div className={s.stack}>{parts}</div>}
     />
   );
 }

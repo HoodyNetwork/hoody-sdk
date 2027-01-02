@@ -36,7 +36,8 @@
 // toasts beside it into the content area, and the controls of an open dialog, drawer or dock sheet that sit in the
 // toasts' column (a drawer's footer actions, the dock's composer) lift the toasts above them, never higher than half
 // the screen and never off it; when that cannot clear them, the toasts go to the top edge if it is clear. It is
-// measured again on page changes, resize, scroll and the end of a transition, while toasts show.
+// measured again on page changes, resize, scroll and the end of a transition, while toasts show. On a phone no toast covers a
+// row of an open sheet or of the menu (placeUnderSheet).
 import { useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   type QueuedToast,
@@ -58,7 +59,7 @@ import { ErrorDetails } from './ErrorDetails';
 import stateStrings from './strings.en.json';
 import s from './Toast.module.css';
 // The store (the one queue, showToast and its rules) is shared with the terminal build: Toast.store.ts.
-import { TOAST_ICON as ICON, runToastAction, toastQueue, useToastAction, type ToastContentData } from './Toast.store';
+import { TOAST_ICON as ICON, runToastAction, toastQueue, toastStays, useToastAction, type ToastContentData } from './Toast.store';
 
 import { toastPlacement, trayToastBudget, trayViewportHeight, type Box, type TrayBudget } from './Toast.place';
 
@@ -93,7 +94,7 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
   const action = useToastAction(toast.content);
   const run = () => runToastAction(toast.content, busy, { close: () => state?.close(toast.key), setBusy, setNoAnswer });
   return (
-    <AriaToast toast={toast} className={cx(s.toast, s[tone], needsYou && s.needsYou, action && !needsYou && s.acts)} data-outcome={tone === 'unknown' ? 'pending' : tone === 'error' ? 'failed' : undefined} data-said-in-window={saidInWindow || undefined} data-clear-of-boxes={toast.content.clearOfBoxes || undefined}>
+    <AriaToast toast={toast} data-needs-you={needsYou ? '' : undefined} data-stays={toastStays(toast.content) ? '' : undefined} className={cx(s.toast, s[tone], needsYou && s.needsYou, action && !needsYou && s.acts)} data-outcome={tone === 'unknown' ? 'pending' : tone === 'error' ? 'failed' : undefined} data-said-in-window={saidInWindow || undefined}>
       {needsYou ? <Lamp state="needs" size={12} className={s.sign} /> : <Icon name={ICON[tone]} className={s.icon} />}
       <ToastContent className={s.content}>
         <Text slot="title" className={s.title}>
@@ -125,11 +126,15 @@ function ToastItem({ toast }: { toast: QueuedToast<ToastContentData> }) {
         </Button>
       )}
       {/* The kit's ghost buttons: RAC's toast reaches the close one through its `slot`. */}
-      <IconButton slot="close" icon="x" size="sm" className={s.close} label={t('toast.dismiss')} />
+      <IconButton slot="close" icon="x" size="sm" className={s.close} label={t('toast.dismiss')} onPress={toast.content.onDismiss} />
     </AriaToast>
   );
 }
 
+/** Below this the toasts take the whole width (Toast.module.css), and windows are sheets (PhoneSheet.module.css). */
+const PHONE = 600;
+/** Between a sheet, the toasts under it and the edge of the screen. */
+const TOAST_GAP = 8;
 const CONTROLS = 'button, a[href], input, textarea, select, [role="button"], [contenteditable="true"]';
 /** Where it stands in the Hub's frame (hubFrame.ts), whose end the toasts keep to. */
 const boxOf = (el: Element): Box | null => {
@@ -137,6 +142,56 @@ const boxOf = (el: Element): Box | null => {
   const { left } = hubFrame();
   return r.width > 0 && r.height > 0 ? { left: r.left - left, top: r.top, right: r.right - left, bottom: r.bottom } : null;
 };
+
+/** On a phone: the menu, sheets and windows that are open, by the box each draws, the one on top last. Not a popup, and not the Ask dock,
+ *  whose message box lifts the toasts. */
+function phoneSheets(region: HTMLElement): HTMLElement[] {
+  const wide = window.innerWidth;
+  const open = [...document.querySelectorAll<HTMLElement>('[role="dialog"], [role="alertdialog"]')]
+    .filter((d) => !region.contains(d) && !d.closest('[data-hub-dock], [data-window-frame="popup"], [data-placement]'))
+    .map((d) => d.parentElement);
+  const menu = document.querySelector<HTMLElement>('[data-hub-shell][data-hub-overlay] [data-hub-sidebar]');
+  return [menu, ...open].filter((el): el is HTMLElement => {
+    const b = el?.getBoundingClientRect();
+    return !!b && b.width > 0 && b.height > 0 && b.right > 0 && b.left < wide;
+  });
+}
+
+/** The phone sheet the toasts were last placed for (undefined: none yet, as no toast showed). */
+let heldBy: HTMLElement | null | undefined;
+/** For each sheet that is open: the toasts that stood before it opened. Back from a second sheet, the first one's are still these, so what
+ *  the second one answered as it closed shows. */
+let stoodFor = new Map<HTMLElement, ReadonlySet<Element>>();
+let roomIn: HTMLElement | null = null;
+const giveRoom = (sheet: HTMLElement | null, size: string | null) => {
+  if (roomIn && roomIn !== sheet) roomIn.style.removeProperty('padding-block-end');
+  roomIn = size === null ? null : sheet;
+  if (sheet && size !== null && sheet.style.paddingBlockEnd !== size) sheet.style.paddingBlockEnd = size;
+  else if (sheet && size === null) sheet.style.removeProperty('padding-block-end');
+};
+
+/** A phone sheet or the menu is open: no toast covers a row of it. One that stays until it is closed waits out of sight where it stood
+ *  before, or waits for the person (`needsYou`). An answer that comes while the sheet is open, and one whose time runs (its Undo would
+ *  run out unseen), stands at the sheet's foot, and the sheet ends above it. Whether it placed the toasts. */
+function placeUnderSheet(region: HTMLElement, sheets: readonly HTMLElement[], base: number, gap: number): boolean {
+  const sheet = sheets.at(-1) ?? null;
+  const toasts = [...region.querySelectorAll<HTMLElement>('[role="alertdialog"]')];
+  if (!sheet) stoodFor = new Map();
+  for (const open of sheets) if (!stoodFor.has(open)) stoodFor.set(open, new Set(heldBy === undefined ? [] : toasts));
+  heldBy = sheet;
+  for (const el of toasts) el.toggleAttribute('data-waits', sheet !== null && el.hasAttribute('data-stays') && (stoodFor.get(sheet)?.has(el) === true || el.hasAttribute('data-needs-you')));
+  const stack = sheet ? region.getBoundingClientRect().height : 0;
+  const box = sheet?.getBoundingClientRect();
+  // With less than half of the sheet left (a keyboard, three long answers) it keeps its height: the toasts clear its controls as on a wide screen.
+  if (!sheet || !box || stack === 0 || stack + 2 * gap > box.height / 2) {
+    giveRoom(sheet, null);
+    return sheet !== null && stack === 0;
+  }
+  giveRoom(sheet, px(stack + 2 * gap));
+  setVar(region, '--toast-end', px(0));
+  setVar(region, '--toast-lift', px(window.innerHeight - Math.min(box.bottom, window.innerHeight) + gap - base));
+  return true;
+}
 
 /** Measures the page and moves the region (CSS variables and data-at, no re-render) while toasts show. Returns what it
  *  measured against (the dialogs, the dock, the floating action button and the message boxes), so their size changes can
@@ -153,6 +208,9 @@ function place(region: HTMLElement): Element[] {
   const gap = parseFloat(style.insetInlineEnd) - frame.left - (parseFloat(style.getPropertyValue('--toast-end')) || 0);
   const box = region.getBoundingClientRect();
   const base = window.innerHeight - box.bottom - (parseFloat(style.getPropertyValue('--toast-lift')) || 0);
+  const sheets = window.innerWidth < PHONE ? phoneSheets(region) : [];
+  const sheet = sheets.at(-1);
+  if (placeUnderSheet(region, sheets, base, TOAST_GAP) && sheet) return [sheet];
   const full = box.width >= frame.width - 2 * gap - 1;
   const dockEl = document.querySelector('[data-hub-dock]');
   const dock = dockEl ? boxOf(dockEl) : null;
@@ -160,10 +218,9 @@ function place(region: HTMLElement): Element[] {
   const containers = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].filter((d) => !region.contains(d));
   if (dockEl && dock) containers.push(dockEl);
   // Controls fixed or sticky at the foot of the page sit under the toasts' column: the page's floating action button,
-  // the Bot composer and a detail's sticky footer (Pause, Check again, Save). Their controls count like a dialog's, so the
-  // toasts lift above them. Any other message box counts while a toast that asks for it shows (clearOfBoxes).
-  containers.push(...document.querySelectorAll('[data-hub-fab], [data-say-dock], [data-hub-sticky-foot]'));
-  if (region.querySelector('[data-clear-of-boxes]')) containers.push(...document.querySelectorAll('[data-message-box]'));
+  // the Bot composer, every other message box and a detail's sticky footer (Pause, Check again, Save). Their controls count
+  // like a dialog's, so the toasts lift above them.
+  containers.push(...document.querySelectorAll('[data-hub-fab], [data-say-dock], [data-message-box], [data-hub-sticky-foot]'));
   const controls = containers.flatMap((c) => [...c.querySelectorAll(CONTROLS)].map(boxOf).filter((b): b is Box => b !== null));
   const placed = toastPlacement({
     viewW: frame.width,
@@ -292,6 +349,9 @@ function useToastPlacement(): void {
     const EVENTS = ['scroll', 'transitionend', 'animationend'] as const;
     const stop = () => {
       leaveTray(document.querySelector<HTMLElement>('[data-hub-toasts]'));
+      giveRoom(roomIn, null);
+      heldBy = undefined;
+      stoodFor = new Map();
       observer?.disconnect();
       sizes?.disconnect();
       observer = null;

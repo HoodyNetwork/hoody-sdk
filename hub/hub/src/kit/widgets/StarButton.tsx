@@ -1,7 +1,11 @@
 // A link to a public repository that asks for a star: the star icon, the words and, once it is known, the number of stars
 // after a thin divider. Quiet at rest; under the pointer or with the keyboard on it the plate lights up and the star fills.
 import { LinkButton } from '../controls/Button';
+import { formatNumber } from '../format';
 import s from './StarButton.module.css';
+
+/** The room of a usual number is kept while none is there. */
+const USUAL = 1000;
 
 export interface StarButtonProps {
   /** The repository's address (opens in a new tab). */
@@ -32,7 +36,7 @@ export function StarButton({ href, label, count, name, onPress, primary = false 
         {label}
         {count !== undefined && <span className={s.count}>{count}</span>}
       </LinkButton>
-      {count === undefined && <span className={`${s.count} ${s.room}`} aria-hidden="true" />}
+      {count === undefined && <span className={`${s.count} ${s.room}`} aria-hidden="true">{formatNumber(USUAL)}</span>}
     </span>
   );
 }

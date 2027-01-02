@@ -1,6 +1,6 @@
 // A raw row of the bare-metal market as the page's listing. Pure, so the first-run offers (pages/onboarding) read the
 // market through the same rule as the Bare metal view (billing/links.ts hands it on).
-import { commerceRules } from '@core';
+import { commerceRules, listingRules } from '@core';
 import { diskTypesOf, type Listing, type Term, type TermCode } from './logic';
 
 type Rec = Record<string, unknown>;
@@ -70,7 +70,7 @@ function toListing(r: commerceRules.MarketRow, raw: unknown = null): Listing {
     kind: r.kind,
     name: r.name ?? '',
     country: (r.country ?? '').toUpperCase(),
-    city: r.city ?? '',
+    city: listingRules.cityHere(r.city, r.country),
     datacenter: r.datacenter ?? '',
     cpu: r.model ?? '',
     ...(alt ? { cpuAlt: alt } : {}),

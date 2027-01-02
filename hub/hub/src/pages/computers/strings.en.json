@@ -561,7 +561,7 @@
   "sshd.turnOff": "Remove key, turn SSH off",
   "sshd.turnOffBody": "SSH to {{name}} stops within about a minute, and connections that are open now close. The ways that need no key, under Access, keep working.",
   "sshd.remove": "Remove key…",
-  "sshd.removeBody": "You will not be able to connect to {{name}} over SSH until you add a key.",
+  "sshd.removeBody": "You will not be able to connect to {{name}} over SSH until you add a key. It takes about a minute, sometimes longer, until the old key stops working.",
   "sshd.removeGo": "Remove key",
   "sshd.removeHelp": "SSH sign-in stops until you add another key.",
   "sshd.removeTitle": "Remove the SSH key?",

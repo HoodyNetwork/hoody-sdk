@@ -191,6 +191,19 @@ describe('boardHtml', () => {
     expect(style).toContain('ui-monospace');
     expect(style).not.toMatch(/border-radius|url\(|@import|@font-face/);
   });
+  it('Safari shows no program from a file: a sentence lies behind each program’s frame, seen in Safari’s engine alone; other pages have none', async () => {
+    const program = (name: string) => `https://${'a'.repeat(24)}-${'b'.repeat(24)}-${name}-1.node-1.cloud.example/`;
+    const html = await boardHtml({ ...input, text: { ...text, safari: 'Safari <cannot>.' }, tiles: tiles({ a: { kind: 'frame', url: program('terminal') }, b: { kind: 'frame', url: program('http') }, c: { kind: 'frame', url: 'https://example.org/' } }) });
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    expect([...doc.querySelectorAll('figure')].map((f) => [f.querySelector('p')?.textContent, f.querySelector('iframe')?.getAttribute('src')])).toEqual([['Safari <cannot>.', program('terminal')]]);
+    expect(doc.querySelectorAll('section > iframe').length).toBe(2);
+    const style = doc.querySelector('style')?.textContent ?? '';
+    expect(style).toContain('figure p{display:none');
+    expect(style).toMatch(/@supports \(-webkit-hyphens:none\) and \(not \(-moz-appearance:none\)\)\{figure p\{display:grid/);
+    // On a dark page Safari paints an empty light frame white, over the sentence.
+    expect(style).toMatch(/figure iframe\{[^}]*background:none;color-scheme:light\}/);
+    expect(cspOf(html)).toContain(`style-src 'sha256-${await sha(style)}'`);
+  });
   it('gives the same bytes for the same Board', async () => {
     expect(await boardHtml(input)).toBe(await boardHtml(input));
   });

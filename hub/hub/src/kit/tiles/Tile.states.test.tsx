@@ -10,6 +10,16 @@ import type { Tile as TileDoc } from '../theme/v3/tiles';
 import { Tile, type TileSources } from './Tile';
 import type { Reading } from './tile.read';
 
+/** Whether the computer of a card's page asks for a login; only the cards with a page read it. */
+const core = vi.hoisted(() => ({ needed: false }));
+vi.mock('@core', async (real) => ({
+  ...(await real<object>()),
+  doorNeeded: () => core.needed,
+  openReady: () => Promise.resolve('asks'),
+  doorAt: () => 'c1/http-3000',
+  loginWanted: (at: string) => ({ at }),
+  loginLapsed: () => false,
+}));
 beforeEach(() => { boot(); });
 
 const none: Reading<never> = { s: 'no', why: { w: 'unreachable' } };
@@ -55,6 +65,23 @@ describe('the word of a state', () => {
     const { container } = render(<Tile tile={LIST} sources={{ ...sources({ rows }), example: () => ({ rows: [{ name: 'Mug', state: 'look' }] }) }} />);
     expect(screen.getByText('Mug').closest('li')).toHaveTextContent('Needs a look');
     expect(container.querySelector('.d_warn')).toBeNull();
+  });
+});
+
+// A web card shows its page in a frame. When the page is a program of a computer that asks for a login, the card says so with Sign in,
+// like every other place of a program (kit ProgramDoor): the browser would ask within the frame, or leave it empty.
+describe('a card with a page', () => {
+  const PAGE = 'https://page.test/';
+  const card = () => render(<Tile tile={{ id: 'tile-1', title: 'Things', frame: { shows: 'own-1' } }} sources={{ ...sources(null), page: () => ({ s: 'ok', v: { url: PAGE, name: 'Status' } }) }} />);
+  afterEach(() => { core.needed = false; });
+  it('that asks for nothing: it stands in the card at once', () => {
+    expect(card().container.querySelector('iframe')).toHaveAttribute('src', PAGE);
+  });
+  it('whose computer asks for a login: Sign in stands in the card, and no frame', async () => {
+    core.needed = true;
+    const { container } = card();
+    expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(container.querySelector('iframe')).toBeNull();
   });
 });
 

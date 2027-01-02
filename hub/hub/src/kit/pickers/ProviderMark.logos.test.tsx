@@ -136,6 +136,12 @@ describe('each mark', () => {
     for (const [a, b] of [['alibaba', 'alibaba-coding-plan-cn'], ['stepfun', 'stepfun-step-plan'], ['xiaomi', 'xiaomi-token-plan-ams'], ['zai', 'zai-coding-plan'], ['perplexity', 'perplexity-agent'], ['moonshotai', 'moonshotai-cn']] as const)
       expect([a, b, providerLogo(a)]).toEqual([a, b, providerLogo(b)]);
   });
+
+  it('CoralBricks and its subscription draw the same: the letter, as long as the Hub has no mark of it', () => {
+    const [plain, plan] = [['coralbricks', 'CoralBricks'], ['coralbricks-subscription', 'CoralBricks Subscription']].map(([id, name]) => render(<ProviderMark id={id!} name={name!} />).container);
+    expect(plain!.textContent).toBe('C');
+    expect(plan!.innerHTML).toBe(plain!.innerHTML);
+  });
 });
 
 describe('Hoody AI', () => {

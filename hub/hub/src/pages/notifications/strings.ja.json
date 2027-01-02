@@ -326,6 +326,7 @@
   "state.read": "既読",
   "fold.count": "同じ通知{{n}}件",
   "fold.read": "{{n}}件すべて既読にする",
+  "read.which": "{{act}}：{{title}}",
   "fold.more": "この行は、同じ内容の通知{{n}}件をまとめたものです。表示しているのは最新の通知です。",
   "fold.showAll": "個別に表示",
   "fold.showOne": "1行にまとめる",

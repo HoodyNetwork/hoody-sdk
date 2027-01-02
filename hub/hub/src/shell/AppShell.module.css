@@ -114,6 +114,21 @@
   scrollbar-gutter: auto;
 }
 
+/* A page that scrolls inside itself (kit ListDetailPage, a RailFrame that fills, a started Feed): room kept here would stand
+   between its bar and the window's edge, and a mouse pushed to the edge would miss the bar. The page says so
+   on this box (kit/tells.ts tellsPageScrolls) and gets the room to keep:
+   --shell-inner-bar is its breadth, for what stands still, and --shell-inner-gutter the gutter of the box that scrolls. So
+   nothing on the page moves, and only its bar goes to the edge. Not in a narrow window: there such a page scrolls as one
+   (content < 600px) and the bar is this box's own. */
+@media (width >= 1024px) {
+  .main[data-page-scrolls]:not([data-page-alone]) {
+    --shell-inner-bar: var(--bar-room);
+    --shell-inner-gutter: stable;
+
+    scrollbar-gutter: auto;
+  }
+}
+
 .main:focus-visible {
   outline: none;
 }

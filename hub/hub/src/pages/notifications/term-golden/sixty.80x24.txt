@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
+ Messages about your account: computers, rentals, sign-in and keys.
+  Inbox 30   Server notices   Get notified
+ ━━━━━━━━━━────────────────────────────────────────────────────────────────────
+ ── Needs you ─────────────────────────────────────────────────────────────────
+ Deploy the staging site
+ Find out why the game server stutters
+ [Show 14 more]
+ / Search               Filters ▾
+ 60 notices  [Show oldest first]  [Mark all read (30)]  [↻ Refresh]
+ View options ▾
+ ▾ Today · 7                                                                  █
+ ▌•    API token created                     6 minutes ago     [Review keys] ⋯░
+        Security   A new API token "sleek-gecko" was created on your account. ░
+       If you didn't make this change, revoke it right away under Keys and    ░
+       tokens in the Hub. Request came from 192.0.2.x.                        ░
+  •    Computer 'kind-tapir' is now running  19 minutes ago [Open Computers] ⋯░
+       Your computer 'kind-tapir' in project 'Night build' has successfully   ░
+       started and is now running.                                            ░
+ 1–25 of 46 ‹ ›
+ New notices appear here and are counted      [How it works] [Dismiss this tip]
+ beside Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

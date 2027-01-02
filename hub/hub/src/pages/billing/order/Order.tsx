@@ -1,7 +1,7 @@
 // What comes after "Get Plus", "Get Pro" or "Get this machine": one calm list from the choice to the price, then how far the
 // server is. The Checkout drawer owns the purchase (its states, its key, its send); here is only how it looks. Every amount is
 // the quote's own; the prices on the terms are the plan's or the machine's.
-import { Button, CountryFlag, Disclosure, Icon, InfoTip, OutcomeBanner, Receipt, Skeleton, formatDate, useStrings, type ReceiptNote, type ReceiptRow } from '@kit';
+import { Button, CountryFlag, Disclosure, Icon, InfoTip, OutcomeBanner, Receipt, SignText, Skeleton, formatDate, useStrings, type ReceiptNote, type ReceiptRow } from '@kit';
 import { PickFlag, PickTiles, Pick as Dropdown } from '../../../kit/pick';
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import type { CheckoutKind, CheckoutQuote, CheckoutResult, QuoteLine } from '../checkout-logic';
@@ -21,6 +21,7 @@ import type { BillingTerm, Word } from '../types';
 import { Folds, WhatYouGet, type Bought } from './Included';
 import { RenewLine } from './Renew';
 import strings from './strings.en.json';
+import type { UpgradeOf } from './upgrade.pure';
 import s from './order.module.css';
 
 /** The web's own look; the terminal has none (Order.term.tsx). */
@@ -159,6 +160,9 @@ function Terms({ t, term, machine }: { t: T; term: OrderTerm; machine: Listing |
 /** `on`: what the subscriptions say now. `change`: the switch is offered here. Only for a server on hold: one that still runs past its date is charged by the switch itself, within a minute, beside this payment. */
 export interface RenewOff { id: string; name: string; on: boolean; change: boolean }
 
+/** What the next step adds to the wallet, and the way to pay whose smallest payment that may be: each has its own. */
+export interface OrderAdds { cents: number; by: 'card' | 'crypto' }
+
 export interface OrderBodyProps {
   t: T;
   kind: CheckoutKind;
@@ -182,7 +186,7 @@ export interface OrderBodyProps {
   /** The last read of the wallet failed. */
   onReload: (() => void) | null;
   /** What the window's main button adds when the wallet is short; null: not known, or nothing is short. */
-  adds: number | null;
+  adds: OrderAdds | null;
   lock: boolean;
   /** That a code's price is over. */
   over?: ReactNode;
@@ -190,6 +194,8 @@ export interface OrderBodyProps {
   code: ReactNode;
   /** The plan or the machine whose list of what it includes is shown; null when paying for a server one has. */
   bought: Bought | null;
+  /** The server that is upgraded; null for everything else. */
+  up: UpgradeOf | null;
   /** The plan's or the machine's name. */
   name: string;
   /** Every fact of the plan or the machine. */
@@ -197,6 +203,8 @@ export interface OrderBodyProps {
   extra: readonly Word[];
   /** The free server's name, when the account has one and this adds another. */
   freeServer: string | null;
+  /** Who else can use the rented server, when somebody else is in the pool it goes into. */
+  poolNote: string | null;
   renew: ReactNode;
   /** What each renewal costs (cents) while automatic renewal is ticked in `renew`; null: not ticked, or not offered. */
   renewsAt: number | null;
@@ -208,7 +216,7 @@ export interface OrderBodyProps {
   consent: ReactNode;
 }
 
-export function OrderBody({ t, kind, q, top, failed, term, location, stays, machine, listing, holdDays, was, sale, short, adds, onReload, lock, over, code, bought, name, facts, extra, freeServer, renew, renewsAt, renewOff, drives, consent }: OrderBodyProps) {
+export function OrderBody({ t, kind, q, top, failed, term, location, stays, machine, listing, holdDays, was, sale, short, adds, onReload, lock, over, code, bought, up, name, facts, extra, freeServer, poolNote, renew, renewsAt, renewOff, drives, consent }: OrderBodyProps) {
   const w = useStrings(strings);
   const l = useStrings(lineupStrings);
   const market = kind === 'rent' || kind === 'reserve';
@@ -250,12 +258,14 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
   const saved = q && was !== null ? was - q.chargeCents : 0;
   const saving: ReceiptRow = { id: 'saving', name: market && own?.code ? codeLine(l, own.code) : w('save'), value: `−${cents(saved)}`, tone: 'ok' };
   // A plan's discounts, each with its reason: first the term's ("Yearly · 10% off"), then the code's, from the plain monthly price on.
-  const longer = (cut: number, offer: Word | null | undefined): ReceiptRow => ({
-    id: 'term', name: term?.months && offer ? `${say(t, termName(term.value))} · ${say(t, offer)}` : t('buy.savings'), value: `−${cents(cut)}`, tone: 'ok',
+  // The term is the one the price is for: an answer for another term than the one chosen names its own.
+  const longer = (cut: number, offer: Word | null | undefined, months = term?.value ?? 1): ReceiptRow => ({
+    id: 'term', name: term?.months && offer ? `${say(t, termName(months))} · ${say(t, offer)}` : t('buy.savings'), value: `−${cents(cut)}`, tone: 'ok',
   });
+  const quoted = Number(split.find((x) => x.label === 'buy.planForTerm')?.vars?.count) || undefined;
   const full = sale?.term && sale.term.listCents - sale.term.savingsCents === was ? sale.term : null;
   const sum: ReceiptRow[] = !q || was === null || saved <= 0
-    ? split.map((x) => (x.label === 'buy.savings' && x.cents !== null && term?.months ? longer(x.cents, x.note) : row(x)))
+    ? split.map((x) => (x.label === 'buy.savings' && x.cents !== null && term?.months ? longer(x.cents, x.note, quoted) : row(x)))
     : sale ? [
         { id: 'price', name: t('buy.planForTerm', { count: term?.value ?? 1 }), value: cents(full ? full.listCents : was) },
         ...(full && full.savingsCents > 0 ? [longer(full.savingsCents, termOffer(full))] : []),
@@ -309,6 +319,7 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
   }
   // Beside what is paid, never only in the closed list.
   if (freeServer) notes.push({ id: 'free', text: w('note.free', { server: freeServer }) });
+  if (poolNote) notes.push({ id: 'pool', text: poolNote });
 
   const mustKnow = q && (
     <dl className={`${s.lines} ${s.must}`} aria-label={w('facts')}>
@@ -319,8 +330,10 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
     <>
       {!market && bought && <WhatYouGet of={bought} />}
       {kind !== 'pay' && <dl className={s.lines} aria-label={w('facts')}>
+        {/* An upgrade only raises the limits of the server one has: nothing on it moves and no address changes. */}
+        {kind === 'upgrade' && <Line name={w('keep')} tip={w('keep.tip')}><SignText sign={{ icon: 'check', tone: 'ok' }}><b>{w('keep.what')}</b></SignText></Line>}
         {location ? <Place {...location} t={t} /> : stays ? <Line name={w('where')} tip={w('where.tip')}><Spot {...stays} /></Line> : null}
-        <Line name={w('ready')} tip={market && instant ? w('ready.now.tip') : undefined}>
+        <Line name={w('ready')} tip={kind === 'upgrade' ? w('ready.up.tip') : market && instant ? w('ready.now.tip') : undefined}>
           {kind === 'upgrade' ? w('ready.up') : ready ?? w('ready.plan')}
         </Line>
       </dl>}
@@ -347,7 +360,7 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
                   : <>{w('wallet.unread')} {q.balanceCents === null && onReload && <Button size="sm" isDisabled={lock} onPress={onReload}>{w('wallet.again')}</Button>}</>,
               },
               // What is missing is known without the split between the wallet and the Referral credit.
-              ...(short > 0 ? [{ id: 'missing', name: w('missing'), value: cents(short), tone: 'short' as const, ...(adds !== null && adds > short ? { note: w('missing.rest', { amount: cents(adds) }) } : {}) }]
+              ...(short > 0 ? [{ id: 'missing', name: w('missing'), value: cents(short), tone: 'short' as const, ...(adds && adds.cents > short ? { note: w(`missing.rest.${adds.by}`, { amount: cents(adds.cents) }) } : {}) }]
                 : after !== null ? [{ id: 'left', name: w('left'), value: cents(after) }] : []),
             ]}
             terms={terms}
@@ -362,7 +375,7 @@ export function OrderBody({ t, kind, q, top, failed, term, location, stays, mach
   );
   // Over the whole window: a comparison needs the width.
   const every = bought ? (
-    <Folds t={t} of={bought} name={name} other={kind === 'buy' && !lock} facts={facts} onOpen={setListOpen}
+    <Folds t={t} of={bought} name={name} other={kind === 'buy' && !lock} up={up} facts={facts} onOpen={setListOpen}
       note={market ? <p className={s.said}>{w('same')} {w('adds')}</p> : kind === 'buy' && <p className={s.said}>{w('adds')}</p>} />
   ) : facts && <Disclosure title={w('more')} onExpandedChange={setListOpen}>{facts}</Disclosure>;
 

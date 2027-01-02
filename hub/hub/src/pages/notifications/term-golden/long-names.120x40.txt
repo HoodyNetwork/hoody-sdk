@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 7   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │
+   Scripts             │  / Search                   Filters ▾
+   Logs                │  11 notices  [Show oldest first]  [Mark all read (7)]  [↻ Refresh]  View options ▾
+ Apps                  │
+ Browsers              │  ▾ Needs you · 1                                                                             █
+ Files                 │  ▌•    Computer failed                                     7 minutes ago   [Open Computers] ⋯█
+ Notes                 │        ✗ Error  nightly-integration-runner-for-the-very-long-branch-name-release-2027-01-    █
+ Email               3 │        hotfix on Bright Lynx of the North Atlantic Ridge entered FAILED state (host reported █
+ Web addresses         │        error). Try restarting it from Computers in the Hub.                                  █
+   Tunnels             │                                                                                              █
+ Board                 │  ▾ Today · 3                                                                                 █
+ Account & help        │   •    API token created                                   12 minutes ago     [Review keys] ⋯█
+   Billing             │         Security   A new API token "hoody-agent realm 4f9d2c7ab1e0 supervisor 77c1e0ab42d9   █
+   Keys and tokens     │        nightly-integration-runner-for-the-very-long-branch-name-release-2027-01-hotfix" was  █
+   API                 │        created on your account. If you didn't make this change, revoke it right away under   █
+   Vault               │        Keys and tokens in the Hub. Request came from 192.0.2.x.                              ░
+   Referrals           │                                                                                              ░
+   Guide               │   •    Computer 'nightly-integration-runner-for-the-very-… 25 minutes ago  [Open Computers] ⋯░
+   Support           2 │        Your computer 'nightly-integration-runner-for-the-very-long-branch-name-              ░
+▌  Notifications    11 │        release-2027-01-hotfix-2' in project 'Research and development of long project names, ░
+                       │        second half' has successfully started and is now running.                             ░
+                       │                                                                                              ░
+                       │   •    Email change requested                              44 minutes ago    [Open Account] ⋯░
+                       │         Security   A change of your account's email address to a-very-long-address-nobody-   ░
+                       │        types-by-hand@department.research.example.com was requested. It takes effect only once░
+                       │        it is confirmed. Request came from 2001:0db8:1c1b:77e0::/64.                          ░
+ Plans                 │                                                                                              ░
+ + Rent servers        │  ▾ Earlier this week · 3                                                                     ░
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

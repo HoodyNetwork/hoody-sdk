@@ -2,7 +2,7 @@
 // Vitest: the runs of a scheduled web request with what came back. Only an answer that repeats the schedule is believed (an older
 // program ignores the filter and answers with every job), a code stands on each run, and an answer opens as text, never as raw bytes.
 import { createMemoryHistory, createRootRoute, createRouter, RouterContextProvider } from '@tanstack/react-router';
-import { render as draw, screen, waitFor, within } from '@testing-library/react';
+import { act, render as draw, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -71,6 +71,12 @@ describe('web calls: what the program answers', () => {
       '{"log":"{\\"key\\":\\"ab\'c\\\\\\"123\\"}"}',
       '{"key":["ab]c123","abc123"]}',
       '{"pin":"123","user":{"pin":123}} otp=123',
+      '{&quot;token&quot;:&quot;abc123&quot;} ?token&#x3D;abc123',
+      'Array ( [token] => abc123',
+      '{"headers":[["X-Mine-Key", "abc123"]],"env":{"HTTP_X_MINE_KEY":"abc123"}}',
+      '<tr><td>token</td><td>abc123</td></tr>',
+      '{"key":{"v":"abc123"}}',
+      'Invalid key: abc123',
     ]) {
       const got = shown(text);
       for (const part of [got.text, got.error]) {
@@ -84,11 +90,23 @@ describe('web calls: what the program answers', () => {
     expect(shown('{"error":"Invalid key: expired","detail":"enable billing"}').text).toBe('{"error":"Invalid key: expired","detail":"enable billing"}');
     expect(shown('{"key":"ab\'c123","city":"Lyon","page":2}').text).toBe('{"key":"[REDACTED]","city":"Lyon","page":2}');
     expect(shown('{"log":"{\\"key\\":\\"abc123\\",\\"city\\":\\"Lyon\\"}"}').text).toBe('{"log":"{\\"key\\":\\"[REDACTED]\\",\\"city\\":\\"Lyon\\"}"}');
+    expect(shown('{"log":"{\\"key\\":[\\"abc123\\"],\\"c\\":1}","d":2}').text).toBe('{"log":"{\\"key\\":[REDACTED],\\"c\\":1}","d":2}');
+    expect(shown('{"error":"Invalid key: abc123","detail":"enable billing"}').text).toBe('{"error":"Invalid key: [REDACTED]","detail":"enable billing"}');
+    expect(shown('{"fields":["token","name","id"],"detail":{"key2":1}}').text).toBe('{"fields":["token","name","id"],"detail":{"key2":1}}');
+    expect(shown('Invalid token: insufficient_permissions').text).toBe('Invalid token: insufficient_permissions');
+    // A long row of backslashes is read once, not again from each of them (8 s for each of the first two, so this case ran out of time).
+    const row = '\\'.repeat(69_000);
+    for (const before of ['["key","', '\\"key\\":[\\"', '"key":"', 'X-Mine-Key: ']) expect(shown(before + row).error).toContain(before.slice(0, 5));
     expect(shown('a?x=1%', { url: 'https://example.com/?x=1%' }).text).toBe('a?x=[REDACTED]');
     expect(shown('ok', undefined).text).toBe('ok');
   });
   it('a request is named by its name, else by method and host only', () => {
     expect(requestsOf({ items: [{ id: '1', name: 'ping' }, { id: '2', request: { url: 'https://u:p@h.example/x?token=1', data: 'x' } }] })).toEqual([{ id: '1', name: 'ping' }, { id: '2', name: 'POST h.example' }]);
+  });
+  it('two requests that would read alike say their rule and the start of their id, never the path', () => {
+    const get = (id: string, path: string, more = {}) => ({ id, cron: '0 */5 * * * *', request: { url: `https://h.example${path}` }, ...more });
+    expect(requestsOf([get('3f2a91', '/billing?token=1'), get('b07c11', '/health'), get('c1', '/x', { name: 'GET h.example ' }), get('d1', '/y', { name: 'ping' })]).map((r) => r.name))
+      .toEqual(['GET h.example · 0 */5 * * * * · 3f2a', 'GET h.example · 0 */5 * * * * · b07c', 'GET h.example · 0 */5 * * * * · c1', 'ping']);
   });
 });
 
@@ -135,5 +153,45 @@ describe('web calls: the runs shown', () => {
     await waitFor(() => expect(screen.getAllByText('200')).toHaveLength(14));
     expect(reads.job).toHaveBeenCalledTimes(14);
     expect(screen.queryByRole('button', { name: words.more })).toBeNull();
+  });
+  it('a run on its way ends by itself: the runs are read again until then, and not after', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const reads = readsOf({ a: [{ at: NOW, status: 'running' }] }), ended = sampleCalls({ a: [{ at: NOW, code: 200, body: 'ok' }] });
+      reads.job.mockImplementation((id: string) => Promise.resolve(ended.jobs[id] as object));
+      render(show(reads));
+      expect(await screen.findByText(words.running)).toBeInTheDocument();
+      // A read that fails on the way leaves the run as it stands.
+      reads.runs.mockRejectedValueOnce(new Error('offline'));
+      await act(() => vi.advanceTimersByTimeAsync(5100));
+      expect(screen.getByText(words.running)).toBeInTheDocument();
+      reads.runs.mockResolvedValue(ended.lists.a);
+      await act(() => vi.advanceTimersByTimeAsync(5100));
+      expect(await screen.findByText('200')).toBeInTheDocument();
+      expect(screen.queryByText(words.running)).toBeNull();
+      const so = reads.runs.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(reads.runs).toHaveBeenCalledTimes(so);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('an answer saved to a file is read again with a Refresh: the file can be gone', async () => {
+    const reads = readsOf({ a: [{ at: NOW, code: 200 }] });
+    const job = (more: object) => ({ response: { status_code: 200, body: [] }, saved_file: 'a.pdf', ...more });
+    reads.job.mockResolvedValue(job({}));
+    const view = render(show(reads));
+    await userEvent.click(within((await screen.findByText('200')).closest('[data-row-id]') as HTMLElement).getAllByRole('button')[0]!);
+    expect(await screen.findByText(words.saved.replace('{{file}}', 'a.pdf'))).toBeInTheDocument();
+    // A read that fails takes nothing away.
+    reads.job.mockRejectedValueOnce(new Error('offline'));
+    view.rerender(show(reads, 1));
+    await waitFor(() => expect(reads.job).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(reads.runs).toHaveBeenCalledTimes(2));
+    expect(screen.getByText(words.saved.replace('{{file}}', 'a.pdf'))).toBeInTheDocument();
+    reads.job.mockResolvedValue(job({ saved_file_error: 'deleted' }));
+    view.rerender(show(reads, 2));
+    expect(await screen.findByText(words.savedLost.replace('{{file}}', 'a.pdf'))).toBeInTheDocument();
+    expect(reads.job).toHaveBeenCalledTimes(3);
   });
 });

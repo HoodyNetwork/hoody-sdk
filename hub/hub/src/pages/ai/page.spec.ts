@@ -310,7 +310,7 @@ test('the Accounts columns hold their own words down to their floors: no table w
 });
 
 test('@perf Change on the 7k catalogue: time to the chooser\'s first rows (evidence)', async ({ hubPage: page }, info) => {
-  // The real chat catalogue (fixture state catalogue7k: 206 providers, 7,078 models). Recorded, never asserted.
+  // The real chat catalogue (fixture state catalogue7k: 206 providers, 7,042 models). Recorded, never asserted.
   test.skip(process.env.HUB_PERF !== '1', 'HUB_PERF=1 only');
   test.setTimeout(180_000);
   const runs: number[] = [];

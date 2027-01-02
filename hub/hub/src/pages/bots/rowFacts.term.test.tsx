@@ -9,9 +9,12 @@ import fixtures from './fixtures';
 import shots from './shots';
 import S from './strings.en.json';
 import M from './parts/link/asModel.strings.en.json';
+import G from './parts/GroupClosed.strings.en.json';
 import W from './parts/link/Link.strings.en.json';
 import T from './parts/TabRow.strings.en.json';
 
+/** The owner's own chat in the list of chats. */
+const YOU = S['chan.chat.you'].replace('{{name}}', 'Ana');
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 let s: PageSession | null = null;
 let putBack = (): void => {};
@@ -62,12 +65,13 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     const lines = await rowsOf('apps-chats', cols, rows);
     const home = rowOf(lines, 'Support chat');
     expect(home.head).toMatch(/^Support chat\s+⋯$/);
-    expect(home.under).toMatch(new RegExp(`^\\S? ?${S['chan.chat.approved']} · `));
+    // A group says how the Bot stands there, and says it once.
+    expect(home.under).toMatch(new RegExp(`^\\S? ?${G['status.commandsOnly']} · `));
+    expect(home.under.split(G['status.commandsOnly'])).toHaveLength(2);
     expect(home.under.split(S['chan.chat.home'])).toHaveLength(2);
     expect(home.under).toContain(S['chan.chat.group']);
-    expect(home.under).toContain(S['flow.chat.privacyLine']);
-    const ana = rowOf(lines, 'Ana');
-    expect(ana.head).toMatch(/^Ana\s+⋯$/);
+    const ana = rowOf(lines, YOU);
+    expect(ana.head.replace(/\s+⋯$/, '')).toBe(YOU);
     expect(ana.under).toContain(S['chan.chat.approved']);
     expect(ana.under).toContain(S['chan.chat.dm']);
   }, 240_000);
@@ -76,7 +80,7 @@ for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
     // The recorded picture of the open list finds its text here too; the second one has the row on screen at 80x24.
     await rowsOf('apps-home-auto', cols, rows);
     s!.close();
-    expect(rowOf(await rowsOf('apps-home-auto-row', cols, rows), 'Ana').under).toContain(S['chan.chat.homeAutoField']);
+    expect(rowOf(await rowsOf('apps-home-auto-row', cols, rows), YOU).under).toContain(S['chan.chat.homeAutoField']);
   }, 240_000);
 
   test(`${cols}x${rows}, a Bot's keys: the row says when a key expires or expired, not only that it does`, async () => {

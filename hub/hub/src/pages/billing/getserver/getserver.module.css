@@ -153,7 +153,7 @@
 
 @container machines (width >= 620px) {
   .list,
-  .split > .detail { overflow: auto; max-block-size: max(280px, calc(100dvh - 432px)); overscroll-behavior: contain; scrollbar-width: thin; }
+  .split > .detail { overflow: auto; max-block-size: max(280px, calc(100dvh - 432px)); overscroll-behavior: contain; }
 }
 
 .machine {

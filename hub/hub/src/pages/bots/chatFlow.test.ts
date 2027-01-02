@@ -1,7 +1,9 @@
 // Vitest: what waits on the person in a chat app, the Chat apps badge, the bind command as each app accepts
 // it, the Bot's private-chat address, the code lifetime and the Setup track's privacy step, all read from the channel list.
 import { describe, expect, it } from 'vitest';
-import { badgeCount, botAddress, commandText, groupCommandText, groupMode, mentionOnly, pairingMinutes, privacyOn, setupSteps, waitingOf } from './chatFlow';
+import { badgeCount, botAddress, commandText, groupCommandText, groupMode, homeKeptOut, mentionOnly, pairingMinutes, privacyOn, setupSteps, waitingOf } from './chatFlow';
+import { homeChatOptions } from './chatSettings';
+import { withFeedAsks } from './chatStatus';
 import { channelOf, type Channel, type ChatRow } from './data';
 
 const view = (eff: Record<string, unknown> = {}) => ({ settings: {}, effective: Object.fromEntries(Object.entries(eff).map(([k, v]) => [k, { value: v, source: 'channel' }])) });
@@ -21,6 +23,26 @@ describe('waitingOf', () => {
   it('counts each group that asks to be approved and opens on Chats', () => {
     const c = app({ chatRows: [chat('g1', 'group', 'requested'), chat('g2', 'group', 'requested'), chat('g3', 'group', 'approved'), chat('d1', 'dm', 'approved')] });
     expect(waitingOf(c)).toEqual([{ kind: 'requested', count: 2, section: 'chats' }]);
+  });
+
+  it('counts an approved group too while a Feed needs the answer for it, and no longer once it is answered', () => {
+    const c = app({ chatRows: [chat('g1', 'group', 'approved'), { ...chat('g2', 'group', 'approved'), feedAnswer: 'yes' }, { ...chat('g3', 'group', 'approved'), feedAnswer: 'no' }, chat('g4', 'group', 'requested'), chat('d1', 'dm', 'approved')] });
+    expect(waitingOf(withFeedAsks([c], { why: 'in', feeds: [] })[0]!)).toEqual([{ kind: 'requested', count: 2, section: 'chats' }]);
+    expect(withFeedAsks([c], undefined)[0]).toBe(c);
+    // A home chat whose yes was taken back takes no updates any more, and the page has to say so.
+    const home = (id: string) => homeKeptOut({ ...withFeedAsks([c], { why: 'in', feeds: [] })[0]!, homeChat: id });
+    expect([home('g2'), home('g3'), home('g1'), home('d1')]).toEqual([false, true, true, false]);
+    // Nor is a group the Bot is kept out of offered as the home chat.
+    expect(homeChatOptions(withFeedAsks([c], { why: 'in', feeds: [] })[0]!.chatRows).map((x) => x.id)).toEqual(['g2', 'd1']);
+    // Under open group access a group needs no approval, only this answer. With group chats ignored there is nothing to answer.
+    const one = (mode: string, state: string, feedAnswer?: 'yes' | 'no') =>
+      waitingOf(withFeedAsks([app({ view: view({ group_mode: mode }), chatRows: [{ ...chat('g', 'group', state), ...(feedAnswer && { feedAnswer }) }] })], { why: 'in', feeds: [] })[0]!);
+    expect(one('open', 'requested')).toEqual([{ kind: 'requested', count: 1, section: 'chats' }]);
+    // Its state stays `requested` after the answer: nothing waits any more. Where the owner approves groups, it still does.
+    expect(one('open', 'requested', 'yes')).toEqual([]);
+    expect(one('open', 'requested', 'no')).toEqual([]);
+    expect(one('owner_approves', 'requested', 'yes')).toEqual([{ kind: 'requested', count: 1, section: 'chats' }]);
+    expect(one('off', 'approved')).toEqual([]);
   });
 
   it('a private chat never counts as asking to join (only a group binds)', () => {

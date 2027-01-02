@@ -33,7 +33,8 @@ import record from './record.test.json';
 import AiTab from '../pages/ai/tab';
 import { chatRules } from '../pages/ai/parts/fixtures.chats';
 import strings from '../pages/ai/parts/Conversation.strings.en.json';
-import { resetAttemptsForTests } from '@kit/agent/convComposer';
+import ask from './strings.en.json';
+import { reloadForTests as reloadAttempts, resetAttemptsForTests } from '@kit/agent/convComposer';
 import kc from '@kit/agent/Conversation.strings.en.json';
 import sv from '@kit/agent/SessionView.strings.en.json';
 
@@ -139,6 +140,55 @@ describe('the conversation page on the real engine', () => {
     fireEvent.click(log.getByRole('button', { name: 'Switch model' }));
     await waitFor(() => expect(document.querySelector('[data-model-field]')).toBeVisible());
     expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('a message the agent turned away stands in the box again, under the agent\'s reason, also after a reload; nothing goes by itself', async () => {
+    const why = 'Hoody no longer offers opencode/big-pickle. Choose another model in the Hub under Model.';
+    const { sid, over } = await chatWorld(WAIT_MS, { script: [scripts.dashboard, [{ k: 'refuse', code: 'model_unavailable', message: why }]] });
+    const post = vi.spyOn(w!.agent, 'turn');
+    await open(sid);
+    await waitFor(() => expect(screen.getByRole('button', { name: kc['agent.send'] })).toBeInTheDocument());
+    fireEvent.change(box(), { target: { value: 'Keep these words' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
+    await act(async () => { await w!.flush(2000); });
+    const log = () => within(screen.getByRole('log'));
+    expect(log().getByText(why)).toBeInTheDocument();
+    expect(log().getByText(ask['ask.refused'])).toBeInTheDocument();
+    await waitFor(() => expect(box().value).toBe('Keep these words'));
+    fireEvent.click(log().getByRole('button', { name: ask['ask.switchModel'] }));
+    await waitFor(() => expect(document.querySelector('[data-model-field]')).toBeVisible());
+    expect(post).toHaveBeenCalledTimes(1);
+    // The tab is loaded again: the agent has no words of it, the box still has them.
+    cleanup();
+    reloadAttempts();
+    const fresh = w!.pinned(sid, 'B');
+    fresh.open();
+    await w!.flush(3000);
+    act(() => provideActiveConversations(over(fresh)));
+    await open(sid);
+    expect(box().value).toBe('Keep these words');
+    expect(log().queryByText(ask['ask.reachedAgent'])).toBeNull();
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('sent again and answered: the answer stands last, without the failure, and the box is empty', async () => {
+    const { sid } = await chatWorld(WAIT_MS, { script: [scripts.dashboard, [{ k: 'refuse', code: 'model_unavailable', message: 'Gone.' }], [{ k: 'text', text: 'The draft reads well.' }]] });
+    await open(sid);
+    await waitFor(() => expect(screen.getByRole('button', { name: kc['agent.send'] })).toBeInTheDocument());
+    const press = async () => {
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: kc['agent.send'] })); });
+      await act(async () => { await w!.flush(5000); });
+    };
+    fireEvent.change(box(), { target: { value: 'Keep these words' } });
+    await press();
+    await waitFor(() => expect(box().value).toBe('Keep these words'));
+    await press();
+    const log = within(screen.getByRole('log'));
+    expect(log.getByText('The draft reads well.')).toBeInTheDocument();
+    expect(log.getAllByText('Keep these words')).toHaveLength(1);
+    expect(log.queryByText('Gone.')).toBeNull();
+    expect(log.queryByText(ask['ask.refused'])).toBeNull();
+    expect(box().value).toBe('');
   });
 
   it('a message that failed, was sent again and is answered: nothing below the answer says that it failed', async () => {

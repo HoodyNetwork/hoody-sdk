@@ -21,10 +21,11 @@
 //     computer is refused (HELD_OVERLAP), and an upload is refused while a Files change is held or out there.
 //     Uploads do not pass core's change lock, so each side writes its own hold before it reads the other's: two
 //     tabs can never both send (both may refuse).
-import { computerPresentation, type ServerPresentation, api, can, onAuthPurge, outcomeOf, computerDisplayState, computerState, coreSource, heldAttempts, heldChanges, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
+import { computerPresentation, listingRules, type ServerPresentation, api, can, onAuthPurge, outcomeOf, computerDisplayState, computerState, coreSource, heldAttempts, heldChanges, hostEnv, nobodysHeld, pickComputer, portAddress, queryClient, realmSetOf, routingNode, readBackAll, sendingChanges, sourceReads, useAttemptsVersion, useCan, useChangesVersion, useComputersAll, useCore, useLockedChange, stringOrEmpty as str, type HeldAttempt, type HeldChange, type HeldRow, type SourceTable } from '@core';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { endFailure } from './chosen';
 import { noteStarts } from './justStarted';
+import { watchFolder } from './live';
 import { blockedPath, folderOf, joinPath, nameIn, parentOf, partsOf, rootListingOf, type Folder, type FreshFolder, type Rules } from './logic';
 import { copyDoneOf, copyJudge, deleteProved, mkdirProved, moveProved, placeOf, presentAt, renameProved, transferDestOk, type CopyDone, type Listing, type MountRef, type Mounts } from './plan';
 import { compareTrees, manifestOf, walkTree, type Compare, type Got, type Manifest, type Walk } from './tree';
@@ -66,7 +67,7 @@ export function computerOf(raw: unknown): FilesComputer | null {
   // is not known; then the flag alone.
   const has = c.has_proxy_permissions;
   const server = obj(c.server);
-  const city = str(server.city);
+  const city = listingRules.cityHere(server.city, server.country);
   const country = str(server.country);
   const rules: Rules = scope === 'computer' || scope === 'project' || scope === 'both' ? 'set' : scope === 'none' ? 'open' : scope === 'unknown' || typeof has !== 'boolean' ? 'unknown' : has ? 'set' : 'open';
   return {
@@ -224,6 +225,180 @@ export function useFolder(c: FilesComputer | undefined, path: string, enabled: b
   const q = source.useQuery<Listing, FolderParams>(ok && n > 0 ? 'folder' : 'folder0', p, { enabled: enabled && ok });
   useReadWell(p.id, ok && q.data !== undefined && !q.isError ? [path] : []);
   return q;
+}
+
+/** How often a folder that stays open is asked again at most. */
+export const AGAIN_LEAST_MS = 5_000;
+const HELD_LOOK_MS = 300;
+/** A press counts as a hold until this long after it: the second click of a double click lands on the same row. */
+const PRESS_MS = 500;
+/** A look outlives its last pane by this: the next pane on the folder (From / To on a phone) comes just after it left. */
+const HANDOVER_MS = 1_000;
+/** Less than `ms` ago. A time ahead of now is long ago: the clock was set back. */
+const within = (time: number, ms: number): boolean => { const age = Date.now() - time; return age >= 0 && age < ms; };
+/** What a press is known by. */
+const PRESSES = ['pointerdown', 'pointerup', 'pointercancel', 'pointermove', 'blur'] as const;
+/** What a person has hold of, by folder (`computer|path`): both panes and the menus of folders draw from one read. */
+const holds = new Set<(at: string) => boolean>();
+const heldIn = (at: string): boolean => [...holds].some((held) => held(at));
+/** While `held` says so, no look changes what is shown of this folder, in any pane (useFolderSeenAgain). */
+export function useListHold(id: string, path: string, held: () => boolean): void {
+  useListHolds((at) => at === `${id}|${path}` && held());
+}
+/** The same for a place that may hold more than one folder: `held` is told which (`computer|path`). */
+export function useListHolds(held: (at: string) => boolean): void {
+  const now = useRef(held);
+  useEffect(() => { now.current = held; });
+  useEffect(() => {
+    const mine = (at: string) => now.current(at);
+    holds.add(mine);
+    return () => { holds.delete(mine); };
+  }, []);
+}
+/** A folder whose changes are heard of is read at most this often, and for at most a quarter of the time. */
+const CHANGED_LEAST_MS = 1_000;
+/** So many looks that bring nothing come soon after each other; from then on with the longest rest between them. */
+const CHANGED_TRIES = 3;
+/** The longest rest after a look, also when the clock was set forward during it. */
+const CHANGED_REST_MS = 30_000;
+/** A page out of view for longer lets go of the folder's watcher. */
+const LEAVE_MS = 10_000;
+/** Starts to ask one folder again (useFolderShown), and answers how to stop. `alone`: no pane shows
+ *  the folder now, so nothing is asked and nothing shown until one does. */
+function keepLooking(p: FolderParams, alone: () => boolean): () => void {
+  const at = `${p.id}|${p.path}`;
+  let tried = -Infinity, answered = -Infinity, up = -Infinity;
+  // The pointers pressed, and the one whose release is being told just now.
+  const down = new Set<number>();
+  let letGo: number | null = null;
+  // A moment came during a look; one came 5 s or more after it began.
+  let again = false, late = false;
+  let over = false, out = false, owed = false;
+  // A change heard of and not looked at yet, the rest after the last look for one, and how often it failed.
+  let heard = false, ended = -Infinity, pause = 0, tries = 0;
+  let timer: ReturnType<typeof setTimeout> | undefined, leave: ReturnType<typeof setTimeout> | undefined;
+  const pressed = () => down.size > 0 || within(up, PRESS_MS);
+  const free = async () => {
+    while (!over && (alone() || pressed() || heldIn(at))) await new Promise<void>((done) => { setTimeout(done, HELD_LOOK_MS); });
+  };
+  const look = async () => {
+    if (over || out) return;
+    clearTimeout(timer);
+    if (!hostEnv().visible()) return;
+    // A time ahead of now is long ago: the clock was set back.
+    if (tried > Date.now()) tried = -Infinity;
+    if (answered > Date.now()) answered = -Infinity;
+    const wait = heard ? (within(ended, pause) ? ended + pause - Date.now() : 0) : Math.max(tried, answered) + AGAIN_LEAST_MS - Date.now();
+    if (wait > 0) { if (heard || owed) timer = setTimeout(() => void look(), wait + 50); return; }
+    out = true;
+    owed = false;
+    let old = false, taken = false, change = false, came = 0;
+    await free();
+    if (!over && hostEnv().visible()) {
+      change = heard;
+      heard = false;
+      tried = Date.now();
+      again = late = false;
+      taken = await source.lookAgain(partsOf(p.path).length > 0 ? 'folder' : 'folder0', p, change ? 0 : AGAIN_LEAST_MS, async () => {
+        const from = came = Date.now();
+        await free();
+        old = over || !within(from, change ? CHANGED_LEAST_MS : AGAIN_LEAST_MS);
+        if (old) throw new Error('old');
+      });
+    } else old = true;
+    out = false;
+    if (taken) answered = Date.now();
+    if (change) {
+      tries = taken ? 0 : tries + 1;
+      ended = Date.now();
+      pause = old ? 0 : tries >= CHANGED_TRIES ? CHANGED_REST_MS : Math.min(CHANGED_REST_MS, Math.max(CHANGED_LEAST_MS, 3 * ((came || ended) - tried)));
+      // Never forgotten: the folder's own read may have begun before the change, and is still on its way.
+      if (old || !taken) heard = true;
+    }
+    owed = (old && !heard) || late || (again && !taken);
+    if (heard || owed) void look();
+  };
+  const seen = () => {
+    // Somebody is back: no long rest for what failed before.
+    if (heard) { tries = 0; pause = Math.min(pause, AGAIN_LEAST_MS); }
+    if (out) { again = true; late ||= !within(tried, AGAIN_LEAST_MS); }
+    else if (tried > answered) owed = true;
+    void look();
+  };
+  const press = (e: Event) => {
+    const { type } = e, { pointerId, buttons } = e as PointerEvent;
+    if (type === 'pointerdown') {
+      // A row that can be pulled says its press again while its release is told (kit/controls/rowPull.ts): that is no new one.
+      if (e.isTrusted || pointerId !== letGo) down.add(pointerId);
+      return;
+    }
+    if (down.size === 0) return;
+    // A field that loses the focus is no end, only the window is. A pointer that moves with nothing pressed was let go unheard
+    // (the browser's own menu takes the release with it).
+    if ((type === 'blur' && e.target !== window) || (type === 'pointermove' && buttons !== 0)) return;
+    if (type === 'blur') down.clear();
+    else down.delete(pointerId);
+    if (type === 'pointerup') { letGo = pointerId; setTimeout(() => { letGo = null; }, 0); }
+    if (down.size === 0) up = Date.now();
+  };
+  for (const type of PRESSES) window.addEventListener(type, press, true);
+  const changed = () => { heard = true; tries = 0; void look(); };
+  let watch: (() => void) | null = null;
+  const follow = () => {
+    clearTimeout(leave);
+    if (hostEnv().visible()) watch ??= watchFolder(target(p), p.path, changed);
+    else leave = setTimeout(() => { watch?.(); watch = null; }, LEAVE_MS);
+  };
+  follow();
+  // A pane that comes back on screen was not asked while it was away.
+  void look();
+  const offs = [hostEnv().onVisibilityChange(() => { follow(); seen(); }), hostEnv().onLifecycle('focus', seen), hostEnv().onLifecycle('online', seen)];
+  return () => {
+    over = true;
+    clearTimeout(timer);
+    clearTimeout(leave);
+    watch?.();
+    for (const type of PRESSES) window.removeEventListener(type, press, true);
+    for (const off of offs) off();
+  };
+}
+/** The folders asked again now: one look for each, however many panes show it, until the last of them has left it. */
+interface Looking { panes: number; stop: () => void; end?: ReturnType<typeof setTimeout> }
+const looking = new Map<string, Looking>();
+/** Tests only. */
+export function stopLooking(): void { for (const x of looking.values()) { clearTimeout(x.end); x.stop(); } looking.clear(); }
+/** Asks the folder shown once more when another program changed something in it (live.ts), when the page comes back into view and
+ *  when the line returns. The
+ *  list stays as it is until the answer is there, and while a row is pressed or `held` (here or in another place that shows this
+ *  folder) says that a person has hold of one: nothing is asked then, and an answer that waited 5 s is asked for anew. One look at
+ *  a time. A moment that comes during a look is made up for if the look failed or began 5 s before it, one that comes too soon after
+ *  a failed look as soon as the 5 s allow. A change heard of during a look is one more look after it. */
+export function useFolderShown(c: FilesComputer | undefined, path: string, enabled: boolean, held: () => boolean): void {
+  const { id, project, server } = paramsOf(c, path);
+  useListHold(id, path, held);
+  const on = enabled && !!id && !!project && !!server && !blockedPath(path);
+  useEffect(() => {
+    // Not in a terminal: nothing there says that a row's menu is open, and that menu would act on a file put in its place.
+    if (!on || hostEnv().browserPage !== true) return undefined;
+    const key = JSON.stringify([id, project, server, path]);
+    let mine = looking.get(key);
+    if (!mine) {
+      const fresh: Looking = { panes: 0, stop: () => {} };
+      fresh.stop = keepLooking({ id, project, server, path }, () => fresh.panes === 0);
+      looking.set(key, mine = fresh);
+    }
+    const here = mine;
+    clearTimeout(here.end);
+    here.panes += 1;
+    return () => {
+      here.panes -= 1;
+      if (here.panes > 0) return;
+      here.end = setTimeout(() => {
+        if (looking.get(key) === here) looking.delete(key);
+        here.stop();
+      }, HANDOVER_MS);
+    };
+  }, [on, id, project, server, path]);
 }
 
 /** Every good read of a folder ends the mark a failed opening left on it (chosen.ts), whichever pane or dialog asked. */

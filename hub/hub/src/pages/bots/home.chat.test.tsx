@@ -489,8 +489,11 @@ describe('the apps list and Setup', () => {
   it('with no home: the window says that updates go nowhere, with the button to choose where', async () => {
     await renderPage(page, { state: 'channelHomeMissing', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg` });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: guide['do.home'] })).toBeInTheDocument();
+    // Chats, where the window opens, says it over its list; every other page says it once, above.
+    expect(await within(d).findByText(new RegExp(strings['chan.home.missing']))).toBeInTheDocument();
+    expect(within(d).queryByRole('button', { name: guide['do.home'] })).toBeNull();
     expect(within(d).getByRole('button', { name: pages.updates })).toHaveTextContent(pages['updates.nowhere']);
+    await openPlace('who');
     // The button leads to the choice itself: the agent's note in words, as a warning (only home_chat_default is calm).
     await userEvent.click(within(d).getByRole('button', { name: guide['do.home'] }));
     const note = await within(d).findByText(strings['set.note.home_chat_missing']);
@@ -500,7 +503,7 @@ describe('the apps list and Setup', () => {
   it('the window and its Settings with the automatic home: Ana, chosen by itself, and the agent\'s note in words', async () => {
     await renderPage(page, { state: 'channelHomeAuto', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg` });
     const d = await screen.findByRole('dialog');
-    expect(await within(d).findByRole('button', { name: pages.updates })).toHaveTextContent(fill(pages['updates.to'], { chat: 'Ana' }));
+    expect(await within(d).findByRole('button', { name: pages.updates })).toHaveTextContent(pages['updates.toYou']); // Ana is the owner: the person reading
     await openPlace('updates');
     const note = await within(d).findByText(strings['set.note.home_chat_default']);
     // The automatic home is how the setting works out, not a fault: the note's band is neutral.

@@ -38,7 +38,7 @@ interface Reviewed {
 /** `faq`: the page's answer about these settings; the link shows only when it is given (the page gives it).
  *  `focusSchedule`: Overview's pending "Set schedule" ask (0 = none); once the fields show, focus moves to the schedule and
  *  `onScheduleFocused` answers it. */
-export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule = 0, onScheduleFocused }: { item: ScriptItem; comp: CompScripts; editable: boolean; onChanged: () => unknown; faq?: FaqItem; focusSchedule?: number; onScheduleFocused?: () => void }) {
+export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule = 0, onScheduleFocused, onUnsaved }: { item: ScriptItem; comp: CompScripts; editable: boolean; /** Told whether a setting is changed and not saved, or a new key still stands here. */ onUnsaved?: (on: boolean) => void; onChanged: () => unknown; faq?: FaqItem; focusSchedule?: number; onScheduleFocused?: () => void }) {
   const t = useStrings(strings);
   const schemaQ = useCommentsSchema(true, folderOf(item.path));
   const read = useCommentsRead(item.id, true);
@@ -101,6 +101,9 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
   // The made key is held (keepKeys null): the read since it was made gives no key count, or a full one. Nothing is checked or saved.
   const keyHeld = !!built && 'patch' in built && patch === null;
   const dirty = Object.keys(draft).length > 0;
+  // A time typed halfway is no change of the draft yet, and is the person's too.
+  const notSaved = dirty || !scheduleOk || shownKey !== null;
+  useEffect(() => { onUnsaved?.(notSaved); return () => onUnsaved?.(false); }, [onUnsaved, notSaved]);
   const locked = setting.locked || reviewing;
   const free = editable && rev !== null && !setting.locked;
   const ready = !!patch && !!reviewed && reviewed.rev === rev && samePatch(reviewed.patch, patch);
@@ -115,6 +118,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
     setReviewed(null);
     setNote(null);
     setPickerGen((n) => n + 1);
+    setScheduleOk(true);
     setTyping({});
     setSaid(null);
     madeKey.current = null;
@@ -391,6 +395,27 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
     onScheduleFocused?.();
   }, [focusSchedule, schema, scheduleDrawn, read.data, onScheduleFocused, free, editable]);
 
+  // Settings changed and not saved: another tab, another script or another page asks first. Not while a save may have gone
+  // through (its banner stays). A key a save made is shown once: a way out pressed meanwhile waits until it was seen.
+  const guard = <LeaveGuard active={shownKey !== null || ((dirty || !scheduleOk) && (!setting.locked || setting.busy))} saving={setting.busy || shownKey !== null} params={AWAY} />;
+  // The two go together: that question waits for this window, in every state of the panel that has them.
+  const keyWindow = (
+    <Dialog sign="scripts"
+      overlayId="scripts-key-shown"
+      isOpen={shownKey !== null}
+      onOpenChange={(o) => !o && setShownKey(null)}
+      title={t('key.shownTitle')}
+      body={t('key.shownBody')}
+      primaryLabel={t('key.done')}
+      onPrimary={() => { setShownKey(null); showToast({ title: t('magic.saved'), tone: 'ok' }); }}
+      centered
+      primaryIcon="check"
+      hideCancel
+      isDismissable={false}
+    >
+      {shownKey ? <SecretField label={t('key.label')} value={shownKey} description={t('key.once')} onWipe={() => setShownKey(null)} /> : null}
+    </Dialog>
+  );
   if (schemaQ.isPending || read.isPending) {
     return (
       <SubSection title={t('magic.title')}>
@@ -407,6 +432,8 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
         <Stack gap={3}>
           {faqLink}
           <ErrorState size="sm" onRetry={() => { void schemaQ.refetch(); void read.refetch(); }} />
+          {keyWindow}
+          {guard}
         </Stack>
       </SubSection>
     );
@@ -480,7 +507,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
         </SettingsForm>
         {/* A secret's row states where it stands; this line reads the change out when one of the row's actions is pressed. */}
         <StatusLine>{saidField ? t('magic.secretSaid', { name: labelOf(saidField.key), state: secretState(saidField) }) : null}</StatusLine>
-        {dirty || note !== null ? (
+        {dirty || !scheduleOk || note !== null ? (
           <Stack gap={2}>
             {/* A made key the latest read has no room for holds the check and the save: said beside them, with the way out. */}
             {keyHeld ? <OutcomeBanner kind="not_sent" title={t('key.held')} /* noDetails: nothing was refused; the latest read has no room for the key made here, and Undo is the way out */ /> : null}
@@ -488,7 +515,7 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
             {note ? <OutcomeBanner kind="failed" title={t(`magic.note.${note}` as never)} /* noDetails: dry-run check or save refused; wording states next step */ /> : null}
             <Row gap={3} wrap align="center">
               <RowNote>{count > 0 ? t('magic.unsaved', { count }) : t('magic.unsavedSome')}</RowNote>
-              <Button variant="ghost" isDisabled={!dirty || locked} onPress={discard}>
+              <Button variant="ghost" isDisabled={(!dirty && scheduleOk) || locked} onPress={discard}>
                 {t('magic.discard')}
               </Button>
               <Button variant="primary" isDisabled={!free || !dirty || !patch || locked || !scheduleOk} busy={reviewing || setting.busy} onPress={() => void review()}>
@@ -527,24 +554,8 @@ export function MagicPanel({ item, comp, editable, onChanged, faq, focusSchedule
           />
         ) : null}
       </Dialog>
-      <Dialog sign="scripts"
-        overlayId="scripts-key-shown"
-        isOpen={shownKey !== null}
-        onOpenChange={(o) => !o && setShownKey(null)}
-        title={t('key.shownTitle')}
-        body={t('key.shownBody')}
-        primaryLabel={t('key.done')}
-        onPrimary={() => { setShownKey(null); showToast({ title: t('magic.saved'), tone: 'ok' }); }}
-        centered
-        primaryIcon="check"
-        hideCancel
-        isDismissable={false}
-      >
-        {shownKey ? <SecretField label={t('key.label')} value={shownKey} description={t('key.once')} onWipe={() => setShownKey(null)} /> : null}
-      </Dialog>
-      {/* Settings changed and not saved: another tab, another script or another page asks first. Not while a save may have gone
-          through (its banner stays). A key a save made is shown once: a way out pressed meanwhile waits until it was seen. */}
-      <LeaveGuard active={shownKey !== null || (dirty && (!setting.locked || setting.busy))} saving={setting.busy || shownKey !== null} params={AWAY} />
+      {keyWindow}
+      {guard}
     </SubSection>
   );
 }

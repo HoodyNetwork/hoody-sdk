@@ -379,6 +379,8 @@
   "hint.dismiss": "Masquer ce conseil",
   "alert.botTitle": "Un Bot attend votre intervention",
   "alert.botBody": "Ouvrez la page Bots pour lui répondre.",
+  "alert.newTitle": "Nouveau message de vos Bots",
+  "alert.newBody": "Ouvrez la page Bots pour le lire.",
   "alert.body": "Ouvrez le Hub pour lire la notification.",
   "alert.many": "{{n}} nouvelles notifications",
   "alert.manyMore": "{{n}}+ nouvelles notifications",

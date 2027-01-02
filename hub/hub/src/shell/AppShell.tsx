@@ -33,6 +33,7 @@ import { pageOfHash } from '@app/pageOfHash';
 import { askHasFocus } from '../ask';
 import { switchTarget, useShellData } from './context';
 import { LiveShellData, SWITCH_SHOW_MS } from './live';
+import { NewsWatch } from './news';
 import { RenameRealmsProvider } from './RenameRealms';
 import { PagesProvider, segment } from './pageLinks';
 import { QuestionsAsideProvider } from './QuestionsAside';
@@ -76,7 +77,7 @@ import { routeChanged, useReadyShellTheme } from './readyTheme';
 import { useResetLoad } from './resetLoad';
 import { fullShell, gridStyle, type ShellDoc } from './grid/shellGrid';
 import { useGoLastLeft } from './way/way';
-import { LinkAhead } from './ahead';
+import { LinkAhead, PlansAhead } from './ahead';
 import { followKeyboard } from './writeRoom';
 import strings from './strings.en.json';
 import s from './AppShell.module.css';
@@ -215,7 +216,9 @@ export function AppShell(props: AppShellProps) {
   );
   return (
     <LiveShellData>
+      <NewsWatch />
       <LinkAhead pages={props.pages} />
+      <PlansAhead pages={props.pages} />
       <RenameRealmsProvider>
         <QuestionsAsideProvider pages={props.pages}>
           <ShellBoundaries

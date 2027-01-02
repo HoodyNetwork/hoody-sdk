@@ -110,7 +110,7 @@ describe('gone past, back, and pressed', () => {
   }, 40_000);
 });
 
-describe('an older agent',() => {
+describe('an older agent', () => {
   it.each(KINDS.filter(([, kind]) => kind !== 'question'))('%s: refuses the answer to the %s, and the page does not look as if it had been taken', async (state, kind, button) => {
     await renderPage(page, { state, path: '/feed' });
     await expect.poll(onScreen, SOON).not.toBeNull();

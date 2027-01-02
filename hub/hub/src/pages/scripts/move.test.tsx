@@ -93,7 +93,8 @@ describe('the window', () => {
   const flush = async () => { for (let i = 0; i < 20; i++) await settle(); };
   const moved = vi.fn();
   const sending = vi.fn();
-  const open = (props: { unsaved?: boolean; comp?: CompScripts } = {}) => render(<MoveScript item={item} comp={props.comp ?? comp()} unsaved={!!props.unsaved} onClose={() => undefined} onSend={sending} onMoved={moved} />, { wrapper: CoreQueryProvider });
+  const found = vi.fn();
+  const open = (props: { unsaved?: boolean; comp?: CompScripts } = {}) => render(<MoveScript item={item} comp={props.comp ?? comp()} unsaved={!!props.unsaved} onClose={() => undefined} onSend={sending} onMoved={moved} onFound={found} />, { wrapper: CoreQueryProvider });
   const field = () => screen.getByRole('textbox', { name: strings['move.field'] });
   const type = (value: string) => { fireEvent.change(field(), { target: { value } }); };
   const press = async () => { await act(async () => { fireEvent.click(screen.getByRole('button', { name: strings['move.action'] })); await flush(); }); };
@@ -161,7 +162,7 @@ describe('the window', () => {
     expect(moved).not.toHaveBeenCalled();
     expect(sending).toHaveBeenLastCalledWith('default/1/b.ts');
   });
-  it('Check again follows the script once the list has it at its new place, and sends nothing', async () => {
+  it('Check again says where the script is once the list has it at its new place, takes nobody there and sends nothing', async () => {
     let listed = [A];
     onFetch((call) => (call.method === 'POST' ? { status: 504, body: '' } : { status: 200, body: { data: { computers: [{ id: TARGET.container.id, name: 'atlas', status: 'running', realm_ids: [R1] }] }, scripts: listed.map((path) => ({ path })), schedules: [], summary: [] } }));
     // The page behind the window holds the reads a check makes again.
@@ -173,10 +174,11 @@ describe('the window', () => {
     await press();
     const check = async () => { const again = await screen.findByRole('button', { name: 'Check again' }, { timeout: 6000 }); await act(async () => { fireEvent.click(again); await flush(); }); };
     await check();
-    expect(moved).not.toHaveBeenCalled();
+    expect(found).not.toHaveBeenCalled();
     listed = ['default/1/b.ts'];
     await check();
-    await vi.waitFor(() => { expect(moved).toHaveBeenCalledWith('default/1/b.ts'); }, { timeout: 5000 });
+    await vi.waitFor(() => { expect(found).toHaveBeenCalledWith('default/1/b.ts'); }, { timeout: 5000 });
+    expect(moved).not.toHaveBeenCalled();
     expect(sent()).toHaveLength(1);
   });
 });

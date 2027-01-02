@@ -165,7 +165,7 @@ const KNOWN_GAPS: Readonly<Record<string, readonly string[]>> = {
   '/servers': ['.data[].id'],
   '/users/auth/me': ENVELOPE,
   // The demo never serves this record: the whole answer is written by hand (demo-answers.ts), checked against the schema below.
-  '/users/me/free-tier-status': ['.data.can_claim', '.data.claim_check', '.data.free_eligible', '.data.free_ineligibility_reason', '.data.free_server_waiting', '.data.gate_enabled', '.data.has_free_server', '.data.hold', '.data.signup_code_failed', '.data.unlocked', ...ENVELOPE],
+  '/users/me/free-tier-status': ['.data.can_claim', '.data.claim_check', '.data.free_eligible', '.data.free_ineligibility_detail', '.data.free_ineligibility_reason', '.data.free_server_waiting', '.data.gate_enabled', '.data.has_free_server', '.data.hold', '.data.signup_code_failed', '.data.unlocked', ...ENVELOPE],
   '/vault/keys': ['.message'],
   '/vault/keys/hoody.realm-aliases': ['.data.created_at', '.data.key', '.data.realm_id', '.data.size_bytes', '.data.updated_at', ...ENVELOPE],
   '/vault/stats': ['.message'],
@@ -313,7 +313,8 @@ describe('the sample computers\' programs', () => {
     const seen: string[] = [];
     for (const c of computers) {
       const health = kit(c.id, 'exec', '/api/v1/exec/health');
-      expect(scriptCaps(health)).toEqual({ now: NOW, revisions: true, history: true, env: true, executions: true, tests: true, publishable: true });
+      // The sample's program names no day it was built, so the page takes it for one from before a move was whole (logic.ts MOVES_WHOLE).
+      expect(scriptCaps(health)).toEqual({ now: NOW, revisions: true, history: true, env: true, executions: true, tests: true, publishable: true, moves: false });
       const list = kit(c.id, 'exec', '/api/v1/exec/scripts/list') as { scripts: Array<{ path: string; type: string; magicComments: { label: string } }> };
       const sums = kit(c.id, 'exec', '/api/v1/exec/monitor/scripts-summary') as { scripts: Array<{ scriptPath: string; calls: number; failed: number }> };
       for (const r of list.scripts) { expect(execOf(r.path)).toBe(1); expect(r.type).toBe('file'); seen.push(r.magicComments.label); }

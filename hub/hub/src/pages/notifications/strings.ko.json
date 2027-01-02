@@ -326,6 +326,7 @@
   "state.read": "읽음",
   "fold.count": "같은 알림 {{n}}개",
   "fold.read": "{{n}}개 모두 읽음으로 표시",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "이 줄은 내용이 같은 알림 {{n}}개를 묶은 거예요. 지금 보이는 알림이 가장 최근 알림이에요.",
   "fold.showAll": "하나씩 보기",
   "fold.showOne": "한 줄로 묶기",

@@ -53,6 +53,23 @@ export function NeedsMark({ className }: { className?: string }) {
   return <span className={cx(s.needsMark, className)} aria-hidden="true" data-needs-mark="" />;
 }
 
+/** Something new in a chat, at its face in a menu: the same dot, in the edge before the face, so that no word moves when it comes or goes.
+ *  `at`: the row's edge, a figure in a list that ends 10 px before it, or the upper corner of a figure or a sign that no lamp takes. The words beside it say it, so it is hidden from
+ *  assistive tech. Its place is the nearest positioned box. */
+export function NewDot({ at }: { at: 'row' | 'figure' | 'list' | 'sign' }) {
+  return <span className={cx(s.newDot, s[`newDot_${at}`])} aria-hidden="true" data-new-dot=""><span className={s.unreadDot} /></span>;
+}
+
+/** What the dot means, for who cannot see it: after the name. */
+export function NewSaid({ label }: { label: string }) {
+  const said = `, ${label}`;
+  return <span className={SR_ONLY}>{said}</span>;
+}
+
+/** The name beside such a dot, in strong type. `edge`: strong by its edge, not by another weight, which is wider and could send a name
+ *  of several lines into one more and move the rows. */
+export const newName = (fresh: boolean | undefined, edge = false): string => (fresh ? (edge ? s.newEdge : s.newName) ?? '' : '');
+
 /** The one way a conversation list says "unread": an 8 px ink dot (never the accent, never colour alone: the words go
  *  with it), or its empty slot on a read row. */
 export function UnreadMark({ unread, label, className }: UnreadMarkProps) {

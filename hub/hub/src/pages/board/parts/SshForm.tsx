@@ -36,7 +36,7 @@
 //     with Try again, when the last read failed (what it holds may be old); none is running only from a read that answered,
 //     and then a chosen computer (picked, or the link's) is named gone rather than left unsaid.
 import { ComputerPick, PickField } from '../../../kit/pick';
-import { Band, Button, Code, ErrorState, FreePlanAvailability, Notice, Outcome, FormSection, NumberTextField, Row, TextField, isOwnEnter, showToast, useComputerChoice, useHiddenNow, usePendingToast, useStrings, type OutcomeLike } from '@kit';
+import { Band, Button, Code, ErrorState, FreePlanAvailability, Notice, Outcome, FormSection, NumberTextField, Row, TextField, isOwnEnter, showToast, useComputerChoice, useHiddenNow, usePendingToast, useStrings, useWipeOn, type OutcomeLike } from '@kit';
 import { computerState } from '@core';
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { findByHandle, type BoardComputer } from '../computers';
@@ -147,6 +147,10 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
   const running = (computers ?? []).filter((c) => mine?.save !== undefined || computerState(c.status) === 'running');
   const { rows } = useChoices(running);
   const [computerId, setComputerId] = useState<string | undefined>(undefined);
+  // The one the last Connect went from. While it runs it stays the choice: another can be the first of the list by the time the
+  // same try is sent once more. One that has stopped took its connection with it; one a partial list leaves out may still run.
+  const [sentFrom, setSentFrom] = useState<string | undefined>(undefined);
+  const mayRun = sentFrom !== undefined && (running.some((c) => c.id === sentFrom) || (!complete && !computers?.some((c) => c.id === sentFrom)));
   const [host, setHost] = useState(prefill?.host ?? '');
   const [user, setUser] = useState(prefill?.user ?? '');
   const [port, setPort] = useState(prefill?.port ?? '22');
@@ -177,17 +181,21 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
     for (const land of late.current.splice(0)) land();
     return () => { live.current = false; };
   }, []);
+  // What was typed to sign in goes as the page is left, a kept Board hiding included, and at the passcode lock. The field in view
+  // wipes itself; a password behind "Private key", or a key behind another way, has no field to do it. One already sent is not
+  // called back.
+  useWipeOn(() => { setPassword(''); setSecretKey(''); });
   const fromLink = prefill?.computer !== undefined;
   // A link's handle is looked up in the whole list, then must be running: a handle two listed computers share (one
   // recreated under the same name) names neither, so the form never runs ssh from a computer the link did not mean.
   // Only a whole list can say a handle is unique: from a partial one (`complete` false) the link selects none, as the
   // other computer with that handle may be further down; the person picks one.
   // The picker's own choice is an id: it needs no lookup, so it holds on a partial list too.
-  const chosenId = computerId ?? fromId ?? (fromLink ? (complete ? findByHandle(computers ?? [], prefill?.computer ?? '')?.id : undefined) : running[0]?.id);
+  const chosenId = computerId ?? fromId ?? (fromLink ? (complete ? findByHandle(computers ?? [], prefill?.computer ?? '')?.id : undefined) : mayRun ? sentFrom : running[0]?.id);
   const computer = running.find((c) => c.id === chosenId) ?? null;
   // The computer picked in the form, or the one it was opened for (a link's, or the one chosen at the picker's step), is
   // not among the running ones: say it is gone, and select none rather than another (Connect asks for a choice).
-  const gone = computer === null && (computerId !== undefined || fromId !== undefined || fromLink);
+  const gone = computer === null && (computerId !== undefined || fromId !== undefined || fromLink || mayRun);
   // The window's connections run as the computer's own user where its terminal can; the Board's go as before.
   // Change lists every computer: one that does not run is not asked.
   const as = useSshAs(computer && computerState(computer.status) === 'running' ? computer : null);
@@ -223,6 +231,7 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
     if (!ssh || !computer || busy || going.current || locked || mine?.blocked) return;
     if (mine?.save) { mine.save(ssh, computer.id); return; }
     going.current = true;
+    setSentFrom(computer.id);
     setBusy(true);
     setUntold(null);
     const ak = attemptKey(computer, ssh);
@@ -414,13 +423,13 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
   };
   // The kit's computer picker: running computers only, as before.
   const from = (
-    <PickField label={mine ? tw('through') : t('ssh.from')} description={gone ? t('ssh.fromGone') : tw('through.help')} errorMessage={tried && !computer ? t('ssh.fromPick') : undefined}>
+    <PickField label={mine ? tw('through') : t('ssh.from')} description={gone ? t('ssh.fromGone') : tw('through.help')} errorMessage={tried && !computer && !lock ? t('ssh.fromPick') : undefined}>
       {(f) => <ComputerPick {...f} computers={rows} value={computer?.id} onChange={setComputerId} placeholder={t('ssh.fromPick')} isDisabled={lock} />}
     </PickField>
   );
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Enter in its own fields, as a form does by itself
-    <form className={s.pickerForm} onSubmit={(e) => { void submit(e); }} onKeyDown={mine && !lock ? enter : undefined} noValidate ref={focus.ref} onFocus={focus.onFocus} onBlur={focus.onBlur}>
+    <form className={s.pickerForm} onSubmit={(e) => { void submit(e); }} onKeyDown={mine && !busy && !locked ? enter : undefined} noValidate ref={focus.ref} onFocus={focus.onFocus} onBlur={focus.onBlur}>
       {!mine && from}
       <FormSection title={mine ? tw('server') : t('ssh.destination')}>
         <TextField label={t('ssh.host')} placeholder={t('ssh.hostPlaceholder')} {...(unchecked ? { description: ts('unchecked') } : {})} value={host} onChange={setHost} mono errorMessage={err('host')} isDisabled={lock} />
@@ -428,7 +437,10 @@ export function SshForm({ computers, failed, complete = true, onRetry, prefill, 
           <TextField label={t('ssh.user')} value={user} onChange={setUser} mono errorMessage={err('user')} isDisabled={lock} />
           <NumberTextField label={t('ssh.port')} minValue={1} maxValue={65535} value={port} onChange={setPort} errorMessage={err('port')} isDisabled={lock} />
         </Row>
-        <SshSignIn way={way} onWay={(w) => { setWay(w); setTried(false); }} password={password} onPassword={setPassword} secretKey={secretKey} onKey={setSecretKey} tried={tried} able={mine?.save ? true : able} only={mine?.save !== undefined} asRoot={!mine} isDisabled={lock} />
+        <SshSignIn way={way} onWay={(w) => { setWay(w); setTried(false); }} password={password} onPassword={setPassword} secretKey={secretKey} onKey={setSecretKey} tried={tried} able={mine?.save ? true : able} only={mine?.save !== undefined} asRoot={!mine}
+          // The password or key opens again with Connect: the same try is sent once more, and what was typed may have gone with a visit
+          // to another page. The way stays: the first try may be the one that runs.
+          isDisabled={busy || locked} wayDisabled={lock} />
       </FormSection>
       {mine && from}
       <SshLockedProvider value={lock}>{children}</SshLockedProvider>

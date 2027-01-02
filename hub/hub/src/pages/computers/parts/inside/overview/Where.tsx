@@ -1,19 +1,19 @@
 // The facts of its server: where the computer runs, how big it is, what it costs and how much room is left there; its project and
 // its realms. Usage on demand.
 import { CopyButton, ErrorState, IconButton, InfoTip, Meter, Skeleton, TextButton, UpgradeLink, formatBinaryBytes, formatBytes, formatMemory, formatNumber, formatStorage, useCanUpgrade, useStrings } from '@kit';
-import { commerceRules, routingNode } from '@core';
+import { commerceRules, listingRules, routingNode, serverFragment } from '@core';
 import type { ReactElement } from 'react';
 import { Area, FactLines } from '@kit/look';
 import { ServerHover } from '@kit/thing';
 import { links as billing } from '../../../../billing/links';
 import { useCpuReread, useShownRealm, useSubscriptions, useUsage } from '../../../data';
-import { bucket, coresText, dateOf, dayText, diskGbOf, serverKindOf, serverLabel, sizeParts, usageOfText, usageReadings } from '../../../logic';
+import { bucket, coresText, dateOf, dayText, diskGbOf, serverKindOf, serverLabel, usageOfText, usageReadings } from '../../../logic';
 import pageStrings from '../../../strings.en.json';
 import type { Computer, Project, Realm } from '../../../types';
 import { ServerLabel } from '../../Bits';
 import { ProjectFact } from '../../Overview';
 import { RealmsLine } from '../../RealmsLine';
-import { serverShown } from '../../serverShown';
+import { serverAmongFacts, serverShown, sizeAmongFacts } from '../../serverShown';
 import { computerUpgrade, upgradeReadings } from '../../upgrade';
 import { useServerOf } from '../../useServerOf';
 import s from './overview.module.css';
@@ -40,8 +40,14 @@ export function Where({ c, usageOn, onUsageOn, rereads, projects, realms, onReal
   const own = useServerOf(c);
   const server = serverShown(c, own);
   const at = serverLabel(c);
+  // Its name or its plan; place and size have lines of their own.
+  const among = serverAmongFacts(c, own);
   const node = routingNode(c);
-  const size = sizeParts(c);
+  // What the computer's row leaves out of a server without a name of its own (place, size) comes from the server itself.
+  const place = serverFragment(listingRules.cityHere(c.server?.city, c.server?.country)) || (among.named ? '' : serverFragment(own?.place)) || at.place;
+  // An older API's technical name may carry a whole id: no name for people.
+  const name = among.name || place || (/[a-f0-9]{24}/i.test(node) ? '' : node);
+  const size = sizeAmongFacts(c, own);
   const disk = diskGbOf(c);
   const running = bucket(c.status) === 'running';
   const cost = useCost(c);
@@ -58,11 +64,10 @@ export function Where({ c, usageOn, onUsageOn, rereads, projects, realms, onReal
     <Area title={t('where.title')} className={s.now ?? ''} action={running ? <TextButton onPress={() => onUsageOn(!usageOn)} aria-expanded={usageOn}>{t(usageOn ? 'where.usage.hide' : 'where.usage')}</TextButton> : null}>
       <FactLines label={t('where.title')} items={[
         // Without a name, a place and a way there is nothing to say about it.
-        ...(server.name || at.place || server.href ? [{ label: t('where.server'), ...(server.href ? { href: server.href, hover: (line: ReactElement) => <ServerHover computer={c.id}>{line}</ServerHover> } : {}),
-          value: <ServerLabel computer={c} place={false} name={server.name || at.place || t('where.title')} whole card="around" /> }] : []),
-        // Its technical name, which the command line, the API and the addresses take.
-        ...(node && node !== server.name ? [{ label: tp('head.serverName'), value: <span className={s.last}><bdi dir="ltr" translate="no">{node}</bdi><CopyButton text={node} size="sm" label={tp('copy.what', { what: tp('head.serverName') })} /></span> }] : []),
-        ...(at.place && at.place !== server.name ? [{ label: t('where.place'), value: at.place }] : []),
+        ...(name || server.href ? [{ label: t('where.server'), ...(server.href ? { href: server.href, hover: (line: ReactElement) => <ServerHover computer={c.id}>{line}</ServerHover> } : {}),
+          value: <ServerLabel computer={c} place={false} name={name || t('where.server')} whole card="around" /> }] : []),
+        // Left out only where the place stands in for the name: a server somebody called "Denver" may be anywhere.
+        ...(place && among.name ? [{ label: t('where.place'), value: place }] : []),
         { label: t('where.size'), value: (
           <span className={s.values}>
             {size.cores !== null ? <span>{coresText(size.cores, size.kind, tp)}</span> : null}
@@ -70,10 +75,13 @@ export function Where({ c, usageOn, onUsageOn, rereads, projects, realms, onReal
             <span className={s.last}>{disk !== null ? tp('create.diskSize', { size: formatStorage(disk) }) : null}<InfoTip text={shares} subject={t('where.title')} /></span>
           </span>
         ) },
-        ...(cost ? [{ label: t('where.price'), value: cost }] : []),
+        // A free server without a name of its own is called "Free": that is its price too.
+        ...(cost && (among.named || serverKindOf(c) !== 'free') ? [{ label: t('where.price'), value: cost }] : []),
         ...(room || upgrade ? [{ label: t('where.space'), value: <span className={s.values}>{room}{upgrade}</span> }] : []),
+        // Its technical name, which the command line, the API and the addresses take.
+        ...(node && node !== name ? [{ label: tp('head.serverName'), hasCopy: true, value: <><bdi dir="ltr" translate="no">{node}</bdi><CopyButton text={node} size="sm" label={tp('copy.what', { what: tp('head.serverName') })} /></> }] : []),
         // Links and buttons of their own: the row itself is no link.
-        { label: tp('fact.project'), value: <span className={s.project}><ProjectFact id={c.project_id} projects={projects} /></span> },
+        { label: tp('fact.project'), hasCopy: true, value: <span className={s.project}><ProjectFact id={c.project_id} projects={projects} /></span> },
         { label: tp('fact.realms'), value: <span className={s.realms}><RealmsLine ids={c.realm_ids ?? []} realms={realms} shown={shown} name={c.name} {...(onRealms ? { onManage: onRealms } : {})} /></span> },
       ]} />
       {usageOn && running ? <UsageLine c={c} rereads={rereads} /> : null}

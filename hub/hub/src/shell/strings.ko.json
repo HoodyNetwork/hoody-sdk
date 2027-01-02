@@ -359,6 +359,8 @@
   "hint.dismiss": "이 팁 닫기",
   "alert.botTitle": "Bot이 내 답을 기다려요",
   "alert.botBody": "Bot을 열어 응답하세요.",
+  "alert.newTitle": "내 Bot이 새 메시지를 보냈어요",
+  "alert.newBody": "Bot을 열어 읽으세요.",
   "alert.body": "Hub를 열어 읽으세요.",
   "alert.many": "새 알림 {{n}}개",
   "alert.manyMore": "새 알림 {{n}}개 이상",

@@ -294,6 +294,12 @@ export const openRun = (p: Place): boolean | 'unreadable' => {
   if (s === 'unreadable') return s;
   return s !== null;
 }
+/** Whether any ask is stored for this script, whatever its realm and owner: for the time before the agent has said whose it is. */
+export const askStoredFor = (compId: string, path: string): boolean => {
+  const all = readScriptAsks();
+  // A stored path is cut at 128 characters (recordOf).
+  return all !== 'unreadable' && all.some((r) => r.compId === compId && r.path === path.slice(0, 128));
+};
 
 /** The answers of asks whose turn may have been sent, with the record each one was derived from: what a claim removes. */
 const via = new WeakMap<AiAnswer, ScriptAsk>();

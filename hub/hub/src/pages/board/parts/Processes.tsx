@@ -1,15 +1,14 @@
 // What runs on the computer of a terminal: a window from the terminal's menu. A press on a row opens it: its command and Stop,
 // Pause or Continue, and Force stop. Stopping asks first; pausing does not, since Continue undoes it.
-import { Button, ConfirmDialog, Dialog, ErrorState, OutcomeBanner, SegmentedControl, Skeleton, TextButton, formatBytes, formatPercent, useDataView, useStrings, type OutcomeLike } from '@kit';
+import { Button, ConfirmDialog, Dialog, ErrorState, OutcomeBanner, SegmentedControl, Skeleton, TextButton, formatBytes, formatPercent, matchesSearch, useStrings, type OutcomeLike } from '@kit';
 import { ListSearch } from '@kit/data/ListSearch';
 import { Rows, ThingRow } from '@kit/look';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { BoardComputer } from '../computers';
 import { sameProcess, useProcessActs, useProcesses, type Process, type ProcessAct } from '../processes';
 import s from './processes.module.css';
 import strings from './processes.strings.en.json';
 
-const NO_COLUMNS: readonly never[] = [];
 /** Rows at first sight; the rest is one press away. */
 const FIRST = 10;
 type Sent = { outcome: string; code?: string };
@@ -30,9 +29,9 @@ function List({ computer, onWatch }: { computer: BoardComputer; onWatch: Watch }
   const t = useStrings(strings);
   const q = useProcesses(computer);
   const acts = useProcessActs();
-  const view = useDataView<Process>({ rows: q.list ?? undefined, columns: NO_COLUMNS, getRowId: (p) => String(p.pid), search: (p) => [p.name, p.command, p.pid], param: 'proc', context: computer.id });
-  // The view keeps its words with the page; this window opens without those of the last time.
-  useEffect(() => { if (view.q) view.setQ(''); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as the window opens
+  // The words belong to this window alone. A table's view would keep them with the address, which a Board that stays loaded
+  // behind another page must not follow.
+  const [find, setFind] = useState('');
   const [by, setBy] = useState<'memory' | 'cpu'>('memory');
   const [all, setAll] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
@@ -75,14 +74,14 @@ function List({ computer, onWatch }: { computer: BoardComputer; onWatch: Watch }
 
   if (q.isPending) return <Skeleton variant="text" rows={8} />;
   if (!q.list) return <ErrorState title={t('unread', { name: computer.name })} onRetry={() => void q.refetch()} size="sm" />;
-  const word = view.q.trim();
+  const word = find.trim();
   // Hoody's own programs come last: they run on every computer, and nothing here stops them.
-  const rows = [...view.matchedRows].sort((a, b) => Number(a.hoody) - Number(b.hoody) || b[by] - a[by]);
+  const rows = q.list.filter((p) => matchesSearch([p.name, p.command, p.pid], find)).sort((a, b) => Number(a.hoody) - Number(b.hoody) || b[by] - a[by]);
   const shown = all || word ? rows : rows.slice(0, FIRST);
   return (
     <>
       <div className={s.tools}>
-        <ListSearch view={view} label={t('find')} size="md" />
+        <ListSearch view={{ q: find, setQ: setFind }} label={t('find')} size="md" />
         <SegmentedControl label={t('by')} value={by} onChange={setBy} items={[{ id: 'memory', label: t('by.memory') }, { id: 'cpu', label: t('by.cpu') }]} />
       </div>
       {said && !asking ? <OutcomeBanner kind={said.kind} {...(said.message ? { title: said.message } : {})} {...(unsure ? { onCheck: () => void check() } : {})} checking={busy} /> : null}

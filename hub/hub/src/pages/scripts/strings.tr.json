@@ -17,6 +17,8 @@
   "move.unsaved": "Önce değişikliklerini kaydet veya at.",
   "move.action": "Yeniden adlandır",
   "move.left": "Hâlâ eski yerinde: {{files}}",
+  "move.nowAt": "Bu betiğin yeni adresi: {{route}}",
+  "move.asked": "Ajana sorduğunuz soru hâlâ burada bekliyor. Betiği yeni yerinde açmadan önce yanıtı okuyun.",
   "title": "Betikler",
   "nav": "Betikler",
   "cmd.open": "Betikleri aç",

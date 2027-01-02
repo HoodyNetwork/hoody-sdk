@@ -334,6 +334,7 @@
   "state.read": "Letto",
   "fold.count": "{{n}} uguali",
   "fold.read": "Segna i {{n}} come letti",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "Questa riga raggruppa {{n}} avvisi con lo stesso contenuto. Questo è il più recente.",
   "fold.showAll": "Mostrali uno per uno",
   "fold.showOne": "Mostra in una sola riga",

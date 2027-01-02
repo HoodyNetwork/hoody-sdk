@@ -14,10 +14,9 @@ import page from './page';
 import { SIGN } from './sign';
 import strings from './strings.en.json';
 
-const { rowOf } = inboxTestkit(kitStrings);
+const { openNotice: detail, rowOf } = inboxTestkit(kitStrings);
 const T = { timeout: 8000 };
 const html = document.documentElement;
-const detail = () => screen.findByRole('region', { name: kitStrings['listDetail.detail'] }, T);
 const open = async (id: string) => {
   await renderPage(page, { state: 'campaign', path: `/notifications?sel=${id}` });
   return detail();
@@ -33,11 +32,12 @@ afterEach(() => {
 });
 
 describe('the picture', () => {
-  it('no picture while browsing: the list draws none, and its row leads with the notice\'s own words', async () => {
+  it('no picture while browsing: the list draws none, and its row has the notice\'s own words', async () => {
     await renderPage(page, { state: 'campaign', path: '/notifications' });
     const row = await rowOf(CAMPAIGN.both);
-    expect(within(row).getByText('Follow @Hoody_AI')).toBeInTheDocument();
-    expect(document.querySelectorAll('img')).toHaveLength(0);
+    expect(within(row).getByText(/^Follow @Hoody_AI for new releases/)).toBeInTheDocument();
+    // The reading pane beside it shows the newest notice by itself, and that one's picture with it.
+    expect(screen.getByRole('table').querySelectorAll('img')).toHaveLength(0);
   });
 
   it('news in the list has Hoody\'s H in front of it, and no other kind has that sign', async () => {

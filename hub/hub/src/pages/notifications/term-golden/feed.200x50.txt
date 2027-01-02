@@ -1,0 +1,50 @@
+ ▐━┓ HOODY HUB                                                                                                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 12   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ┌ Needs you ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+   Servers             │  │ Deploy the staging site                                                                                                                                                   │
+   Programs            │  │ Find out why the game server stutters                                                                                                                                     │
+   VMs                 │  └───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+   Scripts             │  / Search                        Filters ▾                                                  16 notices  [Show oldest first]  [Mark all read (12)]  [↻ Refresh]  View options ▾
+   Logs                │
+ Apps                  │  ▾ Needs you · 2                                                                                                                                                             █
+ Browsers              │  ▌•    Computer failed                                                                                                                     14 minutes ago  [Open Computers] ⋯█
+ Files                 │        ✗ Error  ember on fra-7 stopped working. Try restarting it from Computers in the Hub.                                                                                 █
+ Notes                 │                                                                                                                                                                              █
+ Email               3 │   •    Notice about one of your servers                                                                                                    1 hour ago     [Read the notice] ⋯█
+ Web addresses         │        ◆ Warning  You received a notice about one of your servers.                                                                                                           █
+   Tunnels             │                                                                                                                                                                              █
+ Board                 │  ▾ Today · 3                                                                                                                                                                 █
+ Account & help        │   •    Hoody SDK and CLI 1.0.2                                                                                                             22 minutes ago   [Release notes] ⋯█
+   Billing             │         From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command and the Hub in one package.                                                       █
+   Keys and tokens     │                                                                                                                                                                              █
+   API                 │   •    API token created                                                                                                                   26 minutes ago     [Review keys] ⋯█
+   Vault               │         Security    3 alike   A new API token "ci-deploy" was created on your account. If you didn't make this change, revoke it right away under Keys and tokens in the Hub.█
+   Referrals           │        Request came from 192.0.2.x.                                                                                                                                          █
+   Guide               │                                                                                                                                                                              █
+   Support           2 │   •    Two-factor authentication enabled                                                                                                   41 minutes ago    [Open Account] ⋯█
+▌  Notifications    16 │         Security   Two-factor authentication is now active on your account.                                                                                                  █
+                       │                                                                                                                                                                              █
+                       │  ▾ Earlier this week · 4                                                                                                                                                     █
+                       │   •    Payment received                                                                                                                    1 day ago          [Open wallet] ⋯█
+                       │        Your payment of $50.00 was added to your wallet. Your balance is now $84.50.                                                                                          █
+                       │                                                                                                                                                                              █
+                       │   •    Support reply                                                                                                                       2 days ago        [Open Support] ⋯█
+                       │        You have a new reply in a support ticket.                                                                                                                             █
+                       │                                                                                                                                                                              █
+                       │   •    Paid server renewed                                                                                                                 3 days ago        [Open Billing] ⋯█
+                       │        Your paid server on n12 was renewed for 1 month. $12.00 was charged to your wallet.                                                                                   █
+                       │                                                                                                                                                                              █
+                       │   •    Computer 'dune' is now running                                                                                                      4 days ago      [Open Computers] ⋯░
+                       │        Your computer 'dune' in project 'Experiments' has successfully started and is now running.                                                                            ░
+                       │                                                                                                                                                                              ░
+                       │  ▾ Earlier · 5                                                                                                                                                               ░
+                       │   •    Added to project                                                                                                                    12 days ago      [Open Projects] ⋯░
+ Plans                 │        You've been added to project "Acme staging" with editor access.                                                                                                       ░
+ + Rent servers        │                                                                                                                                                                              ░
+                       │        Support reply                                                                                                                       20 days ago         [Open Support]░
+hub.example.test       │  New notices appear here and are counted beside Notifications in the sidebar.                                                                [How it works] [Dismiss this tip]
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

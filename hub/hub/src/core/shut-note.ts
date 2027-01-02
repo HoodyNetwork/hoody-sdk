@@ -139,8 +139,13 @@ export function noteRulesWrite(method: string, path: string, params: Readonly<Re
 export const refusalOf = (id: string): Refusal | undefined => refusals.get(id);
 export const refusedComputers = (): ReadonlyMap<string, Refusal> => refusals;
 export const scopeOf = (id: string): ShutWhere | 'none' | undefined => scopes.get(id);
-/** Rules were saved: the row's word about these computers is old (`none given`: about all of them). */
-export function dropScopes(ids?: readonly string[]): void { if (ids) for (const id of ids) scopes.delete(id); else scopes.clear(); }
+/** Rules were saved: the row's word about these computers is old (`none given`: about all of them), and so is a silence that still
+ *  waits for it. `project`: the rules were those of this project, which hold for its silent computers too. */
+export function dropScopes(ids?: readonly string[], project?: string): void {
+  if (!ids) { scopes.clear(); early.clear(); return; }
+  for (const id of ids) { scopes.delete(id); early.delete(id); }
+  if (project !== undefined) for (const [id, by] of [...early]) if ([...by.values()].some((t) => t.project.id === project)) early.delete(id);
+}
 /** Told after each change; true when the notes of another account went. */
 export function onShutNotes(fn: (newAccount: boolean) => void): () => void {
   listeners.add(fn);

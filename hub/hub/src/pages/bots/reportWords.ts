@@ -23,7 +23,7 @@ export interface ReportWords {
   /** The part's title. */
   title: string;
   /** The mark at a Bot. */
-  mark: (failed: boolean) => string;
+  mark: (report: Pick<BotReport, 'failed' | 'message'>) => string;
   /** All of them in one line. */
   line: (rows: readonly UnseenReport[]) => string;
   /** The way to one Bot's chat. */
@@ -34,7 +34,8 @@ export function useReportWords(): ReportWords {
   const t = useStrings(strings);
   return {
     title: t('title'),
-    mark: (failed) => t(failed ? 'failed' : 'new'),
+    // A message that says why an answer did not come is no run: its own words tell it.
+    mark: (r) => t(r.message ? 'message' : r.failed ? 'failed' : 'new'),
     line: (rows) => {
       const [one] = rows;
       if (!one) return '';

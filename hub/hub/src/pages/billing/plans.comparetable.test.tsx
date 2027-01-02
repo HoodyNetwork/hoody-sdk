@@ -193,8 +193,8 @@ describe('the Compare plans table', () => {
     // The names only: no "N locations" count line above them.
     expect(regions[1]).not.toMatch(/\d+ locations?|regionsCount/);
     // Each line holds its flag and name together (regionLine): the kit's en space with a word joiner after the flag,
-    // no-break spaces inside the name.
-    expect(regions[1]).toContain('🇩🇪\u2002\u2060Frankfurt,\u00a0Germany');
+    // ordinary spaces inside the name.
+    expect(regions[1]).toContain('🇩🇪\u2002\u2060Frankfurt, Germany');
     expect(regions[1]).toContain('🇸🇬\u2002\u2060Singapore');
     // A location with no room for the plan now is not named.
     expect(regions[1]).not.toContain('New');
@@ -203,14 +203,14 @@ describe('the Compare plans table', () => {
     expect(regions.at(-1)).toBe(`${strings['story.where_other'].replace('{{count}}', String(countries))}${strings['plans.regionsBare']}`);
   });
 
-  it('the locations: one line per place, no separator, and said once across the plans that have the same', async () => {
+  it('the locations: one line per place, no separator, under each plan that has them', async () => {
     await renderPage(page, { state: 'many', path: TABLE });
     const tb = await table();
     await waitFor(() => expect(row(tb, strings['plans.regions'])[1]).toContain('Frankfurt'));
     const cells = [...tb.querySelector('tr[data-row-id="regions"]')!.querySelectorAll('td')];
-    // Label, one cell over both plans, Bare metal: the places stand in the table once.
-    expect(cells.map((c) => c.colSpan)).toEqual([1, 2, 1]);
-    expect(tb.textContent?.match(/Frankfurt/g)).toHaveLength(1);
+    // Label, both plans, Bare metal: a list reaching over two columns left the second looking empty.
+    expect(cells.map((c) => c.colSpan)).toEqual([1, 1, 1, 1]);
+    expect(cells[2]!.textContent).toBe(cells[1]!.textContent);
     const lines = [...cells[1]!.firstElementChild!.children].map((l) => l.textContent ?? '');
     expect(lines).toHaveLength(3);
     for (const l of lines) expect(l).not.toContain('·');

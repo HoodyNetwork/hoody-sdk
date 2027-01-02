@@ -328,6 +328,26 @@ describe('SshForm: an unknown connect is tried again on its own number only', ()
     expect(posts[posts.length - 1]).not.toBe(first);
   });
 
+  it('another computer stands first in the list by the second try: it still goes from the computer of the first', async () => {
+    const user = userEvent.setup();
+    const v = render(<SshForm computers={[computer]} failed={false} onRetry={vi.fn()} taken={() => []} onPick={vi.fn()} onBack={vi.fn()} />);
+    await fill(user);
+    await user.click(await screen.findByRole('button', { name: /Check again/ }));
+    await screen.findByText(/but the first try may still land/);
+    v.rerender(<SshForm computers={[alpha, computer]} failed={false} onRetry={vi.fn()} taken={() => []} onPick={vi.fn()} onBack={vi.fn()} />);
+    expect(picked()).toContain('atlas');
+    // A list that is not whole leaves it out: it may still run, so nothing goes from another one.
+    v.rerender(<SshForm computers={[alpha]} complete={false} failed={false} onRetry={vi.fn()} taken={() => []} onPick={vi.fn()} onBack={vi.fn()} />);
+    expect(picked()).not.toContain('alpha');
+    expect(screen.getByText(GONE)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    v.rerender(<SshForm computers={[alpha, computer]} failed={false} onRetry={vi.fn()} taken={() => []} onPick={vi.fn()} onBack={vi.fn()} />);
+    expect(posts).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(posts).toHaveLength(2));
+    expect(posts[1]).toBe(posts[0]);
+  });
+
   it('a form opened while the first create is still unanswered joins it: no second number, and its answer reaches the new form', async () => {
     const user = userEvent.setup();
     let release: (a: FixtureAnswer) => void = () => undefined;

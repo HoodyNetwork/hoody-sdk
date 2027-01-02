@@ -215,7 +215,7 @@ export function useLoginStart() {
   return { ...runner, clear, leftover };
 }
 
-/** The device login's wait: held per computer until a status read shows a new account, or Stop waiting. */
+/** The device login's wait: held per computer until the person says a new account in the list is theirs, or Stop waiting. */
 export function useLogin(at: GitHubAt | null) {
   const m = source.useMutation<{ login: string; key: string }, LoginVars>('login');
   const computer = at?.target.container.id ?? '';
@@ -434,7 +434,7 @@ export function useDeviceLogin(at: GitHubAt) {
   /** What an ended login showed goes (the other way is used next). */
   const { reset: loginReset } = login;
   const forget = useCallback(() => { setLinked(null); setBad(false); clear(); loginReset(); }, [clear, loginReset]);
-  return { start, login, shown, bad, linked, begin, holdsCode, forget };
+  return { start, login, shown, bad, linked, setLinked, begin, holdsCode, forget };
 }
 
 /** One login with a token made at GitHub: sent once, linked when it answers. `send` puts the token behind a one-shot handle
@@ -486,7 +486,7 @@ export function useTokenLogin(at: GitHubAt) {
   }, [at, run]);
   const send = useCallback((token: string, activate: boolean, before: string[]): Promise<void> => post(stash(token), activate, before), [post]);
   // inFlight: a token of this place is out, this mount's or one sent before the page was left.
-  return { ...runner, linked, send, forget: useCallback(() => setLinked(null), []), inFlight: (waitsOut.get(tokenPlace(placeOf(at))) ?? 0) > 0 };
+  return { ...runner, linked, setLinked, send, forget: useCallback(() => setLinked(null), []), inFlight: (waitsOut.get(tokenPlace(placeOf(at))) ?? 0) > 0 };
 }
 
 /** Switching the account in use on this computer. */

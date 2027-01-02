@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { commerce, errorInfo } from '@core';
+import { shownId } from '@core/ctx';
 import { errorText } from '@kit';
 import { endResume, useResumeLive } from './data';
 import { ADD, PAY, lineOf } from './order/order.testing';
@@ -360,6 +361,13 @@ async function openMarket(kind: 'rent' | 'reserve') {
   return { dialog, confirm };
 }
 
+/** The note Add funds leaves for the machine, of the account the page shows: another's would be dropped as it is read. */
+const keepMachine = () => {
+  const owner = shownId();
+  expect(owner).toBeTruthy();
+  commerce.setMarketResume({ owner, live: () => true } as never, { kind: 'offer', id: 'mkt_sin_m' }, '30');
+};
+
 async function send(dialog: HTMLElement, confirm: HTMLElement) {
   // Confirm is drawn, disabled, before the review: the box comes with the review. While the box is unticked Confirm is
   // the reasoned one (no action); ticking it draws the real Confirm in its place, so the button is read again by name.
@@ -523,7 +531,7 @@ describe('after a completed purchase', () => {
   it('drops the note that led back to it after Add funds', async () => {
     const { dialog, confirm } = await openMarket('reserve');
     // After the page is up: opening it boots core, which clears the note.
-    commerce.setMarketResume({ kind: 'offer', id: 'mkt_sin_m' }, '30');
+    keepMachine();
     await send(dialog, confirm);
     await push({ state: 'posting' });
     expect(commerce.marketResume()).not.toBeNull();
@@ -533,7 +541,7 @@ describe('after a completed purchase', () => {
 
   it('what the "payment received" band read of that note goes too, so it never offers a purchase that is done', async () => {
     await openMarket('reserve');
-    commerce.setMarketResume({ kind: 'offer', id: 'mkt_sin_m' }, '30');
+    keepMachine();
     const { result } = renderHook(() => useResumeLive());
     // With the machine and its days, so "Finish the order" opens that very order again.
     const note = { kind: 'market', offer: true, item: 'mkt_sin_m', days: 30 };

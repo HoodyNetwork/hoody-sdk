@@ -74,6 +74,7 @@ vi.mock('./data', async (orig) => {
     },
     resumeRegion: (family: string | null) => (family === 'fam-plus' ? fx.resume : null),
     forgetResumeRegion: () => { fx.forgot += 1; fx.resume = null; },
+    takeResumeRegion: () => { fx.forgot += 1; fx.resume = null; },
     usePlanRegions: (planId: string | null) => {
       fx.regionsPlan.push(planId);
       return { data: fx.regionsError ? undefined : fx.regions, isPending: false, isFetching: fx.regionsFetching, isError: fx.regionsError, error: fx.regionsError ? new Error('x') : null, refetch: fx.regionsRefetch };
@@ -83,8 +84,9 @@ vi.mock('./data', async (orig) => {
 
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(v[k]));
 const last = () => fx.made[fx.made.length - 1]!;
+let router: Awaited<ReturnType<typeof renderPage>>['router'] | undefined;
 async function openBuy() {
-  await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' });
+  ({ router } = await renderPage(page, { path: '/billing?checkout=buy&plan=fam-plus' }));
   const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
   await within(dialog).findByRole('checkbox', undefined, { timeout: 20000 });
   return dialog;
@@ -361,6 +363,8 @@ describe('the live checkout and the chosen location', () => {
     await waitFor(() => expect(last().target.region).toBe('fi-hel'));
     await waitFor(() => expect(placeNow(dialog)).toBe('Helsinki'));
     await waitFor(() => expect(within(dialog).getByRole('checkbox')).toBeChecked());
+    // The address says it too, so a reload opens the same place.
+    await waitFor(() => expect(router!.state.location.search).toMatchObject({ region: 'fi-hel' }));
     expect(fx.forgot).toBe(1);
     expect(within(dialog).queryByText(strings['loc.reset'])).toBeNull();
   });
@@ -406,9 +410,11 @@ describe('the live checkout and the chosen location', () => {
     expect(fx.made.every((m) => !('region' in m.target))).toBe(true);
   });
 
-  it('a checkout link never carries a location (the continuation record does, in core)', async () => {
+  it('a checkout link carries a location only when it is given one, and only to buy', async () => {
     const { links } = await import('./links');
     expect(JSON.stringify(links.checkout('buy', { plan: 'fam-plus' }))).not.toMatch(/region|fi-hel/);
+    expect(JSON.stringify(links.checkout('buy', { plan: 'fam-plus', region: 'fi-hel' }))).toMatch(/fi-hel/);
+    expect(JSON.stringify(links.checkout('upgrade', { plan: 'fam-plus', region: 'fi-hel' }))).not.toMatch(/fi-hel/);
   });
 
   it('a refused location: ONE band (warn) says it, the focus is on the refused place in Location, which adds no line of its own, never "will be in"', async () => {

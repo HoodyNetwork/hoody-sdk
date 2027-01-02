@@ -165,6 +165,7 @@
   "pick.open": "Sfoglia cartelle",
   "snap.partialOld": "Nell'elenco mostrato mancavano già gli snapshot che non era stato possibile leggere.",
   "err.SNAPSHOT_REPLACED": "Questo nome ora appartiene a un altro snapshot (quello che avevi scelto è stato sostituito), quindi non è stato fatto nulla. Scegli di nuovo dall'elenco.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "Lo snapshot è stato ripristinato, ma il computer è spento. Avvialo e non ripetere il ripristino.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Questo computer è stato spostato su un altro server mentre si preparava la richiesta, quindi non è stato fatto nulla. Riprova.",
   "held.restoreOvertaken": "L'ultimo ripristino registrato del computer è un altro. Se un ripristino successivo ha sostituito il record di questo, qui non è possibile confermare questo ripristino: controlla il computer, poi smetti di seguire l'operazione.",
   "glance.kept.room_one": "Posto per {{count}} altro",

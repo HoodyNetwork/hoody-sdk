@@ -12,9 +12,14 @@ const PAGES = path.resolve(__dirname, '../pages');
 const NOT_FOR_KEPT = ['SecretInput', 'SecretField', 'OtpField', 'SshKeyHelp', 'type="password"', "type: 'password'", 'useWipeOn', 'useDataView', 'useDrawerParam'];
 // The kit's done flash (useDoneFlash: FormFooter, OutcomeSlot, SettingRow, SettingGroup rows) is safe on a kept page: a
 // show runs its effect again for the same outcome and shows only the time left (kit/forms/doneflash.keep.test.tsx).
-// One exception: the Board's browser form wipes its proxy password itself when the kept Board
-// hides (an effect cleanup), proven by pages/board/parts/BrowserForm.test.tsx "a kept Board hidden and shown again".
-const KEPT_EXCEPTIONS: Record<string, readonly string[]> = { 'board/parts/BrowserForm.tsx': ['SecretInput'] };
+// Two exceptions, both forms of the Board whose secrets go when the kept Board hides (an effect cleanup):
+//   - the browser form wipes its proxy password itself, proven by pages/board/parts/BrowserForm.test.tsx "a kept Board hidden and
+//     shown again";
+//   - Connect over SSH: SshSignIn.tsx draws the fields, SshForm.tsx holds the password and the private key and wipes both with
+//     useWipeOn, which counts being hidden as being left, so also the one whose field is out of view. By the same signal
+//     SshSignIn.tsx drops a key file that is still being read. Proven by
+//     pages/board/parts/keep.hidden.test.tsx "what was typed to sign in over SSH".
+const KEPT_EXCEPTIONS: Record<string, readonly string[]> = { 'board/parts/BrowserForm.tsx': ['SecretInput'], 'board/parts/SshSignIn.tsx': ['SecretInput', 'useWipeOn'],'board/parts/SshForm.tsx': ['useWipeOn'] };
 
 // The kit's QR button wipes a shown secret on a route change (useWipeOn): a kept page may show only a QR that is not
 // one (`secret={false}`, a link meant to be shared).

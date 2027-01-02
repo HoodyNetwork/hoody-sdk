@@ -26,7 +26,6 @@
   overflow: hidden auto;
   border-inline-end: 1px solid var(--pk-line);
   background: var(--pk-quiet);
-  scrollbar-width: thin;
 }
 
 .places .place {
@@ -105,8 +104,6 @@
   overflow: hidden auto;
   overscroll-behavior: contain;
   scroll-padding-block: var(--sp-2);
-  scrollbar-width: thin;
-  scrollbar-color: var(--pk-edge) transparent;
 }
 
 .list[hidden] { display: none; }

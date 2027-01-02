@@ -51,11 +51,14 @@ const TOKEN_RULES: Readonly<Record<string, string>> = {
 };
 // The rules that name a value before it, pinned by value: swapping one for a new token family written
 // with flags keeps the count and fails here. A change is a decision: read the new rule, then pin the new digest.
-const NAMED_RULES = 26;
+const NAMED_RULES = 35;
 // Last read: the three rules written from the shared key stems (a JSON number under a quoted credential key, the same
 // inside a JSON string, and a YAML block scalar under a credential key). Each names the key before the value: not a
-// token family, no row above.
-const NAMED_DIGEST = '9d246cb9e9d74b9c88609a3eb4c8efe935cfb4d0ca1d701068ebede2609cf6bc';
+// token family, no row above. Then the nine of LATER, for a credential as an answer writes it (a bold or code key, a row of
+// a table, a code block or a YAML block below the key): each names the key before the value too. Two older ones (a YAML
+// `name:` with its `value:` below) are only written from the shared stems now, the same by value.
+// A rule is read here up to its first joined piece; pages/logs/scrub.test.ts pins the finished patterns.
+const NAMED_DIGEST = '7e0b8d2eeba732ec9d64dc4377a44f210afeae8db78172f7a52e4d28ba4b2912';
 const PEM_SOURCE = '(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\\z)';
 
 const LOGS = readFileSync(join(__dirname, '../../pages/logs/scrub.ts'), 'utf8');

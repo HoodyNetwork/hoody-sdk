@@ -21,7 +21,9 @@ export { botShape } from './botShape';
 // The type-or-browse path rule: a page that maps PathField's text to a path reads "outside" the same way.
 export { pathSplit } from './forms/pathPick';
 // An agent's timer that runs once: what its entry and its own file say (Schedules, the approval card).
-export { onceState, onceTime, onceTimer, type OnceState } from './onceTimer';
+export { onceByClock, onceState, onceTime, onceTimer, type OnceState } from './onceTimer';
+// A repeating one whose cron line can name more times than it has: what the agent or its own file says (Schedules, a computer's Overview).
+export { lineHolds, ownRun, ruleOf, timerConfOf, timerFileAsk, timerSaysOf, unsureTimer, type TimerSays } from './repeatTimer';
 // The cron preset model: the Schedules editor and a script's schedule read the same functions.
 // A schedule in words, for every page: the rhythm, on the reader's clock.
 export { cronText, type CronClock } from './cronWords';

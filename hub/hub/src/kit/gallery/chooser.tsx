@@ -1,6 +1,7 @@
 // The composed model chooser in the gallery (/_kit?tab=chooser&ch=<state>): one state per page, so hub:shots --kit
 // frames each one (the setup step for an API key, ChatGPT sign-in, OpenRouter sign-in and an endpoint key,
-// then the attempt confirming, couldn't confirm, and still needs setup). The computer is a sample: its reads and its
+// then the attempt confirming, couldn't confirm, and still needs setup). ChatGPT's page shows the sign-in by code alone,
+// too. The computer is a sample: its reads and its
 // provider calls are local fakes that answer from this file, so nothing is sent and every key typed here is dropped.
 import { providers, type ComputerRow, type Target } from '@core';
 import { useMemo, useState } from 'react';
@@ -8,7 +9,9 @@ import { Button } from '../controls/Button';
 import { Panel } from '../layouts/Layouts';
 import { Row, Stack } from '../layouts/Stack';
 import { useSearchParam } from '../nav';
+import { CodeStep } from '../pickers/CodeStep';
 import { ModelChooser } from '../pickers/ModelChooser';
+import setupStrings from '../pickers/ProviderSetup.strings.en.json';
 import { useModelCatalogue, type CatalogueReads } from '../pickers/useModelCatalogue';
 import { useStrings } from '../strings';
 import strings from './chooser.strings.en.json';
@@ -87,7 +90,38 @@ export default function ChooserTab() {
       </Panel>
       {/* A new key per state: each state starts from a computer nothing was saved on. */}
       <Sample key={state} state={state} />
+      {state === 'chatgpt' && <CodeSample />}
     </Stack>
+  );
+}
+
+/** The sign-in by code alone, without the chooser around it. Its job waits until it is cancelled; Back starts afresh. */
+function CodeSample() {
+  const words = useStrings(setupStrings);
+  const [round, setRound] = useState(0);
+  const env = useMemo(() => providers.browserEnv(() => true), []);
+  const api = useMemo(
+    () =>
+      ({
+        auth: () => Promise.resolve(ok({ auth: { ready: false } })),
+        oauthStart: () => Promise.resolve(ok({ job_id: 'gallery-code', user_code: 'ABCD-1234', verification_uri: SIGNIN_GPT })),
+        oauthPoll: () => Promise.resolve(ok({ state: 'pending' })),
+        oauthCancel: () => Promise.resolve(ok({ state: 'cancelled' })),
+      }) as unknown as providers.ProvidersApi,
+    [],
+  );
+  const again = () => setRound((n) => n + 1);
+  return (
+    <CodeStep
+      key={round}
+      api={api}
+      env={env}
+      provider="openai"
+      name="ChatGPT"
+      t={(key) => words(key === 'gpt.gives' ? 'ps.how.gpt' : key)}
+      onSigned={again}
+      onBack={again}
+    />
   );
 }
 

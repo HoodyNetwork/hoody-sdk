@@ -4,10 +4,11 @@
 // answer never sent again, "signed in" only from the job's own end) lives in the kit component.
 import { OpenRouterSetup } from '@kit';
 import { errorText } from '../words';
-import { useAi } from './ctx';
+import { useAi, useStepApi } from './ctx';
 
 export function OpenRouterStep({ onSigned, onBack }: { onSigned: () => void; onBack: () => void }) {
-  const { api, env, reload } = useAi();
+  const { env, reload } = useAi();
+  const api = useStepApi();
   return (
     <OpenRouterSetup
       api={api}

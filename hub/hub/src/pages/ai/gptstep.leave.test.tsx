@@ -1,8 +1,8 @@
 // The AI page's ChatGPT step, left while its job runs, reads its cancel's
-// answer, as the kit's ChatGptSetup does. Neither the cancel nor the job's end known: the unknown-outcome toast, whose Check
+// answer, as the kit's ChatGptSetup does (one step for both: kit/pickers/CodeStep). Neither the cancel nor the job's end known: the unknown-outcome toast, whose Check
 // again only reads the job's end. A sign-in that won the race re-reads the page, so it shows connected without a reload.
 // Nothing once the scope the step ran in (account, realm, computer) ended.
-import type * as Kit from '@kit';
+import type * as ToastModule from '@kit/states/Toast';
 import type { providers } from '@core';
 import { setTarget, snapshot } from '@core/ctx';
 import { boot } from '@core/test/env';
@@ -15,8 +15,8 @@ import strings from './strings.en.json';
 
 type Shown = { title: string; body?: string; tone?: string; action?: { label: string; onAction: () => unknown } };
 const toasts = vi.hoisted(() => ({ shown: [] as Array<{ id: string; c: Shown }>, closed: [] as string[] }));
-vi.mock('@kit', async (orig) => ({
-  ...(await orig<typeof Kit>()),
+vi.mock('@kit/states/Toast', async (orig) => ({
+  ...(await orig<typeof ToastModule>()),
   showToast: (c: Shown) => {
     const id = `t${toasts.shown.length + 1}`;
     toasts.shown.push({ id, c });
@@ -157,6 +157,21 @@ describe('AI: leaving the ChatGPT step reads its cancel', () => {
     act(() => setTarget(other(first)));
     await tick();
     expect(toasts.closed).toEqual([toasts.shown[0]!.id]);
+    act(() => setTarget(first));
+  });
+
+  it("left by choosing another computer: the cancel goes out on the step's own calls, never the page's", async () => {
+    const first = snapshot().target;
+    const page = agent(ok({ state: 'cancelled' }));
+    const own = agent(ok({ state: 'cancelled' }));
+    const stepOn = vi.fn((_ctx: { target: unknown }) => own.api);
+    const s = await step({ ...page.api, stepOn } as unknown as Api);
+    expect(stepOn.mock.calls.map(([c]) => c.target)).toEqual([first]);
+    act(() => setTarget(other(first)));
+    s.view.unmount();
+    await tick();
+    expect([own.st.starts, own.st.cancels]).toEqual([1, 1]);
+    expect([page.st.starts, page.st.polls, page.st.cancels]).toEqual([0, 0, 0]);
     act(() => setTarget(first));
   });
 });

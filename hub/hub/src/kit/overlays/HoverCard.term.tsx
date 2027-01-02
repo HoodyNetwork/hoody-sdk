@@ -12,5 +12,11 @@ export const endHoverCard: typeof Web.endHoverCard = () => {};
 /** Terminal HoverCardBody — nothing: no card is ever opened. */
 export const HoverCardBody: typeof Web.HoverCardBody = () => <></>;
 
+/** Terminal HoverWords — nothing: no control there is described by a card. */
+export const HoverWords: typeof Web.HoverWords = () => <></>;
+
+/** Terminal HoverFigure — nothing, as the card it stands on. */
+export const HoverFigure: typeof Web.HoverFigure = () => <></>;
+
 /** Terminal HoverFacts — nothing, as the card they stand on. */
 export const HoverFacts: typeof Web.HoverFacts = () => <></>;

@@ -472,6 +472,8 @@
   "dis.confirm.signin": "Sign out",
   "dis.confirm.endpoint": "Delete endpoint",
   "dis.stops": "Anything using this account stops working.",
+  "dis.accounts": "All {{provider}} accounts signed in on this computer are signed out ({{n}}).",
+  "dis.accountsAll": "Every {{provider}} account signed in on this computer is signed out.",
   "dis.helper": "Your AI helper uses this account.",
   "dis.bots_one": "{{count}} Bot uses this account.",
   "dis.bots_other": "{{count}} Bots use this account.",

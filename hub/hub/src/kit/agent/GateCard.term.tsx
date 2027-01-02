@@ -45,6 +45,8 @@ import { liftWhy, programOf, whyOf } from './gateWhy';
 import { partRuns } from './fileRuns';
 import { FoldsContext, foldCounts, foldKey, useFoldReport, useFolds } from './folds';
 import { GATE_ARM, gateArmed } from './gateArm';
+import { onceDrawn } from '../../term/prim/drawn';
+import { useRenderer } from '../../term/prim/engine';
 import { GATE_SEND } from './gateSend';
 import { GateAskedContext } from './gateBring';
 import { typedAnswers } from './notUsed';
@@ -174,15 +176,28 @@ function CardButton({ label, keyHint, busy, waiting, disabled, closed, primary, 
   label: string; keyHint?: string; busy?: boolean; waiting?: boolean; disabled?: boolean; closed?: boolean; primary?: boolean; onPress: (by: By) => void; onKey?: (k: Key, early: boolean) => boolean; onLeave?: () => void;
 }): ReactElement {
   const off = !!disabled || !!busy;
-  const fc = useFocusControl();
+  const renderer = useRenderer();
   const drawn = useRef(false);
-  const early = (): boolean => !drawn.current && !fc.clicked();
+  const has = useRef(false);
+  const callOff = useRef<(() => void) | null>(null);
+  const focusSeen = useCallback((on: boolean): void => {
+    callOff.current?.();
+    has.current = on;
+    drawn.current = false;
+    callOff.current = on ? onceDrawn(renderer, () => { drawn.current = true; }) : null;
+  }, [renderer]);
+  // A page that is hidden and shown again is drawn again: what was called off with it is waited for anew.
+  useEffect(() => {
+    if (has.current && !drawn.current) focusSeen(true);
+    return () => callOff.current?.();
+  }, [focusSeen]);
+  const early = (): boolean => !drawn.current;
   return (
     <Pressable
       // An answer to a waiting request: the keyboard never lands here by itself (a focus handed on from a removed control).
       guarded
       disabled={!!disabled}
-      onFocusChange={(on) => { drawn.current = on; if (!on) onLeave?.(); }}
+      onFocusChange={(on) => { focusSeen(on); if (!on) onLeave?.(); }}
       onPress={(at) => { if (!off) onPress(at ? 'click' : early() ? 'early' : 'key'); }}
       onKey={onKey ? (k) => onKey(k, early()) : undefined}
       sem={{ name: label, disabled: !!disabled, busy: !!busy }}
@@ -287,8 +302,9 @@ function AnswerNote({ holding, reach, t }: { holding: boolean; reach: boolean; t
 }
 
 interface Arm { armed: () => boolean; holding: boolean; next: boolean; text: () => void }
-/** When the card first drew, or could be decided again (`shut` ended), and whether it takes presses yet; re-renders once when the
- *  window ends. `text`: something was typed at the card, or a key it refused came, so the window starts again, GATE_ARM.textMs long.
+/** When the card was first drawn, or could be decided again (`shut` ended) and was drawn so, and whether it takes presses yet; re-renders
+ *  once when the window ends. Until that frame is on the screen no press counts, however long a slow machine takes for it. `text`:
+ *  something was typed at the card, or a key it refused came, so the window starts again, GATE_ARM.textMs long.
  *  `next`: the card has just taken the place of another request and its first window, GATE_ARM.nextMs long, still lasts: its answers
  *  look closed, and a click does not count either. */
 function useArm(shut: boolean, facts?: RefObject<Facts>): Arm {
@@ -297,6 +313,22 @@ function useArm(shut: boolean, facts?: RefObject<Facts>): Arm {
   const [next, setNext] = useState(false);
   /** It follows another request and has not been open yet. */
   const following = useRef(false);
+  const renderer = useRenderer();
+  /** What the window starts with is not on the screen yet: no press counts. */
+  const undrawn = useRef(true);
+  const callOff = useRef<(() => void) | null>(null);
+  /** The window starts with the next frame, and lasts `more` ms longer than GATE_ARM.ms. */
+  const fromFrame = useCallback((more: number): void => {
+    callOff.current?.();
+    undrawn.current = true;
+    callOff.current = onceDrawn(renderer, () => {
+      undrawn.current = false;
+      since.current = Math.max(since.current, GATE_ARM.now() + more);
+      setHolding(!gateArmed(since.current));
+    });
+  }, [renderer]);
+  // Before the two below, which may start it again with a longer one.
+  useLayoutEffect(() => { fromFrame(0); return () => callOff.current?.(); }, [fromFrame]);
   // Asked once the other card is out of the page, before anything is drawn. One that stood beside it already is told (OpenCard).
   useLayoutEffect(() => {
     if (!facts) return;
@@ -305,15 +337,17 @@ function useArm(shut: boolean, facts?: RefObject<Facts>): Arm {
       if (GATE_ARM.nextMs <= GATE_ARM.ms) {
         since.current = Math.max(since.current, GATE_ARM.now());
         setHolding(!gateArmed(since.current));
+        fromFrame(0);
         return;
       }
       since.current = Math.max(since.current, GATE_ARM.now() + GATE_ARM.nextMs - GATE_ARM.ms);
       setHolding(true);
       setNext(true);
+      fromFrame(GATE_ARM.nextMs - GATE_ARM.ms);
     };
     facts.current.follow = follow;
     if (followsOne(facts.current.request)) follow();
-  }, [facts]);
+  }, [facts, fromFrame]);
   useEffect(() => { if (!holding) setNext(false); }, [holding]);
   const was = useRef(shut);
   useLayoutEffect(() => {
@@ -321,16 +355,16 @@ function useArm(shut: boolean, facts?: RefObject<Facts>): Arm {
     if (was.current && !shut) {
       // A next request whose conversation was still opening: nobody could see its answers before, so its whole moment starts here.
       if (following.current && facts) facts.current.follow();
-      else { since.current = Math.max(since.current, GATE_ARM.now()); setHolding(!gateArmed(since.current)); }
+      else { since.current = Math.max(since.current, GATE_ARM.now()); setHolding(!gateArmed(since.current)); fromFrame(0); }
     }
     was.current = shut;
-  }, [shut, facts]);
+  }, [shut, facts, fromFrame]);
   useEffect(() => {
     if (!holding) return undefined;
     let id: ReturnType<typeof setTimeout> | undefined;
     // Asked again when the time is up: letters typed meanwhile moved the end.
     const look = (): void => {
-      const left = GATE_ARM.ms - (GATE_ARM.now() - since.current);
+      const left = undrawn.current ? GATE_ARM.ms : GATE_ARM.ms - (GATE_ARM.now() - since.current);
       if (left > 0) id = setTimeout(look, left);
       else setHolding(false);
     };
@@ -344,7 +378,7 @@ function useArm(shut: boolean, facts?: RefObject<Facts>): Arm {
   }, []);
   // Could be answered at some time: a card that comes after it follows it.
   useEffect(() => { if (facts && !holding && !shut) { facts.current.open = true; following.current = false; } }, [facts, holding, shut]);
-  return { armed: () => gateArmed(since.current), holding, next: next && holding, text };
+  return { armed: () => !undrawn.current && gateArmed(since.current), holding, next: next && holding, text };
 }
 
 const LETTER = { y: 'once', n: 'deny' } as const;

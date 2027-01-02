@@ -1,11 +1,12 @@
 // Vitest: a plan paid for one month, six months or a year, on the REAL core and the live hooks against a small shop with
 // hoody.com's prices. For each term the card, the window, its pay button, the request and the receipt name one amount.
 // Every amount is written out here, never worked out from the page's own code.
+/* eslint-disable no-restricted-globals -- the test reads and writes the note core keeps of a waiting purchase, in the browser storage it lives in */
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the billing page in the app's router, not page code
 import { QueryClientProvider } from '@tanstack/react-query';
 // eslint-disable-next-line no-restricted-imports -- a test harness mounting the billing page in the app's router, not page code
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -49,6 +50,16 @@ let coded = false;
 /** The term whose price the shop refuses, though the list still has it. */
 let refused = 0;
 let wallet = '500.00';
+/** The term the shop prices whatever was asked; 0: the one asked for. */
+let echoed = 0;
+let cryptoMin = 5;
+/** What the payment page's request is answered, and the note of the waiting purchase as it stood when that request left. */
+let topUp: Reply = { status: 0, network: true };
+const noteAt: Array<Record<string, unknown> | null> = [];
+const note = () => JSON.parse(sessionStorage.getItem('hub_buy_resume') ?? 'null') as Record<string, unknown> | null;
+/** A second version of Pro on sale beside the first. */
+let twin = false;
+const sold = (): Plan[] => (twin ? [...PLANS, { ...PLANS[1]!, id: 'pro2' }] : PLANS);
 const posts: Record<string, unknown>[] = [];
 const ok = (data: unknown, total?: number): Reply => ({ status: 200, body: envelope(data, total) });
 const priced = (p: Plan) => (coded ? p.code : p.list);
@@ -56,11 +67,15 @@ const priced = (p: Plan) => (coded ? p.code : p.list);
 function answer(c: Call): Reply {
   const [route, qs] = path(c).split('?') as [string, string?];
   const query = new URLSearchParams(qs ?? '');
+  if (c.method === 'POST' && route.startsWith('/wallet/payments/')) {
+    noteAt.push(note());
+    return topUp;
+  }
   if (c.method === 'POST') {
     const body = c.body as Record<string, unknown>;
     posts.push(body);
     const m = Number(body.term_months ?? 1);
-    const p = PLANS.find((x) => x.id === body.plan_id)!;
+    const p = sold().find((x) => x.id === body.plan_id)!;
     return { status: 201, body: envelope({
       operation: { id: 'op1', subscription_id: 'x9', kind: 'purchase', target_plan_id: p.id, result: null, charge_cents: priced(p)[m], created_at: '2026-12-29T12:00:00Z' },
       subscription: { id: 'x9', state: 'active', paid_through: PAID[m] }, replayed: false,
@@ -69,7 +84,7 @@ function answer(c: Call): Reply {
   if (route === '/users/auth/me') return ok({ id: UID, is_banned: false });
   if (route === '/subserver-plans') return ok({
     requested_locale: 'en',
-    plans: PLANS.map((p) => ({
+    plans: sold().map((p) => ({
       id: p.id, family_id: p.fam, price_cents_per_month: priced(p)[1], hold_days: 7, sort_order: p.ram, text: { title: p.title }, max_bot_urls: 25,
       resources: { cpu_cores: p.ram / 2, ram_gb: p.ram, disk_limit_gb: 75, max_computers: 12 }, billing_terms: termsOf(priced(p)),
       sale: coded ? { percent_off: 30, list_price_cents_per_month: p.list[1], list_billing_terms: termsOf(p.list), code: CODE } : null,
@@ -79,13 +94,13 @@ function answer(c: Call): Reply {
   if (route === '/subserver-subscriptions') return ok([], 0);
   if (route === '/subserver-subscriptions/regions') return ok({ plan_id: query.get('plan_id'), regions: [{ region: 'de-fra', country: 'DE', city: 'Frankfurt', available: true }] });
   if (route === '/subserver-subscriptions/quote') {
-    const p = PLANS.find((x) => x.id === query.get('plan_id'))!;
-    const m = Number(query.get('term_months') ?? 1);
+    const p = sold().find((x) => x.id === query.get('plan_id'))!;
+    const m = echoed || Number(query.get('term_months') ?? 1);
     if (m === refused) return typedErr(409, 'BILLING_TERM_NOT_AVAILABLE');
     return ok({ action: 'purchase', plan_id: p.id, price_cents_per_month: priced(p)[1], ...termsOf(priced(p)).find((x) => x.term_months === m)!, paid_through: PAID[m], cap: null, available: true });
   }
   if (route === '/wallet/balances') return ok({ general_balance: wallet, referral_credit: '0.00', referral_credit_owed: '0.00' });
-  if (route === '/wallet/payment-availability') return ok({ card: { enabled: true, min_usd: 5, max_usd: 5000 }, crypto: { enabled: true, min_usd: 5, max_usd: 5000 } });
+  if (route === '/wallet/payment-availability') return ok({ card: { enabled: true, min_usd: 5, max_usd: 5000 }, crypto: { enabled: true, min_usd: cryptoMin, max_usd: 5000 } });
   if (route === '/rentals' || route === '/offers' || route === '/servers/available' || route === '/reservations') return ok([], 0);
   return { status: 404, body: { error: 'unmocked' } };
 }
@@ -127,10 +142,18 @@ beforeEach(() => {
   posts.length = 0;
   coded = false;
   refused = 0;
+  echoed = 0;
+  cryptoMin = 5;
+  topUp = { status: 0, network: true };
+  noteAt.length = 0;
+  twin = false;
   wallet = '500.00';
   onFetch(answer);
 });
-afterEach(() => commerce.resetCommerce());
+const samples = __HUB_FIXTURES__;
+afterEach(() => { commerce.resetCommerce(); vi.stubGlobal('__HUB_FIXTURES__', samples); });
+/** The notes of a waiting purchase as a built Hub keeps them: beside samples nothing is written, and these tests would prove nothing. */
+const keepsNotes = () => vi.stubGlobal('__HUB_FIXTURES__', false);
 
 const SWITCH: Record<number, string> = { 1: lineup['term.month'], 6: lineup['term.months_other'].replace('{{count}}', '6'), 12: lineup['term.year'] };
 /** What the card says is paid, the window's exact amount, what the wallet is left with, and the day it is paid until. */
@@ -272,6 +295,33 @@ describe('the term in the window', () => {
     expect(posts).toEqual([]);
   }, T);
 
+  it('a year in the link, a month chosen in the window: the address follows, and a reload opens the month', async () => {
+    const router = await open('/billing?view=plans&checkout=buy&plan=pro&exact=true&term=12');
+    const pick = async (at: number, price: string) => {
+      await userEvent.click(within(screen.getByRole('dialog')).getAllByRole('radio')[at]!);
+      await act(flush);
+      await windowAt('Pro', price);
+    };
+    await windowAt('Pro', '$270.00');
+    const entries = router.history.length;
+    await pick(1, '$142.50');
+    expect(router.state.location.search).toMatchObject({ checkout: 'buy', plan: 'pro', term: '6' });
+    await pick(0, '$25.00');
+    expect(router.state.location.search).toMatchObject({ checkout: 'buy', plan: 'pro' });
+    expect(router.state.location.search).not.toHaveProperty('term');
+    // Back leaves the window, never an earlier choice in it.
+    expect(router.history.length).toBe(entries);
+    const { href } = router.state.location;
+    cleanup();
+    await open(href);
+    const again = await windowAt('Pro', '$25.00');
+    expect(plain(again)).not.toContain('The price changed');
+    await agreeAndPay(again, 'Pro', '$25.00');
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toMatchObject({ plan_id: 'pro', max_charge_cents: 2500 });
+    expect(posts[0]!.term_months ?? 1).toBe(1);
+  }, T);
+
   it('another term chosen there: the amount, the button and the request follow, and the agreement stands ticked for it', async () => {
     await open('/billing?view=plans&checkout=buy&plan=plus&exact=true&term=12');
     const dialog = await windowAt('Plus', '$108.00');
@@ -299,7 +349,7 @@ describe('the term in the window', () => {
     expect(plain(lineOf(dialog, order.wallet)!)).toBe('$42.50');
     expect(plain(lineOf(dialog, order.missing)!)).toBe('$227.50');
     expect(lineOf(dialog, order.left)).toBeNull();
-    expect(dialog).not.toHaveTextContent('The smallest payment');
+    expect(dialog).not.toHaveTextContent('The smallest');
     expect(within(dialog).queryByRole('button', { name: /^Get Pro/ })).toBeNull();
     expect(posts).toEqual([]);
   }, T);
@@ -307,7 +357,110 @@ describe('the term in the window', () => {
   it('less missing than the smallest payment: the button names what is really added, and the receipt says where the rest stays', async () => {
     const dialog = await shortBy('265.20', '$5.00');
     expect(plain(lineOf(dialog, order.missing)!)).toBe('$4.80');
-    expect(plain(dialog)).toContain('The smallest payment is $5.00. The rest stays in your wallet.');
+    expect(plain(dialog)).toContain('The smallest card payment is $5.00. The rest stays in your wallet.');
+  }, T);
+
+  it('crypto chosen in Add funds, then back: the receipt names crypto with its own smallest payment, not every payment', async () => {
+    cryptoMin = 25;
+    const dialog = await shortBy('265.20', '$5.00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add $5.00' }));
+    await userEvent.click(await screen.findByRole('radio', { name: /^Crypto/ }, WAIT));
+    await userEvent.click(screen.getAllByRole('button', { name: billing['co.backToCheckout'] }).at(-1)!);
+    await screen.findByRole('button', { name: 'Add $25.00' }, WAIT);
+    expect(plain(screen.getByRole('dialog'))).toContain('The smallest crypto payment is $25.00. The rest stays in your wallet.');
+  }, T);
+
+  it('Add funds opened and left unsent: the purchase that waited before is still the one kept', async () => {
+    keepsNotes();
+    const waits = JSON.stringify({ kind: 'subserver', user: UID, plan: PLANS[0]!.fam, title: 'Plus', term_months: 12, at: Date.now() });
+    sessionStorage.setItem('hub_buy_resume', waits);
+    const dialog = await shortBy('265.20', '$5.00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add $5.00' }));
+    await screen.findByRole('textbox', { name: billing['top.amount'] }, WAIT);
+    expect(sessionStorage.getItem('hub_buy_resume')).toBe(waits);
+    await userEvent.click(screen.getAllByRole('button', { name: billing['co.backToCheckout'] }).at(-1)!);
+    await screen.findByRole('button', { name: 'Add $5.00' }, WAIT);
+    expect(sessionStorage.getItem('hub_buy_resume')).toBe(waits);
+  }, T);
+
+  /** Plus by the year, left for Add funds earlier. */
+  const plusWaits = () => JSON.stringify({ kind: 'subserver', user: UID, plan: PLANS[0]!.fam, title: 'Plus', term_months: 12, at: Date.now() });
+  /** From Pro for a year into Add funds, and its payment asked for. */
+  async function payFor() {
+    keepsNotes();
+    const dialog = await shortBy('265.20', '$5.00');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add $5.00' }));
+    const go = await screen.findByRole('button', { name: billing['top.go'] }, WAIT);
+    await waitFor(() => expect(go).toBeEnabled(), WAIT);
+    await userEvent.click(go);
+    await act(flush);
+  }
+  const PRO_YEAR = { kind: 'subserver', plan: PLANS[1]!.fam, version: 'pro', term_months: 12 };
+
+  it('the payment asked for and never answered: the purchase is kept from before the request left; sent again from here, it is this one that waits', async () => {
+    sessionStorage.setItem('hub_buy_resume', plusWaits());
+    await payFor();
+    expect(noteAt).toEqual([expect.objectContaining(PRO_YEAR)]);
+    expect(note()).toMatchObject(PRO_YEAR);
+    // The open payment was begun for another purchase: sending it again from this checkout makes this one wait.
+    sessionStorage.setItem('hub_buy_resume', plusWaits());
+    await sendAgain();
+    expect(noteAt).toHaveLength(2);
+    expect(noteAt[1]).toMatchObject(PRO_YEAR);
+    expect(note()).toMatchObject(PRO_YEAR);
+  }, T);
+
+  /** "Send again" of the open payment, and its confirmation. */
+  async function sendAgain() {
+    await userEvent.click((await screen.findAllByRole('button', { name: billing['co.resend'] }, WAIT))[0]!);
+    const ask = await screen.findByRole('alertdialog', { name: billing['co.resendTitle'] }, WAIT);
+    await userEvent.click(within(ask).getByRole('button', { name: billing['co.resendConfirm'] }));
+    await act(flush);
+  }
+
+  it('an open payment sent again and refused: the earlier payment stays open, and the purchase that waited before waits again', async () => {
+    await payFor();
+    expect(note()).toMatchObject(PRO_YEAR);
+    const waits = plusWaits();
+    sessionStorage.setItem('hub_buy_resume', waits);
+    topUp = typedErr(429, 'PAYMENT_VELOCITY_LIMIT_EXCEEDED');
+    await sendAgain();
+    expect(noteAt).toHaveLength(2);
+    expect(noteAt[1]).toMatchObject(PRO_YEAR);
+    expect(sessionStorage.getItem('hub_buy_resume')).toBe(waits);
+    expect((await screen.findAllByRole('button', { name: billing['co.resend'] }, WAIT))[0]).toBeInTheDocument();
+  }, T);
+
+  it('the payment refused: the purchase that waited before waits again', async () => {
+    const waits = plusWaits();
+    sessionStorage.setItem('hub_buy_resume', waits);
+    topUp = typedErr(429, 'PAYMENT_VELOCITY_LIMIT_EXCEEDED');
+    await payFor();
+    expect(noteAt).toEqual([expect.objectContaining(PRO_YEAR)]);
+    expect(sessionStorage.getItem('hub_buy_resume')).toBe(waits);
+  }, T);
+
+  it('another version of the same plan waits: this one opens on its own term and leaves that note alone', async () => {
+    keepsNotes();
+    twin = true;
+    const waits = JSON.stringify({ ...PRO_YEAR, user: UID, title: 'Pro', at: Date.now() });
+    sessionStorage.setItem('hub_buy_resume', waits);
+    await open('/billing?view=plans&checkout=buy&plan=pro2&exact=true');
+    const dialog = await windowAt('Pro', '$25.00');
+    await userEvent.click(within(dialog).getAllByRole('radio')[1]!);
+    await windowAt('Pro', '$142.50');
+    expect(sessionStorage.getItem('hub_buy_resume')).toBe(waits);
+  }, T);
+
+  it('a price read for another term than the one chosen: the discount names the term it is for, and nothing can be paid', async () => {
+    echoed = 12;
+    await open('/billing?view=plans&checkout=buy&plan=pro&exact=true&term=6');
+    const dialog = await screen.findByRole('dialog', {}, WAIT);
+    await waitFor(() => expect(plain(lineOf(dialog, 'Yearly · 10% off')!)).toBe('−$30.00'), WAIT);
+    expect(lineOf(dialog, 'Every 6 months · 10% off')).toBeNull();
+    for (const pay of within(dialog).queryAllByRole('button', { name: /^(Get|Confirm)/ })) await userEvent.click(pay);
+    await act(flush);
+    expect(posts).toEqual([]);
   }, T);
 
   it('the agreement not ticked: the main button still leads to adding that amount, and nothing is bought', async () => {

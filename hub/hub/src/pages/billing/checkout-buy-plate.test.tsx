@@ -8,6 +8,7 @@ import { formatStorage } from '@kit/format';
 import { day } from './logic';
 import { resetUnknownCheckouts } from './data';
 import { ADD, MORE, PAY, lineOf, placeLine, planSays, findPriced } from './order/order.testing';
+import getWords from './getserver/strings.en.json';
 import order from './order/strings.en.json';
 import page from './page';
 import { walletAfter, walletNow } from './parts/BuyPlan';
@@ -51,9 +52,61 @@ describe('Buy a plan: the order and Everything in it', () => {
     expect(planSays(facts, 'boturls')).toBe('25');
     expect(within(facts).getAllByRole('columnheader')).toHaveLength(2);
     expect(facts).not.toHaveTextContent('$');
-    await userEvent.click(within(facts).getByRole('button', { name: /^Compare with Pro/ }));
+    const compare = within(facts).getByRole('button', { name: /^Compare with Pro/ });
+    expect(compare).toHaveAttribute('aria-expanded', 'false');
+    const arrow = () => compare.querySelector('[data-glyph-mark] svg')?.getAttribute('data-px');
+    expect(arrow()).not.toBe('down');
+    await userEvent.click(compare);
+    expect(arrow()).toBe('down');
+    // What stays the same is an upgrade's: a new server has nothing yet.
+    expect(dialog).not.toHaveTextContent(order['keep.what']);
+    expect(compare).toHaveAttribute('aria-expanded', 'true');
     expect(within(facts).getAllByRole('columnheader').length).toBeGreaterThan(3);
     expect(within(facts).getByRole('button', { name: 'Get Pro' })).toBeInTheDocument();
+    expect(facts).not.toHaveTextContent(strings.yourPlan);
+    await userEvent.click(compare);
+    expect(compare).toHaveAttribute('aria-expanded', 'false');
+    expect(within(facts).getAllByRole('columnheader')).toHaveLength(2);
+  });
+
+  // The price row has cents only where one of its prices needs them (logic.ts priceShort).
+  it.each([
+    ['at the normal prices, though a code lowers them for a new server', 'codes', ['$10', '$25']],
+    ['at the prices of the code it was bought with', 'codes-upgrade', ['$6', '$15']],
+    ['at the price of the permanent discount, which an upgrade has too', 'member-upgrade', ['$10.00', '$22.50']],
+    // A month of each, billed by the year: what that server pays and would pay.
+    ['by the year for a server paid by the year', 'plans-terms', ['$9.00', '$20.83']],
+  ])('an upgrade compares %s, and marks the plan one has', async (_, state, prices) => {
+    const dialog = await open('?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=plan-pro-v2&exact=true', PAY.upgrade, state);
+    const kept = [...dialog.querySelectorAll('dl > div')].filter((x) => x.querySelector('dt')?.textContent === order.keep);
+    expect(kept.map((x) => x.querySelector('dd')?.textContent)).toEqual([order['keep.what']]);
+    const { facts } = await openFacts(dialog);
+    await userEvent.click(within(facts).getByRole('button', { name: /^Compare with Plus/ }));
+    const heads = [...facts.querySelectorAll('thead th')].slice(1, 3).map((h) => h.textContent ?? '');
+    expect(heads.map((h) => /\$[\d.]+/.exec(h)?.[0])).toEqual(prices);
+    expect(heads.map((h) => h.includes(strings.yourPlan))).toEqual([true, false]);
+  });
+
+  it('a server on an older version that is no longer on sale: no plan on sale is called its plan', async () => {
+    const dialog = await open('?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=plan-pro-v2&exact=true', PAY.upgrade, 'upgrade-old-plan');
+    const { facts } = await openFacts(dialog);
+    await userEvent.click(within(facts).getByRole('button', { name: /^Compare with Plus/ }));
+    expect(facts).not.toHaveTextContent(strings.yourPlan);
+    expect(facts.querySelectorAll('thead th')[2]).toHaveTextContent('$25');
+  });
+
+  it('an upgrade whose price could not be read names none for the plan asked for, never the normal one', async () => {
+    resetUnknownCheckouts();
+    await renderPage(page, { state: 'codes-unquoted', path: '/billing?checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=plan-pro-v2&exact=true' });
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+    await within(dialog).findByRole('button', { name: MORE }, { timeout: 20000 });
+    const { facts } = await openFacts(dialog);
+    await userEvent.click(within(facts).getByRole('button', { name: /^Compare with Plus/ }));
+    const heads = [...facts.querySelectorAll('thead th')].slice(1, 3).map((h) => h.textContent ?? '');
+    expect(heads[0]).toContain('$10');
+    expect(heads[1]).toContain(getWords['up.now']);
+    expect(heads[1]).not.toContain(strings['plans.notListed']);
+    expect(heads[1]).not.toContain('$');
   });
 
   it('the fold says once that this is a separate server; that the free one stays is in sight without it, once', async () => {

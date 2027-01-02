@@ -133,6 +133,11 @@ export interface FileView {
   gone?: true;
 }
 export type CreditLinks = { switchHref: string } & ({ upgradeHref: string } | { modelsHref: string });
+/** One way on after a refusal. `model`: to another model for this chat (the host's own switch where it has one, SessionView
+ *  onSwitchModel, else the address). */
+export type LineWay = { label: string; href: string; model?: true;
+  /** The page sets something up on the computer the Hub shows: the chat's own computer, shown first where it is another one. */
+  on?: { id: string; project_id: string; server_name?: string } };
 
 export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pending'; operation?: string } & (
   | { k: 'user'; key: string; sender?: Sender; text: string; at: number; files?: readonly FileView[]; note?: { text: string; bad?: boolean };
@@ -146,7 +151,10 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
       /** Sent into a turn that was already running (the agent reads it at a later step): it does not start a turn of its own. */
       followUp?: true;
       /** On its way to the agent. Its note says so only once that lasts (Late). */
-      sending?: true }
+      sending?: true;
+      /** The agent turned it away and kept nothing of it: with `takeBack` on offer, its words wait to go back to the box
+       *  (useConvComposer). */
+      turnedAway?: true }
   // `label` names the trail in one line (while it runs: the running step's input). `count`: how many steps and, once known, how
   // long ("3 steps · 7 s"), whatever runs; a view that previews the step itself beside the trail's name reads this one.
   | { k: 'steps'; key: string; label: string; count?: string; state: StepView['state']; rows: readonly StepView[] }
@@ -181,11 +189,12 @@ export type ConvBlock = { trimHold?: object; area?: 'current' | 'recent' | 'pend
   // `stop`: the line says a Stop's answer never came (it may have gone through): a composer adds no Stop note beside it
   // (useConvComposer stopShown), so the chat says it once.
   // `link`: the Hub page where the next step is taken (a failure no Retry helps: the models page), drawn as a button beside it.
+  // `ways`: a refusal with more than one way on, or with one that is not a Hub page: a button each, in this order.
   // `end`: the line says how a turn that did not complete ended, with the agent's own code ('' for none). Read, never drawn.
   // `limit`: the model was busy or its plan's limit is reached; the host's way on (SessionView limitOffer) is drawn under
   // the last one while nothing was sent after it (`limitKeyOf`).
   // `signIn`: the model's sign-in or its plan did not hold; the host's way on (SessionView signIn) is drawn the same way.
-  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; diagnostic?: true; recheck?: true; stop?: true; retryRefused?: true; limit?: true; signIn?: true; credit?: CreditLinks; link?: { label: string; href: string };
+  | { k: 'line'; key: string; text: string; tone: 'muted' | 'bad' | 'info'; end?: { state: 'failed' | 'cancelled' | 'interrupted'; code: string }; heading?: boolean; diagnostic?: true; recheck?: true; stop?: true; retryRefused?: true; limit?: true; signIn?: true; credit?: CreditLinks; link?: { label: string; href: string }; ways?: readonly LineWay[];
       /** The line stands for a whole saved answer that failed: the 0-based turn whose menu is drawn under it, as on a reply. */
       turn?: number;
       /** A `signIn` line only: SignInTurn failedAt. */
@@ -368,6 +377,8 @@ export interface ConvSnapshot {
   turnConfirmed?: true;
   /** The newest turn shown ended (its end came from the agent: a done frame or its receipt), by its agent id. */
   endedTurnId?: string;
+  /** The newest turn of the saved record shown here, by its agent id: one that ran on another device is known by this alone. */
+  savedTurnId?: string;
   /** Edits made with the edit tools in this chat (inputs only; commands and shell changes are not listed). */
   edits?: readonly EditView[];
   /** How many more files changed than `edits` lists (it lists the newest; a host caps it). */

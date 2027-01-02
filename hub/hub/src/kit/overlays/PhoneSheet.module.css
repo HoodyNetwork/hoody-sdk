@@ -8,7 +8,9 @@
   .frame.tall {
     inset-block-start: calc(var(--panel-vv-top, 0px) + var(--sp-4));
     block-size: calc(var(--sheet-height) - var(--sp-4));
-    overflow: hidden;
+
+    /* Not `hidden`: that still scrolls when a row is brought into view or takes the focus, and pushes the head out of view. */
+    overflow: clip;
     border-start-start-radius: var(--r-sheet);
     border-start-end-radius: var(--r-sheet);
     border-block-start: var(--bw) solid var(--pop-line);

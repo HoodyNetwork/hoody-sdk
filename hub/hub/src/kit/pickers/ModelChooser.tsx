@@ -670,8 +670,9 @@ export function ModelChooser(p: ModelChooserProps) {
               at={{ project: target.project.id, computer: target.container.id }}
               device={device === true}
               retryingSetup={step.round > 0}
-              signin={how === 'openrouter'}
+              signin={how === 'openrouter' || how === 'grok'}
               endpoint={how === 'endpoint'}
+              keyNote={providers.keyNote(catv, pid)}
               plan={plan}
               membership={membership}
               onConnected={() => connected(step.n)}

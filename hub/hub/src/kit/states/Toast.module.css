@@ -53,6 +53,11 @@
   display: none;
 }
 
+/* A sheet or the menu is open on a phone: what stood before waits behind it, and is back when it closes (Toast.tsx placeUnderSheet). */
+.toast.toast[data-waits] {
+  display: none;
+}
+
 .toast[data-entering] {
   animation: toast-in var(--dur-enter) var(--ease-out);
 }

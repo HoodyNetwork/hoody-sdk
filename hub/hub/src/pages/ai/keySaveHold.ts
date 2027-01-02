@@ -25,6 +25,6 @@ export function sendKeySave(api: Api, env: providers.Env, at: DisconnectAt | nul
 
 /** Check again (core's checkKeySave), read only from `on` (the computer the caller was shown): shown another one, nothing
  *  is read and the answer is 'not_confirmed'. `live` is the caller's guard on the read. */
-export function checkKeySave(api: Api, env: providers.Env, provider: string, held: HeldKeySave, on: string, live?: () => boolean): Promise<'saved' | 'not_confirmed' | 'unproved'> {
+export function checkKeySave(api: Api, env: providers.Env, provider: string, held: HeldKeySave, on: string, live?: () => boolean): ReturnType<typeof providers.checkKeySave> {
   return providers.checkKeySave(onlyOn(api, on), env, provider, held, live);
 }

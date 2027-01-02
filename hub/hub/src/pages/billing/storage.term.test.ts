@@ -5,9 +5,13 @@
 import { afterEach, expect, test } from 'bun:test';
 import { beginTermSession, type TermSession } from '../../term/env/session';
 import { clearBuyResume, clearMarketResume, dropTopupReturn, marketResume, paymentsSettled, readBuyResume, readTopupReturn, setMarketResume } from '@core/commerce';
+import { setIdentity } from '@core/ctx';
 
 let s: TermSession | null = null;
-afterEach(() => { s?.end(); s = null; });
+afterEach(() => { setIdentity(null); s?.end(); s = null; });
+// A kept machine is its own account's: written for it, shown to it.
+const own = { owner: 'u1', live: () => true } as never;
+const show = () => setIdentity({ id: 'u1', banned: false });
 
 test('nothing stored: payments settled, no markers, and no global read', () => {
   s = beginTermSession({});
@@ -19,7 +23,8 @@ test('nothing stored: payments settled, no markers, and no global read', () => {
 
 test('a Market resume marker is written to and read from the session store, and is no payment', () => {
   s = beginTermSession({});
-  setMarketResume({ kind: 'stock', id: 'st1' }, '30');
+  show();
+  setMarketResume(own, { kind: 'stock', id: 'st1' }, '30');
   expect(marketResume()).toMatchObject({ kind: 'stock', id: 'st1', days: '30' });
   expect(s.stores().session.getItem('hub_market_resume')).not.toBeNull();
   expect(paymentsSettled()).toBe('settled');
@@ -43,7 +48,8 @@ test('a top-up return marker in the session store is read, and a bad one dropped
 
 test('each mount has its own session store: a marker never outlives its mount', () => {
   s = beginTermSession({});
-  setMarketResume({ kind: 'offer', id: 'of1' }, '30');
+  show();
+  setMarketResume(own, { kind: 'offer', id: 'of1' }, '30');
   expect(marketResume()).not.toBeNull();
   s.end();
   s = beginTermSession({});

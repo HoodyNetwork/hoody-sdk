@@ -17,6 +17,8 @@
   "move.unsaved": "Speichere oder verwirf zuerst deine Änderungen.",
   "move.action": "Umbenennen",
   "move.left": "Noch am alten Ort: {{files}}",
+  "move.nowAt": "Dieses Skript ist jetzt unter {{route}}.",
+  "move.asked": "Deine Frage an den Agenten wartet hier noch. Lies die Antwort, bevor du das Skript am neuen Ort öffnest.",
   "title": "Skripte",
   "nav": "Skripte",
   "cmd.open": "Skripte öffnen",

@@ -69,6 +69,23 @@ export function homeCanTake(c: Pick<Channel, 'view' | 'principals'>, chat: Pick<
   return person.rights.includes('chat');
 }
 
+/** The group the app's updates go to, while a Feed keeps the Bot out of it: the agent keeps it as the home chat and sends nothing there. */
+export const homeKeptOut = (c: Pick<Channel, 'home' | 'homeChat' | 'chatRows'>): boolean => {
+  const id = c.home?.chatId ?? c.homeChat;
+  return c.chatRows.some((x) => x.id === id && x.feedOut === true);
+};
+
+/** Whether a group asks to join and its owner has not answered yet. Under open group access a group needs no approval: its state stays
+ *  `requested` after the owner's yes or no about a Feed. */
+export const asksToJoin = (c: Pick<Channel, 'view'>, x: Pick<ChatRow, 'kind' | 'state' | 'feedAnswer'>): boolean =>
+  x.kind === 'group' && x.state === 'requested' && !(groupMode(c) === 'open' && x.feedAnswer !== undefined);
+
+/** How many groups wait for the owner's answer: those that ask to join (/bind; a private chat never waits for approval), and the
+ *  approved ones where a Feed still needs its yes or no. */
+export function groupsAsking(c: Pick<Channel, 'chatRows' | 'view'>): number {
+  return c.chatRows.filter((x) => (x.kind === 'group' && x.asksFeed === true) || asksToJoin(c, x)).length;
+}
+
 /** What waits on the person in one app, most urgent first. A paused app asks nothing (the person paused it), and while the
  * Bot has its chat apps paused no app asks anything. */
 export function waitingOf(c: Channel, botPaused = false): Waiting[] {
@@ -77,8 +94,7 @@ export function waitingOf(c: Channel, botPaused = false): Waiting[] {
   if (c.state === 'auth_failed') out.push({ kind: 'signin', section: 'setup' });
   if (c.reason === 'webhook_set') out.push({ kind: 'webhook', section: 'setup' });
   if (ownerless(c)) out.push({ kind: 'owner', section: 'setup' });
-  // Only a group asks to join (its /bind); a private chat never waits for approval.
-  const asks = c.chatRows.filter((x) => x.kind === 'group' && x.state === 'requested').length;
+  const asks = groupsAsking(c);
   if (asks > 0) out.push({ kind: 'requested', count: asks, section: 'chats' });
   if (privacyOn(c)) out.push({ kind: 'privacy', section: 'setup' });
   // Updates with nowhere to go: said once the app has an owner (before that the owner step is the fix, and pairing makes a home).

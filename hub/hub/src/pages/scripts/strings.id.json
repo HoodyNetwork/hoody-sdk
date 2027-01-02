@@ -17,6 +17,8 @@
   "move.unsaved": "Simpan atau buang perubahan Anda dulu.",
   "move.action": "Ubah nama",
   "move.left": "Masih di tempat lama: {{files}}",
+  "move.nowAt": "Skrip ini sekarang ada di {{route}}.",
+  "move.asked": "Pertanyaan Anda kepada agen masih menunggu di sini. Baca jawabannya sebelum membuka skrip di tempat barunya.",
   "title": "Skrip",
   "nav": "Skrip",
   "cmd.open": "Buka Skrip",

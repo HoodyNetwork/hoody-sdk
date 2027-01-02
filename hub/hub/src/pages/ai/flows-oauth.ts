@@ -2,7 +2,7 @@
 // same flows; this page keeps its import path.
 import { providers } from '@core';
 
-export const { POLL_STEP, LIFE, HIDDEN_MAX, codeOf, linkFor, deviceStart, devicePoll, deviceCancel, jobEnd, checkHeldJob, readAuth, signedIn, setDefault } = providers;
+export const { POLL_STEP, LIFE, HIDDEN_MAX, codeOf, linkFor, deviceStart, devicePoll, deviceCancel, jobEnd, checkHeldJob, readAuth, setDefault } = providers;
 // OpenRouter's sign-in (paste the address of the page that did not load).
 export const { pkceLink, pkceStart, pkceInput, pkceSubmit, pkcePoll, pkceCancel, pkceJobEnd, signedInTo } = providers;
 export type DeviceCode = providers.DeviceCode;

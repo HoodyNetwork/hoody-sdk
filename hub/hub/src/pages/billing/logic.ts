@@ -468,10 +468,13 @@ export function planTermsOf(p: { terms?: unknown } | null | undefined): BillingT
   return p && Array.isArray(p.terms) ? (p.terms as BillingTerm[]) : [];
 }
 
-/** The plan at its normal price, without this account's code. An upgrade never uses a code: its cards show this one, and
- *  its checkout the quote's own figures. */
+/** A code makes this plan's reduced price, or may make it as far as this session is told. */
+export const mayBeCode = (p: RawPlan): boolean => !!p.sale && (!!p.sale.code || !!p.saleUnclear);
+
+/** The plan at its price without this account's code. An upgrade never uses a code: its cards show this one, and its checkout
+ *  the quote's own figures. The account's permanent discount is a sale without a code: the API gives it on an upgrade too. */
 export function atListPrice(p: RawPlan): RawPlan {
-  return p.sale ? { ...p, price_cents_per_month: p.sale.listCentsPerMonth, terms: p.sale.listTerms, sale: null } : p;
+  return p.sale && mayBeCode(p) ? { ...p, price_cents_per_month: p.sale.listCentsPerMonth, terms: p.sale.listTerms, sale: null } : p;
 }
 
 /** The plan a checkout is about, as the list is read again under it. `last`: the entry it showed; `found`: the one its
@@ -796,7 +799,7 @@ export function planRows(p: RawPlan): SpecRow[] {
       case 'io':
         return { id: f.id, label, value: f.write === undefined ? isolate(`${f.value} MiB/s`) : word('buy.resDiskIoSplit', { r: f.value, w: f.write }) };
       case 'net':
-        return { id: f.id, label, value: isolate(`${f.value} Mbps`) };
+        return { id: f.id, label, value: isolate(`${f.value} Mbit/s`) };
       // The multiple in the cards' own words ("4×"), translated, never a hard-coded sign.
       case 'ai':
         return { id: f.id, label, value: word('plans.aiMultStandard', { n: f.value }) };

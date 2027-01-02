@@ -394,10 +394,9 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     const foot = slice('function reviewFooter(', '\n}\n');
     // `reason` is read only there: the parameter, the line's guard, its one of three forms (the agreement's line leads to
     // its box, a short wallet's to Add funds, every other is text) with its words, and Confirm's aria-describedby. (The reasoned Confirm's own `reason=`
-    // prop takes `why`, the gate's words whether or not the body shows them.) The eleventh is the add button's own slot:
-    // what the money is for, where no notice leads back to this window (`addFirst`).
+    // prop takes `why`, the gate's words whether or not the body shows them.)
     const code = foot.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(11);
+    expect(code.match(/(?<![.\w])reason\b(?!=)/g)).toHaveLength(10);
     // Two of them ask whether only money is missing: then the add button stands there, under a key of its own (a press begun
     // on it never ends on Confirm), and neither a lock nor any other reason lets it through.
     expect(code.match(/(?<![.\w])why\b/g)).toHaveLength(6);
@@ -415,7 +414,7 @@ describe("bands() is the drawer's own Band list (source pin)", () => {
     // renderFooter draws no reason and no Confirm of its own.
     const other = slice('function renderFooter(', '\n}\n');
     expect(other).not.toMatch(/REASON_ID|ReasonButton|co\.confirm/);
-    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(7); // the seventh: the add button's own slot (`addFirst`), in the line's place
+    expect(drawer.match(/REASON_ID\b/g)).toHaveLength(6);
   });
 
   it('the review body draws the shortfall row once in OrderMoney on shortfall(q) > 0', () => {

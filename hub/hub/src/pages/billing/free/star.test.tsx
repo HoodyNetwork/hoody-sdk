@@ -24,7 +24,7 @@ afterEach(() => { window.open = open; });
 
 type Kind = Parameters<typeof setupFixtures>[0];
 type Opts = NonNullable<Parameters<typeof setupFixtures>[1]>;
-const counted = reply(socialStatsRoute, answers.ok({ data: { github: 941 } }));
+const counted = reply(socialStatsRoute, answers.ok({ data: { github: 1000 } }));
 /** Plans of an account in this state of its free server; `state` is the sample behind it. */
 const plans = (kind: Kind, o: { stars?: FixtureRule; state?: string; more?: Opts } = {}) => renderPage(page, {
   path: '/plans', state: o.state ?? 'eligible',
@@ -37,7 +37,7 @@ it('on the list: one line and the button with the number, in the card', async ()
   await plans('waiting');
   const inCard = within(await card(words['list.title']));
   expect(await inCard.findByText(star.wait, undefined, WAIT)).toBeInTheDocument();
-  const link = await inCard.findByRole('link', { name: star.named_other.replace('{{n}}', '941') }, WAIT);
+  const link = await inCard.findByRole('link', { name: star.named_other.replace('{{n}}', '1,000') }, WAIT);
   expect(link.getAttribute('href')).toBe(SDK_REPO);
   expect(link.getAttribute('target')).toBe('_blank');
   // The page's one highlighted button.

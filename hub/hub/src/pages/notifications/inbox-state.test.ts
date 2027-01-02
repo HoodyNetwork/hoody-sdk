@@ -12,7 +12,7 @@ import page from './page';
 import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 
-const { bulkReadButton: bulkButton, firstRowIds, pickRows, pressRead, readHeld, rowOf } = inboxTestkit(kitStrings);
+const { bulkReadButton: bulkButton, firstRowIds, openNotice, pickRows, pressRead, readHeld, rowOf } = inboxTestkit(kitStrings);
 
 const toasts = vi.hoisted(() => [] as Array<{ title: string }>);
 vi.mock('@kit/states/Toast', async (orig) => ({
@@ -68,7 +68,7 @@ describe('Inbox acknowledgement state per row', () => {
     const row = await rowOf(idA!);
     row.focus();
     await userEvent.keyboard('{Enter}');
-    await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
+    await openNotice();
     await settle();
     expect(toasts).toHaveLength(0);
   });
@@ -146,7 +146,7 @@ describe('Inbox acknowledgement state, read back', () => {
     const row = (await within(table).findAllByRole('row', { name: /Storage share granite expires/ }))[0]!;
     row.focus();
     await userEvent.keyboard('{Enter}');
-    const insp = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
+    const insp = await openNotice();
     expect(within(insp).getByRole('link', { name: strings['action.computers'] })).toBeInTheDocument();
     expect(within(insp).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
   });
@@ -219,7 +219,7 @@ describe('Inbox: one place per answer, holds, an empty inbox', () => {
     bootFixtureCore();
     resetFixtureServer();
   });
-  const detail = () => screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
+  const detail = openNotice;
   const FIRST = '/notifications?sel=4e0000000000000000000000';
 
   it('a mark-read that may have gone through shows Check again in the detail, and no Mark read beside it', async () => {
@@ -261,7 +261,7 @@ describe('Inbox: forgetting a held mark-read, answers per account', () => {
     bootFixtureCore();
     resetFixtureServer();
   });
-  const detail = () => screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
+  const detail = openNotice;
   const FIRST = '/notifications?sel=4e0000000000000000000000';
   const forget = async () => {
     await userEvent.click(await within(await detail()).findByRole('button', { name: strings['forgetOne.button'] }));

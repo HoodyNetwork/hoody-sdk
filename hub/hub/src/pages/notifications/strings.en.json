@@ -330,6 +330,7 @@
   "state.read": "Read",
   "fold.count": "{{n}} alike",
   "fold.read": "Mark all {{n}} read",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "This row stands for {{n}} notices that say the same thing. This one is the newest.",
   "fold.showAll": "Show each one",
   "fold.showOne": "Show as one row",

@@ -472,6 +472,8 @@
   "dis.confirm.signin": "Oturumu kapat",
   "dis.confirm.endpoint": "Uç noktayı sil",
   "dis.stops": "Bu hesabı kullanan her şey çalışmayı durdurur.",
+  "dis.accounts": "Bu bilgisayarda oturumu açık olan tüm {{provider}} hesaplarının oturumu kapatılır ({{n}}).",
+  "dis.accountsAll": "Bu bilgisayarda oturumu açık olan tüm {{provider}} hesaplarının oturumu kapatılır.",
   "dis.helper": "Yapay zeka yardımcınız bu hesabı kullanıyor.",
   "dis.bots_one": "{{count}} Bot bu hesabı kullanıyor.",
   "dis.bots_other": "{{count}} Bot bu hesabı kullanıyor.",

@@ -1,0 +1,38 @@
+/* What stays at the top while the rows scroll: the bar from --pin-from, the search line and the heading of the table from --pin-top,
+   and what stands beside the rows from --pin-beside. --pin-bar and --pin-tools are measured (pinned.ts). */
+.scope {
+  --pin-from: 0px;
+  --pin-top: calc(var(--pin-from) + var(--pin-bar, 0px) + var(--sp-3));
+  --pin-beside: var(--pin-top);
+}
+
+/* In a narrow page the page itself scrolls, right under the top bar. */
+@container content (width < 600px) {
+  .scope {
+    --pin-from: var(--sp-2);
+  }
+}
+
+/* In a low window the search line goes along with the rows (data/DataTable.module.css). */
+@media (height >= 600px) {
+  .scope {
+    --pin-beside: calc(var(--pin-top) + var(--pin-tools, 0px));
+  }
+}
+
+.bar {
+  position: sticky;
+  z-index: calc(var(--z-sticky) + 3);
+  inset-block-start: var(--pin-from, 0);
+}
+
+/* The ground around it, up to the edge of the surface (whose line it draws on) and down to the search line: no row shows between them. */
+.bar::before {
+  position: absolute;
+  z-index: calc(-1 * var(--z-raised));
+  inset-block: calc(-1 * var(--sp-2)) calc(-1 * var(--sp-3));
+  inset-inline: 0;
+  border-block-start: var(--bw) solid var(--card-rim);
+  background: var(--hx-card);
+  content: '';
+}

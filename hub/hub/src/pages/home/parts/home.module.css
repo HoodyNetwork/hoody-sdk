@@ -246,6 +246,9 @@
   border-block-start: var(--bw) solid var(--hx-line);
 }
 
+/* A computer somebody waits for (kit ComputerWait) has the whole line. */
+.need[data-waits] { display: block; }
+
 /* One width for the actions of the list, so their left edges stand under each other; a longer word still has its room. */
 .need > a {
   min-inline-size: 104px;

@@ -5,7 +5,8 @@
 // the kit's endpoint guard; a built-in provider's key is sent as before. Every send belongs to the
 // scope it began in (account, realm, computer), as the kit's KeySetup's does: its end, even one undone before anything
 // asks, drops the step's "may have been saved" line and closes the leave toast the step left.
-import { ConfirmDialog, EndpointRevNote, Form, FormFooter, HeldBand, Row, RowNote, SecretInput, Stack, TextButton, useEndpointRev, useOutcome, usePendingToast, useStrings } from '@kit';
+import { ConfirmDialog, EndpointRevNote, Form, FormFooter, grokWords, HeldBand, Row, RowNote, SecretInput, showToast, Stack, TextButton, useEndpointRev, useOutcome, usePendingToast, useStrings } from '@kit';
+import setupStrings from '@kit/pickers/ProviderSetup.strings.en.json';
 import { LostAnswer } from '@kit/states/LostAnswer';
 import { hostEnv, providers } from '@core';
 import { useEffect, useRef, useState } from 'react';
@@ -24,7 +25,9 @@ export type Saved = { how: 'valid' | 'inconclusive' | 'untested' | 'saved' };
 /** Check and save a key for the selected provider or endpoint revision. */
 export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, onDirty }: { providerId: string; providerLabel: string; endpoint?: boolean; onSaved: (r: Saved) => void; onDirty?: TellDirty }) {
   const t = useStrings(strings);
+  const ts = useStrings(setupStrings);
   const { api, env, m } = useAi();
+  const keyNote = providers.keyNote(m.cat, providerId);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [out, setOut] = useState<Ui | null>(null);
@@ -85,9 +88,13 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, 
     };
   }, []);
 
+  // The step is gone: a key that is saved but not in use is said where the person is now.
+  const sayUnused = () => showToast({ tone: 'warn', title: grokWords('keyUnused') /* noDetails: nothing was refused: the key is saved */ });
   const apply = (r: KeyResult) => {
     if (!live.current) return;
-    if (r.state === 'valid' || r.state === 'inconclusive' || r.state === 'untested' || r.state === 'saved') return onSaved({ how: r.state });
+    // Saved, but not seen in use: never said as done.
+    if (r.unused) return setOut({ kind: 'failed', message: grokWords('keyUnused') });
+    if (r.state === 'valid'|| r.state === 'inconclusive' || r.state === 'untested' || r.state === 'saved') return onSaved({ how: r.state });
     if (r.state === 'stale' || r.state === 'ended') return;
     if (endpoint && (r.state === 'def_changed' || r.state === 'not_sent')) return r.state === 'def_changed' ? ep.changed() : ep.read();
     // A refused key is the field's own line, and said there only: the field is empty again and has the focus.
@@ -139,7 +146,10 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, 
       if (live.current) setKey('');
       return saveKey(a, env, providerId, k, e.rev, () => live.current);
     });
-    if (r.state !== 'held' && r.state !== 'not_held') mine.held = r.held ?? null;
+    if (r.state !== 'held' && r.state !== 'not_held') {
+      mine.held = r.held ?? null;
+      if (r.unused && !live.current && providers.stepScopeLive(scope)) sayUnused();
+    }
     if (!live.current || saves.current !== mine.n) return;
     setBusy(false);
     // Refused by another hold of this provider: its band shows it.
@@ -160,7 +170,10 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, 
     // The send's own hold, read back once by the fingerprint this tab kept (keySaveHold.ts), from the computer it went
     // to; the hold goes on proof.
     const r = mine.held ? await checkKeySave(api, env, providerId, mine.held, mine.on, () => inScope() && (!live.current || owns(mine))) : 'not_confirmed';
-    if (!live.current) return r === 'saved' && inScope();
+    if (!live.current) {
+      if (r === 'unused' && inScope()) sayUnused();
+      return (r === 'saved' || r === 'unused') && inScope();
+    }
     if (checks.current === c) setChecking(false);
     // A newer save (or Type the key again) took over: this check is not its outcome and changes nothing.
     if (saves.current !== mine.n) return false;
@@ -168,8 +181,8 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, 
       reset();
       return false;
     }
-    if (r === 'saved') {
-      apply({ state: 'saved' });
+    if (r === 'saved' || r === 'unused') {
+      apply({ state: 'saved', ...(r === 'unused' ? { unused: true } : {}) });
       return true;
     }
     // No read can tell (the same key was stored before, or what was stored could not be read): the line says so.
@@ -191,7 +204,11 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, 
   const checkSave = async () => {
     if (!band) return;
     const r = await checkKeySave(api, env, providerId, band, on);
-    if (live.current) setSaveNote(r === 'saved' ? null : r === 'unproved' ? 'unproved' : 'still');
+    if (r === 'unused') {
+      if (live.current) apply({ state: 'saved', unused: true });
+      else sayUnused();
+    }
+    if (live.current) setSaveNote(r === 'saved' || r === 'unused' ? null : r === 'unproved' ? 'unproved' : 'still');
   };
   const stopSave = async () => {
     if (!band) return;
@@ -261,7 +278,7 @@ export function KeyStep({ providerId, providerLabel, endpoint = false, onSaved, 
         )}
         <SecretInput
           label={t('key.label', { provider: providerLabel })}
-          description={(!key.trim() && !out && !busy && removal === null && band === null && (!endpoint || ep.state.s === 'ok') ? t('key.enter') + ' ' : '') + t('key.stored', { computer: m.computer?.name ?? t('key.thisComputer') })}
+          description={(!key.trim() && !out && !busy && removal === null && band === null && (!endpoint || ep.state.s === 'ok') ? t('key.enter') + ' ' : '') + (keyNote === 'go' ? ts('key.goShared') + ' ' : keyNote === 'coralPlan' ? ts('key.coralPlan') + ' ' : keyNote === 'coralUse' ? ts('key.coralUse') + ' ' : '') + t('key.stored', { computer: m.computer?.name ?? t('key.thisComputer') })}
           value={key}
           onChange={setKey}
           isDisabled={busy || out?.kind === 'pending' || removal !== null || band !== null}

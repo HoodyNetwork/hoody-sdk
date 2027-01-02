@@ -334,6 +334,7 @@
   "state.read": "Lue",
   "fold.count": "{{n}} identiques",
   "fold.read": "Marquer les {{n}} comme lues",
+  "read.which": "{{act}} : {{title}}",
   "fold.more": "Cette ligne regroupe {{n}} notifications au contenu identique. Celle-ci est la plus récente.",
   "fold.showAll": "Afficher chacune",
   "fold.showOne": "Afficher sur une seule ligne",

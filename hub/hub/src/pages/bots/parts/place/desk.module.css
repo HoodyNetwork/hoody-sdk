@@ -33,7 +33,10 @@
     grid-template-columns: minmax(0, 1fr);
     /* In a low window the place grows and the whole pane scrolls (pane.module.css): its row, and the surface under it, grow with it. */
     grid-template-rows: auto auto auto auto minmax(auto, 1fr);
+
+    /* In that low window its bar stands at the window's edge: the end margin is held inside (data-bar-in, kit/base.css). */
     margin: 0 var(--sp-6) var(--sp-4);
+    margin-inline-end: 0;
     overflow: hidden auto;
   }
 
@@ -233,15 +236,14 @@
 /* ── Beside the place ── */
 .side { display: flex; flex-direction: column; gap: var(--sp-4); min-block-size: 0; }
 
-/* What it has in hand is as high as what stands in it; in a low window it gives way and scrolls inside. The update over it is always whole. */
+/* What it has in hand is as high as what stands in it; in a low window it gives way and scrolls inside (Area `yields`). The update over it is always whole. */
 .side > :is(:first-child:not(.update), .update + *) { flex: 0 1 auto; min-block-size: 0; }
-.side > :is(:first-child:not(.update), .update + *) > :last-child { min-block-size: 0; overflow: hidden auto; scrollbar-width: thin; }
 .side > .update,
 .side > :last-child:not(:first-child, .update + *) { flex: none; }
 
 /* With the update over them there is no room in a low window for a part that scrolls: the column scrolls as one. */
 @media (height < 800px) {
-  .updates { overflow: hidden auto; scrollbar-width: thin; }
+  .updates { overflow: hidden auto; }
   .updates.updates.updates > * { flex: none; }
 }
 

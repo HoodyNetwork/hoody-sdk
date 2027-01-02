@@ -27,7 +27,7 @@
 // the same way) shows it again with Check again, and the row's Change stays off until a read-back shows the model or the
 // person stops tracking it after the banner's warning. Its readiness caveat is kept with the hold.
 import { ModelField, type PickModel } from '../../../kit/pick';
-import { Button, ConfirmDialog, ErrorState, formatDateTime, PanelSummary, ProviderMark, SettingGroup, SettingRow, Skeleton, SpeedBars, Stack, StatusPill, Tag, ThinkLevelRow, catalogueLevels, followPageLink, levelFor, madeDefault, useGo, useModelCatalogue, usePageLink, useSearchParam, useStrings } from '@kit';
+import { Button, ConfirmDialog, ErrorState, formatDateTime, PanelSummary, ProviderMark, SettingGroup, SettingRow, Skeleton, SpeedBars, Stack, StatusPill, Tag, ThinkLevelRow, catalogueLevels, followPageLink, grokWords, levelFor, madeDefault, useGo, useModelCatalogue, usePageLink, useSearchParam, useStrings } from '@kit';
 import { agent, hostEnv, plan, providers, type HandoffDest } from '@core';
 import { ChooseRealm } from '@app/PickRealm';
 import n from '../models/now.module.css';
@@ -45,7 +45,7 @@ import { useToolsAt } from '../agents/toolsData';
 import thinkStrings from '@kit/agent/ThinkLevel.strings.en.json';
 import agentStrings from '../agents/strings.en.json';
 import { chooserApi } from '../data';
-import { DECIDE, FREE, impactOf, modelLabel, names, tagOf } from '../logic';
+import { DECIDE, FREE, impactOf, isGrok, modelLabel, names, tagOf } from '../logic';
 import { checkHeld, sendHeld, stopHeld, useHeldModel, type HeldModel, type ModelAt } from '../modelHold';
 import { onlyOn, shownComputer } from '../shownGate';
 import strings from '../strings.en.json';
@@ -421,6 +421,7 @@ function DefaultRows() {
     const through = planRow
       ? planUsed ? tc('now.via', { account: planName, how: tc('now.pay.plan') }) : t('acc.setup')
       : !model ? ''
+        : isGrok(m.accounts?.find((a) => a.id === model.providerId)) ? grokWords('mine')
         : model.ready === 'needs_key' || !(`now.pay.${model.pay}` in calmStrings) ? tagOf(model) || t('tag.unknown')
           : tc('now.via', { account: model.providerLabel, how: tc(`now.pay.${model.pay}` as 'now.pay.plan') });
     return { ...r, through, short };

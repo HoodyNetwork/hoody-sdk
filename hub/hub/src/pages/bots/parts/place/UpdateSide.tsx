@@ -1,12 +1,12 @@
 // In a Bot's or an agent's conversation: its computer waits for a restart to be updated. A block at the right, on top of what stands
 // beside the messages; where nothing stands there, one row over the message box. Never both, and never over the messages.
 import { laterVersion, restartView, subscribeRestart, useCan, useNewVersion, type Target, type VersionFact } from '@core';
-import { Band, Button, cx, Row, usePageShown, useRestartComputer, useStrings, type RestartSays } from '@kit';
+import { Band, Button, ComputerWait, cx, Row, useGoodEnd, useIsPhone, usePageShown, useRestartComputer, useStrings, type RestartSays } from '@kit';
 import { Lamp } from '@kit/chat/Lamp';
 import { Area } from '@kit/look';
 import words from '@kit/states/RestartComputer.strings.en.json';
 import { stopOf } from '@kit/states/UpdateBand';
-import { useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import desk from './desk.module.css';
 
 /** A restart that was pressed keeps its place until it is done, also after Later, and says how it ended when it did not help. */
@@ -16,6 +16,9 @@ export interface Update {
   readonly name: string;
   readonly fact: VersionFact;
   readonly says: RestartSays;
+  /** The computer is back and that was said for long enough: the box goes, then tells. */
+  readonly leaving: boolean;
+  readonly onLeft: () => void;
 }
 
 interface Offer { readonly of: string; readonly name: string; readonly target: Target; readonly fact: VersionFact }
@@ -35,12 +38,21 @@ export function useUpdate(computer: { id: string; name: string; state?: string }
   const offer = offered.current;
   const id = offer?.target.container.id ?? '';
   const going = () => GOES_ON.has(restartView(id).at);
-  const goes = useSyncExternalStore(subscribeRestart, going, going);
+  // One that was not sent has nothing to try again here once no new version waits (it may have been pressed for something else).
+  const notSent = () => restartView(id).at === 'notSent';
+  const needless = useSyncExternalStore(subscribeRestart, notSent, notSent) && fact?.programs?.ready === false;
+  const goes = useSyncExternalStore(subscribeRestart, going, going) && !needless;
+  // It is back: said for a moment, then the box goes, and does not come again for the same restart.
+  const isBack = () => restartView(id).at === 'ready';
+  const back = useSyncExternalStore(subscribeRestart, isBack, isBack);
+  const { leaving, over, onLeft } = useGoodEnd(id);
+  const ends = back && !over;
   // It is up to date: a later restart for another reason is not this one.
-  if (!goes && fact?.programs?.ready === false) offered.current = null;
+  if (!goes && !ends && fact?.programs?.ready === false) offered.current = null;
   const newest = offer?.fact.programs?.newest;
   const says = useRestartComputer({ computer: { id, name: offer?.name ?? '' }, target: offer?.target ?? null, look: 'row', ...(newest ? { newest } : {}), ...(works ? { works } : {}) });
-  return may && offer && (goes || (ready && !fact.later)) ? { name: offer.name, fact: offer.fact, says } : null;
+  if (!may || !offer || (back ? !ends : !goes && !(ready && !fact.later))) return null;
+  return { name: offer.name, fact: offer.fact, says, leaving, onLeft };
 }
 
 /** What it says besides its title: why, or how far the restart is. */
@@ -56,22 +68,28 @@ function Ways({ says, fact }: Update) {
 
 export function UpdateSide({ update, inPanel }: { update: Update; /** On top of an open panel, which has its own frame. */ inPanel?: boolean }) {
   const t = useStrings(words);
-  const line = useLine(update);
+  const { name, says, leaving, onLeft } = update, place = cx(desk.update, inPanel && desk.inPanel), line = useLine(update);
+  if (says.wait) return <div className={place}><ComputerWait form="block" name={name} wait={says.wait} action={says.wayOut} leaving={leaving} onLeft={onLeft} /></div>;
   return (
-    <Area className={cx(desk.update, inPanel && desk.inPanel)} title={t('update.one', { name: update.name })} sign="computer" tone="needs" action={update.says.at === 'ask' ? <Lamp state="needs" size={12} /> : undefined}>
-      <p className={desk.quiet}><span role={update.says.at === 'ask' ? undefined : 'status'}>{line}</span></p>
+    <Area className={place} title={t('update.one', { name })} sign="computer" tone="needs" action={says.at === 'ask' ? <Lamp state="needs" size={12} /> : undefined}>
+      <p className={desk.quiet}><span role={says.at === 'ask' ? undefined : 'status'}>{line}</span></p>
       <Row gap={2} wrap><Ways {...update} /></Row>
     </Area>
   );
 }
 
-export function UpdateRow({ update }: { update: Update }) {
+export function UpdateRow({ update, short = false }: { update: Update; /** Little room over the message box: one line once it restarts. */ short?: boolean }) {
   const t = useStrings(words);
-  const title = t('update.one', { name: update.name });
-  const line = useLine(update);
+  const { name, says, leaving, onLeft } = update, title = t('update.one', { name }), line = useLine(update);
+  // On a phone the notice stays the line it is and only its words change: the drawn computer waits for the chat's new room there. It goes
+  // as soon as the computer is back.
+  const phone = useIsPhone(), back = phone && says.wait?.step === 'done';
+  useEffect(() => { if (back) onLeft(); }, [back, onLeft]);
+  if (back) return null;
+  if (says.wait && !phone) return <ComputerWait form={short ? 'short' : 'row'} name={name} wait={says.wait} action={says.wayOut} leaving={leaving} onLeft={onLeft} />;
   return (
-    <Band size="table" icon="computer" live={update.says.at === 'ask' ? 'off' : 'auto'} className={desk.updateRow} actions={<Ways {...update} />}>
-      {update.says.at === 'ask' && <Lamp state="needs" size={12} className={desk.lamp} />}<strong>{title}{stopOf(title)}</strong> {line}
+    <Band size="table" icon="computer" live={says.at === 'ask' ? 'off' : 'auto'} className={desk.updateRow} actions={<Ways {...update} />}>
+      {says.at === 'ask' && <Lamp state="needs" size={12} className={desk.lamp} />}<strong>{title}{stopOf(title)}</strong> {line}
     </Band>
   );
 }

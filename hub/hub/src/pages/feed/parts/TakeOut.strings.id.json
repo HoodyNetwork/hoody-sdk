@@ -1,0 +1,5 @@
+{
+  "title": "Keluarkan {{bot}} dari Feed {{feed}}?",
+  "body": "Bot tidak lagi mengajukan pertanyaan di sana. Feed dan Bot lainnya tetap ada. Anda dapat memasukkannya kembali di Setelan Feed.",
+  "do": "Keluarkan"
+}

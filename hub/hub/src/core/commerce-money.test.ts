@@ -4,10 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { api, onPending, setOtpPrompt, type PendingNotice } from './api';
 import {
-  availability, balances, bounds, catalogue, clearBuyResume, clearResumeOf, commerceRoutes, consumeIntent, createAttempt as realCreateAttempt, createTopUp,
+  availability, balances, bounds, catalogue, clearBuyResume, clearMarketResume, clearResumeOf, commerceRoutes, consumeIntent, createAttempt as realCreateAttempt, createTopUp,
   dropTopupReturn, getSubscription, loadSubscriptions, marketLatch, paymentsSettled, pendingUpgrade, planChip, plans, readBuyResume,
   readIntent, readTopupReturn, resetCommerce, setAutoRenew, shownOwner, SUBS, topup, transfer, verifyReturn, writeBuyResume,
-  writePayResume,
+  forgetBuyResumeTerm, marketResume, setMarketResume, takeBuyResumeTerm, tryResume, writeDomainResume, writePayResume, writeUpgradeResume,
 } from './commerce';
 import { subs as S } from './commerce-pure';
 import { capture } from './ctx';
@@ -1144,6 +1144,139 @@ describe('parity: the buy / Pay now top-up continuation (legacy writeResume / wr
     expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();
     expect((await a.confirm(true)).ok).toBe(true);
     expect(posts().map((c) => path(c))).toEqual(['/subserver-subscriptions/x1/pay']);
+  });
+  it('upgrade: Add funds writes which server moves to which plan, a reload reads it back, and only that upgrade going through drops it', () => {
+    const s1 = tabFor();
+    expect(writeUpgradeResume(shownOwner(s1.ctx()), 'x1', FAM, 'Starter')).toBe(true);
+    tabFor({ session: { hub_buy_resume: sessionStorage.getItem('hub_buy_resume')! } });
+    expect(readBuyResume()).toEqual({ user: UA, upgrade: 'x1', to: FAM, title: 'Starter' });
+    clearResumeOf('upgrade', 'x2');
+    clearResumeOf('pay', 'x1');
+    clearResumeOf('buy', FAM);
+    expect(readBuyResume()).not.toBeNull();
+    clearResumeOf('upgrade', 'x1');
+    expect(readBuyResume()).toBeNull();
+  });
+  it('the version chosen is kept beside the family, for a purchase and for an upgrade; an id of another form is left out', () => {
+    const s = tabFor();
+    const own = shownOwner(s.ctx());
+    writeBuyResume(own, FAM, 'Starter', null, null, 'plan_v2');
+    expect(readBuyResume()).toMatchObject({ plan: FAM, version: 'plan_v2' });
+    writeUpgradeResume(own, 'x1', FAM, 'Starter', 'plan_v2');
+    expect(readBuyResume()).toMatchObject({ upgrade: 'x1', to: FAM, version: 'plan_v2' });
+    writeBuyResume(own, FAM, 'Starter', null, null, 'plan/../v2');
+    expect(readBuyResume()).toMatchObject({ plan: FAM });
+    expect(readBuyResume()).not.toHaveProperty('version');
+  });
+  it('one purchase waits at a time, the newest: a machine replaces a plan, a plan replaces a machine', () => {
+    const s = tabFor();
+    writeBuyResume(shownOwner(s.ctx()), FAM, 'Starter');
+    setMarketResume(shownOwner(s.ctx()), { kind: 'stock', id: 'st1' }, '90');
+    expect(readBuyResume()).toBeNull();
+    expect(marketResume()).toMatchObject({ kind: 'stock', id: 'st1', days: '90' });
+    writeUpgradeResume(shownOwner(s.ctx()), 'x1', FAM, 'Starter');
+    expect(marketResume()).toBeNull();
+    expect(readBuyResume()).toMatchObject({ upgrade: 'x1' });
+    clearMarketResume();
+  });
+  it('a payment that was not asked for after all: what waited before stands again, of either kind; a note changed since stays', () => {
+    const s = tabFor();
+    const own = shownOwner(s.ctx());
+    setMarketResume(own, { kind: 'stock', id: 'st1' }, '90');
+    const undo = tryResume(() => void writeBuyResume(own, FAM, 'Starter', null, 12));
+    expect(readBuyResume()).toMatchObject({ plan: FAM, term_months: 12 });
+    expect(marketResume()).toBeNull();
+    undo();
+    expect(readBuyResume()).toBeNull();
+    expect(marketResume()).toMatchObject({ id: 'st1', days: '90' });
+    const late = tryResume(() => void writeBuyResume(own, FAM, 'Starter'));
+    writeUpgradeResume(own, 'x1', FAM, 'Starter');
+    late();
+    expect(readBuyResume()).toMatchObject({ upgrade: 'x1' });
+    // Signed out in the meantime: nothing comes back.
+    const gone = tryResume(() => void writeBuyResume(own, FAM, 'Starter'));
+    clearBuyResume();
+    gone();
+    expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();
+  });
+  it('a purchase that went through while the payment was asked for does not come back, of either kind; another one does', () => {
+    const s = tabFor();
+    const own = shownOwner(s.ctx());
+    setMarketResume(own, { kind: 'stock', id: 'st1' }, '90');
+    const machine = tryResume(() => void writeBuyResume(own, FAM, 'Starter'));
+    clearResumeOf('rent', 'st1');
+    machine();
+    expect([readBuyResume(), marketResume()]).toEqual([null, null]);
+    writeUpgradeResume(own, 'x1', FAM, 'Starter');
+    const upgrade = tryResume(() => void writeBuyResume(own, FAM, 'Starter'));
+    clearResumeOf('upgrade', 'x1');
+    upgrade();
+    expect(readBuyResume()).toBeNull();
+    writeUpgradeResume(own, 'x1', FAM, 'Starter');
+    const other = tryResume(() => void writeBuyResume(own, FAM, 'Starter'));
+    clearResumeOf('upgrade', 'x2');
+    other();
+    expect(readBuyResume()).toMatchObject({ upgrade: 'x1' });
+    clearBuyResume();
+  });
+  it('the undoing under another account shows that account nothing and leaves nothing behind', () => {
+    const s = tabFor();
+    const own = shownOwner(s.ctx());
+    setMarketResume(own, { kind: 'stock', id: 'st1' }, '90');
+    const undo = tryResume(() => void writeBuyResume(own, FAM, 'Starter'));
+    s.show(UB);
+    undo();
+    // The store itself, before any reader that drops a stranger's note.
+    expect([sessionStorage.getItem('hub_buy_resume'), sessionStorage.getItem('hub_market_resume')]).toEqual([null, null]);
+    expect([readBuyResume(), marketResume()]).toEqual([null, null]);
+  });
+  it('a browser that would not store the machine: the plan that waited stays', () => {
+    const s = tabFor();
+    const own = shownOwner(s.ctx());
+    writeBuyResume(own, FAM, 'Starter');
+    const real = sessionStorage.setItem.bind(sessionStorage);
+    const full = vi.spyOn(sessionStorage, 'setItem').mockImplementation((k: string, v: string) => {
+      if (k === 'hub_market_resume') throw new Error('full');
+      real(k, v);
+    });
+    setMarketResume(own, { kind: 'stock', id: 'st1' }, '90');
+    expect(full).toHaveBeenCalledWith('hub_market_resume', expect.any(String));
+    full.mockRestore();
+    expect(sessionStorage.getItem('hub_market_resume')).toBeNull();
+    expect(readBuyResume()).toMatchObject({ plan: FAM });
+    clearBuyResume();
+  });
+  it('a domain\'s note, written before any payment, leaves the machine that waits in place', () => {
+    const s = tabFor();
+    setMarketResume(shownOwner(s.ctx()), { kind: 'stock', id: 'st1' }, '90');
+    expect(writeDomainResume(shownOwner(s.ctx()), '/domains/ada.dev?renewal=now&co=1', 'ada.dev')).toBe(true);
+    expect(marketResume()).toMatchObject({ id: 'st1' });
+    clearMarketResume();
+  });
+  it('a machine that waited is its own account\'s: A leaves, B signs in in the same tab and is shown nothing, nor is A later', () => {
+    const s = tabFor();
+    setMarketResume(shownOwner(s.ctx()), { kind: 'stock', id: 'st1' }, '90');
+    expect(marketResume()).toMatchObject({ user: UA, id: 'st1' });
+    s.show(null);
+    expect(marketResume()).toBeNull();
+    expect(sessionStorage.getItem('hub_market_resume')).not.toBeNull();
+    s.show(UB);
+    expect(marketResume()).toBeNull();
+    expect(sessionStorage.getItem('hub_market_resume')).toBeNull();
+    s.show(UA);
+    expect(marketResume()).toBeNull();
+  });
+  it('a term its checkout took back stays in the note, marked; picking another one drops it', () => {
+    const s = tabFor();
+    writeBuyResume(shownOwner(s.ctx()), FAM, 'Starter', null, 12);
+    expect(readBuyResume()).not.toHaveProperty('term_taken');
+    takeBuyResumeTerm();
+    expect(readBuyResume()).toMatchObject({ plan: FAM, term_months: 12, term_taken: true });
+    forgetBuyResumeTerm();
+    expect(readBuyResume()).not.toHaveProperty('term_months');
+    expect(readBuyResume()).not.toHaveProperty('term_taken');
+    takeBuyResumeTerm(); // nothing kept: nothing marked
+    expect(JSON.parse(sessionStorage.getItem('hub_buy_resume')!)).not.toHaveProperty('term_months');
   });
   it('the writers are owner-bound: no marker once the Hub displays someone else, or with no owner', () => {
     const s = tabFor();

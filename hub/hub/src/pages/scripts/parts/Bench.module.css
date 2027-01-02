@@ -144,7 +144,6 @@
 
   .side {
     overflow: auto;
-    scrollbar-width: thin;
   }
 
   /* The last area ends where the one beside it ends. */
@@ -345,7 +344,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  padding: 0 var(--sp-3) var(--sp-2);
+  padding: var(--sp-2) 0 0; /* under the computer's name; beside it none (below) */
 }
 
 /* Start page */
@@ -577,7 +576,7 @@ tr:focus-within .tableName > :first-child > bdi {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: var(--sp-half);
+  gap: var(--sp-half) var(--sp-3); /* between the lines, and between the computer's name and its buttons beside it */
   min-block-size: 60px;
   padding: var(--sp-2) var(--sp-5);
   border-radius: 0;
@@ -603,7 +602,6 @@ tr:focus-within .tableName > :first-child > bdi {
 .strip .doors {
   position: relative;
   z-index: 1;
-  padding: 0;
 }
 
 .answer {
@@ -650,6 +648,7 @@ tr:focus-within .tableName > :first-child > bdi {
     grid-column: 2;
     align-self: center;
     margin-inline-start: auto;
+    padding: 0;
   }
 }
 

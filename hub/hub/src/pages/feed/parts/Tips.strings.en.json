@@ -6,5 +6,5 @@
   "things": "Everything made from your answers",
   "tone": "How your Bots word their questions.",
   "workOf": "work for your Bots",
-  "work": "A Bot in the Feed answers nobody but you. Bots in no Feed still answer guests. It ends when you delete your last Feed or turn Feeds off."
+  "work": "A Bot in the Feed answers only you, in groups only after your yes. Once out, this can last until you clear its conversation."
 }

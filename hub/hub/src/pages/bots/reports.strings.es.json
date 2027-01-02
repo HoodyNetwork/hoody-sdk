@@ -1,5 +1,6 @@
 {
   "new": "Informe nuevo",
+  "message": "Mensaje nuevo",
   "failed": "La ejecución falló",
   "title": "Novedades de tus Bots",
   "one": "{{name}} tiene un informe nuevo.",

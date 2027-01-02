@@ -2,15 +2,16 @@
 // is absent when there are none, and it never says "nothing needs you" (a partial or stale read can count 0).
 // Each line says its scope: the shown realm, or the whole account in this browser. One polite live region speaks
 // only when an item, its count or its computer changes.
-import { Button, ComputerLink, LinkButton, PixelSign, Row, SignText, SR_ONLY, useStringParts, useStrings, type PixelSignName } from '@kit';
+import { Button, ComputerLink, ComputerWait, LinkButton, PixelSign, Row, RowNote, SignText, SR_ONLY, useStringParts, useStrings, type PixelSignName } from '@kit';
 import { Face } from '@kit/chat/Face';
 import { Steady } from '@kit/hold';
 import { useId, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import strings from '../strings.en.json';
-import { needsSignature, survivorAfter, type NeedItem } from '../logic';
+import { needsSignature, survivorAfter, type NeedItem, type NewVersion } from '../logic';
 import { visibleHeaderControl } from './focus';
 import { useNeedAction, useNeedNote, useNeedSentence, useNeedsTitle } from './needsWords';
-import { VersionEnd } from './VersionEnd';
+import { isRestarting, lineKey, stillAsked, useVersionItems, type VersionItem } from './useVersions';
+import { Later, useVersionRestart, VersionsEnd } from './VersionEnd';
 import s from './home.module.css';
 
 /** The sign before a line, the same as in the bar and on Notifications; a line of changes or of the rest has the plain dot. */
@@ -44,7 +45,7 @@ export function NeedsYou({ items, realm, narrow = false }: { items: readonly Nee
     <>
       {/* One region that stays mounted, so a first item is spoken too; its text changes only with the items. */}
       <span className={SR_ONLY} role="status" aria-live="polite">{/* inline hint: the strip's one polite announcement, not an outcome */}
-        {items.map(spoken).map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(' ')}
+        {items.map(stillAsked).filter((i) => i !== null).map(spoken).map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(' ')}
       </span>
       {/* A line that comes or goes under the hand must not put another one's button there. */}
       <Steady><Lines items={items} realm={realm} narrow={narrow} /></Steady>
@@ -59,14 +60,17 @@ function Lines({ items, realm, narrow }: { items: readonly NeedItem[]; realm: { 
   // The first few stand there, the rest behind one button.
   const [open, setOpen] = useState(false);
   const listId = useId();
-  const long = items.length > FEW;
-  const drawn = long && !open ? items.slice(0, FEW) : items;
+  const versions = useVersionItems(items.find((i) => i.versions?.length));
+  const all = items.flatMap((i): readonly VersionItem[] => (i.versions?.length ? versions : [i]));
+  const long = all.length > FEW;
+  // A restart that was pressed is never put behind "Show all": its line owns what still waits to be sent.
+  const drawn = long && !open ? all.filter((i, at) => at < FEW || isRestarting(i)) : all;
   // Focus follows a line that is not drawn any more, resolved or slipped behind "Show all": the next drawn action takes it,
   // then the previous one, then a Home header control. When the button of the rest goes, the last line's action takes it.
   // Focus elsewhere is left alone.
   const listRef = useRef<HTMLUListElement>(null);
   const focused = useRef<{ key: string; order: string[] } | null>(null);
-  const keys = drawn.map((i) => i.key).join();
+  const keys = drawn.map(lineKey).join();
   useLayoutEffect(() => {
     const was = focused.current;
     if (!was || (was.key === ALL ? long : drawn.some((i) => i.key === was.key))) return;
@@ -101,8 +105,20 @@ function Lines({ items, realm, narrow }: { items: readonly NeedItem[]; realm: { 
         <SignText sign={{ pixel: 'chat' }}>{title}</SignText>
       </h2>
       <ul id={listId} className={s.needsList} ref={listRef} onFocus={onFocus} onBlur={onBlur}>
-        {drawn.map((item) => (
-          <li key={item.key} className={s.need} data-need={item.key} data-tone={item.tone}>
+        {drawn.map((item) => item.versions?.length === 1 && !item.several ? <VersionNeed key={lineKey(item)} item={item} of={item.versions[0]!} line={(end) => need(item, end)} />
+          : need(item, item.versions ? <VersionsEnd of={item.versions} name={sentence(item)} next={item.next} /> : undefined))}
+      </ul>
+      {long && (
+        <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={listId} iconEnd={open ? 'chevron-up' : 'chevron-down'} onPress={() => setOpen(!open)}
+          onFocus={() => { focused.current = { key: ALL, order: [] }; }} onBlur={(e) => { if (e.relatedTarget) focused.current = null; }}>
+          {open ? t('needs.less') : t('needs.all', { n: all.length })}
+        </Button>
+      )}
+    </section>
+  );
+  function need(item: VersionItem, end?: ReactElement): ReactElement {
+    return (
+          <li key={lineKey(item)} className={s.need} data-need={item.key} data-tone={item.tone}>
             <span className={s.needMark} aria-hidden="true">
               {item.who?.kind === 'bot' ? <span className={s.needFace}><Face kind="bot" size={20} name={item.who.name} state="needs" /></span>
                 : sign(item) ? <PixelSign name={sign(item)!} size={20} /> : <span className={s.needDot} />}
@@ -115,16 +131,16 @@ function Lines({ items, realm, narrow }: { items: readonly NeedItem[]; realm: { 
               {item.key === 'changes' && <span className={s.needBody}>{t('needs.changes.body', { count: item.count })}</span>}
               {note(item) && <span className={s.needBody}><bdi>{note(item)}</bdi></span>}
             </span>
-            {item.versions ? <Row gap={1}><VersionEnd of={item.versions} name={sentence(item)} /></Row> : <Action item={item} small={narrow} />}
+            {end ? <Row gap={1}>{end}</Row> : <Action item={item} small={narrow} />}
           </li>
-        ))}
-      </ul>
-      {long && (
-        <Button variant="ghost" size="sm" aria-expanded={open} aria-controls={listId} iconEnd={open ? 'chevron-up' : 'chevron-down'} onPress={() => setOpen(!open)}
-          onFocus={() => { focused.current = { key: ALL, order: [] }; }} onBlur={(e) => { if (e.relatedTarget) focused.current = null; }}>
-          {open ? t('needs.less') : t('needs.all', { n: items.length })}
-        </Button>
-      )}
-    </section>
-  );
+    );
+  }
+}
+
+/** One computer's new version: once its restart is pressed, the computer at work takes the line's place. `line`: the line with that end. */
+function VersionNeed({ item, of, line }: { item: VersionItem; of: NewVersion; line: (end: ReactElement) => ReactElement }) {
+  const says = useVersionRestart(of);
+  const name = useNeedSentence()(item);
+  if (says.wait) return <li className={s.need} data-need={item.key} data-waits=""><ComputerWait form="line" name={of.name} wait={says.wait} action={says.wayOut} /></li>;
+  return line(<>{says.at === 'ask' && <Later of={[of]} name={name} />}{says.why && <RowNote>{says.why}</RowNote>}{says.action}</>);
 }

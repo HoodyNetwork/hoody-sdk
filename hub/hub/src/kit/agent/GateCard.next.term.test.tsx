@@ -1,7 +1,7 @@
 // GateCard.term: a request that takes the place of one just answered takes no answer for GATE_ARM.nextMs, by key or by click, and looks
 // closed as long; the first request is as quick as ever. The keyboard goes on to the new card itself, where keys decide nothing.
 import { afterEach, expect, test } from 'bun:test';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Compose, useKeyScope, type BoxRenderable, type ComposeHandle } from '@term/kit';
 import K from './Conversation.strings.en.json';
 import { drawTest, type TestTerm } from '../../term/prim/testing';
@@ -26,11 +26,14 @@ async function draw() {
   undo.push(withGateArm(600, () => now, 1200), withArrival(0));
   const said: string[] = [];
   let show: (id: string | null) => void = () => {}, opening: (on: boolean) => void = () => {};
+  /** `on`: what changes is drawn two seconds after it was made. */
+  const slow = { on: false, due: false };
   function Host() {
     const [id, setId] = useState<string | null>('one');
     const [loads, setLoads] = useState(false);
     show = setId;
     opening = setLoads;
+    useLayoutEffect(() => { if (slow.on) slow.due = true; }, [id, loads]);
     return (
       <Box width={78} dir="column">
         {id ? <GateCard key={id} request={id} {...(loads ? { unavailable: 'Loading this conversation.' } : {})} gate={{ kind: 'confirm', risk: 'exec', tool: 'bash', params: { command: `run ${id}` } }} pending={false} unknown={false} typing
@@ -42,6 +45,7 @@ async function draw() {
   }
   term = await drawTest(<FocusRoot><OverlayHost><Host /></OverlayHost></FocusRoot>, { width: 80, height: 22 });
   const t = term;
+  t.renderer.addPostProcessFn(() => { if (slow.due) { slow.due = false; now += 2_000; } });
   await t.settle();
   const tabTo = async (want: string) => {
     for (let i = 0; i < 9; i++) { if (name(t) === want) return; t.mockInput.pressTab(); await t.settle(); }
@@ -53,7 +57,7 @@ async function draw() {
     await t.mockMouse.click(rows[y]!.indexOf(`[${label}`) + 2, y);
     await t.settle();
   };
-  return { t, said, tabTo, enter, click, show: async (id: string | null) => { show(id); return t.settle(); }, opening: async (on: boolean) => { opening(on); return t.settle(); } };
+  return { t, said, slow, tabTo, enter, click, show: async (id: string | null) => { show(id); return t.settle(); }, opening: async (on: boolean) => { opening(on); return t.settle(); } };
 }
 
 test('a next request whose conversation still opens has its whole moment from when it can be answered', async () => {
@@ -70,6 +74,34 @@ test('a next request whose conversation still opens has its whole moment from wh
   now += 250;
   await click('Deny');
   expect(said).toEqual(['one deny', 'two deny']);
+}, 60_000);
+
+test('a next request drawn two seconds after it came has its whole moment from the drawing', async () => {
+  const { said, slow, click, show } = await draw();
+  now += 5_000;
+  await click('Deny');
+  slow.on = true;
+  await show('two');
+  now += 1_150;
+  await click('Deny');
+  expect(said).toEqual(['one deny']);
+  now += 100;
+  await click('Deny');
+  expect(said).toEqual(['one deny', 'two deny']);
+}, 60_000);
+
+test('a request that can be answered again, drawn so two seconds later, has its whole moment from the drawing', async () => {
+  const { said, slow, click, opening } = await draw();
+  now += 5_000;
+  await opening(true);
+  slow.on = true;
+  await opening(false);
+  now += 550;
+  await click('Deny');
+  expect(said).toEqual([]);
+  now += 100;
+  await click('Deny');
+  expect(said).toEqual(['one deny']);
 }, 60_000);
 
 test('the first request is as quick as ever', async () => {

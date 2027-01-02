@@ -1,8 +1,8 @@
 // The runs of one scheduled web request: when, what the other side answered with, how long it took, and the answer itself behind
 // each row. Schedules and Logs show the same part. The list of runs does not hold the codes, so the runs in sight are read one by one,
-// a few at a time; an ended run never changes, so each is read once.
-import { hostEnv } from '@core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+// a few at a time; an ended run never changes, so each is read once, but for an answer saved to a file, which can go.
+import { hostEnv, useVisible } from '@core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Button, CodeBlock, type ColumnDef, createColumnHelper, DataTable, ErrorState, formatBytes, formatDateTime, formatNumber, Row, RowNote, Skeleton, Stack, StatusPill, TextButton, When, useStrings,
 } from '@kit';
@@ -32,6 +32,8 @@ const STEP = 10;
 const LIMIT = 50;
 /** Answers read at the same time. */
 const AT_ONCE = 3;
+/** While a run is on its way, how often the runs are read again. */
+const RUNNING_EVERY_MS = 5000;
 const codeOf = (e: unknown): unknown => (e !== null && typeof e === 'object' ? (e as { code?: unknown }).code : undefined);
 const statusOf = (e: unknown): unknown => (e !== null && typeof e === 'object' ? (e as { status?: unknown }).status : undefined);
 const isAnswer = (k: Known | undefined): k is CallAnswer => typeof k === 'object';
@@ -42,6 +44,11 @@ export function WebCallRuns({ schedule, reads, columns: own, tick }: WebCallRuns
   const [again, setAgain] = useState(0);
   const [list, setList] = useState<RunList | 'busy' | { error: unknown }>('busy');
   const [known, setKnown] = useState<ReadonlyMap<string, Known>>(new Map());
+  // Answers read before the last Refresh that may have changed since: one saved to a file, which can be deleted or overwritten.
+  const [old, setOld] = useState<ReadonlySet<string>>(new Set());
+  const now = useRef(known);
+  now.current = known;
+  const [beat, setBeat] = useState(0);
   const limit = Math.ceil(shown / LIMIT) * LIMIT;
 
   useEffect(() => {
@@ -50,6 +57,7 @@ export function WebCallRuns({ schedule, reads, columns: own, tick }: WebCallRuns
     setList((l) => (l === 'busy' || 'error' in l ? 'busy' : l));
     // An answer that could not be read is asked for again with them.
     setKnown((k) => ([...k.values()].includes('failed') ? new Map([...k].filter(([, a]) => a !== 'failed')) : k));
+    setOld(new Set([...now.current].filter(([, a]) => isAnswer(a) && a.file !== undefined).map(([id]) => id)));
     reads.runs(schedule, limit, ac.signal).then(
       (raw) => { if (!ac.signal.aborted) setList(runsOf(raw, schedule)); },
       (error: unknown) => { if (!ac.signal.aborted) setList({ error }); },
@@ -59,7 +67,19 @@ export function WebCallRuns({ schedule, reads, columns: own, tick }: WebCallRuns
 
   const all = list !== 'busy' && 'runs' in list ? list.runs : undefined;
   const runs = useMemo(() => all?.slice(0, shown) ?? [], [all, shown]);
-  const missing = runs.filter((r) => r.state !== 'running' && !known.has(r.id)).map((r) => r.id).slice(0, AT_ONCE).join(' ');
+  // A run on its way: the runs are read again until it has ended, while the page is in sight. One failed read changes nothing shown.
+  const visible = useVisible();
+  const underway = visible && runs.some((r) => r.state === 'running');
+  useEffect(() => {
+    if (!underway) return undefined;
+    const ac = new AbortController();
+    const timer = setTimeout(() => {
+      reads.runs(schedule, limit, ac.signal).then((raw) => { if (!ac.signal.aborted) setList(runsOf(raw, schedule)); }, () => undefined)
+        .finally(() => { if (!ac.signal.aborted) setBeat((n) => n + 1); });
+    }, RUNNING_EVERY_MS);
+    return () => { clearTimeout(timer); ac.abort(); };
+  }, [underway, beat, reads, schedule, limit]);
+  const missing = runs.filter((r) => r.state !== 'running' && (!known.has(r.id) || old.has(r.id))).map((r) => r.id).slice(0, AT_ONCE).join(' ');
   useEffect(() => {
     if (!missing) return undefined;
     const ac = new AbortController();
@@ -68,7 +88,10 @@ export function WebCallRuns({ schedule, reads, columns: own, tick }: WebCallRuns
       (e: unknown) => [id, codeOf(e) === 'too_large' ? 'large' : statusOf(e) === 404 ? 'gone' : 'failed'],
     );
     void Promise.all(missing.split(' ').map(read)).then((got) => {
-      if (!ac.signal.aborted) setKnown((k) => new Map([...k, ...got]));
+      if (ac.signal.aborted) return;
+      // An answer already shown stays when reading it again fails.
+      setKnown((k) => new Map([...k, ...got.filter(([id, a]) => a !== 'failed' || !isAnswer(k.get(id)))]));
+      setOld((o) => new Set([...o].filter((id) => !got.some(([g]) => g === id))));
     });
     return () => ac.abort();
   }, [missing, reads]);

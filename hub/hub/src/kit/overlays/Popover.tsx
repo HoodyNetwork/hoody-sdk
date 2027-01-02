@@ -28,7 +28,8 @@ import { Kbd } from '../controls/Kbd';
 import { frameEdge } from '../hubFrame';
 import { CardScopeReset } from '../layouts/CardEdge';
 import { useStrings } from '../strings';
-import { OverlayClosedNotice, POPOVER_OFFSET, useCloseOnContextEnd, useFocusReturn, useIsPhone, useOpenedOverDialog, useOverlayStack } from './shared';
+import { OverlayClosedNotice, POPOVER_OFFSET, useCloseOnContextEnd, useEndsAtRest, useFocusReturn, useIsPhone, useOpenedOverDialog, useOverlayStack } from './shared';
+import { standsOpen } from './openFrom';
 import strings from './strings.en.json';
 import btn from '../controls/Button.module.css';
 import type { PixelSignName } from '../PixelSign';
@@ -89,10 +90,17 @@ export function Popover({ trigger: given, label, title, count, placement = 'bott
     if (isOpen === undefined) setOwnOpen(next);
     onOpenChange?.(next);
   };
+  // Opened from the left menu's panel (the account menu's Look) it goes with the panel, and the panel waits for it. The sheet says so itself.
+  const box = useRef<HTMLElement>(null);
+  const change = useRef(setOpen);
+  change.current = setOpen;
+  const asSheet = isPhone && phone === 'sheet';
+  useEffect(() => (open && !asSheet ? standsOpen({ kind: 'menu', close: () => change.current(false), box: () => box.current }) : undefined), [open, asSheet]);
+  const over = useEndsAtRest(box);
   // React Aria's trigger still needs a pressable child: hidden and off, it is never pressed or seen.
   const trigger = given ?? <Pressable isDisabled><button type="button" hidden tabIndex={-1} aria-label={label} /></Pressable>;
   const content = (close: () => void) => (typeof children === 'function' ? children(close) : children);
-  if (isPhone && phone === 'sheet') {
+  if (asSheet) {
     return (
       <DialogTrigger isOpen={open} onOpenChange={setOpen}>
         {trigger}
@@ -105,7 +113,7 @@ export function Popover({ trigger: given, label, title, count, placement = 'bott
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       {trigger}
-      <AriaPopover data-window-frame="popup" placement={placement} offset={POPOVER_OFFSET} {...frameEdge()} className={cx(s.popover, s[width], underDialog && s.underDialog, className)} {...(anchor ? { triggerRef: anchor } : {})}>
+      {!over && <AriaPopover ref={box} data-window-frame="popup" placement={placement} offset={POPOVER_OFFSET} {...frameEdge()} className={cx(s.popover, s[width], underDialog && s.underDialog, className)} {...(anchor ? { triggerRef: anchor } : {})}>
         <AriaDialog className={cx(s.dialog, flush && s.flush)} aria-label={label}>
           {({ close }) => (
             <>
@@ -119,7 +127,7 @@ export function Popover({ trigger: given, label, title, count, placement = 'bott
             </>
           )}
         </AriaDialog>
-      </AriaPopover>
+      </AriaPopover>}
     </DialogTrigger>
   );
 }

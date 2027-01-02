@@ -47,6 +47,8 @@ export function displayBlocks(raw: readonly Block[], gates?: readonly CardView[]
         const turn = text ? undefined : b.turn;
         if (end?.k === 'outcome' || end?.k === 'error') {
           if (turn !== undefined) turns.set(end, turn);
+        } else if (b.refused) {
+          out.push({ k: 'error', key: b.key + ':failure', area: b.area, operation: b.operation, code: b.refused, retryAt: null, ...(turn !== undefined ? { turn } : {}) });
         } else if (endedBy(code)) {
           out.push({ k: 'outcome', key: b.key + ':failure', area: b.area, operation: b.operation, state: endedBy(code)!, code: '', retryAt: null, effects: false, retry: null, ...(turn !== undefined ? { turn } : {}) });
         } else {

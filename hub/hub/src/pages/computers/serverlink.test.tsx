@@ -76,7 +76,10 @@ describe('computers: the Server line goes to the server', () => {
     const [first, ...others] = within(facts).getAllByRole('link');
     expect(first).toBe(link);
     expect(others.map((x) => labelOf(x.closest('li')!))).toEqual([strings['fact.project']]);
-    expect(labels(facts).slice(0, 4)).toEqual([own['where.server'], strings['head.serverName'], own['where.place'], own['where.size']]);
+    const order = labels(facts);
+    expect(order.slice(0, 3)).toEqual([own['where.server'], own['where.place'], own['where.size']]);
+    // Its technical name comes after what one looks for, right before the project.
+    expect(order.indexOf(strings['head.serverName'])).toBe(order.indexOf(strings['fact.project']) - 1);
     link.focus();
     await userEvent.keyboard('{Enter}');
     expect(await screen.findByRole('dialog', { name: NAME }, { timeout: 20000 })).toBeInTheDocument();

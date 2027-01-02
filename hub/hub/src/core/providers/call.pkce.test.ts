@@ -35,6 +35,21 @@ beforeEach(() => {
   W.reject = null;
 });
 
+describe('the sign-in calls by device code', () => {
+  it.each(['openai', 'acme'])('start, poll, cancel and the default name the provider (%s); the start says the method and keeps its answer secret', async (pid) => {
+    await providersApi().oauthStart(false, 'k1', pid);
+    await providersApi().oauthPoll('j1', pid);
+    await providersApi().oauthCancel('j1', pid);
+    await providersApi().authDefault('oauth', pid);
+    expect(W.seen.map((s) => [s.method, s.path, s.secret, s.input])).toEqual([
+      ['POST', '/providers/:pid/auth/oauth', true, { params: { pid }, body: { method: 'device_code' }, idem: 'k1' }],
+      ['GET', '/providers/:pid/auth/oauth/:job', true, { params: { pid, job: 'j1' } }],
+      ['DELETE', '/providers/:pid/auth/oauth/:job', false, { params: { pid, job: 'j1' } }],
+      ['PUT', '/providers/:pid/auth/default', false, { params: { pid }, body: { default: 'oauth' } }],
+    ]);
+  });
+});
+
 describe('the OpenRouter sign-in calls', () => {
   it('start: POST the provider\'s oauth with the key and no body field', async () => {
     await providersApi().pkceStart('openrouter', 'k1');

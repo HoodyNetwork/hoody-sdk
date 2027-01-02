@@ -113,7 +113,7 @@ import { OVERVIEW_FIRST, REQUEST_SLOT } from './parts/overviewOrder';
 import { modelFloor, widestFloor } from './parts/widestFloor';
 import { ReservationDetail, ReservationFooter } from './parts/ReservationDetail';
 import { reservationPlace, reservationStatus, useReservationView } from './parts/ReservationRows';
-import { countryName, cpuTip, deliveryCell, priceLead, priceShown, priceText } from './parts/words';
+import { countryName, cpuTip, deliveryCell, localCountryName, priceLead, priceShown, priceText } from './parts/words';
 import strings from './strings.en.json';
 import css from './View.module.css';
 import flow from './CatalogueFlow.module.css';
@@ -124,7 +124,7 @@ const ServerRequest = lazyPanel(loadServerRequest, 'ServerRequest');
 const FROM = billing.servers();
 const NOT_LISTED_TEXT = listingRules.factText(listingRules.NOT_LISTED);
 // What a listings cell shows, also what its column is measured by.
-const placeText = (l: Listing): string => flagged(l.country, l.city || countryName(l.country));
+const placeText = (l: Listing): string => flagged(l.country, l.city || localCountryName(l.country));
 const ramText = (l: Listing): string => listingRules.ramLine(factsOf(l)) || NOT_LISTED_TEXT;
 const diskText = (l: Listing): string => listingRules.disksLine(factsOf(l)) || NOT_LISTED_TEXT;
 // A listing's disk groups as its disks line draws them (listing-facts.ts disksLine joins them with " + "), each with
@@ -386,10 +386,10 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
   );
 
   const railFailed = (list.data?.failed.length ?? 0) > 0;
-  const places = useMemo(() => countries(all ?? [], countryName), [all]);
+  const places = useMemo(() => countries(all ?? [], localCountryName), [all]);
   // Stable between renders (the kit's contract, DataTableView.ts): matches and every chip's counts are worked out again
   // only when the rows, the words or the rails change.
-  const search = useMemo(() => (l: Listing) => searchWords(l, countryName(l.country)), []);
+  const search = useMemo(() => (l: Listing) => [...searchWords(l, countryName(l.country)), localCountryName(l.country)], []);
   const filters = useMemo<readonly ViewFilter<Listing>[]>(() => [
       ...(!railFailed
         ? [
@@ -409,7 +409,7 @@ export function ServersView({ header: pageHeader, views, onSuspension, held = nu
         id: 'country',
         label: t('filter.country'),
         value: (l) => l.country,
-        options: places.map((c) => ({ value: c.code, label: flagged(c.code, c.name) })),
+        options: places.map((c) => ({ value: c.code, label: flagged(c.code, c.name), says: countryName(c.code) })),
       },
       { id: 'cores', label: t('filter.cores'), kind: 'range', value: (l) => l.cores, range: { ...CORES_RANGE, format: (n) => keepUnits(t('cores.n', { n })) } },
       { id: 'ram', label: t('filter.ram'), kind: 'range', value: (l) => l.ramGb, range: { ...RAM_RANGE, format: (n) => t('ram.n', { size: formatMemory(n) }) } },

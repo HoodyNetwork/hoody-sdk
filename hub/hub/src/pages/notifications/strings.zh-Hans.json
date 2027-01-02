@@ -326,6 +326,7 @@
   "state.read": "已读",
   "fold.count": "{{n}} 条相同",
   "fold.read": "将 {{n}} 条全部标为已读",
+  "read.which": "{{act}}：{{title}}",
   "fold.more": "这一行代表 {{n}} 条内容相同的通知，显示的是最新一条。",
   "fold.showAll": "逐条显示",
   "fold.showOne": "合并为一行",

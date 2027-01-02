@@ -65,12 +65,12 @@
 }
 
 /* The row's gap spaces meta, pill and action. The marker (dot or icon) sits --gap-dot from its label; the dot is
-   centred under where a row's icon sits. */
+   centred under where a row's icon sits: half of what --icon-sm is wider than the 8 px dot stands before it. */
 .dot {
   flex: none;
   width: 8px;
   height: 8px;
-  margin-inline: var(--sp-1) calc(var(--gap-dot) - var(--sp-2));
+  margin-inline: calc((var(--icon-sm) - var(--sp-2)) / 2) calc(var(--gap-dot) - var(--sp-2));
   background: var(--sign-off);
 }
 

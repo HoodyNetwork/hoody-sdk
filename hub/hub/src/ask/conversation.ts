@@ -1,5 +1,6 @@
 // An owner survives the handoff between dock and pinned views. Only a transcript
 // read can set saved. Requests, gates and dispatches never borrow those rows.
+import { providers } from '@core';
 import * as C from './conv';
 import * as L from './logic';
 import type { Saved, Transcript } from './saved';
@@ -261,6 +262,18 @@ export class ConversationStore {
     this.ledger = next;
     return fresh;
   }
+  /** What the list of turns says xAI refused: a reopened chat has no other word of it. True when it says something new. */
+  observeRefusals(rows: unknown[]): boolean {
+    const known = this.view.refusals, all = new Map(known);
+    for (const row of rows) {
+      if (!L.isObj(row) || !L.seg(row.turn_id) || row.state !== 'failed') continue;
+      const code = providers.grokCode(row.error_provider, row.error_reason);
+      if (providers.grokReasonOf(code)) all.set(row.turn_id, code!);
+    }
+    if (all.size === (known?.size ?? 0)) return false;
+    this.view = { ...this.view, refusals: all };
+    return true;
+  }
   releaseImages(all = false): void {
     const keep = new Set(all ? [] : Object.values(this.view.users).flatMap(u => u.imgs?.map(i => i.url) ?? []));
     if (!all) for (const url of this.draftImages) keep.add(url);
@@ -308,6 +321,7 @@ export class ConversationStore {
   envelope(raw: unknown): unknown {
     // The agent's word that output is missing names no turn when the page had only just joined: it is about the one that runs here.
     if (L.isObj(raw) && L.isObj(raw.event) && raw.event.type === 'event.replay_gap' && !raw.turn_id) {
+      this.didMore();
       const t = C.current(this.view), id = this.segment ?? (C.running(t) ? t?.s.turnId : null);
       return id ? { ...raw, turn_id: id } : raw;
     }
@@ -316,7 +330,14 @@ export class ConversationStore {
         !/^event\.(stream_chunk|stream_done|tool_call|tool_result|agent_done|confirm_request|user_question|workflow_(start|step_start|step_done|complete))$/.test(String(raw.event.type))) return raw;
     return { ...raw, turn_id: this.segment };
   }
+  /** A turn whose receipt (nothing saved) came before its own end did more than fail: `id` names it. Without one, frames were lost and it may
+   *  have been any of them, also one that a later turn stands below. */
+  didMore(id?: string): void {
+    for (const t of this.view.turns)
+      if (t.s.terminal?.nothingKept && !t.s.more && (id ? t.s.turnId === id : !t.s.done)) this.put({ ...t, s: { ...t.s, more: true } }, t);
+  }
   private blind(): void {
+    this.didMore();
     const t = C.current(this.view);
     if (!t || !C.running(t) || t.blind) return;
     this.put({ ...t, blind: { since: this.sequence, incarnation: this.incarnation } }, t);
@@ -680,14 +701,21 @@ export class ConversationStore {
               this.put({ ...t, s: { ...t.s, segs, fixes, seq, reviewSeg, ...(done ? { review, reviewSince } : {}) } }, t);
               return true;
             }
-            if (a.data.turn_id !== o.id || !['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed', 'replay_gap',
-              'workflow_start', 'workflow_step_start', 'workflow_step_done', 'workflow_complete'].includes(a.name)) return false;
+            if (a.data.turn_id !== o.id) return false;
+            if (!['stream_chunk', 'stream_done', 'retry', 'account_rotated', 'tool_call', 'tool_result', 'error', 'agent_done', 'command_committed', 'replay_gap',
+              'workflow_start', 'workflow_step_start', 'workflow_step_done', 'workflow_complete'].includes(a.name)) {
+              // (only that there was more of it than an error and its end)
+              if (t.s.more || !L.reduce(t.s, a).more) return false;
+              this.put({ ...t, s: { ...t.s, more: true } }, t);
+              return true;
+            }
             // The text and its boundaries (rejection, acceptance, carried copies, a cancel's check), with one rule for every late frame;
-            // never the turn's outcome or a response's counts (the receipt has them). An error frame also brings its payment failure on
-            // a failed turn; the end frame, that the turn was seen to its end (a cancel's check).
+            // never the turn's outcome or a response's counts (the receipt has them). An error frame also brings itself (the agent's own words
+            // for it), its payment failure, or xAI's refusal, on a failed turn; the end frame, that the turn was seen to its end (a cancel's check).
             const r = L.reduce(t.s, a);
-            const credit = a.name === 'error' && r.creditFailure && t.s.terminal.state === 'failed' ? { creditFailure: r.creditFailure } : {};
-            this.put({ ...t, s: { ...t.s, ...lateText(r), ...credit, ...(a.name === 'agent_done' ? { done: r.done } : {}) } }, t);
+            // Both as they are after it: a later error that is neither takes an earlier one's words away.
+            const credit = a.name === 'error' && t.s.terminal.state === 'failed' ? { error: r.error, creditFailure: r.creditFailure, refusal: r.refusal } : {};
+            this.put({ ...t, s: { ...t.s, ...lateText(r), ...credit, ...(r.more ? { more: true as const } : {}), ...(a.name === 'agent_done' ? { done: r.done } : {}) } }, t);
             return true;
           }
         }

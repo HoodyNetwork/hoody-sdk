@@ -41,7 +41,7 @@ import { actIcon } from './menuActs';
 import { menuAnchors } from './menuAnchor';
 import { MenuSign } from './MenuSign';
 import { DANGER_STANDS_MS, type StillItem, type StillSection, isDangerous, stillSections } from './Menu.still';
-import { POPOVER_OFFSET, useCloseOnContextEnd, useCloseOnLeave, useFocusReturn, useIsPhone, useOverlayStack } from './shared';
+import { POPOVER_OFFSET, useCloseOnContextEnd, useCloseOnLeave, useEndsAtRest, useFocusReturn, useIsPhone, useOverlayStack } from './shared';
 // The model (items, sections, reasons, initial focus, footer) is shared with the terminal build: Menu.model.ts.
 import { COPIED_MS, LIST_BACK, type MenuAbout, type MenuAction, type MenuList, type MenuSectionModel, type PlainAction, footerSection, listShown, menuInitialKey, menuLabel, menuSections, shortHelp, titledGroups } from './Menu.model';
 
@@ -402,7 +402,8 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
     onOpenChange?.(o);
   };
   // A navigation (Back included), its page hiding or a Dialog/Drawer opening closes the menu, tray or popover.
-  useCloseOnLeave(open, () => setOpen(false));
+  useCloseOnLeave(open, () => setOpen(false), () => menuRef.current?.closest('[data-hub-tray], [data-placement]') ?? menuRef.current);
+  const over = useEndsAtRest(menuRef);
   useCloseOnContextEnd(open, () => setOpen(false));
   useOverlayStack('tray', open && tray);
   useFocusReturn(open && tray);
@@ -745,7 +746,7 @@ export function ActionMenu({ items: itemsNow, about, label, trigger, anchor, ico
       ) : (
         (trigger ?? <IconButton icon={icon} label={label ?? t('more')} size={size} more={icon === 'dots' && !plain} />)
       )}
-      {wrap(
+      {!over && wrap(
         <Menu
           ref={menuRef}
           aria-describedby={footerNote ? `${menuId}-note` : undefined}

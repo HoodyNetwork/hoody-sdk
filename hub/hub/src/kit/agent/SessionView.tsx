@@ -34,6 +34,7 @@ import { GateDock } from './GateDock';
 import { NeedsBar } from './NeedsBar';
 import { MessageCopy, Prose, ReplyBox, ReplyFooter, siteMark } from './Reply';
 import { useLinkHost } from './linkHost';
+import { WayButton } from './WayButton';
 import { Things } from './things/Things';
 import { Author, SentText, useAgentName } from './SentMessage';
 import { incoming, sentCopy, sentLine } from './SentMessage.pure';
@@ -63,6 +64,7 @@ import { Late } from './Late';
 import { StatusSlot } from './StatusSlot';
 import { ReviewStrip } from './ReviewStrip';
 import type { SizeClass } from './useSizeClass';
+import { chatEnd, holdsTurn, isCovered, useEndHeld } from '../endShown';
 import approvalStrings from './ApprovalMode.strings.en.json';
 import strings from './SessionView.strings.en.json';
 import s from './SessionView.module.css';
@@ -227,7 +229,8 @@ function BlockBody({ b, botName, turnMenu, row, onReview, moveRetry, onSwitchMod
       />;
       const recheck = b.recheck && src && isActive(src) ? src.recheckOutcome : undefined;
       const go = b.link;
-      const action = recheck ? <RecheckButton onPress={recheck} /> : go ? <LinkButton href={go.href} variant="secondary" size="sm" literal>{go.label}</LinkButton> : null;
+      const action = recheck ? <RecheckButton onPress={recheck} /> : go ? <LinkButton href={go.href} variant="secondary" size="sm" literal>{go.label}</LinkButton>
+        : b.ways?.length ? <>{b.ways.map((w) => <WayButton key={w.label} way={w} onSwitchModel={onSwitchModel} />)}</> : null;
       if (b.tone === 'bad') {
         return (
           <div role="note">
@@ -1043,6 +1046,13 @@ export function SessionView({ source, botName, size, typing = false, empty, top,
   }, [leavingKey, toLatest]);
   // Nothing shown yet while the source still reads the chat: say so, never the empty (first use) state of a chat with no messages.
   const reading = nothing && snap.facts.state === 'loading';
+  // What is new in this chat counts as seen only when its end stands here: read (a line that says why it could not be is no answer), no
+  // turn at work, whole (not its short view), and the reader down there.
+  useEndHeld('bot' in source.ref ? null : chatEnd(source.ref), (turnId) => {
+    const el = scroller.current;
+    return !!el && !nothing && !snap.saved && !isShort && snap.facts.reach === 'ok' && snap.facts.state !== 'loading' && !snap.blocks.some((b) => b.key === 'reach') && !isCovered(el) && live.k !== 'sending' && live.k !== 'working' && live.k !== 'waiting' && live.k !== 'stopping'
+      && holdsTurn(snap, turnId) && el.scrollHeight - el.scrollTop - el.clientHeight <= FOLLOW_LINE;
+  });
   // One element for one thing said, also when the saved copy of a finished turn takes the place of the live one (steadyKeys.ts).
   const drew = useRef<Drawn>([]);
   const steady = steadyTurns(drew.current, reading || nothing ? [] : turnsOf(withoutCopies(drawn.before)));

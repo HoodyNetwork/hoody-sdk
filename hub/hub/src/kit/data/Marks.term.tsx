@@ -31,3 +31,8 @@ export const UnreadMark: typeof Web.UnreadMark = ({ unread, label }) => {
   if (!unread) return <Text shrink={0} sem={{ hidden: true }}>{' '}</Text>;
   return <Text shrink={0} colour="ink" sem={{ role: 'img', name: label ?? t('mark.unread') }}>•</Text>;
 };
+
+/** Something new, beside a face in a menu: the terminal's menu says it in its own row (term/shell/Sidebar.tsx), so this is the sign alone. */
+export const NewDot: typeof Web.NewDot = () => <Text shrink={0} colour="ink" sem={{ hidden: true }}>•</Text>;
+export const NewSaid: typeof Web.NewSaid = () => <></>;
+export const newName: typeof Web.newName = () => '';

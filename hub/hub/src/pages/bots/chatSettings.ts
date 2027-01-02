@@ -27,6 +27,8 @@ export interface SettingRow {
   only: ChannelKind | null;
   /** A change applies when the chat app reconnects. */
   restart: boolean;
+  /** Newer than the oldest agent the Hub works with: shown only where the agent reports it (`reportedRows`). */
+  newer: boolean;
 }
 
 export const SETTING_GROUPS: readonly SettingGroup[] = ['Access', 'Gates', 'Updates', 'Format', 'Limits', 'Commands', 'Advanced'];
@@ -41,6 +43,7 @@ interface Flags {
   z?: true;
   k?: ChannelKind;
   r?: true;
+  n?: true;
 }
 // [name, group, scopes, kind, enum values or [min, max], place, flags]
 type Reg = readonly [string, SettingGroup, Scopes, SettingKind, readonly string[] | readonly [number, number] | null, SettingPlace, Flags?];
@@ -73,6 +76,7 @@ const REG: readonly Reg[] = [
   ['no_reply_notice', 'Updates', 'c', 'bool', null, 'all'],
   ['delivery_expiry_hours', 'Updates', 'c', 'int', [1, 168], 'all'],
   ['typing', 'Format', 'c', 'bool', null, 'all'],
+  ['stream_answers', 'Format', 'c', 'bool', null, 'all', { k: 'telegram', n: true }],
   ['reply_style', 'Format', 'ct', 'enum', ['thread', 'reply', 'plain'], 'all'],
   ['format', 'Format', 'ct', 'enum', ['rich', 'plain'], 'all'],
   ['parse_mode', 'Format', 'c', 'enum', ['html', 'plain'], 'all', { k: 'telegram' }],
@@ -118,6 +122,7 @@ export const SETTING_ROWS: readonly SettingRow[] = REG.map(([name, group, scopes
     zeroOff: f?.z === true,
     only: f?.k ?? null,
     restart: f?.r === true,
+    newer: f?.n === true,
   };
 });
 
@@ -170,8 +175,9 @@ export function platformIdOk(kind: string, role: 'user' | 'chat', id: string): b
 export const NAME_MAX = 64;
 export const tooLong = (text: string): boolean => [...text].length > NAME_MAX;
 
-/** A chat that may be the home chat: a direct message, or an approved group. */
-export const homeChatOptions = <C extends { kind: string; state: string }>(chats: readonly C[]): C[] => chats.filter((c) => c.kind === 'dm' || (c.kind === 'group' && c.state === 'approved'));
+/** A chat that may be the home chat: a direct message, or an approved group that no Feed keeps the Bot out of (the agent sends no
+ *  update there). */
+export const homeChatOptions = <C extends { kind: string; state: string; feedOut?: true }>(chats: readonly C[]): C[] => chats.filter((c) => c.kind === 'dm' || (c.kind === 'group' && c.state === 'approved' && c.feedOut !== true));
 
 /** A value typed or picked → the value to send, or why not. null puts the setting back to what it inherits. */
 export function parseSetting(r: SettingRow, kind: string, raw: unknown, homeIds: readonly string[] = []): Parsed {
@@ -221,6 +227,11 @@ export interface SettingsView {
   settings: Readonly<Record<string, unknown>>;
   effective: Readonly<Record<string, { value: unknown; source: string }>>;
 }
+
+/** The rows this agent has: a newer setting stands there only where the agent reports it. An older agent has no such row, not a grey one. */
+export const reportedRows = (rows: readonly SettingRow[], v: SettingsView): SettingRow[] => rows.filter((r) => !r.newer || v.effective[r.name] !== undefined);
+/** The names whose row this agent does not have (reportedRows). */
+export const unreported = (names: readonly string[], v: SettingsView): string[] => names.filter((n) => BY_NAME.get(n)?.newer === true && v.effective[n] === undefined);
 
 export const effectiveOf = (v: SettingsView, name: string): unknown => v.effective[name]?.value;
 export const sourceOf = (v: SettingsView, name: string): string => {

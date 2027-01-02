@@ -12,15 +12,17 @@
 // catalogue lists no Anthropic does Claude Code stay under Other ways and go to its section. The plan is offered by
 // model.ts claudePlanOf: also while Claude Code's read has not answered (if the agent then says it has no Claude Code, that
 // opening falls back to the key step), and never without a realm (nothing is read there: the key step says a realm brings the plan).
-// A provider with both ways (Claude, Google, OpenAI, OpenRouter) asks one question first, "account or key", and nothing is picked
+// A provider with both ways (Claude, Google, OpenAI, OpenRouter, Grok) asks one question first, "account or key", and nothing is picked
 // at first, so nothing starts before the person chooses. The answer's step then stands alone, and Back leads to the question
 // again: a sign-in is left, a key not sent is dropped. An account that is signed in, or whose sign-in is on its way, opens there.
-import { hostEnv, type HandoffResult, type providers } from '@core';
+import { hostEnv, providers, type HandoffResult } from '@core';
 import { BackButton, Band, Button, ChoiceCards, ConfirmDialog, Drawer, EmptyState, ProviderDirectory, ProviderHelp, Skeleton, Stack, TextButton, formatDateTime, nameFromId, providerFigure, providerTitleMark, startPlan, useProviderHead, useStrings } from '@kit';
+import grokStrings from '@kit/pickers/Grok.strings.en.json';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { GONE } from '../api';
 import { checkDisconnect, disconnectAtOf, sendDisconnect, stopDisconnect, useHeldDisconnect, useSettleUnlisted } from '../disconnectHold';
 import { useSettleGoneEdits } from '../endpointEditHold';
+import { readAuth } from '../flows-oauth';
 import { checkKeySave, stopKeySave, useHeldKeySave } from '../keySaveHold';
 import { CAPS, cap, HOODY, impactOf, names, prefixOf, tk, usedBy, disconnectWhat, type Account } from '../logic';
 import { shownComputer } from '../shownGate';
@@ -35,7 +37,7 @@ import { EndpointCreate, EndpointEdit } from './EndpointStep';
 import { membershipState, noStateOf } from './modelAccounts';
 import { claudePlanOf, evidenceOfAi } from './model';
 import { sectionEl } from './sectionEl';
-import { GptStep } from './GptStep';
+import { GptStep, GrokStep } from './GptStep';
 import { KeyStep, type Saved } from './KeyStep';
 import { OpenRouterStep } from './OpenRouterStep';
 import { failedUi, pendingUi, type Ui } from './outcome';
@@ -44,8 +46,9 @@ import { failedUi, pendingUi, type Ui } from './outcome';
 const UNREAD: providers.Evidence = { seq: 0, scope: { account: '', realm: '', computer: '', gen: 0, boot: '' }, at: 0, catalogue: { state: 'failed', err: GONE }, claude: null };
 
 const ANTHROPIC = 'anthropic';
-/** The three accounts' own names, for a computer whose list of models could not be read. */
-const NAMES = new Map([[ANTHROPIC, 'Anthropic'], ['google', 'Google Gemini'], ['openai', 'OpenAI']]);
+const { XAI, GROK_NAME } = providers;
+/** The accounts' own names, for a computer whose list of models could not be read. */
+const NAMES = new Map([[ANTHROPIC, 'Anthropic'], ['google', 'Google Gemini'], ['openai', 'OpenAI'], [XAI, GROK_NAME]]);
 
 type Step =
   | { s: 'pick' }
@@ -53,11 +56,12 @@ type Step =
   | { s: 'choice'; id: string; label: string }
   | { s: 'key'; id: string; label: string; endpoint?: boolean; replace?: boolean }
   | { s: 'gpt' }
+  | { s: 'grok' }
   | { s: 'or' }
   | { s: 'plan' }
   | { s: 'google' }
   | { s: 'endpoint' }
-  | { s: 'done'; id: string; label: string; how: Saved['how'] | 'signin' | 'signinOr' };
+  | { s: 'done'; id: string; label: string; how: Saved['how'] | 'signin' | 'signinOr' | 'signinGrok' };
 
 /** What a person knows an account by, where that is not the provider's own name. */
 const KNOWN_AS: ReadonlyMap<string, string> = new Map([['anthropic', 'Claude'], ['openai', 'ChatGPT'], ['google', 'Google']]);
@@ -97,6 +101,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   const { m, api, goto, reload } = useAi();
   const tc = useStrings(calmStrings);
   const tp = useStrings(planStrings);
+  const kt = useStrings(grokStrings);
   const claudeJob = usePlanOf(m, 'claude');
   const googleJob = usePlanOf(m, 'antigravity');
   const tq = useStrings(crewStrings);
@@ -203,9 +208,9 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   }, [step.s, target]);
   // No realm is the one reason this computer shows no plan way: the computer is in more than one realm and none is chosen.
   const planNeedsRealm = !!rowOf(ANTHROPIC) && !!m.computer && m.realm === null;
-  // OpenRouter's sign-in is offered only when the computer's agent lists it for that provider.
+  // OpenRouter's and Grok's sign-in are offered only when the computer's agent lists it for that provider.
   const hasChoice = (id: string) =>
-    (id === 'openai' && device) || (id === 'openrouter' && m.cat?.byId.openrouter?.status?.methods?.includes('signin') === true) || (id === ANTHROPIC && planOffered) || (id === 'google' && googleAsked);
+    (id === 'openai' && device) || ((id === 'openrouter' || id === XAI) && rowOf(id)?.custom !== true && rowOf(id)?.status?.methods?.includes('signin') === true) || (id === ANTHROPIC && planOffered) || (id === 'google' && googleAsked);
   /** The question "account or key", for a provider that has both. */
   function ask(id: string): Step {
     if (id === ANTHROPIC && planOffered) planUnread.current = unread;
@@ -244,7 +249,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
   };
 
   // The provider whose account sign-in this step is.
-  const signs = step.s === 'gpt' ? 'openai' : step.s === 'or' ? 'openrouter' : step.s === 'google' ? 'google' : step.s === 'plan' ? ANTHROPIC : null;
+  const signs = step.s === 'gpt' ? 'openai' : step.s === 'grok' ? XAI : step.s === 'or' ? 'openrouter' : step.s === 'google' ? 'google' : step.s === 'plan' ? ANTHROPIC : null;
   // The provider of a step that came after the question: Back leads to the question again.
   const chosen = signs ?? (step.s === 'key' && !step.replace && hasChoice(step.id) ? step.id : null);
   const back = step.s === 'pick' || (step.s === 'key' && step.replace) || step.s === 'done' ? undefined : () => {
@@ -271,6 +276,7 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
       {step.s === 'plan' && <ConnectPlan member="claude" />}
       {step.s === 'google' && googleAsked && <ConnectPlan member="antigravity" />}
       {step.s === 'gpt' && <GptStep onBack={() => setStep(start('openai'))} onSigned={() => done('openai', labelOf('openai'), 'signin')} />}
+      {step.s === 'grok' && <GrokStep onBack={() => setStep(start(XAI))} onSigned={() => done(XAI, labelOf(XAI), 'signinGrok')} />}
       {step.s === 'or' && <OpenRouterStep onBack={() => setStep(start('openrouter'))} onSigned={() => done('openrouter', labelOf('openrouter'), 'signinOr')} />}
     </>
   );
@@ -279,8 +285,10 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
     // The person's press: with the program there and nobody signed in, the sign-in begins (as ChatGPT's does).
     if (id === ANTHROPIC && startsAtOnce(m, 'claude')) startPlan(claudeJob);
     if (id === 'google' && startsAtOnce(m, 'antigravity')) startPlan(googleJob);
-    setStep({ s: id === ANTHROPIC ? 'plan' : id === 'google' ? 'google' : id === 'openrouter' ? 'or' : 'gpt' });
+    setStep({ s: id === ANTHROPIC ? 'plan' : id === 'google' ? 'google' : id === 'openrouter' ? 'or' : id === XAI ? 'grok' : 'gpt' });
   };
+  // After a connection: to the choice of the model new chats use.
+  const how = step.s === 'done' ? step.how : '';
   // The step itself; on a trip the band goes above it (not on the done step, whose primary is Go back).
   const inner = (
     <>
@@ -343,6 +351,9 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
                   ? { value: 'sign' as const, icon: 'gemini' as const, name: t('connect.useGoogle'), line: tp('line', { provider: 'Google' }) }
                 : ways.id === 'openrouter'
                   ? { value: 'sign' as const, icon: 'account' as const, name: t('connect.openrouter'), line: t('connect.openrouterNote') }
+                // What xAI decides is said here, before the press that begins the sign-in.
+                : ways.id === XAI
+                  ? { value: 'sign' as const, icon: 'account' as const, name: kt('plan'), line: kt('before') }
                   : { value: 'sign' as const, icon: 'openai' as const, name: t('connect.useChatgpt'), line: tp('line', { provider: 'ChatGPT' }) },
               { value: 'key' as const, icon: 'key' as const, name: t('connect.apikey'), line: t('connect.apikeyNote') },
             ]}
@@ -366,20 +377,20 @@ export function ConnectDrawer({ target, onClose, trip = null }: { target: Connec
           icon="check-circle"
           // A key that was never checked is saved, not connected.
           title={t(step.how === 'inconclusive' || step.how === 'untested' ? 'done.titleUnchecked' : 'done.title', { provider: step.label })}
-          body={t(`done.${step.how}` as never)}
+          body={step.how === 'signinGrok' ? kt('done') : t(`done.${step.how}` as never)}
           action={
             trip ? (
               <BackButton variant="primary" onPress={trip.back}>{t('ho.backTo', { origin: trip.origin })}</BackButton>
             ) : (
               <Button variant="primary" onPress={() => { onClose(); goto('default'); }}>
-                {t(step.how === 'signin' ? 'done.useChatgpt' : 'done.makeDefault')}
+                {how === 'signinGrok' ? kt('use') : t(how === 'signin' ? 'done.useChatgpt' : 'done.makeDefault')}
               </Button>
             )
           }
           secondary={
             trip ? (
               <Button variant="secondary" onPress={() => { onClose(); goto('default'); }}>
-                {t(step.how === 'signin' ? 'done.useChatgpt' : 'done.makeDefault')}
+                {how === 'signinGrok' ? kt('use') : t(how === 'signin' ? 'done.useChatgpt' : 'done.makeDefault')}
               </Button>
             ) : (
               <Button variant="ghost" onPress={onClose}>{t('done.close')}</Button>
@@ -476,6 +487,21 @@ export function DisconnectDialog({ account, onClose }: { account: Account | null
   // A new hold starts with no earlier Check again's words.
   useEffect(() => setNote(null), [heldId]);
   const what = a ? disconnectWhat(a) : 'key';
+  // A sign-out takes every account of the provider on this computer. Read when the question opens; where that fails it is
+  // said without the number (null).
+  const [signedIn, setSignedIn] = useState<{ id: string; n: number | null } | null>(null);
+  const signOutOf = a && what === 'signin' ? a.id : null;
+  useEffect(() => {
+    setSignedIn(null);
+    if (signOutOf === null) return undefined;
+    let here = true;
+    const say = (n: number | null) => { if (here) setSignedIn({ id: signOutOf, n }); };
+    readAuth(api, signOutOf).then((r) => say(r.state === 'ok' && Array.isArray(r.auth.accounts) ? r.auth.accounts.length : null), () => say(null));
+    return () => { here = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened question
+  }, [signOutOf]);
+  const count = signedIn && signedIn.id === signOutOf ? signedIn.n : 0;
+  const allGo = !a || (count !== null && count < 2) ? null : count === null ? t('dis.accountsAll', { provider: a.label }) : t('dis.accounts', { provider: a.label, n: count });
   const n = a ? usedBy(a, m.defaults, m.bots) : 0;
   const helperHere = !!(a && m.defaults && m.models.find((x) => x.spec === m.defaults?.helper.effective)?.providerId === a.id);
   const imp = m.defaults ? impactOf('both', m.defaults, m.bots) : null;
@@ -500,8 +526,9 @@ export function DisconnectDialog({ account, onClose }: { account: Account | null
   const check = async (): Promise<boolean> => {
     if (a && saveShown) {
       const r = await checkKeySave(api, env, a.id, saveShown, on);
-      setNote(r === 'saved' ? null : r === 'unproved' ? 'unproved' : 'still');
-      return r === 'saved';
+      const saved = r === 'saved' || r === 'unused';
+      setNote(saved ? null : r === 'unproved' ? 'unproved' : 'still');
+      return saved;
     }
     if (!a || !shown) return false;
     const r = await checkDisconnect(api, a.id, shown, on);
@@ -539,12 +566,14 @@ export function DisconnectDialog({ account, onClose }: { account: Account | null
       // this account now: the kit's consequence list.
       body={saveShown ? t(note === 'unproved' ? 'key.saveUnprovedRemove' : 'key.saveHeldRemove') : <>{t('dis.stops')} {t('dis.nothingSwitches')}</>}
       consequenceIcons={[
+        ...(allGo ? ['warn' as const] : []),
         ...(helperHere ? ['hoody-ai' as const] : []),
         ...(n > 0 && imp?.known ? ['bot' as const] : []),
         ...(imp && !imp.known ? ['warn' as const] : []),
         ...(agentsHere.length > 0 ? ['hoody-ai-agent' as const] : []),
       ]}
       consequences={[
+        ...(allGo ? [allGo] : []),
         ...(helperHere ? [t('dis.helper')] : []),
         ...(n > 0 && imp?.known ? [t('dis.bots', { count: n })] : []),
         ...(imp && !imp.known ? [t('dis.botsUnknown')] : []),

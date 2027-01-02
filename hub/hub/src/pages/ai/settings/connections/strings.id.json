@@ -74,6 +74,8 @@
   "add.done": "Terhubung sebagai {{login}}",
   "add.doneUnnamed": "Terhubung",
   "add.held": "GitHub mungkin sudah menghubungkan akun. Periksa lagi hanya membaca daftar akun. Tidak ada yang dikirim.",
+  "add.maybe": "Tidak ada jawaban. Baru di daftar sejak itu: {{logins}}. Apakah akun yang Anda tambahkan ada di situ?",
+  "add.maybeYes": "Ya, ada",
   "add.heldElsewhere": "Halaman lain sedang menambahkan akun GitHub di komputer ini. Periksa di sana.",
   "add.expired": "Kode kedaluwarsa sebelum disetujui. Tidak ada yang dihubungkan. Mulai lagi.",
   "add.denied": "Proses masuk ditolak di GitHub. Tidak ada yang dihubungkan.",

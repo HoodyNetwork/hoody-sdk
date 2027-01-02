@@ -106,7 +106,7 @@ import { LISTED_COMPUTERS, type Instead } from './parts/computerAway';
 import { GuideConnectLink, STATUS_TONE, useBotLogs, useComputerGoes } from './parts/Bits';
 import { GoneCreates } from './parts/GoneCreates';
 import { railStatus } from './parts/RailLine';
-import { ReportMark } from './parts/ReportMark';
+import { isFresh, ReportMark } from './parts/ReportMark';
 import { BotMark } from './parts/BotMark';
 import { BotWindows, useConfirmationAddress } from './menu/windows';
 import { PageLead } from '@kit/look';
@@ -240,7 +240,7 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
   // A report this window has shown is gone from every row at once; the open Bot's page still gets the agent's own word (`labeled`).
   const seenRev = useReportsSeenRev();
   const bots = useMemo(
-    () => (labeled ?? []).map((r) => (r.realm === 'global' ? { ...r, realmName: t('realm.global') } : r)).map((r) => (r.report && !stillUnseen(r.key, r.uid, r.report) ? { ...r, report: undefined } : r)),
+    () => (labeled ?? []).map((r) => (r.realm === 'global' ? { ...r, realmName: t('realm.global') } : r)).map((r) => ({ ...r, report: stillUnseen(r.key, r.uid, r.report), wrote: stillUnseen(r.key, r.uid, r.wrote) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- seenRev is what stillUnseen reads
     [labeled, seenRev, t],
   );
@@ -385,7 +385,7 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
         meta: { list: 'lead', table: false },
         // The web mark follows the name across views. Terminal layouts keep their own compact mark.
         cell: (c) => hostEnv().browserPage === true
-          ? <BotMark name={c.row.original.name} size="row" live={works(c.row.original)} />
+          ? <BotMark name={c.row.original.name} size="row" live={works(c.row.original)} fresh={isFresh(c.row.original)} />
           : <Monogram name={c.row.original.name} size={rail ? 'md' : 'lg'} tintKey={c.row.original.key} />,
       }),
       col.accessor('name', {
@@ -403,9 +403,10 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
           ) : <MarkCell gutter={!webRail}>{c.getValue()}</MarkCell>;
           // A name in a list of many: the text face, semibold (listNameClass), in the table, the list and the rail.
           const shown = webTable && !r.locked
-            ? <span className={desk.named}><BotMark name={r.name} size="row" live={works(r)} /><span className={listNameClass}>{r.name}</span></span>
+            ? <span className={desk.named}><BotMark name={r.name} size="row" live={works(r)} fresh={isFresh(r)} /><span className={listNameClass}>{r.name}</span></span>
             : <span className={listNameClass}>{name}</span>;
-          return r.report ? <ReportMark report={r.report}>{shown}</ReportMark> : shown;
+          const fresh = r.report ?? r.wrote;
+          return fresh ? <ReportMark report={fresh}>{shown}</ReportMark> : shown;
         },
       }),
       col.accessor('status', {
@@ -777,7 +778,7 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
   // A drawer or confirmation can cover Messages even when the log is already loaded.
   // BotPane additionally checks the active tab, task, identity, log sequence and freshness.
   const covered = !!(drawer || search.settings || search.do || search.win || search.msg || search.wsel || (phone && search.details));
-  const paneRow = web && (!shown || covered) && listed?.report ? { ...listed, report: undefined } : listed;
+  const paneRow = web && (!shown || covered) && (listed?.report || listed?.wrote) ? { ...listed, report: undefined, wrote: undefined } : listed;
   const rememberedUid = listed && !listed.locked && !covered && !staleList ? listed.uid : undefined;
   useEffect(() => {
     if (!shown || !account || !selected || rememberedUid === undefined || !hostEnv().visible()) return;
@@ -1111,7 +1112,7 @@ function BotsPage({ notes = false }: { notes?: boolean }) {
               needing={needing}
               agentHint={web && !focused ? <AgentHint page="bots" facts={agentFacts} /> : undefined}
               onAll={web ? () => go(phone ? botLinks.phoneList : botLinks.all) : undefined}
-              onAloneLine={setAloneLine} row={paneRow} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading && !failed && botsRead(computerOf(parsedSel.computerId))} instead={instead} cardDrafts={cardDrafts} unusedAnswers={unusedAnswers} />
+              onAloneLine={setAloneLine} covered={covered} row={paneRow} botKey={selected as string} computers={computers} realms={realms} models={models} listLoaded={!loading && !failed && botsRead(computerOf(parsedSel.computerId))} instead={instead} cardDrafts={cardDrafts} unusedAnswers={unusedAnswers} />
           </BackToFeed>
         ) : null}
       />

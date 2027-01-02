@@ -7,7 +7,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import type * as Fixtures from '@app/fixtures';
-import { provideConversations, type ConversationProvider, type ConversationSource, type ConvBlock, type ConvSnapshot } from '@kit';
+import { capture, chooseComputer } from '@core';
+import grok from '@kit/pickers/Grok.strings.en.json';
+import { provideConversations,type ConversationProvider, type ConversationSource, type ConvBlock, type ConvSnapshot } from '@kit';
 import { registerTargets, TASKS_SENT, type BotView, type Delegate, type LogPage } from './data';
 import page from './page';
 import stop from './parts/BotStop.strings.en.json';
@@ -374,6 +376,45 @@ describe('the open tasks', () => {
 
 /** The notice that the Bot could not be refreshed (the message box says the same sentence as Send's reason). */
 const staleNotice = () => screen.queryAllByText(S['bot.stale']).map((e) => e.closest<HTMLElement>('[role="alert"]')).find((e) => e !== null) ?? null;
+
+describe('its run was refused by xAI', () => {
+  it('on another computer than the one the Hub shows, Sign in shows the Bot\'s first and then leads to the sign-in', async () => {
+    act(() => { chooseComputer({ id: 'c-birch', project_id: 'p1' }); });
+    const r = await renderPage(page, { state: 'chatGrokOut', path: at() });
+    await userEvent.click(await screen.findByRole('button', { name: grok['do.sign'] }));
+    expect(capture().target?.container).toEqual({ id: 'c-atlas', server_name: 'sg-1' });
+    expect(r.router.state.location.href).toContain('connect=xai');
+  });
+  it('its words stand once, and the message can go again after the sign-in', async () => {
+    await renderPage(page, { state: 'chatGrokOut', path: at() });
+    expect(await screen.findByRole('button', { name: stop.again })).toBeInTheDocument();
+    expect(screen.getAllByText(grok['no.signed_out'])).toHaveLength(1);
+  });
+  it('the choice between plan and key could not be read: choosing again comes first, never a sign-in, and the message can go again', async () => {
+    const r = await renderPage(page, { state: 'chatGrokChoice', path: at() });
+    expect(await screen.findByText(grok['no.choice_unreadable'])).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: grok['do.sign'] })).toBeNull();
+    expect(screen.getByRole('button', { name: stop.again })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: grok['do.choose'] }));
+    expect(r.router.state.location.href).toContain('connect=xai');
+  });
+  it('used up: the page of xAI and another model, and no Try again, which would be refused the same', async () => {
+    await renderPage(page, { state: 'chatGrokUsed', path: at() });
+    expect(await screen.findByRole('link', { name: new RegExp(grok['do.usage']) })).toHaveAttribute('href', 'https://grok.com/?_s=usage');
+    expect(screen.getByRole('button', { name: grok['do.model'] })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: stop.again })).toBeNull();
+  });
+});
+
+describe('its model can\'t be used any more', () => {
+  it('the chat says so once and where to choose another one, and no Try again, which would end the same', async () => {
+    await renderPage(page, { state: 'chatModelGone', path: at() });
+    expect(await screen.findAllByText(S['log.cause.model'])).toHaveLength(1);
+    expect(screen.queryByText(S['log.stopped'])).toBeNull();
+    expect(screen.queryByText(stop['failed.title'])).toBeNull();
+    expect(screen.queryByRole('button', { name: stop.again })).toBeNull();
+  });
+});
 
 describe('the Bot cannot be read', () => {
   it.each(['forbidden', 'not_found', 'server'] as const)('words typed in the chat box stay (%s) and a notice says the refresh failed; a refused read is never "Can\'t reach"', async (kind) => {

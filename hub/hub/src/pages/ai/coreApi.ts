@@ -21,6 +21,7 @@ export function coreApi(): Api {
   const change = (route: Route, input: CallInput) => providers.changingModels(capture(), () => write(route, input));
   return {
     ...providers.providersApi(),
+    stepOn: (ctx) => providers.providersApi(ctx.target ?? undefined, { ctx }),
     agents: (realm) => read(routes.agents, { realm }),
     bots: (realm) => read(routes.bots, { realm }),
     acp: (realm) => read(routes.acp, { realm }),

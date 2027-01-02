@@ -561,7 +561,7 @@
   "sshd.turnOff": "Schlüssel entfernen, SSH deaktivieren",
   "sshd.turnOffBody": "SSH zu {{name}} funktioniert innerhalb von etwa einer Minute nicht mehr, und derzeit offene Verbindungen werden geschlossen. Die Wege ohne Schlüssel unter „Zugriff“ funktionieren weiterhin.",
   "sshd.remove": "Schlüssel entfernen…",
-  "sshd.removeBody": "Du kannst dich erst wieder per SSH mit {{name}} verbinden, wenn du einen Schlüssel hinzufügst.",
+  "sshd.removeBody": "Du kannst dich erst wieder per SSH mit {{name}} verbinden, wenn du einen Schlüssel hinzufügst. Es dauert etwa eine Minute, manchmal länger, bis der alte Schlüssel nicht mehr funktioniert.",
   "sshd.removeGo": "Schlüssel entfernen",
   "sshd.removeHelp": "Die SSH-Anmeldung ist gesperrt, bis du einen anderen Schlüssel hinzufügst.",
   "sshd.removeTitle": "SSH-Schlüssel entfernen?",

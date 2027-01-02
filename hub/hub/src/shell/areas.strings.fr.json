@@ -117,6 +117,8 @@
   "made.notices_many": "{{count}} avis à examiner",
   "made.notices_other": "{{count}} avis à examiner",
   "unread": "{{name}}, non lus : {{count}}",
+  "freshIn": "{{name}}, du nouveau",
+  "fresh": "Nouveau message",
   "pinIt": "Épingler au menu",
   "pinNamed": "Épingler {{name}}",
   "unpin": "Désépingler",

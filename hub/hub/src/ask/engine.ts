@@ -3874,6 +3874,12 @@ export class AskEngine {
   restorable(): string[] {
     return Object.values(this.conv.users).filter((u) => (u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.queuedNext.pageEnded') && !!u.text && this.canTakeBack(u) && !this.withDraft(u).refused.length).map((u) => u.id);
   }
+  /** A message of this page the agent turned away, its words not back at the box yet (rowActions canComeBack). */
+  private comesBack(u: C.UserMsg): boolean { return !u.back && !!u.key && !!u.text && C.wentAway(this.conv, u); }
+  /** Those messages, oldest first. `fits`: the draft has room for the files. The panel puts them into its box while nothing stands there. */
+  turnedAway(): { id: string; text: string; fits: boolean }[] {
+    return Object.values(this.conv.users).filter((u) => this.comesBack(u)).map((u) => ({ id: u.id, text: u.text, fits: !this.withDraft(u).refused.length }));
+  }
   /** The one predicate for a row whose text can come back to the composer: Not sent, no doubt left (not a row that may have gone through),
    *  in a chat that exists, or, where none does yet, a first message that waits for its plan (its create never left) or one with files
    *  (carried here from the chat that refused them: Edit is its only way on, also while another first message is on its way). Not a
@@ -4362,7 +4368,7 @@ export class AskEngine {
       if (!this.discover(d, historical) && (name !== 'yolo_mode' || !this.owner.accepts(d))) return;
       accepted = true;
       if (L.seg(d.turn_id) && (this.owner.receipts.has(d.turn_id) || this.owner.identified.get(d.turn_id)?.background) &&
-          (name === 'confirm_request' || name === 'user_question')) return;
+          (name === 'confirm_request' || name === 'user_question')) return this.owner.didMore(d.turn_id);
       this.bookFrame(d);
     }
     // A changed usage-limit reading needs no paint of its own: rate_limit and replay frames reach afterChange below, which paints
@@ -5318,6 +5324,7 @@ export class AskEngine {
       this.polling = false;
       if (r.ok && L.isObj(r.b) && this.owner.accepts(r.b) && Array.isArray(r.b.turns)) {
         const rows = r.b.turns as unknown[];
+        if (this.owner.observeRefusals(rows)) this.publish();
         for (const id of this.owner.observeLedger(rows, sleeping)) {
           const row = rows.find(x => L.isObj(x) && x.turn_id === id);
           if (L.isObj(row) && row.outcome === row.state && typeof row.effects_may_have_occurred === 'boolean' &&
@@ -5807,7 +5814,8 @@ export class AskEngine {
    *  draft's and its text is returned for the composer. Never one whose outcome is unknown. */
   takeBack(uid: string): string | null {
     const u = this.conv.users[uid];
-    if (!u || !this.canTakeBack(u)) return null;
+    const away = !!u && this.comesBack(u);
+    if (!u || !(away || this.canTakeBack(u))) return null;
     const r = this.withDraft(u);
     // All or nothing: a file the draft would refuse keeps the row and the draft as they are (the person is never left without it), and the
     // box says which file had no room.
@@ -5819,12 +5827,14 @@ export class AskEngine {
     // A Retry shares its original message's image (same URL): while another message still shows it, the sent side
     // keeps the URL, and the draft letting it go leaves it alone.
     for (const i of u.imgs ?? []) {
-      const shown = Object.values(this.conv.users).some((x) => x.id !== uid && !!x.imgs?.some((y) => y.url === i.url));
+      const shown = away || Object.values(this.conv.users).some((x) => x.id !== uid && !!x.imgs?.some((y) => y.url === i.url));
       if (!shown) this.urls.delete(i.url);
       else if (r.list.includes(i)) this.owner.draftImages.add(i.url);
       if (!r.list.includes(i)) this.letGoDraftUrl(i.url);
     }
     this.att = { items: r.list, refused: r.refused, dropped: u.reason === 'ask.queuedNext.pageEnded' ? u.reason : '' };
+    // Its row stays, with the turn's end that says why: only the way back goes, so the words come once.
+    if (away) { this.conv = C.patchUser(this.conv, uid, { back: true }); this.publish(); return u.text; }
     const users = { ...this.conv.users };
     delete users[uid];
     this.conv = { ...this.conv, users, loose: this.conv.loose.filter((x) => x !== uid), turns: this.conv.turns.filter((t) => !t.users.includes(uid)) };
@@ -5957,7 +5967,8 @@ export class AskEngine {
     // Words and files only this engine holds stay with it: a message the person can still edit or retry (not sent, refused),
     // and the draft's files (attached, or still being read). A hand-off would drop them with the New-conversation note.
     if (this.att.items.length > 0 || this.attReads.size > 0) return false;
-    return !Object.values(this.conv.users).some((u) => u.state === 'sending' || u.state === 'unknown' || u.state === 'queued'
+    // So does one the agent turned away, until its words are back at the box.
+    return !Object.values(this.conv.users).some((u) => u.state === 'sending' || u.state === 'unknown' || u.state === 'queued' || this.comesBack(u)
       || (!(closing && u.otherChat) && (u.state === 'notSent' || u.state === 'refused' || u.state === 'superseded') && (u.text !== '' || (u.imgs?.length ?? 0) > 0 || (u.files?.length ?? 0) > 0)));
   }
   /** Lets the open conversation go to its reference: only the dock's engine, only at a quiet point. It ends its stream and

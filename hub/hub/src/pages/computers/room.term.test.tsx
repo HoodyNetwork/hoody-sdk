@@ -24,7 +24,9 @@ test('low: the sign, the words and both ways out', async () => {
   expect(frame).toContain('Disk almost full');
   expect(frame).toContain('Free up space');
   expect(frame).toContain('Upgrade to Pro');
-  expect(frame).toMatch(/Your\s+data\s+stays/);
+  // The sentence wraps: read the page's own column, without the Hub menu to its left and the scroll bar to its right.
+  const column = frame.split('\n').map((l) => l.slice(l.indexOf('│') + 1)).join(' ').replace(/[│█\s]+/g, ' ');
+  expect(column).toContain('Your files, links and addresses stay the same.');
 }, 240_000);
 
 test('full: said in words, on a narrow terminal too', async () => {

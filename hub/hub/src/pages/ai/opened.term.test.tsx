@@ -4,6 +4,7 @@
 // (guarded by the no-window-open rule and openOutside's own cases).
 import { afterEach, expect, test } from 'bun:test';
 import { renderPage, type PageSession } from '../../../scripts/term/render';
+import grok from '@kit/pickers/Grok.strings.en.json';
 import { act, queryAllByRole, semanticsOf, type Role } from '../../term/prim/semantics';
 
 let s: PageSession | null = null;
@@ -31,4 +32,13 @@ test('Sign in with ChatGPT: Open the sign-in page opens the device page whole', 
   await press('radio', 'Use your ChatGPT account');
   await press('link', 'Open the sign-in page');
   expect(opened).toEqual(['https://auth.openai.com/codex/device']);
+}, 180_000);
+
+test('Use your Grok plan: what xAI decides stands at the choice, and the sign-in page opens whole', async () => {
+  const opened: string[] = [];
+  s = await renderPage({ page: 'ai', path: '/ai/models?connect=xai', fx: 'grok', cols: 140, rows: 60, openExternal: (u) => { opened.push(u); } });
+  await s.settle();
+  await press('radio', new RegExp(`^${grok.plan}`));
+  await press('link', 'Open the sign-in page');
+  expect(opened).toEqual(['https://accounts.x.ai/oauth2/device']);
 }, 180_000);

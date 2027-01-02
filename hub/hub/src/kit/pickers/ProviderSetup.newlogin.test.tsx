@@ -91,6 +91,6 @@ describe('ChatGPT sign-in: only a new login connects', () => {
     await waitFor(() => expect(screen.getByText(strings['gpt.starting'])).toBeInTheDocument());
     view.unmount();
     answer(ok({ job_id: 'j-late', user_code: 'ABCD-1234' }));
-    await waitFor(() => expect(oauthCancel).toHaveBeenCalledWith('j-late'));
+    await waitFor(() => expect(oauthCancel).toHaveBeenCalledWith('j-late', 'openai'));
   });
 });

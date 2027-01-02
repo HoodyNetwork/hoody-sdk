@@ -6,12 +6,12 @@
 // from fixtures. The page shows the Bots of every running computer of the selected realm: one list
 // read per computer (useBotLists), joined in useBots. Agent routes go to the Bot's own computer's
 // agent, Bot URL routes to the Hoody API.
-import { agentLoginOf, agentSignInRoutes, type AgentLogin, computerPresentation, computerShownState, type ComputerShownState, type ServerPresentation, alive, api, download, save, uploadAgent, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, queryClient, refreshFresh, FIXTURE_TARGET, loginCheckRoutes, botsListRoute, botGetRoute, botReportOf, sendReportSeen, useReportComputers, type BotReport, botAtLimit, botTasksWaiting, botWaiting, refreshWaitingBot, routingNode, myIpRoute, computerLifecycle, heldChanges, sendingChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, computerHandle, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures, plan } from '@core';
-import { agentSignedOut, countryFlag, ipDetailsFrom, type BotHome, type IpDetails, type OutcomeKind, type ShownComputer } from '@kit';
+import { agentLoginOf, agentSignInRoutes, type AgentLogin, computerPresentation, listingRules, computerShownState, type ComputerShownState, type ServerPresentation, alive, api, download, save, uploadAgent, projectReadRoute, budgetedStream, capture, hostEnv, outcomeOf, coreSource, queryClient, refreshFresh, FIXTURE_TARGET, loginCheckRoutes, botsListRoute, botGetRoute, botReportOf, sendReportSeen, useReportComputers, type BotReport, botAtLimit, botTasksWaiting, botWaiting, refreshWaitingBot, routingNode, myIpRoute, computerLifecycle, heldChanges, sendingChanges, changeHoldRefs, useChangesVersion, sourceReads, containersRoute, computerDisplayState, defineRoute, useCurrentComputer, fixtureModeActive, fixtureComputer, useLockedChange, useRealms as useCoreRealms, realmLabel, realmDomain, providers, agent, computerBotsRead, noteBotTarget, versionRoute, computerHandle, stringOrEmpty as str, type HeldChange, type HoldRef, type BotList, type Target, type Ctx as PressCtx, pageFixtures, plan, botMessageOf, useCapableComputers } from '@core';
+import { agentSignedOut, botEnd, countryFlag, ipDetailsFrom, useEndLook, type BotHome, type IpDetails, type OutcomeKind, type ShownComputer } from '@kit';
 import { attach, botMessageByKey, classifyBotMessage, listedRun, type RunView } from '@ask/io';
 import { FILE_COUNT, FILE_MAX, filePolicyKept, filePolicyOf, fileRefOf, fileRefsOf, fileUsageOf, leadFilesOf, manifestOf, receiptMatches, type BotFileRef, type FileManifest, type FilePolicy, type FilePolicyPatch, type FileUsage, type InlineFile, type LeadFiles } from './files.logic';
 import { listedOf, sessionFolderOf, type ListedFiles } from './made.logic';
-import { sampleDecides, sampleFirst, sampleHears, sampleMakes, sampleSaves } from './ready/sampleSeam';
+import { sampleDecides, sampleFirst, sampleHears, sampleLetsIn, sampleMakes, sampleSaves } from './ready/sampleSeam';
 import { dayLimitOf, holdsForToday, spendTodayOf, type SpendToday } from './spend';
 import type { FileCap } from './add/whyOff';
 import { gateReadOf, gateWholeOf, lineBegins, lineCut, lineText, type GateRead, type GateWhole, type GateWholeParam } from './gateWhole';
@@ -22,6 +22,7 @@ import { channelFailure, type ChannelRowSay } from './channelLog';
 import { beginIssue, clearCode, offerCode } from './codes';
 import { ADDRESS_FAST_FOR_MS, ADDRESS_FRESH_GRACE_MS, ADDRESS_POLL_MS, DEFAULT_MODEL, JUST_LIVE_MS, MINT_LOCKED, SERVED_AFTER_MS, type AnswerClock, addressFault, addressPollMs, botIdFromName, botKey, clockAnswer, helperFieldsOf, isCombined, justLive, parallelMaxOk, parseBotKey, shownAddress, zoneOfLinks, zoneOfUrl } from './logic';
 import { LABEL_WORDS, botModelLabel, resolveBotModel, specLabel } from './models.logic';
+import { closedOf, shutWithoutAsking, type ClosedByFeed } from './closed';
 import { botFeedsOf, feedsKnown, feedsRefused, type BotFeed } from './inFeed';
 import { startLogWaker } from './logstream';
 import { peerMarkOf, type PeerMark } from './peers.logic';
@@ -125,6 +126,8 @@ export interface BotRow {
   /** The report of a scheduled run nobody has looked at, as the agent says it (core botReportOf). What this window has shown already is
    *  taken out where it is drawn (core stillUnseen); the open chat reads it whole, to tell the agent (useReportSeen). */
   report?: BotReport;
+  /** What it has written and nobody has seen, as the agent says it (core botMessageOf); beside `report`, which goes before it. */
+  wrote?: BotReport;
 }
 
 /** The agent's `working_delegates` as a count; undefined when absent or not a whole count (never 0 for "not read"). */
@@ -217,6 +220,10 @@ export interface BotView {
   spendToday?: SpendToday | null;
   /** The most it may use in a day, in dollars; null: no limit. */
   dayLimit?: number | null;
+  /** Set while it answers nobody but its owner in private, because of a Feed; absent when nothing stands against others. */
+  closed?: ClosedByFeed | undefined;
+  /** It answers nobody but its owner, on an agent that cannot let a group in yet: an approved group then says only that. */
+  shut?: boolean;
   speech: { enabled: boolean; ready: boolean | null; why: string | null; config: SpeechConfig | null };
   /** Today's speech use and limits (agent capability bot_speech_usage); null (or absent) when the read carries none or an incomplete one, never zeros. */
   speechUsage?: SpeechUsage | null;
@@ -608,6 +615,13 @@ export interface ChatRow {
   notes?: readonly { code: string; field: string }[];
   /** A Telegram group only: whether the bot reads every message there (privacy off, or it is an admin of the group); absent when unknown. */
   canRead?: boolean;
+  /** A group only: what the owner answered to whether a Bot that is, or was, in a Feed may answer here all the same. Absent: not
+   *  answered, or the agent no longer counts the answer (another owner, another id of the group). */
+  feedAnswer?: 'yes' | 'no';
+  /** The group waits for that answer (chatStatus.withFeedAsks sets it; it is not the agent's). */
+  asksFeed?: true;
+  /** A Feed keeps the Bot out of this group: its owner said no, or nothing yet (chatStatus.withFeedAsks sets it too). */
+  feedOut?: true;
   /** The person (principal id) whose direct message or group request this chat is, as the agent recorded it; absent when it names none. */
   requestedBy?: string;
 }
@@ -645,6 +659,8 @@ export interface Channel {
   homeUnclear?: true;
   /** The app's last error, code and time only (its message is the agent's English, never shown). Absent when none. */
   lastError?: { code: string; at: string };
+  /** Set by chatStatus.withFeedAsks. `asks`: because of a Feed each group needs the owner's own yes. `shut`: BotView.shut. */
+  feed?: 'asks' | 'shut';
 }
 
 /** Where the app's updates go (wake replies, push_events, mirror_other_doors): its chat id here and in the app, its kind, and
@@ -713,6 +729,9 @@ export interface ChannelVars {
   invite?: InviteInput;
   /** Approving a group: the person was told everyone in it can read the Bot's replies there. */
   acknowledgeGroup?: boolean;
+  /** chatFeed, and chatApprove for a Bot with a Feed: whether it may answer in this group. A yes only after the question that says
+   *  what others could read there. */
+  feedAnswer?: 'yes' | 'no';
   /** The owner code: make the owner's direct message the home chat when they use it (set only while no home is in force, homeFree). */
   makeHome?: boolean;
   /** Create only, Telegram: remove the bot's webhook if it has one. */
@@ -902,7 +921,7 @@ export const ROUTES = {
   personAdd: defineRoute({ method: 'POST', path: `${CH}/principals`, scope: 'agent', realm: 'bot', body: ['platform_user', 'name', 'rights', 'owner'] }),
   personPatch: defineRoute({ method: 'PATCH', path: `${CH}/principals/:pid`, scope: 'agent', realm: 'bot', body: ['rights', 'name', 'lang', 'owner'] }),
   personDelete: defineRoute({ method: 'DELETE', path: `${CH}/principals/:pid`, scope: 'agent', realm: 'bot' }),
-  chatPatch: defineRoute({ method: 'PATCH', path: `${CH}/chats/:chat`, scope: 'agent', realm: 'bot', body: ['state', 'acknowledge_group_readers', 'settings', 'unset'] }),
+  chatPatch: defineRoute({ method: 'PATCH', path: `${CH}/chats/:chat`, scope: 'agent', realm: 'bot', body: ['state', 'acknowledge_group_readers', 'feed_answer', 'settings', 'unset'] }),
   chatDelete: defineRoute({ method: 'DELETE', path: `${CH}/chats/:chat`, scope: 'agent', realm: 'bot' }),
   chanSettings: defineRoute({ method: 'GET', path: '/bots/:id/channel-settings', scope: 'agent', realm: 'bot' }),
   chanSettingsPatch: defineRoute({
@@ -962,7 +981,7 @@ export function computerOf(c: Raw): Computer {
     server: routingNode(c),
     placement: computerPresentation(c),
     flag: countryFlag(sv?.country),
-    ...(str(sv?.city) ? { city: str(sv?.city) } : {}),
+    ...(str(sv?.city) ? { city: listingRules.cityHere(sv?.city, sv?.country) } : {}),
     ...(Array.isArray(c?.realm_ids) ? { realmIds: strs(c?.realm_ids) } : {}),
     ...(typeof c?.color === 'string' ? { color: c.color } : {}),
     state: st === 'paused' ? 'stopped' : st === 'running' || st === 'starting' || st === 'stopped' ? st : 'attention',
@@ -1003,10 +1022,11 @@ export const CHANNEL_KINDS: readonly ChannelKind[] = ['telegram', 'slack', 'disc
  * its chat apps paused, which the agent reports as each app paused). */
 const askingApps = (b: Raw): unknown[] => arr(b?.channels).filter((c) => obj(c)?.state !== 'paused');
 
-/** How many groups ask the Bot's chat apps to be let in, from the channel summaries a Bot read carries. */
+/** How many groups wait for the owner's answer, from the channel summaries a Bot read carries: `waiting_chats` counts those a Feed keeps
+ *  waiting too, and not those already answered. An agent without it counts the groups that ask to be let in. */
 export function chatsWaitingOf(b: Raw): number {
   return askingApps(b).reduce<number>((n, c) => {
-    const v = obj(c)?.requested_chats;
+    const v = obj(c)?.waiting_chats ?? obj(c)?.requested_chats;
     return n + (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
   }, 0);
 }
@@ -1038,6 +1058,7 @@ export function rowOf(b: Raw, computerId: string, reports = false): BotRow {
   const tasksWaiting = botTasksWaiting(b);
   const messageWaits = locked ? undefined : gateOf(b)?.messageWaits;
   const report = reports && !locked && str(b?.uid).trim() ? botReportOf(b) : undefined;
+  const wrote = !locked && str(b?.uid).trim() ? botMessageOf(b) : undefined;
   // A task that waits on the person makes its Bot wait, as the Bot's own request does.
   const forTasks = !locked && own !== 'waiting' && (tasksWaiting ?? 0) > 0;
   return {
@@ -1051,6 +1072,7 @@ export function rowOf(b: Raw, computerId: string, reports = false): BotRow {
     computerId,
     status: forTasks ? 'waiting' : own,
     ...(report ? { report } : {}),
+    ...(wrote ? { wrote } : {}),
     ...(forTasks ? { ownStatus: own } : {}),
     ...(messageWaits ? { messageWaits } : {}),
     queued: num(b?.queued),
@@ -1408,6 +1430,8 @@ export function viewOf(b: Raw, key: string): BotView {
     ...(typeof obj(b?.realtime_items)?.used === 'number' ? { realtimeUsed: num(obj(b?.realtime_items)?.used) } : {}),
     spendToday: spendTodayOf(b?.spend_today),
     dayLimit: dayLimitOf(b?.day_limit_usd),
+    closed: closedOf(b?.closed_to_visitors),
+    ...(shutWithoutAsking(b?.closed_to_visitors) ? { shut: true } : {}),
     speech: { enabled: str(sp?.tts_model) !== '' || str(sp?.stt_model) !== '', ready: null, why: null, config: speechConfigOf(sp) },
     speechUsage: speechUsageOf(b?.speech_usage),
     files: filePolicyOf(b?.files),
@@ -1443,7 +1467,9 @@ export function logOf(raw: unknown): LogPage {
       const messageId = kind === 'user' ? str(r?.message_id) : '';
       const ids = arr(r?.message_ids).filter((x): x is string => typeof x === 'string' && x !== '');
       const { words: text, answers } = kind === 'bot' ? linkCheckOf(str(r?.text), str(r?.link_line)) : { words: failed?.text ?? str(r?.text), answers: [] };
-      const code =kind === 'error' && typeof r?.error_code === 'string' && /^[a-z0-9_]{1,64}$/.test(r.error_code) ? r.error_code : '';
+      // xAI's refusal of a Grok sign-in names the cause better than the turn's own code.
+      const refusal = kind === 'error' ? providers.grokCode(r?.error_provider, r?.error_reason) : null;
+      const code = refusal ?? (kind === 'error' && typeof r?.error_code === 'string' && /^[a-z0-9_]{1,64}$/.test(r.error_code) ? r.error_code : '');
       const peer = peerMarkOf(r?.peer);
       const gate = kind === 'note' ? rowGateOf(r?.gate) : null;
       // A message row that also names a runtime kind (a Bot reply marked file_delivery_unknown) contradicts itself: its files
@@ -1699,7 +1725,8 @@ function chatOf(c: Raw, app: SettingsView, kind: string, appNotes: readonly { co
   }
   const row: ChatRow = { id: str(c?.id), platformChat: str(c?.platform_chat), kind: c?.kind === 'group' ? 'group' : 'dm', title: str(c?.title), state: str(c?.state), view: { settings: own, effective }, notes };
   const by = str(c?.requested_by);
-  return { ...row, ...(typeof c?.can_read === 'boolean' ? { canRead: c.can_read } : {}), ...(by !== '' ? { requestedBy: by } : {}) };
+  const answer = c?.feed_answer === 'yes' || c?.feed_answer === 'no' ? c.feed_answer : undefined;
+  return { ...row, ...(typeof c?.can_read === 'boolean' ? { canRead: c.can_read } : {}), ...(answer ? { feedAnswer: answer } : {}), ...(by !== '' ? { requestedBy: by } : {}) };
 }
 
 /** A key's right as the wire gives it; anything but the two known values is no right this Hub can name. */
@@ -3472,6 +3499,8 @@ export const IDENTITIES: Readonly<Record<string, (v: Record<string, unknown>) =>
   // did not list that Bot yet: else a Bot of that name in a later read is no proof (PROVES.createBot).
   createBot: (v) => ({ computerId: v.computerId, ...(v.unlisted === true && str(v.realm) !== '' ? { botKey: botKey(str(v.computerId), str(v.realm), botIdFromName(str(v.name))), link: v.withLink === true } : {}) }),
   channelsPause: (v) => ({ botKey: v.botKey, uid: v.uid, paused: v.paused }),
+  // Its lock key and, for an answer about one group, what it was: the chat's own row shows it (PROVES.channelChange).
+  channelChange: (v) => ({ ...(LOCK_KEYS.channelChange as (x: Record<string, unknown>) => Record<string, unknown>)(v), ...(v.action === 'chatFeed' || v.action === 'chatApprove' ? { feedAnswer: v.feedAnswer } : {}) }),
   // What the stop wanted: the proof needs to know whether it closes the task.
   stopDelegate: (v) => ({ botKey: v.botKey, sessionId: v.sessionId, close: v.close === true }),
   // What the action was and the baseline its press saw (a resume: the paused count), ids and counts only.
@@ -3601,6 +3630,16 @@ export const PROVES: Readonly<Record<string, (identity: unknown, answers: readon
       }
     }
     return undefined;
+  },
+  // An approval of a chat, or the answer about a Feed, stuck as unknown is applied once the chat's own row shows it. Each is offered only
+  // while the row says otherwise. The other chat app changes have no read wired here.
+  channelChange: (identity, answers) => {
+    const id = identity as { botKey?: string; action?: string; channelId?: string; target?: string; feedAnswer?: string } | null;
+    if (!id?.botKey || !id.target || (id.action !== 'chatFeed' && id.action !== 'chatApprove')) return undefined;
+    const channels = (answers[0] ?? []).flatMap((a) => arr(obj(obj(a)?.[id.botKey as string])?.channels)) as Channel[];
+    const row = channels.find((c) => c.id === id.channelId)?.chatRows?.find((x) => x.id === id.target);
+    if (!row || (id.action === 'chatFeed' && id.feedAnswer === undefined)) return undefined;
+    return (id.action === 'chatFeed' || row.state === 'approved') && (id.feedAnswer === undefined || row.feedAnswer === id.feedAnswer) ? 'applied' : undefined;
   },
   // A pause or resume stuck as unknown is applied once the settings read shows the wanted state of the SAME Bot: the view read
   // of that refresh must show the uid the press carried (a Bot deleted and made again under the same name is another Bot).
@@ -3802,6 +3841,10 @@ function useChange<T, V = void>(key: string, send: Send, reads: readonly string[
       setState({ outcome: res.outcome, data: res.data, code: res.code, details: (res as Own).details });
       if (__HUB_FIXTURES__ && key === 'decideGate' && res.outcome === 'done') sampleDecides(String(ctx.botKey), (vars as { approve?: boolean }).approve === true);
       if (__HUB_FIXTURES__ && key === 'saveSettings' && res.outcome === 'done') sampleSaves(String(ctx.botKey), (vars as { patch?: Record<string, unknown> }).patch ?? {});
+      if (__HUB_FIXTURES__ && key === 'channelChange' && res.outcome === 'done') {
+        const v = vars as Partial<ChannelVars>;
+        if ((v.action === 'chatApprove' || v.action === 'chatFeed') && v.target) sampleLetsIn(v.target, v.feedAnswer);
+      }
       return res;
     } catch {
       setState({ outcome: 'failed' });
@@ -4410,6 +4453,11 @@ export function useFeedsThere(key: string): { now: FeedsThere; retry: () => void
 /** Reads the Feeds of the Bots anew: what was answered in the tab "Feed" is not in the last list yet. */
 export function rereadBotFeeds(): void {
   void source.invalidate(['feeds']);
+}
+
+/** The same once a Bot was taken out of a Feed, with the Bot itself: whether it answers others follows from its Feeds. */
+export function rereadBotAndFeeds(): void {
+  void source.invalidate(['feeds', 'view']);
 }
 
 /** Claude Code on a computer, in a realm (null: the context's): New Bot's Runs on, read only while that choice shows. */
@@ -5413,8 +5461,9 @@ export async function channelChangeCall(v: ChannelVars & { botKey: string }, ide
   else if (v.action === 'homeClear') await api(ROUTES.chanPatch, { ...b, params: p, body: { home_chat: null } });
   else if ((v.action === 'chatApprove' || v.action === 'chatMute') && v.target) {
     const approve = v.action === 'chatApprove';
-    await api(ROUTES.chatPatch, { ...b, params: { ...p, chat: v.target }, body: approve ? { state: 'approved', acknowledge_group_readers: v.acknowledgeGroup || undefined } : { state: 'muted' } });
-  } else if (v.action === 'chatForget' && v.target) await api(ROUTES.chatDelete, { ...b, params: { ...p, chat: v.target } });
+    await api(ROUTES.chatPatch, { ...b, params: { ...p, chat: v.target }, body: approve ? { state: 'approved', acknowledge_group_readers: v.acknowledgeGroup || undefined, feed_answer: v.feedAnswer } : { state: 'muted' } });
+  } else if (v.action === 'chatFeed' && v.target && v.feedAnswer) await api(ROUTES.chatPatch, { ...b, params: { ...p, chat: v.target }, body: { feed_answer: v.feedAnswer } });
+  else if (v.action === 'chatForget' && v.target) await api(ROUTES.chatDelete, { ...b, params: { ...p, chat: v.target } });
   // An owner carries every right: the agent refuses an owner with a rights member, so an owner is sent without one.
   else if (v.action === 'personAdd' && person?.platformUser) await api(ROUTES.personAdd, { ...b, params: p, body: { platform_user: person.platformUser, name: person.name || undefined, ...(person.owner ? { owner: true } : { rights: person.rights }) } });
   else if (v.action === 'personEdit' && v.target && person) await api(ROUTES.personPatch, { ...b, params: who, body: { rights: person.rights, name: person.name, lang: person.lang, owner: person.owner } });
@@ -5459,15 +5508,34 @@ export const useChannelChange = (botKeyOf: string, uid: string) =>
     { botKey: botKeyOf, uid },
   ));
 
-export function useReportSeen({ botKey, uid, report, on: shown, rows, readAt }: {
-  botKey: string; uid: string; report?: BotReport; on: boolean; rows?: readonly LogRow[]; readAt: number;
+/** The rows an agent counts as unseen: what the Bot wrote to its owner, and why an answer did not come. */
+const SEEN_KINDS: ReadonlySet<LogKind> = new Set(['bot', 'error', 'provider', 'stop']);
+
+/** Tells the agent that the chat was on the screen: of a report or a message its row names, once the log on the screen holds it; and,
+ *  where the agent counts messages (`bot_unseen_messages`), of the newest finished row, which the list may not name yet: an answer read
+ *  while it was written would else be new as soon as the person leaves. Only once the log's end has stood there a moment (kit useEndLook). */
+export function useReportSeen({ botKey, uid, report, wrote, on: shown, rows, readAt }: {
+  botKey: string; uid: string; report?: BotReport; wrote?: BotReport; on: boolean; rows?: readonly LogRow[]; readAt: number;
 }): void {
   const visible = useHostVisible();
-  const seq = report?.seq;
-  const there = shown && visible && !!uid.trim() && rows?.some((r) => r.seq === seq);
+  const { target } = botCall(botKey);
+  const counts = useCapableComputers(target && shown ? [target] : [], 'bot_unseen_messages').size > 0;
+  const named = [report?.seq, wrote?.seq].filter((seq) => seq !== undefined && rows?.some((r) => r.seq === seq));
+  // A report further up than the rows that are here was not on the screen: later messages alone never say that it was.
+  const above = report !== undefined && !named.includes(report.seq) && !!rows?.some((r) => r.seq > report.seq);
+  const last = counts ? rows?.reduce((m, r) => (SEEN_KINDS.has(r.kind) && r.seq > m ? r.seq : m), -1) ?? -1 : -1;
+  const seq = above ? -1 : Math.max(last, ...named.map(Number));
+  const there = shown && visible && !!uid.trim() && seq >= 0;
+  const what = `${botKey} ${uid} ${seq}`, looked = useRef('');
+  const say = () => sendReportSeen(botKey, uid, seq, readAt, () =>
+    api(ROUTES.seen, { ...botCall(botKey), query: { expect_uid: uid }, body: { seq } }));
+  useEndLook(there ? botEnd(botKey) : null, what, () => {
+    if (!hostEnv().visible()) return;
+    looked.current = what;
+    say();
+  });
+  // Looked at, but not taken by the agent: said again with a later read (sendReportSeen). A read alone starts no new look.
   useEffect(() => {
-    if (!there || seq === undefined || !hostEnv().visible()) return;
-    sendReportSeen(botKey, uid, seq, readAt, () =>
-      api(ROUTES.seen, { ...botCall(botKey), query: { expect_uid: uid }, body: { seq } }));
-  }, [there, seq, botKey, uid, readAt]);
+    if (there && looked.current === what && hostEnv().visible()) say();
+  }, [readAt]); // eslint-disable-line react-hooks/exhaustive-deps -- a later read is the one reason
 }

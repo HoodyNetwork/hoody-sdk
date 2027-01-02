@@ -330,6 +330,7 @@
   "state.read": "Okundu",
   "fold.count": "{{n}} benzer",
   "fold.read": "{{n}} bildirimi okundu işaretle",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "Bu satır, aynı şeyi söyleyen {{n}} bildirimi temsil eder. Gösterilen, en yenisidir.",
   "fold.showAll": "Tek tek göster",
   "fold.showOne": "Tek satırda göster",

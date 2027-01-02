@@ -165,6 +165,7 @@
   "pick.open": "Explorar pastas",
   "snap.partialOld": "A lista exibida já estava incompleta. Não foi possível ler alguns snapshots.",
   "err.SNAPSHOT_REPLACED": "Este nome agora pertence a outro snapshot (o que você escolheu foi substituído), então nada foi feito. Escolha de novo na lista.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "O snapshot foi restaurado, mas o computador está desligado. Inicie-o e não restaure de novo.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Este computador foi movido para outro servidor enquanto a solicitação era preparada, então nada foi feito. Tente de novo.",
   "held.restoreOvertaken": "A última restauração registrada do computador é outra. Se uma restauração posterior substituiu o registro desta, não é possível confirmá-la aqui: confira o computador e pare de acompanhar.",
   "glance.kept.room_one": "Espaço para mais {{count}}",

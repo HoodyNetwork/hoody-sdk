@@ -8,9 +8,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import tunnelStrings from '../../src/pages/tunnels/strings.en.json';
 
-// The late shot's own title: the tunnels fixture's pull listener on 127.0.0.1:6379 (":6379 inside this
-// computer", read from the strings so a copy change follows).
-const PULL_TITLE = tunnelStrings['detail.titlePull'].replace('{{port}}', '6379');
+// The late shot's own title: the tunnels fixture's pull listener on 127.0.0.1:6379 (":6379 inside
+// atlas", the fixtures' computer; read from the strings so a copy change follows).
+const PULL_TITLE = tunnelStrings['detail.titlePull'].replace('{{port}}', '6379').replace('{{name}}', 'atlas');
 const TMP = path.join(import.meta.dir, '..', '..', '.term-cache', 'tmp', `goldens-wait-${process.pid}`);
 afterAll(() => fs.rmSync(TMP, { recursive: true, force: true }));
 const LOADING = ' ░░░░░░░░░░\n ░░░░░░';

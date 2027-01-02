@@ -37,6 +37,72 @@ describe('notifications CSS: padding or gap, not margin', () => {
   });
 });
 
+describe('the rows over the days: one column for the button, one for the time, one for the dots', () => {
+  const top = rules(read('parts/NeedsFirst.module.css'));
+  const last = (sel: string, prop: string) => top.filter(([sels]) => sels.includes(sel)).map(([, d]) => d.get(prop)).filter(Boolean).at(-1);
+  it('side by side each part names its own column, so a part that is missing moves no other', () => {
+    expect([last('.act', 'grid-column'), last('.end', 'grid-column'), last('.menu', 'grid-column')]).toEqual(['3', '4', '5']);
+  });
+  it('with little room the button ends where the time does, beside the title and under the words, and the dots stand beside both lines', () => {
+    expect(last('.beside > .act', 'grid-column')).toBe('3');
+    for (const sel of ['.below > .act', '.tight > .line']) expect(last(sel, 'grid-column')).toBe('2 / 4');
+    expect(last('.below > .act', 'justify-self')).toBe('end');
+    expect(last('.tight > .menu', 'grid-column')).toBe('4');
+    expect(last('.tight > .menu', 'grid-row')).toBe('1 / 3');
+  });
+  it('a title in the pane takes the lines it needs, and a name without a space breaks', () => {
+    for (const [file, sel] of [['parts/Desk.module.css', '.joined .pane header h2'], ['parts/NeedsFirst.module.css', ':root[data-hx-look] .open header h2']] as const) {
+      const title = rules(read(file)).find(([sels]) => sels.includes(sel))?.[1];
+      expect([title?.get('white-space'), title?.get('overflow-wrap'), title?.get('overflow')], sel).toEqual(['normal', 'anywhere', 'visible']);
+    }
+  });
+  it('with little room a title that does not fit takes a second line, two at most', () => {
+    expect([last('.wraps > .top > .head', '-webkit-line-clamp'), last('.wraps > .top > .head', 'white-space')]).toEqual(['2', 'normal']);
+  });
+});
+
+describe('the one frame: how wide the list and the pane are', () => {
+  const desk = rules(read('parts/Desk.module.css'));
+  const inbox = read('parts/Inbox.tsx');
+  const px = (name: string) => Number(new RegExp(`const ${name} = (\\d+);`).exec(inbox)?.[1]);
+  const rest = desk.map(([, d]) => d.get('--pane-rest')).find(Boolean) ?? '';
+  const [least = NaN, half = NaN, list = NaN] = (/^max\((\d+)px, min\((\d+)%, 100% - (\d+)px\)\)$/.exec(rest) ?? []).slice(1).map(Number);
+  /** What a page of this width leaves for the frame, in a window with a menu of `menu` px: the page's edges and the room of a scroll bar go. */
+  const frameOf = (page: number, menu = 96) => page - menu - 48 - 7;
+  const paneOf = (frame: number) => Math.max(least, Math.min((frame * half) / 100, frame - list));
+  const listOf = (frame: number) => frame - 1 - paneOf(frame);
+  /** What "Notice about one of your servers" needs with its whole button beside it: sign 76, title 259, button 152, time's gap and dots 84. */
+  const ROW = 571;
+
+  it.each([[1070, 96], [1070, 72], [1100, 96], [1200, 96], [1300, 96]])('a page of %d px with a menu of %d: the list has most of it, and a title stands beside its button', (page, menu) => {
+    const frame = frameOf(page, menu);
+    expect(listOf(frame) / frame).toBeGreaterThanOrEqual(0.56);
+    expect(listOf(frame)).toBeGreaterThanOrEqual(ROW + 20);
+  });
+  it('where the two begin to stand beside each other the row has that room already', () => {
+    expect(listOf(px('BOTH_MIN_PX') - 48)).toBeGreaterThanOrEqual(ROW);
+  });
+  it('at 1440 px the list is as it was chosen, and over 1700 px it has half at most', () => {
+    expect([listOf(frameOf(1440)), paneOf(frameOf(1440))]).toEqual([728, 560]);
+    for (const page of [1700, 1920, 2560]) expect(listOf(frameOf(page)) / frameOf(page)).toBeLessThanOrEqual(0.5);
+  });
+  it('what the person moved the line by is added to that, from the width the kit keeps', () => {
+    const columns = desk.map(([, d]) => d.get('grid-template-columns')).find((x) => x?.includes('--ld-insp-w'));
+    expect(columns).toContain(`calc(var(--pane-rest) + var(--ld-insp-w) - ${px('PANE_PX')}px)`);
+  });
+});
+
+describe('the rows: what may be cut', () => {
+  const desk = rules(read('parts/Desk.module.css'));
+  const rule = (sel: string) => new Map(desk.filter(([sels]) => sels.includes(sel)).flatMap(([, d]) => [...d]));
+  it('a title and the words of the second line are cut on the element that has their own direction', () => {
+    for (const sel of ['.rows.rows.rows [data-message-title] > bdi', '.line > .what']) expect(rule(sel).get('text-overflow'), sel).toBe('ellipsis');
+  });
+  it('an address is never cut: the words before it take the whole shortage', () => {
+    expect([rule('.line > .where').get('overflow'), rule('.line > .where').get('max-inline-size'), rule('.line > .what').get('flex')]).toEqual([undefined, undefined, '0 1000000 auto']);
+  });
+});
+
 describe('Inbox CSS: the unread dot is the kit message row', () => {
   const inbox = rules(read('parts/Inbox.module.css'));
   it('the cards over the feed sit 12 px above the table (padding, not a margin)', () => {

@@ -477,6 +477,8 @@
   "dis.confirm.signin": "Cerrar sesión",
   "dis.confirm.endpoint": "Eliminar endpoint",
   "dis.stops": "Todo lo que usa esta cuenta deja de funcionar.",
+  "dis.accounts": "Se cierra la sesión de todas las cuentas de {{provider}} conectadas en esta computadora ({{n}}).",
+  "dis.accountsAll": "Se cierra la sesión de todas las cuentas de {{provider}} conectadas en esta computadora.",
   "dis.helper": "Tu asistente de IA usa esta cuenta.",
   "dis.bots_one": "{{count}} Bot usa esta cuenta.",
   "dis.bots_many": "{{count}} de Bots usan esta cuenta.",

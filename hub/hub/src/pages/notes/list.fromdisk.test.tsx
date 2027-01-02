@@ -6,6 +6,7 @@ import { act, renderPage, screen, waitFor } from '@app/testing';
 import { edgeWorld } from '@core/fixtures.edge';
 import { webHostEnv } from '@core/host-env';
 import { computersPage } from '@core/power';
+import { refusedComputers } from '@core/shut-note';
 import { afterEach, expect, it, vi } from 'vitest';
 import page from './page';
 import strings from './strings.en.json';
@@ -36,4 +37,6 @@ it('at a web address no answer stays no answer', async () => {
   await open({ origin: 'https://api.example.com', protocol: 'https:' });
   expect(screen.getByText(strings['empty.unreadTitle'])).toBeInTheDocument();
   expect(words()).not.toContain('Your access rules');
+  // Nothing was noted either, so nothing can come later.
+  expect([...refusedComputers()]).toEqual([]);
 });

@@ -369,10 +369,11 @@
   min-inline-size: 0;
 }
 
+/* The last baseline of a state is that of its words; its first one is the foot of its sign, which lifts the words above the name. */
 .doorHead {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: last baseline;
   gap: 0 var(--sp-2);
 }
 

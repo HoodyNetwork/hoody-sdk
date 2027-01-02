@@ -32,6 +32,8 @@ export interface AiDrawerProps {
   onUse: (code: string) => void;
   /** On the bench: drawn in place under the code, not as a drawer over it. Folded keeps the words and the proposal. */
   inline?: { folded: boolean; onFold: (folded: boolean) => void; /** Its button is the one main action now (no change waits for Save). */ lead: boolean };
+  /** Told whether words, an ask being sent or a proposal stand here that leaving would lose (the same function between renders). */
+  onUnsaved?: (on: boolean) => void;
 }
 
 interface Proposal {
@@ -44,7 +46,7 @@ interface Proposal {
 }
 
 /** Ask the assistant for a script change and show the proposal for review. */
-export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse, inline }: AiDrawerProps) {
+export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = false, failure, canUse = true, onUse, inline, onUnsaved }: AiDrawerProps) {
   const t = useStrings(strings);
   const validate = useValidate();
   // A closed drawer is away from the place: an answer that comes in meanwhile is not claimed (it stays stored for the next view).
@@ -173,6 +175,8 @@ export function AiDrawer({ isOpen, onClose, item, comp, current, readFailed = fa
   );
 
   const dirty = proposal !== null || (text.trim() !== '' && text !== prefill.current);
+  const notSaved = (isOpen && dirty) || ask.busy;
+  useEffect(() => { onUnsaved?.(notSaved); return () => onUnsaved?.(false); }, [onUnsaved, notSaved]);
   const useButton = (
     <Button
       key="use"

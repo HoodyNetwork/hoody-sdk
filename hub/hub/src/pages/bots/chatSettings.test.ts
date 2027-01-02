@@ -9,6 +9,7 @@ import {
   channelSettingsBody,
   enumFor,
   parseSetting,
+  reportedRows,
   settingDiffers,
   settingRow,
   settingRows,
@@ -23,17 +24,17 @@ const row = (n: string): SettingRow => settingRow(n) as SettingRow;
 type Sch = { type: string; enum?: string[]; minimum?: number; maximum?: number };
 
 describe('the registry matches the agent schema', () => {
-  it('channel scope: the same 52 settings (settings plus top-level enabled and home_chat)', () => {
+  it('channel scope: the same 53 settings (settings plus top-level enabled and home_chat)', () => {
     expect(names(settingRows('channel', ''))).toEqual(Object.keys(FX.channel).sort());
-    expect(Object.keys(FX.channel)).toHaveLength(52);
+    expect(Object.keys(FX.channel)).toHaveLength(53);
   });
   it('Bot scope: the same 6 settings, and chat scope the same 7', () => {
     expect(names(settingRows('bot', ''))).toEqual(Object.keys(FX.bot).sort());
     expect(names(settingRows('chat', ''))).toEqual(Object.keys(FX.chat).sort());
   });
-  it('56 settings in all, each named once', () => {
-    expect(SETTING_ROWS).toHaveLength(56);
-    expect(new Set(SETTING_ROWS.map((r) => r.name)).size).toBe(56);
+  it('57 settings in all, each named once', () => {
+    expect(SETTING_ROWS).toHaveLength(57);
+    expect(new Set(SETTING_ROWS.map((r) => r.name)).size).toBe(57);
   });
   it('kinds, enums and ranges agree with the schema at every scope', () => {
     const bad: string[] = [];
@@ -67,6 +68,19 @@ describe('the registry matches the agent schema', () => {
     }
     for (const g of SETTING_GROUPS) if (!(`set.g.${g}` in strings)) missing.push(`set.g.${g}`);
     expect(missing).toEqual([]);
+  });
+});
+
+describe('a setting newer than the agent', () => {
+  const view = (names: string[]): SettingsView => ({ settings: {}, effective: Object.fromEntries(names.map((n) => [n, { value: true, source: 'default' }])) });
+  it('answers shown while they are written: only for Telegram', () => {
+    expect(names(settingRows('channel', 'telegram'))).toContain('stream_answers');
+    for (const k of ['slack', 'discord'] as const) expect(names(settingRows('channel', k))).not.toContain('stream_answers');
+  });
+  it('has a row only where the agent reports it; every other row stays', () => {
+    const all = settingRows('channel', 'telegram');
+    expect(reportedRows(all, view(['stream_answers']))).toEqual(all);
+    expect(names(reportedRows(all, view(['typing'])))).toEqual(names(all).filter((n) => n !== 'stream_answers'));
   });
 });
 

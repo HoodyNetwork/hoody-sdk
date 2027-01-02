@@ -162,6 +162,16 @@ describe('consent follows the price it was given on', () => {
     }
     expect(run([quoted({ subject: 'buy:planA:' })], ticked).consent).toBe(true);
   });
+  it('an upgrade with the same charge today, but another version of the plan or another renewal, clears consent', () => {
+    const up = (id = 'pro-v2', termMonths = 1, chargeCents = 2500) => ({ toPlan: { id, price_cents_per_month: 2500, resources: {} }, renews: { termMonths, chargeCents } });
+    const ticked = run([{ type: 'consent', on: true }], review(up()));
+    for (const other of [up('pro-v3'), up('pro-v2', 12), up('pro-v2', 1, 2700)]) {
+      const s = run([quoted(other)], ticked);
+      expect(s.consent).toBe(false);
+      expect(quoteMoved(s)).toBe('terms');
+    }
+    expect(run([quoted({ ...up(), balanceCents: 9999 })], ticked).consent).toBe(true);
+  });
 });
 
 describe('the review', () => {

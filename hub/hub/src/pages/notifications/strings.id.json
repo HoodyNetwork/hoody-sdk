@@ -326,6 +326,7 @@
   "state.read": "Sudah dibaca",
   "fold.count": "{{n}} serupa",
   "fold.read": "Tandai {{n}} sudah dibaca",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "Baris ini mewakili {{n}} pemberitahuan dengan isi yang sama. Yang ini paling baru.",
   "fold.showAll": "Tampilkan satu per satu",
   "fold.showOne": "Tampilkan sebagai satu baris",

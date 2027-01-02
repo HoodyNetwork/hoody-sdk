@@ -103,6 +103,8 @@
   "made.payments_other": "{{count}} pembayaran jatuh tempo",
   "made.notices_other": "{{count}} pemberitahuan untuk dilihat",
   "unread": "{{name}}, {{count}} belum dibaca",
+  "freshIn": "{{name}}, ada yang baru",
+  "fresh": "Pesan baru",
   "pinIt": "Sematkan ke menu",
   "pinNamed": "Sematkan {{name}}",
   "unpin": "Lepas sematan",

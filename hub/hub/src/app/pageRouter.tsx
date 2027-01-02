@@ -31,10 +31,12 @@ import { installBackCloses } from '@kit/overlays/backCloses';
 import { makeT } from '@kit/strings';
 import { useWindowTitleState } from '@kit/windowTitle';
 import { useLocked } from '@core';
+import { useVisible } from '@core/shell';
 import shellStrings from '@shell/strings.en.json';
 import { ownEntries, withoutMark } from '@shell/entryOwner';
 import { type HubPlace, TalkWaitSlot } from '@shell/arriving/slot';
 import { NavPending, PageHost, type PageHostProps, RouteVisit, ShownPageWait } from '@shell/pageHost';
+import { useNewsCount } from '@shell/news';
 import { framedRefused, pageReady, pageView } from '@shell/preload';
 import { moveMarked } from '@shell/pressFirst';
 import { LoadedPages } from '@shell/recentPages';
@@ -136,10 +138,13 @@ function PageFrame({ page, children }: { page: PageManifest; children: ReactNode
   const locked = useLocked();
   const { detail } = useWindowTitleState();
   const name = page.id === 'dashboards' ? detail : null;
+  // Only in the background: on the page itself the menu shows it.
+  const visible = useVisible(), news = useNewsCount();
+  const many = visible || !news ? '' : `(${news}) `;
   useEffect(() => {
     const t = makeT(page.strings);
-    document.title = locked ? st('lock.tabTitle') : `${name ?? t(page.title)} · Hub`;
-  }, [page, locked, name]);
+    document.title = locked ? st('lock.tabTitle') : `${many}${name ?? t(page.title)} · Hub`;
+  }, [page, locked, name, many]);
   return <PageArtProvider art={page.art}>{children}</PageArtProvider>;
 }
 

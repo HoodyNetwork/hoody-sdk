@@ -90,8 +90,9 @@ export function offerFacts(t: T, plan: PlanCard, { pick, owned }: Pick<PlanOffer
     figures: FIGURES.flatMap(([id, label]) => {
       const r = plan.rows.find((v) => v.id === id);
       if (!r) return [];
-      // Number and unit are drawn apart, so the marks that hold them in order inside a right-to-left sentence go first.
-      const text = unisolateShown(typeof r.value === 'string' ? r.value : say(t, r.value));
+      // Number and unit are drawn apart, so the marks that hold them in order inside a right-to-left sentence go first. The
+      // kit takes them only from the units it knows, and "Mbit/s" is none of them.
+      const text = unisolateShown(typeof r.value === 'string' ? r.value : say(t, r.value)).replace(/^\u2066(.*)\u2069$/, '$1');
       const m = /^([\d.,]+)\s*(.*)$/.exec(text);
       return [{ id, label: t(label), prefix: id === 'net' ? t('spec.upToPrefix') : '', figure: m ? m[1]! : text, unit: m ? m[2]! : '' }];
     }),
@@ -105,7 +106,7 @@ export function offerFacts(t: T, plan: PlanCard, { pick, owned }: Pick<PlanOffer
   };
 }
 
-/** The figures as words, one per figure: "3 vCPU", "6 GB memory", "75 GB disk", "Network up to 50 Mbps". */
+/** The figures as words, one per figure: "3 vCPU", "6 GB memory", "75 GB disk", "Network up to 50 Mbit/s". */
 export function figureWords(t: T, figures: readonly OfferFigure[]): string[] {
   return figures.map((f) => {
     const value = [f.prefix, f.figure, f.unit].filter(Boolean).join(' ');

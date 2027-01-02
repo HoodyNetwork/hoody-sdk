@@ -45,6 +45,10 @@
 .way h4 { margin: 0; font: var(--t-group); }
 .way p { margin: 0; }
 
+/* Two ways that weigh the same: equal cards side by side, below each other where it is narrow. Each one's button stands at its foot. */
+.ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: var(--sp-4); }
+.ways > .way { grid-template-rows: auto 1fr auto; padding: var(--sp-4); border: var(--bw) solid var(--hx-line); border-radius: var(--r-2); }
+
 @container step-guide (width >= 560px) {
   .step { grid-template-columns: minmax(0, 1fr) minmax(0, 288px); }
   .step > .do:only-child { grid-column: 1 / -1; }

@@ -22,7 +22,7 @@ import { inboxTestkit, pressMarkAll, sayYesToAll } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
-const { firstRowIds, pickRows } = inboxTestkit(kitStrings);
+const { bulkReadButtons, firstRowIds, pickRows } = inboxTestkit(kitStrings);
 
 const w = vi.hoisted(() => ({ body: null as unknown, split: false, slow: false, marks: 0 }));
 /** While `w.body` is set, every list read answers 200 with that body. */
@@ -160,7 +160,7 @@ describe('a switch of account during a bulk Mark read', () => {
     const table = await screen.findByRole('table', {}, T);
     await within(table).findAllByRole('row', { name: /Payment received/ }, T);
     await pickRows((await firstRowIds()).slice(0, 2));
-    const bulk = screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'));
+    const bulk = bulkReadButtons();
     expect(bulk).toHaveLength(1);
     await userEvent.click(bulk[0]!);
     await waitFor(() => expect(lostAckSends()).toBe(1), T);
@@ -185,7 +185,7 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
     const table = await screen.findByRole('table', {}, T);
     await within(table).findAllByRole('row', { name: /Payment received/ }, T);
     await pickRows((await firstRowIds()).slice(0, 2));
-    const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'))[0];
+    const bulkButton = () => bulkReadButtons()[0];
     await userEvent.click(bulkButton()!);
     await waitFor(() => expect(w.marks).toBe(1), T);
     away();
@@ -206,7 +206,7 @@ describe('Inbox actions belong to the account shown when they started (A, B, the
     const table = await screen.findByRole('table', {}, T);
     await within(table).findAllByRole('row', { name: /Payment received/ }, T);
     await pickRows((await firstRowIds()).slice(0, 2));
-    const bulkButton = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'))[0];
+    const bulkButton = () => bulkReadButtons()[0];
     await userEvent.click(bulkButton()!);
     await waitFor(() => expect(w.marks).toBe(1), T);
     const me = identity()!;

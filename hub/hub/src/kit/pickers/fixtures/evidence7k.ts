@@ -39,7 +39,7 @@ function deepFreeze<T>(v: T): T {
   return v;
 }
 
-/** The parts of an unedited scenario, built once per scenario and Claude choice (the 7,078-model catalogue is the
+/** The parts of an unedited scenario, built once per scenario and Claude choice (the 7,042-model catalogue is the
  *  costly part) and frozen: they never change, and a test that tries to change them throws. */
 const shared = new Map<string, Parts>();
 

@@ -49,7 +49,7 @@ describe("a page's short word in the menu", () => {
     await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Feed BETA'));
   });
 
-  it.each([['the open sidebar', {}, 'Feed is new.'], ['the rail', { rail: true }, 'Feed BETAFeed is new.']] as const)('%s: the tooltip says what the word means', async (_, how, words) => {
+  it.each([['the open sidebar', {}, 'Feed is new.'], ['the rail', { rail: true }, 'Feed BETA Feed is new.']] as const)('%s: the tooltip says what the word means', async (_, how, words) => {
     const feed = page('feed', 'Feed', 'BETA');
     const told = { ...feed, strings: { ...feed.strings, 'nav.tagTip': 'Feed is new.' }, nav: { ...feed.nav!, tagTip: 'nav.tagTip' } } as PageManifest;
     await show([page('home', 'Home'), told], how);

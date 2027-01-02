@@ -2,7 +2,7 @@
 // The badge skips held computers and failed reads. A partial count is a lower
 // bound. Zero requires a complete list and an answer from every running computer.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { botReportOf, byReport, stillUnseen, useReportsSeenRev, type UnseenReport, type UnseenReports } from './botReports';
+import { botMessageOf, botReportOf, byReport, stillUnseen, useReportsSeenRev, type UnseenReport, type UnseenReports } from './botReports';
 import { useCapableComputers } from './agent-capabilities';
 import { hashKey } from '@tanstack/react-query';
 import { agentHeld, onAgentAnswered, useAgentBackoffRev } from './agent-backoff';
@@ -186,8 +186,8 @@ export interface BotWaits {
   /** The Bots this answer lists (botKeyOf): what it says nothing about is unknown (a realm's list has only its Bots). */
   readonly bots: ReadonlySet<string>;
   /** Each thing that waits, by its identity (the Bot's botKeyOf, then `~gate:` with the gate's id and generation, `~tasks:`
-   *  for its tasks, or `~chat:` with the chat app), with how many: 1 for an approval, the number of tasks that wait, the
-   *  number of groups that ask for a chat app. A new gate, or the same gate asked again, is a new identity; one more task or
+   *  for its tasks, `~chat:` with the chat app, or `~new:` with the Bot's uid for a message nobody has seen), with how many: 1 for an approval, the number of tasks that wait, the
+   *  number of groups that ask for a chat app, the message's place in the Bot's log. A new gate, or the same gate asked again, is a new identity; one more task or
    *  group is a higher number. */
   readonly states: ReadonlyMap<string, number>;
 }
@@ -203,6 +203,8 @@ function waitStatesOf(computer: string, bot: Record<string, unknown>, bots: Set<
   if (gate) into.set(`${key}~gate:${gate}`, 1);
   const tasks = botTasksWaiting(bot) ?? 0;
   if (tasks > 0) into.set(`${key}~tasks:`, tasks);
+  const seq = typeof bot.uid === 'string' && bot.uid.trim() ? Math.max(...[botReportOf(bot), botMessageOf(bot)].map((r) => stillUnseen(key, bot.uid as string, r)?.seq ?? -1)) : -1;
+  if (seq >= 0) into.set(`${key}~new:${bot.uid as string}`, seq + 1);
   if (!Array.isArray(bot.channels)) return;
   bot.channels.forEach((c, i) => {
     const ch = rec(c);
@@ -545,7 +547,7 @@ export function useUnseenReports(): UnseenReports | undefined {
   useReportsSeenRev();
   let sig = '';
   if (on && rows.data && !rows.isError) {
-    const found: UnseenReport[] = [];
+    const found: UnseenReport[] = [], wrote: UnseenReport[] = [];
     let answered = 0;
     let whole = rows.data.complete && unaddressed === 0;
     lists.forEach((list, i) => {
@@ -556,12 +558,15 @@ export function useUnseenReports(): UnseenReports | undefined {
       for (const bot of list.data.items) {
         if (botServedElsewhere(bot) || !botIdOk(bot.id) || !botRealmOk(bot.realm)) continue;
         const key = botKeyOf(computer, bot.realm, bot.id);
-        if (!capable.has(computer) || typeof bot.uid !== 'string' || !bot.uid.trim()) continue;
-        const report = stillUnseen(key, bot.uid, botReportOf(bot));
-        if (report) found.push({ key, name: typeof bot.name === 'string' && bot.name.trim() ? bot.name : bot.id, report });
+        if (typeof bot.uid !== 'string' || !bot.uid.trim()) continue;
+        const name = typeof bot.name === 'string' && bot.name.trim() ? bot.name : bot.id;
+        const report = capable.has(computer) ? stillUnseen(key, bot.uid, botReportOf(bot)) : undefined;
+        const message = report ? undefined : stillUnseen(key, bot.uid, botMessageOf(bot));
+        if (report) found.push({ key, name, report });
+        else if (message) wrote.push({ key, name, report: message });
       }
     });
-    if (answered > 0) sig = JSON.stringify({ rows: found.sort(byReport), atLeast: !(whole && answered === targets.length) } satisfies UnseenReports);
+    if (answered > 0) sig = JSON.stringify({ rows: found.sort(byReport), ...(wrote.length ? { wrote: wrote.sort(byReport) } : {}), atLeast: !(whole && answered === targets.length) } satisfies UnseenReports);
   }
   return useMemo(() => (sig ? (JSON.parse(sig) as UnseenReports) : undefined), [sig]);
 }

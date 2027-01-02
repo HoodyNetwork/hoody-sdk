@@ -409,6 +409,8 @@
   "hint.dismiss": "تجاهل هذا التلميح",
   "alert.botTitle": "Bot بانتظارك",
   "alert.botBody": "افتح Bots للرد عليه.",
+  "alert.newTitle": "رسالة جديدة من الـ Bots لديك",
+  "alert.newBody": "افتح Bots لقراءتها.",
   "alert.body": "افتح Hub لقراءته.",
   "alert.many": "الإشعارات الجديدة: {{n}}",
   "alert.manyMore": "الإشعارات الجديدة: {{n}}+",

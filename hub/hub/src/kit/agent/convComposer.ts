@@ -19,8 +19,8 @@ import { askOwnWords } from '../ask.pure';
 import { composerCount, composerPlain } from './Composer';
 import { mainWaits, type CapFacts } from './capability';
 import { mentionsKept } from '../mention/mention.kept';
-import { stopHolding } from './queuedSend';
-import type { ActiveSource, Draft, SendOutcome } from './source';
+import { queuedOf, setQueued, stopHolding, useQueuedSend } from './queuedSend';
+import type { ActiveSource, ConvSnapshot, Draft, SendOutcome } from './source';
 
 /** The commands the agent runs only as the exact text (the agent's own input handling: /clear, /skills, /hooks, /hooks reload);
  *  a draft that is one of them on one line, with nothing but whitespace after, is sent without that whitespace. */
@@ -71,9 +71,39 @@ function keepDraft(target: string): void {
   // An answer that comes after the sign-out writes nothing.
   if (!who || capture().account !== who) return;
   const a = byTarget.get(target);
-  words.keepWords(who, placeOf(target), mentionsKept.leaving(target, a?.draft ?? ''), { files: withFiles.has(target), sending: a?.send?.k === 'sending' || a?.send?.k === 'unknown' });
+  words.keepWords(who, placeOf(target), mentionsKept.leavingWith(target, a?.draft ?? '', waiting.get(target) ?? [], words.WORDS_MAX), { files: withFiles.has(target), sending: a?.send?.k === 'sending' || a?.send?.k === 'unknown' });
 }
 mentionsKept.subscribe(() => { for (const [target, a] of byTarget) if (a.draft.includes('@')) keepDraft(target); });
+
+/** Messages the agent turned away whose words wait beside others in the box: after a reload nothing else has them, so they stand behind
+ *  those words. */
+const waiting = new Map<string, readonly string[]>();
+function keepWaiting(target: string, sent: readonly string[]): void {
+  const was = waiting.get(target) ?? [];
+  if (was.length === sent.length && was.every((x, i) => x === sent[i])) return;
+  if (sent.length) waiting.set(target, sent); else waiting.delete(target);
+  keepDraft(target);
+}
+
+/** What the agent turned away stands nowhere else: it goes back into the chat's box while that is empty and no send is out (whose answer
+ *  empties it), never beside words typed there and never on its way again: not while the box holds a message for later (`later`), which
+ *  would send it. Until then its row offers Edit. `files`: this box shows a message's files. */
+function bringBack(source: ActiveSource, target: string, blocks: ConvSnapshot['blocks'], files: boolean, later: boolean): void {
+  const a = attemptsOf(target);
+  const rows = blocks.flatMap((b) => (b.k === 'user' && b.turnedAway && b.text ? [b] : []));
+  // Words that waited and have no row any more (the chat was opened anew since) are only here.
+  const left = (waiting.get(target) ?? []).filter((x) => !rows.some((b) => b.text === x));
+  const free = a.draft.trim() === '' && a.send?.k !== 'sending' && !later;
+  if (free) for (const x of left.splice(0)) takeBackToDraft(target, x);
+  for (const b of rows) {
+    if (!b.req || !b.actions?.includes('takeBack')) continue;
+    const r = free && (files || !b.files?.length) ? source.takeBack?.(b.req) : undefined;
+    if (r?.k === 'text') takeBackToDraft(target, r.text); else left.push(b.text);
+  }
+  // (one that stands in the box already, as a part of its own, is kept with the box)
+  const stands = `\n\n${attemptsOf(target).draft}\n\n`;
+  keepWaiting(target, left.filter((x) => !stands.includes(`\n\n${askOwnWords(x)}\n\n`)));
+}
 
 /** Whether files stand at a chat's box: they cannot be kept, only that there were some. */
 export function filesStand(target: string, on: boolean): void {
@@ -115,8 +145,10 @@ export function setAttempts(target: string, f: (a: ChatAttempts) => ChatAttempts
 }
 
 /** Puts a message taken back (Edit under a message the agent did not take) into the chat's draft: into an empty draft as is, after
- *  other text with a blank line, never twice. The draft only: the send and Stop records are the composer's alone. */
+ *  other text with a blank line, never twice. The draft only: the send and Stop records are the composer's alone. A draft held for later
+ *  waits for the person then: words that come back never go out by themselves. */
 export function takeBackToDraft(target: string, sent: string): void {
+  if (queuedOf(target) === 'on') setQueued(target, null);
   const own = askOwnWords(sent);
   const standing = attemptsOf(target).draft;
   // The same words already there are not added again, whatever they mention.
@@ -138,9 +170,10 @@ export function resetAttemptsForTests(): void {
   looked.clear();
   withFiles.clear();
   filesGone.clear();
+  waiting.clear();
 }
 /** Tests only: what a reload of the tab leaves. */
-export function reloadForTests(): void { byTarget.clear(); looked.clear(); withFiles.clear(); filesGone.clear(); }
+export function reloadForTests(): void { waiting.clear(); byTarget.clear(); looked.clear(); withFiles.clear(); filesGone.clear(); }
 
 /** The longest message a chat composer takes, in characters of the typed text. */
 export const CONV_MAX = 4000;
@@ -235,6 +268,9 @@ export function useConvComposer(source: ActiveSource, target: string, files?: Co
     const ended = st0.turn !== null && snap.endedTurnId === st0.turn;
     if (ended || (certain && (!f.turn || (st0.turn !== null && turnNow !== null && st0.turn !== turnNow)))) setAttempts(target, (x) => (x.stop === st0 ? { ...x, stop: null } : x));
   }, [st0, certain, f.turn, turnNow, snap.endedTurnId, target]);
+  // (`a`: the box was emptied, or a send was answered)
+  const later = useQueuedSend(target) === 'on';
+  useEffect(() => bringBack(source, target, snap.blocks, !!files, later), [source, target, snap.blocks, a, files, later]);
   const setDraft = useCallback((d: string) => { setAttempts(target, (x) => (x.draft === d && x.send?.k !== 'sending' ? x : { ...x, draft: d, ...(x.send?.k === 'sending' ? { send: { ...x.send, edited: true as const } } : {}) })); }, [target]);
 
   // `pick`: "Auto-approve this reply" for this one send (the Send menu); kept on the attempt, so Send it now asks for it again.

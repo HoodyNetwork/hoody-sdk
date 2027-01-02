@@ -1,9 +1,10 @@
 // What both windows of the bar show, in one order: what needs the person, what works, what finished since the last visit. The bell adds
-// the new notifications at the end. The lists are loaded as a window opens; if their file does not arrive, their place in the window says
+// what the Bots have written after the first and the new notifications at the end (kit/newsOrder.ts, as on the Notifications page). The lists are loaded as a window opens; if their file does not arrive, their place in the window says
 // so with Try again, and everything beside them stays.
-import type { CSSProperties, ReactNode } from 'react';
+import { Fragment, type CSSProperties, type ReactNode, useState } from 'react';
 import { ShutOutNote, Skeleton, type ShutRow } from '@kit';
 import { lazyPanel } from '@kit/lazyPanel';
+import { inNewsOrder } from '@kit/newsOrder';
 import { NowControl } from './Control';
 import { SinceLastVisit } from './Since';
 import type { Need, Work } from './useNow';
@@ -12,6 +13,8 @@ import s from './now.module.css';
 const NowLists = lazyPanel(() => import('./Lists'), 'NowLists', { fallback: <Skeleton rows={3} /> });
 
 export interface NowBodyProps {
+  /** What the Bots have written, after what needs the person. */
+  bots?: { rows: number; body: ReactNode };
   needs: readonly Need[];
   /** Left out: this window tells what is new, not what works. */
   works?: readonly Work[];
@@ -37,9 +40,15 @@ export function roomOf(needs: readonly Need[], works: readonly Work[] | undefine
   return groups.reduce((sum, n) => sum + 36 + n * 52, 0) + (asks ? 264 : 0);
 }
 
-export function NowBody({ needs, works, children, note, shut, news, close }: NowBodyProps) {
-  return <div className={s.body} style={{ '--now-room': `${roomOf(needs, works, news) + (works ? CONTROL : 0)}px` } as CSSProperties}>
-    <NowLists needs={needs} works={works} close={close} />
+export function NowBody({ bots, needs, works, children, note, shut, news, close }: NowBodyProps) {
+  // Two lists of one file with the Bots between them: the second waits for the first, so a file that does not arrive is said once, and
+  // its one Try again brings both.
+  const [here, setHere] = useState(false);
+  return <div className={s.body} style={{ '--now-room': `${roomOf(needs, works, news) + (bots?.rows ? roomOf([], undefined, Math.min(bots.rows, 3)) : 0) + (works ? CONTROL : 0)}px` } as CSSProperties}>
+    {bots
+      ? inNewsOrder<ReactNode>({ needs: <NowLists needs={needs} works={undefined} close={close} onHere={() => setHere(true)} quiet={bots.rows > 0} />, reports: bots.body, rest: here && works && <NowLists works={works} close={close} /> })
+        .map(({ id, is }) => <Fragment key={id}>{is}</Fragment>)
+      : <NowLists needs={needs} works={works} close={close} />}
     {works && <NowControl onStop={close} />}
     {works && <SinceLastVisit close={close} />}
     {children}

@@ -24,14 +24,14 @@
 }
 
 /* The first tasks: wide enough for their whole names ("Find Terminal on your computer" is cut at 270px). */
-.tasks > ul {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-}
-
 .tasks > ul > li { flex-basis: min(100%, 300px); }
 
 /* The tour's four topics stand two by two, one under the other on a phone: never one alone in a row. */
-.tasks.topics > ul { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 300px), 34%), 1fr)); gap: var(--sp-2); }
+.tasks.topics > ul {
+  /* auto-fill: two columns at most, and the topics come four at a time, so no place stands empty. */
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 300px), 34%), 1fr));
+  gap: var(--sp-2);
+}
 
 .frame > .hero[data-art="path"] {
   row-gap: 28px;

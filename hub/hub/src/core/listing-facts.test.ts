@@ -1,8 +1,10 @@
 // Vitest: the one list of what a bare-metal listing says, shared by the Market and Billing's checkout.
 // Every fact is present in a fixed order; one the row left out reads "Not listed"; sizes from 1024 GB read in TB.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { installLanguage } from '../kit/lang';
 import type { MarketRow } from './commerce-pure';
-import { NOT_LISTED, bandwidthLine, coresLine, locationLine, disksLine, factText, instantPromise, isInstant, listingFactWords as W, listingFacts, ramLine, type FactsInput } from './listing-facts';
+import { computerPresentation, rentalPresentation, subscriptionPresentation } from './server-display';
+import { NOT_LISTED, bandwidthLine, cityHere, coresLine, countryHere, countryName, locationLine, disksLine, factText, instantPromise, isInstant, landHere, listingFactWords as W, listingFacts, ramLine, type FactsInput } from './listing-facts';
 
 const empty: FactsInput = {
   kind: 'offer', model: null, cores: null, threads: null, cpuScore: null, cpuScoreType: null, ramGb: null, ramType: null, ramMhz: null,
@@ -122,6 +124,32 @@ describe('one-line words and the promise', () => {
     expect(locationLine({ city: 'Frankfurt', region: 'germany', country: 'DE' })).toBe('Frankfurt, Germany');
     expect(locationLine({ city: ' Frankfurt ', region: ' de ', country: ' DE ' })).toBe('Frankfurt, Germany');
     expect(listingFacts({ ...full, datacenter: 'sgp1', city: 'Singapore', region: 'Singapore', country: 'SG' }).find((f) => f.key === 'location')!.value).toBe('Singapore');
+  });
+
+  describe('a place in the Hub’s language', () => {
+    afterEach(() => installLanguage('en', null, []));
+    const SG = { city: 'Singapore', region: 'Singapore', country: 'SG' };
+    it.each([['de', 'Singapur', 'Deutschland'], ['ja', 'シンガポール', 'ドイツ'], ['ar', 'سنغافورة', 'ألمانيا']])('%s: the country is named in it, a city that is its country too, and no other city', (tag, singapore, germany) => {
+      installLanguage(tag, {}, [tag]);
+      expect([countryHere('SG'), countryHere('de')]).toEqual([singapore, germany]);
+      expect(locationLine(SG)).toBe(singapore);
+      expect(locationLine({ city: null, region: null, country: 'SG' })).toBe(singapore);
+      expect(locationLine({ city: 'Frankfurt', region: 'Germany', country: 'DE' })).toBe(`Frankfurt, ${germany}`);
+      expect([cityHere('Singapore', 'SG'), cityHere(' singapore ', 'sg'), cityHere('Frankfurt', 'DE')]).toEqual([singapore, singapore, 'Frankfurt']);
+      // Without its country, or beside another, the name stays as it came.
+      expect([cityHere('Singapore', undefined), cityHere('Singapore', 'US'), cityHere(undefined, 'SG'), cityHere(7, 'SG')]).toEqual(['Singapore', 'Singapore', '', '']);
+      // Its country: by its code; without one, and in English, the API's own name.
+      expect([landHere('Germany', 'DE'), landHere('Singapore', ' SG '), landHere('Germany', undefined), landHere(undefined, undefined)]).toEqual([germany, singapore, 'Germany', '']);
+      installLanguage('en', null, []);
+      expect(landHere('Hong Kong', 'HK')).toBe('Hong Kong');
+      installLanguage(tag, {}, [tag]);
+      // The rows a server's place is read from: a computer's, a rental's, a paid plan's.
+      expect(computerPresentation({ server: SG }).city).toBe(singapore);
+      expect(rentalPresentation({ server: SG }).city).toBe(singapore);
+      expect(subscriptionPresentation({ region: SG }).city).toBe(singapore);
+      // Comparing and searching stay with the API's English.
+      expect(countryName('SG')).toBe('Singapore');
+    });
   });
 
   it('coresLine says cores and threads as the Cores fact does; either alone when the other is not given', () => {

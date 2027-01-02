@@ -450,6 +450,16 @@ describe('what is written on Home', () => {
     await waitFor(() => expect(st.left.mock.calls[0]![0]).toMatchObject({ botKey: bot('Chief', 'c1').key }));
   });
 
+  it('asks for the first Bot only while every computer runs: one that restarts may have Bots', () => {
+    st.who = { bots: [], chats: [], reading: false };
+    st.computers = [{ id: 'c1', name: 'atlas', running: false }, { id: 'c2', name: 'borealis', running: true }];
+    const view = render(<AskBox />);
+    expect(box().placeholder).toBe(strings['to.hintAny']);
+    st.computers = [{ id: 'c1', name: 'atlas', running: true }, { id: 'c2', name: 'borealis', running: true }];
+    view.rerender(<AskBox />);
+    expect(box().placeholder).toBe(strings['to.hintNone']);
+  });
+
   it('the only computer’s list is missing: words are not tied to a new Bot, Chief gets them once it is there, also after a reload', async () => {
     st.who = { bots: [], chats: [], reading: false, partial: true, unread: () => true };
     const view = render(<AskBox />);

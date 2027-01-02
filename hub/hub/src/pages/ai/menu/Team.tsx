@@ -2,11 +2,11 @@
 // A press opens it. With many the ones that need the person stand first and one place leads to all of them.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, type PressEvent } from 'react-aria-components';
-import { ActionMenu, endHoverCard, ThingHover, useBotThing, useStrings, type MenuEntry } from '@kit';
+import { ActionMenu, endHoverCard, Icon, ThingHover, useBotThing, useStrings, type MenuEntry } from '@kit';
 import { Figure } from '@kit/chat/Figure';
 import { Lamp } from '@kit/chat/Lamp';
+import { NewDot, newName, NewSaid } from '@kit/data/Marks';
 import { SR_ONLY } from '@kit/controls/SrOnly';
-import { Icon } from '@kit/icons';
 import type { MenuBot } from './list.logic';
 import { useNear } from './near';
 import strings from './menu.strings.en.json';
@@ -29,6 +29,8 @@ export interface TeamTile {
   /** Its computer, where another one has a Bot of the same name (placeOf); '' else. It stands under the name in place of `short`: its
    *  lamp says that it needs the person, its card why. */
   place: string;
+  /** It has written something nobody has seen: the dot, and its name in strong type. */
+  fresh: boolean;
   /** Its page is open. */
   opened: boolean;
   /** It carries the mark of the open page: no row below does. */
@@ -70,22 +72,20 @@ export function Team({ tiles, still, go, touch }: { tiles: readonly TeamTile[]; 
   useEffect(() => { before.current = few.map((x) => x.id); });
   // How many need the person among those that do not stand here.
   const behind = tiles.filter((x) => x.state === 'needs' && !few.includes(x)).length;
+  const freshBehind = tiles.some((x) => x.fresh && !few.includes(x));
   const names = tiles.map((x) => x.bot.name);
   const words = [...few.map((x) => x.place || x.short), behind ? t('more', { count: behind }) : '', ''];
-  // All figures have one height: each has room for these words when one has some. Under the pointer that room neither comes nor goes.
-  const had = useRef(false);
-  const room = still ? had.current : words.some(Boolean);
-  useEffect(() => { had.current = room; });
-  const under = (i: number) => (room ? <>{words[i] && <span className={SR_ONLY}>, </span>}<span className={s.short}>{words[i]}</span></> : null);
+  // All figures have one height, and always room for these words: what a Bot writes or asks moves no row below.
+  const under = (i: number) => <>{words[i] && <span className={SR_ONLY}>, </span>}<span className={s.short}>{words[i]}</span></>;
   return (
     <section className={s.team} aria-label={t('team')}>
       <ul>
         {few.map((x, i) => <Tile key={x.id} tile={x} name={underFigure(x.bot.name, names)} under={under(i)} go={go} touch={touch} />)}
         {/* Always there: its page also has what is ready to be made. The number only when more stand there than here. */}
         <li><Link className={s.tile} href={ALL} data-row="" onPress={(e) => go(ALL, e)}>
-          <span className={s.count}>{/* As the page behind it counts: one of another realm is not on it. */}{few.length < tiles.length ? tiles.filter((x) => !x.bot.elsewhere).length : <Icon name="menu" size="sm" />}{behind > 0 && <span className={s.lamp}><Lamp state="needs" size={12} /></span>}</span>
-          {' '}<span className={s.name}>{t('team.all')}</span>{behind > 0 && <span className={SR_ONLY}>, {t('kids.allNeed', { count: behind })}</span>}
-          {room && <span className={s.short} aria-hidden="true">{words[few.length]}</span>}
+          <span className={s.count}>{/* As the page behind it counts: one of another realm is not on it. */}{few.length < tiles.length ? tiles.filter((x) => !x.bot.elsewhere).length : <Icon name="menu" size="sm" />}{behind > 0 && <span className={s.lamp}><Lamp state="needs" size={12} /></span>}{freshBehind && <NewDot at="figure" />}</span>
+          {' '}<span className={s.name}>{t('team.all')}</span>{behind > 0 && <span className={SR_ONLY}>, {t('kids.allNeed', { count: behind })}</span>}{freshBehind && <NewSaid label={t('fresh')} />}
+          <span className={s.short} aria-hidden="true">{words[few.length]}</span>
         </Link></li>
         <li><Link className={s.tile} href={NEW} data-row="" onPress={(e) => go(NEW, e)}>
           <span className={s.plus}><Icon name="plus" size="sm" /></span><span className={s.name}>{t('team.new')}</span>{under(few.length + 1)}
@@ -100,15 +100,18 @@ function Tile({ tile, name, under, go, touch }: { tile: TeamTile; /** As it stan
   const { near: hot, on } = useNear();
   const [open, setOpen] = useState(false);
   const card = useBotThing();
-  const { bot, state, says, place, current, menu } = tile;
+  const { bot, state, says, place, fresh, current, menu } = tile;
+  const named = `${s.name} ${s.whole} ${newName(fresh, true)}`;
   return (
     <li className={hot || open ? s.hot : undefined} data-line="" {...on}>
       {/* The state is the figure's own: its tasks count too, which the Hub's list of Bots may not know yet. */}
       <ThingHover thing={{ kind: 'bot', name: bot.name, ...card(bot.key), ...(state !== 'rest' ? { state: { tone: state, label: t(state) } } : {}), line: says || undefined }}>
         <Link className={s.tile} href={bot.href} aria-current={current ? 'page' : undefined} data-row="" onPress={(e) => go(bot.href, e)}>
-          <Figure name={bot.name} state={state} lamp={12} />
-          {name === bot.name ? <bdi className={`${s.name} ${s.whole}`}>{name}</bdi> : <><bdi className={`${s.name} ${s.whole}`} aria-hidden="true">{name}</bdi><bdi className={SR_ONLY}>{bot.name}</bdi></>}
+          {/* Beside the figure, where no lamp stands: no word moves when it comes or goes. */}
+          <Figure name={bot.name} state={state} lamp={12} fresh={fresh} />
+          {name === bot.name ? <bdi className={named}>{name}</bdi> : <><bdi className={named} aria-hidden="true">{name}</bdi><bdi className={SR_ONLY}>{bot.name}</bdi></>}
           {state !== 'rest' && <span className={SR_ONLY}>, {t(state)}</span>}
+          {fresh && <NewSaid label={t('fresh')} />}
           {under}
         </Link>
       </ThingHover>

@@ -47,8 +47,9 @@ import { specLabel } from './models.logic';
 import { lineCut } from './gateWhole';
 import { countryFlag, loadCatalogue7k } from '@kit';
 import { samplePlay } from './ready/samplePlay';
-import { installReadySample, installSampleDecides, installSampleFirst, installSampleHears, installSampleMakes, installSampleSaves, installSampleStops, tellSampleTail, type SampleOrder } from './ready/sampleSeam';
+import { installReadySample, installSampleDecides, installSampleFirst, installSampleHears, installSampleLetsIn, installSampleMakes, installSampleSaves, installSampleStops, tellSampleTail, type SampleOrder } from './ready/sampleSeam';
 import { piecesOf, sampleAnswer, sampleAsk } from './sampleTalk';
+import { wholeWorld } from '../ai/fixtures.links';
 import { crewCounts, SAMPLE_CREWS, type SampleAgent } from '../ai/parts/sampleAgents';
 import { madeOnWire, sampleMade, type SampleMade } from '../ai/parts/sampleMade';
 import { sampleAnswered, sampleStopped, sampleWrittenTo } from '../ai/parts/sampleStops';
@@ -180,7 +181,7 @@ const manyModels: ModelRow[] = [
 ];
 
 /**
- * The model picker's benchmark: the real chat catalogue, 206 providers and 7,078 models, of which only Hoody Free
+ * The model picker's benchmark: the real chat catalogue, 206 providers and 7,042 models, of which only Hoody Free
  * is ready (catalogue7k 'freeOnly'). The agent reads answer from the fixture as the agent would; the page's own model rows
  * are the same catalogue in ModelRow form.
  */
@@ -271,6 +272,10 @@ const reportsOf: Readonly<Record<string, BotRow['report']>> = {
   support: { seq: 4, at: Date.now() - 3 * 3_600_000, title: 'Unanswered questions', firstLine: 'Two questions are still waiting for an answer.', failed: false },
   scout: { seq: 4, at: Date.now() - 5 * 3_600_000, title: 'Nightly deploy check', firstLine: 'The app did not answer, so the check could not run.', failed: true },
   notes: { seq: 4, at: Date.now() - 9 * 3_600_000, title: 'Notes of the week', firstLine: 'Five meetings were filed.', failed: false },
+};
+/** What a Bot has written and nobody has seen (`unseen_messages`, same state). */
+const wroteOf: Readonly<Record<string, NonNullable<BotRow['wrote']>>> = {
+  digest: { seq: 504, at: Date.now() - 12 * 60_000, title: '', firstLine: 'The release notes are ready. Two links still need a look.', failed: false, message: true },
 };
 const rows: BotRow[] = SEEDS.map(row);
 const first = rows[0] as BotRow;
@@ -541,7 +546,7 @@ const CHAN_DEFAULTS: Record<string, unknown> = {
   unpaired_reply: 'hint', command_denied_reply: 'hint', pairing_ttl_minutes: 15, pairing_rights: ['chat'], max_principals: 8, pairing_user_burn_tries: 5,
   pairing_user_burn_minutes: 60, pairing_code_burn_tries: 20, gate_cards: 'on', gate_deciders: 'owner', decide_in_groups: false, gate_detail: 'summary',
   gate_ttl_minutes: 0, push_events: [], push_detail: 'brief', wake_replies: true, mirror_other_doors: false, home_chat: null, no_reply_notice: true,
-  delivery_expiry_hours: 24, typing: true, reply_style: 'thread', format: 'rich', parse_mode: 'html', part_chars: 4096, split_at: 'paragraph', max_parts: 8,
+  delivery_expiry_hours: 24, typing: true, stream_answers: true, reply_style: 'thread', format: 'rich', parse_mode: 'html', part_chars: 4096, split_at: 'paragraph', max_parts: 8,
   overflow_note: true, lang: 'en', show_sender_name: true, max_text_bytes: 65536, rate_user_per_min: 10, rate_user_per_hour: 20, rate_user_per_day: 100,
   rate_chat_per_min: 20, outbound_rate: 1, reconnect_backoff_max_seconds: 60, command_prefix: '/', chat_commands: ['status', 'stop', 'bind', 'unbind', 'help'],
   hide_secrets: true, enabled: true, channel_lease: true,
@@ -1546,6 +1551,15 @@ installSampleStops((key) => setTimeout(() => {
   sampleStopped.add(key.split('~').pop() ?? '');
   void queryClient.invalidateQueries();
 }, 1200));
+// A group that was let in stays so for this visit (the state appGroupFlow shows it), and so does the answer about a Feed.
+const sampleIn = new Set<string>();
+const sampleFeedAnswers = new Map<string, 'yes' | 'no'>();
+const answeredFor = (id: string) => { const a = sampleFeedAnswers.get(id); return a ? { feedAnswer: a } : {}; };
+installSampleLetsIn((id, answer) => {
+  sampleIn.add(id);
+  if (answer) sampleFeedAnswers.set(id, answer);
+  void queryClient.invalidateQueries();
+});
 // A save in a Bot's settings: its model, level, name, role and instructions stay for this visit, as the real one keeps them.
 const sampleSaved = new Map<string, SampleSave>();
 interface SampleSave { model?: string; effort?: BotView['effort']; name?: string; role?: string; instructions?: string; yolo?: boolean; backend?: 'llm' | 'acp'; delegated_model?: string; delegated_agent?: string }
@@ -1677,17 +1691,56 @@ const wholeHub = {
 
 /** A new session starts: what was written, made, stopped, answered and saved in the last one is forgotten, on the AI pages too. */
 export function resetFixtureServer(): void {
-  for (const kept of [digestSaved, heard, atWork, askedIn, newOnes, firstTold, sampleSaved, sampleStopped, sampleTaskStops, sampleAnswered, sampleWrittenTo]) kept.clear();
+  for (const kept of [digestSaved, heard, atWork, askedIn, newOnes, firstTold, sampleSaved, sampleStopped, sampleTaskStops, sampleAnswered, sampleWrittenTo, newsSeen]) kept.clear();
   sampleMade.length = 0;
   offersRead = 0;
   nextTaken = 900;
 }
+
+/** The whole Hub where Bots have written while nobody looked: each on a row of its own log, so that opening it takes the sign away. */
+const NOTES_LOG: LogPage = { rows: [
+  { seq: 2, kind: 'user', text: 'File the notes of every meeting under its project.', at: ago(26 * 60), raw: null, delegateTitle: null, sessionId: null, sender: null },
+  { seq: 3, kind: 'bot', text: 'The calendar did not answer, so no notes were filed.', at: ago(95), raw: null, delegateTitle: null, sessionId: null, sender: null },
+], live: 'up_to_date', hasOlder: false, archiveRows: 0 };
+const newsToSee = (id: string): Pick<BotRow, 'report' | 'wrote'> => {
+  const at = (min: number) => Date.now() - min * 60_000;
+  const said = (seq: number, min: number, firstLine: string) => ({ wrote: { seq, at: at(min), title: '', firstLine, failed: false, message: true as const } });
+  if (newsSeen.has(id)) return {};
+  return id === 'chief' ? said(113, 7, 'Understood. I will change the limit and ask before any restart.')
+    : id === 'digest' ? said(504, 5, 'Here they are.')
+    : id === 'scout' ? said(409, 11, 'The preview is up.')
+    : id === 'support' ? { report: { seq: 103, at: at(40), title: 'Deploy check', firstLine: 'The deploy failed because the build step ran out of memory.', failed: false } }
+    : id === 'notes' ? { report: { seq: 3, at: at(95), title: 'Notes of the day', firstLine: 'The calendar did not answer, so no notes were filed.', failed: true } } : {};
+};
+const newsSeen = new Set<string>();
+const wiredNews = (id: string) => {
+  const { report: r, wrote: w } = newsToSee(id);
+  return {
+    ...(r ? { unseen_report: { seq: r.seq, at: new Date(r.at).toISOString(), title: r.title, first_line: r.firstLine, failed: r.failed } } : {}),
+    ...(w ? { unseen_messages: { count: 1, first_seq: w.seq, seq: w.seq, at: new Date(w.at).toISOString(), first_line: w.firstLine, kind: 'answer' } } : {}),
+  };
+};
+const newMessages = {
+  ...wholeHub,
+  log: { get data(): Record<string, LogPage> { const all = wholeHub.log.data; return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, k.endsWith('~notes') ? NOTES_LOG : v])); } },
+  bots: { get data(): BotRow[] { return wholeHub.bots.data.map((r) => (r.realm === 'global' ? r : { ...r, ...newsToSee(r.id) })); } },
+  rules: [
+    reply(ROUTES.seen, (req) => { newsSeen.add(decodeURIComponent(req.path.split('/').at(-2) ?? '')); return answers.ok({ cleared: true, unseen_left: 0 }); }),
+    ...wholeHub.rules.map((rule): FixtureRule => (rule.route === versionRoute || rule.route === botsListRoute ? { ...rule, answer: async (req) => {
+      const was = typeof rule.answer === 'function' ? await rule.answer(req) : rule.answer, body = was.body as { capabilities?: object[]; items?: { id: string; realm: string }[] };
+      return { ...was, body: rule.route === versionRoute
+        ? { ...body, capabilities: [...body.capabilities ?? [], ...['bot_unseen_messages', 'chat_unseen'].map((name) => ({ name, supported: true, available: true }))] }
+        : { ...body, items: body.items?.map((b) => (b.realm === 'global' ? b : { ...b, ...wiredNews(b.id) })) } };
+    } } : rule)),
+  ],
+};
 
 export default defineFixtures({
   // The page's tests are written against the Bots page's own sample; the sample Hub opens with the whole world.
   default: import.meta.env.MODE === 'test' ? 'many' : 'wholeHub',
   states: {
     wholeHub,
+    newMessages,
     manyAgents: {
       ...wholeHub,
       delegates: { get data(): Record<string, Delegate[]> { return { ...manyTasks(), ...ofNew(() => []) }; } },
@@ -1837,8 +1890,21 @@ export default defineFixtures({
     // Scheduled runs ended while nobody looked: of an idle Bot, of one at work and of one with a task that waits for the person; Scout's failed.
     unseenReports: {
       ...withFirst({ turnRunning: false, turnId: null, sessionModel: null, gate: null, attention: [], tasksOpen: 2, tasksBusy: 2 }),
-      bots: { data: rows.map((r) => (reportsOf[r.id] ? { ...r, ...(r === first ? { ownStatus: 'idle' as const, tasksBusy: 2, tasksWaiting: 1 } : {}), report: reportsOf[r.id] } : r)) },
-      rules: [...providerRules, reply(ROUTES.seen, answers.ok({ cleared: true }))],
+      bots: { data: rows.map((r) => (reportsOf[r.id] ? { ...r, ...(r === first ? { ownStatus: 'idle' as const, tasksBusy: 2, tasksWaiting: 1 } : {}), report: reportsOf[r.id] } : wroteOf[r.id] ? { ...r, wrote: wroteOf[r.id] } : r)) },
+      rules: [
+        reply(versionRoute, answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [providers.CAPS.device, 'feeds', 'feed_effort', 'bot_unseen_report', 'bot_unseen_messages'].map((name) => ({ name, supported: true, available: true })) })),
+        ...providerRules,
+        reply(ROUTES.seen, answers.ok({ cleared: true })),
+        // The menu beside the page, the bell and the alert read the computer's own list: the same Bots have written there.
+        reply(botsListRoute, (req) => answers.ok({ items: req.target?.container.id !== fixtureWorld.current.id ? [] : wholeWorld().bots.map((b) => {
+          const r = reportsOf[b.id], w = wroteOf[b.id];
+          return {
+            id: b.id, uid: b.uid, name: b.name, realm: fixtureWorld.realms[0]!.id, channels: [], ...b.says,
+            ...(r ? { unseen_report: { seq: r.seq, at: new Date(r.at).toISOString(), title: r.title, first_line: r.firstLine, failed: r.failed } } : {}),
+            ...(w ? { unseen_messages: { count: 1, first_seq: w.seq, seq: w.seq, at: new Date(w.at).toISOString(), first_line: w.firstLine, kind: 'answer' } } : {}),
+          };
+        }) })),
+      ],
     },
     waitingApprove: withFirst({ gate: confirmGate, attention: [] }),
     // The same with no task that waits as well.
@@ -1868,7 +1934,14 @@ export default defineFixtures({
     chatEmpty: { ...base, ...quiet, ...chatEndsOn([]) },
     chatFailed: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('abnormal_stop', 'the model provider stopped the answer')]) },
     chatLimit: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('rate_limit', 'the model is at its limit')]) },
-    // The same while the Hoody AI of its server is used up (pages/ai/fixtures `hoodyOut` is that reading).
+    // The Bot's model can't be used any more: the row says where to choose another one, and there is no Try again.
+    chatModelGone: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('model_unavailable', "Hoody no longer offers opencode/big-pickle, because OpenCode's free models work only in OpenCode's own app")]) },
+    // xAI refused the person's Grok sign-in (core's grokCode).
+    chatGrokUsed: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('grok_used_up', 'the Grok usage is used up')]) },
+    chatGrokOut: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('grok_signed_out', 'the Grok sign-in has ended')]) },
+    chatGrokDown: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('grok_xai_down', 'xAI did not answer')]) },
+    chatGrokChoice: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('grok_choice_unreadable', 'the saved choice could not be read')]) },
+    // chatLimit while the Hoody AI of its server is used up (pages/ai/fixtures `hoodyOut` is that reading).
     hoodyOut: { ...base, ...quiet, ...chatEndsOn([...failedChat, failedRow('rate_limit', 'the model is at its limit')]) },
     // Its computer stopped while the chat is open; Start is taken there.
     chatOff: { ...base, ...quiet, ...atlasStopped, ...chatEndsOn(failedChat.slice(0, 2)), rules: [...providerRules, ...lifecycleFixtures.ok] },
@@ -2251,6 +2324,15 @@ export default defineFixtures({
     newBotFailed: { ...base, createBot: { outcome: 'failed' as const, code: 'bot_exists' } },
     // A group sent /bind and waits for the owner's approval: the Telegram app also has privacy mode on (its note).
     channelGroupAsks: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, chats: 3, chatRows: [...c.chatRows, { id: 'cht-test', platformChat: '-100777', kind: 'group' as const, title: 'testgroup', state: 'requested', view: chatView() }] } : c)) } } } },
+    // The same, and the group follows the answer: let in, the assistant that adds a group shows how it stands there.
+    appGroupFlow: { ...base, channels: { get data() {
+      return { [first.key]: { channels: channelList.filter((c) => c.id === 'ch-tg').map((c) => ({ ...c, chats: 3, chatRows: [...c.chatRows, { id: 'cht-new', platformChat: '-100778', kind: 'group' as const, title: 'Release talk', state: sampleIn.has('cht-new') ? 'approved' : 'requested', canRead: true, view: chatView() }] })) } };
+    } } },
+    // The Bot is in a Feed, or was in one: it answers in a group only after a yes. One is approved (cht-support), one asks.
+    channelGroupInFeed: { ...base, view: { data: { ...views, [first.key]: { ...views[first.key]!, closed: { why: 'in' as const, feeds: [{ id: 'cli-launch', name: 'CLI launch' }] } } } }, channels: { get data() {
+      return { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, chats: 3, chatRows: [...c.chatRows.map((x) => ({ ...x, ...answeredFor(x.id) })), { id: 'cht-test', platformChat: '-100777', kind: 'group' as const, title: 'testgroup', state: sampleIn.has('cht-test') ? 'approved' : 'requested', view: chatView(), ...answeredFor('cht-test') }] } : c)) } };
+    } } },
+    channelGroupAfterFeed: { ...base, view: { data: { ...views, [first.key]: { ...views[first.key]!, closed: { why: 'history' as const, feeds: [{ id: 'cli-launch', name: 'CLI launch' }] } } } } },
     // The group steps follow the app's group access (open: a requested group is already read; off; allowlist).
     channelGroupOpen: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-tg' ? { ...c, chats: 3, view: settingsView({ gate_deciders: 'named', push_events: ['report', 'gate'], group_mode: 'open' }, 'cht-support'), chatRows: [...c.chatRows, { id: 'cht-test', platformChat: '-100777', kind: 'group' as const, title: 'testgroup', state: 'requested', view: chatView() }] } : c)) } } } },
     channelGroupsOff: { ...base, channels: { data: { [first.key]: { channels: channelList.map((c) => (c.id === 'ch-sl' ? { ...c, view: settingsView({ command_prefix: '!', group_mode: 'off' }) } : c)) } } } },

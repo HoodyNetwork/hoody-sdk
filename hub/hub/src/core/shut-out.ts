@@ -236,7 +236,7 @@ export function rulesChanged(o: RulesOf): void {
   for (const m of [projects, projectDocs, ownDocs] as readonly Map<string, unknown>[]) for (const [k, v] of m) if (v === 'reading') m.delete(k);
   const ids = 'computer' in o ? [o.computer] : [...refusedComputers()].filter(([, r]) => r.target.project.id === o.project).map(([id]) => id);
   if ('computer' in o) ownDocs.delete(o.computer); else projectDocs.delete(o.project);
-  dropScopes(ids);
+  dropScopes(ids, 'project' in o ? o.project : undefined);
   // A place that asked under the rules of before asks again.
   if ('computer' in o) probed.delete(o.computer); else probed.clear();
   for (const id of ids) { stopTries(id); tryAgainSoon(id); }

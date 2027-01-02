@@ -103,6 +103,8 @@
   "made.payments_other": "{{count}} 笔付款待支付",
   "made.notices_other": "{{count}} 条通告待查看",
   "unread": "{{name}}，{{count}} 条未读",
+  "freshIn": "{{name}}，有新内容",
+  "fresh": "新消息",
   "pinIt": "固定到菜单",
   "pinNamed": "固定 {{name}}",
   "unpin": "取消固定",

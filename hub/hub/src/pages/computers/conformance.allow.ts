@@ -93,6 +93,9 @@ export const allow: PageAllow = {
     'parts/Drawers.tsx overlay:computers-alias': 2, // more text in one place than the rule allows
     'parts/Features.tsx': 12, // more text in one place than the rule allows
     'parts/Run.tsx': 1, // more text in one place than the rule allows
+    // Most of its sentences show only in their own case: a command that runs once, commands or an agent that cannot be read, a lost change,
+    // timers that did not follow. In the usual case three texts of 72 words stand there, besides the picker's own line with the time (counted in zone.test.tsx).
+    'parts/Zone.tsx overlay:computers-timezone': 8,
   },
   'layout.explainGap': {
     // The program list maps kit AddressRows (labels and actions only) inside the #connect-links section; allowed because the rows moved here unchanged
@@ -216,6 +219,7 @@ export const allow: PageAllow = {
     // state is the whole page, so no Section holds its state.
     'parts/ZeroBits.tsx': 1,
     'parts/ZeroState.tsx': 5,
+    'parts/Zone.tsx': 1, // the grey line in the Details card while the time zone is read: the value of one fact, and a line of facts holds no Section state
     'view.tsx': 2,
     // the ErrorState for an unreadable list. The kit Widget
     // frame is Home's (pages/home/view.tsx), not visible from widget.tsx, so its Skeleton, ErrorState and EmptyState read

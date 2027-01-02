@@ -10,6 +10,7 @@ import { openPart } from './chatApp.testing';
 import { channelOf, chatsWaitingOf, privacyOnOf, rowOf } from './data';
 import page from './page';
 import cardWords from './parts/apps/apps.strings.en.json';
+import closed from './parts/GroupClosed.strings.en.json';
 import strings from './strings.en.json';
 
 beforeAll(async () => {
@@ -57,6 +58,9 @@ describe('a paused app asks nothing outside the Chat apps tab either', () => {
     expect(privacyOnOf({ channels: [paused] })).toBe(false);
     const mixed = { id: 'chief', realm: 'global', channels: [paused, { kind: 'slack', state: 'connected', requested_chats: 1, notes: [] }] };
     expect(chatsWaitingOf(mixed)).toBe(1);
+    // Where the agent counts what waits for the owner itself, its count is taken: an answered group no longer waits, one in a Feed does.
+    expect(chatsWaitingOf({ channels: [{ kind: 'slack', state: 'connected', requested_chats: 1, waiting_chats: 0 }] })).toBe(0);
+    expect(chatsWaitingOf({ channels: [{ kind: 'slack', state: 'connected', requested_chats: 0, waiting_chats: 2 }] })).toBe(2);
     expect(privacyOnOf(mixed)).toBe(false);
     const r = rowOf({ id: 'chief', realm: 'global', channels: [paused] }, 'c1');
     expect([r.chatsWaiting, r.privacyOn]).toEqual([0, false]);
@@ -107,8 +111,8 @@ describe('on the page', () => {
   it('a Telegram group the bot cannot read says so on its row; a group it reads does not', async () => {
     await renderPage(page, { state: 'chatsWaiting', path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg` });
     await openPart('chats');
-    // The group's name also shows in the drawer's title and summary: find the row from its note instead.
-    const notes = await screen.findAllByText(strings['chan.chat.cantRead']);
+    // The group's name also shows in the drawer's title and summary: find the row from its state instead.
+    const notes = await screen.findAllByText(closed['status.commandsOnly']);
     expect(notes).toHaveLength(1);
     const row = notes[0]!.closest('tr') as HTMLElement;
     expect(within(row).getByText('Support chat')).toBeInTheDocument();

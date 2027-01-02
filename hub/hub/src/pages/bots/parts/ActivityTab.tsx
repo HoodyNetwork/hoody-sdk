@@ -5,9 +5,9 @@ import { BotNameCard, MessageTimeCard } from './MessageCards';
 import { hostEnv, plan } from '@core';
 import {
   ActivityLine, answersSeen, Band, Button, CardScope, CHAT_SLOTS, ChatNames, chatRows, ComputerLink, Row, StatusLine, SrOnly, Disclosure, EmptyState, ErrorState, Facts, focusCard, Icon,
-  GateDock, ItemList, JumpToNewest, Link, MessageCopy, NeedsBar, NotifyHint, Prose, SignText, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, hideSecrets,
+  GateDock, grokRefusal, ItemList, JumpToNewest, Link, MessageCopy, NeedsBar, NotifyHint, Prose, SignText, Skeleton, Spinner, StatusPill, SubSection, TextButton, Tooltip, When, hideSecrets,
   useElementWidth, useIsPhone, useKeptPlace, useRouteRendered, useSearchParam, useSteadyPhase, useStrings, StatusSlot, useNow, usePageShortcuts, watchCardInput, keepCardControl, cardSettles, type GateEntry, type NeedsBarProps,
-  useLevelName, MentionChips, mentionsUnpacked, useShellData, useStringParts,
+  useLevelName, MentionChips, mentionsUnpacked, useShellData, useStringParts, botEnd, isCovered, useEndHeld,
 } from '@kit';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type MutableRefObject, type ReactNode } from 'react';
 import { ordinaryNow, specLabel } from '../models.logic';
@@ -129,9 +129,10 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
   const on = same.length === 1 ? same[0] : undefined;
   const g = useStrings(gateStrings);
   const peerLabel = usePeerLabel();
-  const fail = row.kind === 'error' ? claudeFailOf(row.errorCode, Boolean(claudeSession) && row.sessionId === claudeSession) : null;
+  const delegated = Boolean(claudeSession) && row.sessionId === claudeSession;
+  const fail = row.kind === 'error' ? claudeFailOf(row.errorCode, delegated) : null;
   // A row of the Bot's current conversation while it runs on Antigravity: Antigravity's words, never Claude Code's.
-  const agy = agyLead && Boolean(claudeSession) && row.sessionId === claudeSession;
+  const agy = agyLead && delegated;
   // The plan it runs on was not ready (signed out, missing, not on here, or too old and updated since): one calm line. The way on is
   // the thread's card (PlanCard), and a failed turn is said in the page's words: what the agent wrote stands whole under Advanced,
   // never cut here.
@@ -141,11 +142,11 @@ function RuntimeRow({ row, place, facts, claudeSession, agyLead = false, grouped
   const report = useMemo(() => (row.kind === 'report' ? reportOf(row.text, { title: named }) : null), [row, named]);
   const title = plainLine(scrubSecrets(named || report?.title || ''), 80) || null;
   const href = place?.href;
-  const known = knownCauseOf(row.errorCode);
+  const known = knownCauseOf(row.errorCode, delegated);
   const own = missed
     ? t('log.plan.missed', { name: t(agy ? 'plan.google' : 'plan.claude') })
     : row.kind === 'error' && !fail && !row.say
-    ? t(known ? `log.cause.${known}` : 'log.stopped')
+    ? grokRefusal(row.errorCode)?.text ?? t(known ? `log.cause.${known}` : 'log.stopped')
     : fail
     ? // A lost process or connection: its next step already says to check what the prompt did (log.claude.next.checkFirst).
       agy
@@ -1378,6 +1379,11 @@ export function ActivityLog({ botName, fileBot, page, loading, error, errorDetai
     glide.note(sc, col, col.querySelector('ol'));
   })));
   const scroller = useCallback(() => (scRef.current?.isConnected ? scRef.current : scrollerOf(colRef.current)), []);
+  // Its newest words count as seen only when they stand here (data.ts useReportSeen): read, and the reader down at them.
+  useEndHeld(!fileBot || isBrief || lastSeq === null || loading || error ? null : botEnd(fileBot.key), () => {
+    const sc = scroller(), col = colRef.current;
+    return !(reading && col && isCovered(col)) && (!sc || atEnd(sc));
+  });
   // Back in a chat that was left further up (kit chatPlace.ts). While its rows are still being sized it is put there again.
   const cameBack = useRef(false);
   const goBack = useCallback((sc: HTMLElement): boolean => {

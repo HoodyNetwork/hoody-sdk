@@ -75,31 +75,51 @@ const decoded = (s: string): string => {
   try { return decodeURIComponent(s.replaceAll('+', ' ')); } catch { return s; }
 };
 
+/** "=" and a quote mark as they stand in an address, in JSON, in a JSON text inside JSON, and in HTML. */
+const IS = '=|%3d|&#x3d;|&#61;';
+const QUOTE = `(?:\\\\*["']|&quot;|&#34;|&#39;|&#x27;)`;
+/** What may stand behind a name in JSON, each to its own end: a list (also inside a JSON text, its quotes written \"), a flat object, a text
+ *  in HTML, in either quotes and inside a JSON text, a number. Three groups: the opening quotes, which stay. */
+// A row of backslashes is always read as one: looked at again from each of them, a long row would hold the page for seconds.
+const VALUES = [
+  `\\[(?:\\\\+["'](?:[^\\\\]|\\\\+(?!["'\\\\]))*\\\\+["']|[^\\]"'\\\\])*\\]`,
+  `\\[(?:"(?:\\\\.|[^"\\\\])*"?|[^\\]"])*\\]?`,
+  `\\{[^{}]*\\}?`,
+  `(&quot;|&#34;|&#39;|&#x27;)(?:(?!&quot;|&#34;|&#39;|&#x27;)[^])*`,
+  `(["'])(?:\\\\[^]|(?!\\4)[^\\\\])*`,
+  `(\\\\+["'])(?:\\\\{2}(?:\\\\["'])?|(?!\\5)[^])*`,
+  `[^\\s,}\\]"'\\\\[{&]+`,
+];
+
 /** Hides the request's own values where the answer repeats them (many services do): no key format gives a short one away. The program
  *  keeps the names and writes [REDACTED] for what it holds as a key, in the address, the headers and the body: under such a name any
- *  value goes, in an address and in JSON, a header's also as a line. Every other value of the address goes where it stands as in the
- *  address. */
+ *  value goes, in an address, in JSON, in a printed array and in a table, a header's also as a line. Every other value of the address
+ *  goes where it stands as in the address. */
 function ownHidden(request: unknown): (text: string) => string {
   const r = rec(request);
   const rules: [RegExp, string][] = [];
   const done = new Set<string>();
+  const rule = (pattern: string, to: string): void => { rules.push([new RegExp(pattern, 'gi'), to]); };
   const add = (name: string, value: string, from: 'address' | 'header' | 'body'): void => {
     const once = JSON.stringify([from, name, value]);
     if (done.has(once)) return;
     done.add(once);
-    const names = [...new Set([name, decoded(name)])].map(literal).join('|');
+    // A header reaches many programs as HTTP_X_API_KEY.
+    const names = [...new Set([name, decoded(name), ...(from === 'header' ? [`HTTP_${name.replaceAll('-', '_')}`] : [])])].map(literal).join('|');
     const start = `((?:(?<![\\w.-])|(?<=%3f|%26|\\\\u003f|\\\\u0026))(?:${names}))`;
     if (decoded(value) !== HIDDEN) {
       const values = [...new Set([value, decoded(value)])].map(literal).join('|');
-      if (from === 'address') rules.push([new RegExp(`${start}(=|%3d)(?:${values})(?![\\w.~-])`, 'gi'), `$1$2${HIDDEN}`]);
+      if (from === 'address') rule(`${start}(${IS})(?:${values})(?![\\w.~-])`, `$1$2${HIDDEN}`);
       return;
     }
-    rules.push(
-      [new RegExp(`${start}(=|%3d)[^\\s"'&<>\\\\]+`, 'gi'), `$1$2${HIDDEN}`],
-      // A list, a text in either quotes, a text inside a JSON text (its quotes written \"), a number: each to its own end.
-      [new RegExp(`${start}(\\\\*["']\\s*(?::|=>)\\s*)(?:\\[(?:"(?:\\\\.|[^"\\\\])*"?|[^\\]"])*\\]?|(["'])(?:\\\\[^]|(?!\\3)[^\\\\])*|(\\\\+["'])(?:\\\\{2}(?:\\\\["'])?|(?!\\4)[^])*|[^\\s,}\\]"'\\\\[{]+)`, 'gi'), `$1$2$3$4${HIDDEN}`],
-    );
-    if (from === 'header') rules.push([new RegExp(`${start}(:[ \\t]*)[^\\s][^\\r\\n]*`, 'gi'), `$1$2${HIDDEN}`]);
+    rule(`${start}(${IS})[^\\s"'&<>\\\\]+`, `$1$2${HIDDEN}`);
+    rule(`${start}(${QUOTE}\\s*(?::|=>)\\s*)(?:${VALUES.join('|')})`, `$1$2$3$4$5${HIDDEN}`);
+    // ["name","value"], [name] => value, <td>name</td><td>value</td>
+    rule(`(\\[\\s*${QUOTE}(?:${names})${QUOTE}\\s*,\\s*${QUOTE})(?:[^\\\\"'&]|\\\\+(?!["'\\\\])|&(?!(?:quot|#34|#39|#x27);))*(?=${QUOTE}\\s*\\])`, `$1${HIDDEN}`);
+    rule(`(\\[(?:${names})\\][ \\t]*=>[ \\t]*)[^\\s][^\\r\\n]*`, `$1${HIDDEN}`);
+    rule(`(>\\s*(?:${names})\\s*</(?:t[dh]|dt)>\\s*<(?:t[dh]|dd)[^<>]*>)[^<]+`, `$1${HIDDEN}`);
+    // "Invalid key: abc123": one word that can be a key, with a digit in it; "Invalid key: expired" stays.
+    rule(from === 'header' ? `${start}(:[ \\t]*)[^\\s][^\\r\\n]*` : `${start}(:[ \\t]*)(?=[^\\s"'<>,;]*\\d)[^\\s"'<>,;]+`, `$1$2${HIDDEN}`);
   };
   const pairs = (list: string, from: 'address' | 'body'): void => {
     for (const part of list.split('&')) {
@@ -145,18 +165,19 @@ export function answerOf(raw: unknown, mask: (text: string) => string): CallAnsw
 }
 
 /** The scheduled web requests of a computer by name (`GET /api/v1/curl/schedule`): the name given, else method and host, never the
- *  path or the query (they can hold a key). */
+ *  path or the query (they can hold a key). Names that are alike get their rule and the start of their id, or nobody could tell them apart. */
 export function requestsOf(raw: unknown): { id: string; name: string }[] {
   const x = rec(raw), list = Array.isArray(raw) ? raw : Array.isArray(x.items) ? x.items : [];
-  return list.flatMap((item) => {
+  const all = list.flatMap((item) => {
     const j = rec(item), r = rec(j.request);
     if (typeof j.id !== 'string' || !j.id) return [];
     const named = typeof j.name === 'string' ? j.name.trim() : '';
     const host = /^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#@]*@)?(\[[^\]]+\]|[^/?#:[]+)/i.exec(typeof r.url === 'string' ? r.url : '')?.[1]?.toLowerCase() ?? '';
     const sends = r.data != null || r.json !== undefined || r.form != null;
     const method = typeof r.method === 'string' && /^[a-z]{1,10}$/i.test(r.method) ? r.method.toUpperCase() : sends ? 'POST' : 'GET';
-    return [{ id: j.id, name: named || `${method} ${host}`.trim() }];
+    return [{ id: j.id, name: named || `${method} ${host}`.trim(), rule: typeof j.cron === 'string' ? j.cron.trim() : '' }];
   });
+  return all.map(({ id, name, rule }) => ({ id, name: all.some((o) => o.id !== id && o.name === name) ? [name, rule, id.slice(0, 4)].filter(Boolean).join(' · ') : name }));
 }
 
 export type CodeTone = 'ok' | 'neutral' | 'danger';

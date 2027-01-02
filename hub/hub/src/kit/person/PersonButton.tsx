@@ -5,7 +5,9 @@ import { Button as AriaButton, Dialog, MenuTrigger, Modal, ModalOverlay, Popover
 import { cx } from '../controls/Button';
 import { useDisabledPressRef } from '../controls/disabledPress';
 import { Icon } from '../icons';
+import { standsOpen } from '../overlays/openFrom';
 import { Tooltip } from '../overlays/Popover';
+import { useEndsAtRest } from '../overlays/shared';
 import s from './PersonButton.module.css';
 
 /** One letter or two on the look's own colour. A picture beside the name: whoever shows it says the name in words. */
@@ -50,6 +52,12 @@ export function PersonButton({ anchor, letters, label, foot, name, compact, dot,
     const later = setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) anchor.current?.focus(); }, 50);
     return () => clearTimeout(later);
   }, [isOpen, anchor]);
+  // In the left menu's panel it goes with the panel, and the panel waits for it.
+  const box = useRef<HTMLElement>(null);
+  const change = useRef(onOpenChange);
+  change.current = onOpenChange;
+  useEffect(() => (isOpen && !sheet ? standsOpen({ kind: 'menu', close: () => change.current(false), box: () => box.current }) : undefined), [isOpen, sheet]);
+  const over = useEndsAtRest(box);
   return (
     <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
       <Tooltip content={name} placement="end" isDisabled={!foot || !compact}>
@@ -62,7 +70,7 @@ export function PersonButton({ anchor, letters, label, foot, name, compact, dot,
       </Tooltip>
       {sheet
         ? <ModalOverlay className={s.scrim!} isDismissable><Modal className={cx(s.box, s.sheet)}><Dialog aria-label={label}>{children}</Dialog></Modal></ModalOverlay>
-        : <Popover className={cx(s.box, s.pop)} placement={foot ? 'top start' : 'bottom end'}>{children}</Popover>}
+        : !over && <Popover ref={box} className={cx(s.box, s.pop)} placement={foot ? 'top start' : 'bottom end'}>{children}</Popover>}
     </MenuTrigger>
   );
 }

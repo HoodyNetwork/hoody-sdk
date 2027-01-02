@@ -1,5 +1,5 @@
 // The routes of the schedules page, declared once (kits: cron, exec, curl; the daemon overview; the agent's loops).
-import { defineRoute } from '@core';
+import { defineRoute, timerFileRoute, timerRoute } from '@core';
 import type { RawCronRun } from './logic';
 import { READ_TIMEOUT_MS, readBodyOk } from './readTime';
 
@@ -32,6 +32,9 @@ export const routes = {
   curlSaved: defineRoute({ method: 'GET', path: '/api/v1/files/hoody/storage/hoody-curl/schedules', scope: 'kit', kit: 'files', index: 1, maxBytes: 4 * 1048576 }),
   // How a one-time timer ended, from the file its script keeps (kit/onceTimer.ts). The list waits for it, so not for long.
   once: defineRoute({ method: 'GET', path: '/api/v1/files/*parts', scope: 'kit', kit: 'files', index: 1, maxBytes: 4096, timeoutMs: 5000 }),
+  // What is true of a repeating timer: by the agent, or by the timer's own file (kit/repeatTimer.ts).
+  timer: timerRoute,
+  conf: timerFileRoute,
   // The address and the data may hold a key. The program answers the id of the schedule it made, or of the same one it already had.
   curlCreate: defineRoute({ method: 'POST', path: '/api/v1/curl/schedule', scope: 'kit', kit: 'curl', index: 1, body: ['cron', 'request'], secret: ['request'], codes: ['SCHEDULE_EXISTS', 'INVALID_URL', 'INVALID_CRON_EXPRESSION'] }),
   curlEdit: defineRoute({ method: 'PATCH', path: '/api/v1/curl/schedule/:id', scope: 'kit', kit: 'curl', index: 1, body: ['cron'] }),

@@ -28,6 +28,8 @@ export interface CheckoutLink {
   sale?: boolean;
   /** Buy a plan: the billing term (months) the checkout opens on, while the plan sells it; none or 1 is monthly. */
   term?: number | null;
+  /** Buy a plan: the location (region code) the checkout opens on, while there is room. Only for a choice already made. */
+  region?: string | null;
 }
 
 function query(params: Record<string, string | number | boolean | null | undefined>): string {
@@ -149,7 +151,7 @@ export const links = {
     : `/billing${query({ ...(from && onBilling(from) ? placeOf(from) : {}), sheet: 'funds', from })}`,
   /** A website buy link and the market's purchase panel land here: the Checkout drawer, opened. */
   checkout: (kind: CheckoutKind, o: CheckoutLink = {}) =>
-    at(o.view ?? (kind === 'buy' ? 'plans' : null), { checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, from: o.from, check: o.check, exact: o.exact, family: o.exact ? o.family : null, sale: kind === 'buy' && o.sale }),
+    at(o.view ?? (kind === 'buy' ? 'plans' : null), { checkout: kind, plan: o.plan, sub: o.sub, item: o.item, days: o.days, term: kind === 'buy' && o.term && o.term > 1 ? o.term : null, region: kind === 'buy' ? o.region : null, from: o.from, check: o.check, exact: o.exact, family: o.exact ? o.family : null, sale: kind === 'buy' && o.sale }),
   /** The plans with their prices shown for one billing term (months; null: the shortest on sale, no key), keeping the
    *  plan marked "Suggested for you" when there is one. */
   plansTerm: (term: number | null, o: { plan?: string | null } = {}) => at('plans', { plan: o.plan, term }),

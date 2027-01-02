@@ -21,6 +21,7 @@ export { defineQuery, defineMutation, queryClient, CoreQueryProvider, isOffline,
 export { capture, alive, endsSession, identityEpoch, onBump, type BumpReason, type Ctx, type Target, type CoreSnapshot } from './ctx';
 export { isIdemKey, newKey, type Validators } from './kit';
 export { agentBaseFor, buildPortUrl, computerOfPortUrl, familyDomains, hostSegment, hostUnderFamily, maskAddress, openableAddress, portAddress, programName, proxyDomain, routingNode } from './hosts';
+export { framedByList } from './frame-list';
 // An embedded display viewer's frame (a computer's desktop, a VM's screen): one sandbox, feature list and slow line.
 export { DISPLAY_FRAME_FEATURES, DISPLAY_FRAME_SANDBOX, DISPLAY_FRAME_SLOW_MS, displayFrameAllow } from './display-frame';
 export { labelNamesOtherHost, readLink, type LinkEnv, type LinkFamily, type LinkRead } from './linkRead';
@@ -57,7 +58,7 @@ export { REALM_LIMIT_CODE, PLAN_REALMS, isRealmLimit, realmCapMore, realmLimitNu
 export { agentScopeFacts, filterComputer, useAgentScopeFacts } from './agentScope';
 // The one realm id check (24 lowercase hex) and realm scope check ('global' or one id): realm-id.ts.
 export { isRealmId, isRealmOrGlobal } from './realm-id';
-export { redeemedWithoutServer, parseFreePlan, policyChanged, readFreePlanStatus, useSharedPlacement, useFreePlanStatus, type FreePlanStatus, readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
+export { redeemedWithoutServer, parseFreePlan, policyChanged, readFreePlanStatus, useDefaultPoolOthers, useSharedPlacement, useFreePlanStatus, type FreePlanStatus, readSetupState, reinstalledOffers, paidPlaceable, paidSettingUp, liveRental, useSetupState, paidSetupPoll, retrySetupWait, claimRetryMinute, resetSetup, setupFixtures, accountContainersRoute, type SetupState, type SetupKind, type CheckKind, type SetupRoom } from './setup';
 export { useFreeCountries, countriesOf, freeCountriesRoute, freeCountriesFixture, FREE_COUNTRIES } from './freeCountries';
 // The one field core checks before a guarded agent call leaves: core-minted tickets (journal and approver lease), ticket.ts.
 export { claimTickets, resetTickets, type Need, type Ticket, type TicketBind, type TicketCall, type TicketIssuer, type TicketKind, type TicketSettled } from './ticket';
@@ -74,7 +75,7 @@ export { reachOf, type Reach } from './reachability';
 export { fixtureComputer, pageFixtures, fixtureErrorKind, fixtureLatency, installFixtureSeam, installFixtureChats, fixtureChats, addFixtureAgent, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentDoing, fixtureAgentStop, onFixtureAgentDoing, fixtureAgentYolo, fixtureAgentPicture, fixtureStarts, type FixtureSeam, type FixtureChatSeed, type FixtureStart } from './fixture-seam';
 // The chat lists the AI page and the shell's chat-attention observer share (one query key per read), and the chats
 // nobody is looking at: gates for the AI dot, and notes of chats left running (chat-attention.ts).
-export {
+export { chatSeenRoute,
   chatListRoutes, chatListReads, chatListRealm, chatPlace, markPinned, pinnedAt, onPinned, pinnedRev, chatWaits, sessionOf, sessionsOf, sessionAnswerOf, gatesOf, CHAT_SESSION_PAGE, CHAT_GATE_PAGE,
   type ChatListIn, type ChatSession, type ChatOrigin, type ChatGate, type ChatGatePage, type ChatSessionPage,
 } from './chat-lists';
@@ -86,7 +87,8 @@ export { useVisible } from './chat-attention.web';
 export { PATIENCE, usePatience } from './patience';
 // Bots: the one waiting rule and the list route (pages/bots imports both; the shell reads useBotsWaiting).
 export { noteComputerOpened, useComputerOpened, resetComputerOpened } from './computerOpened';
-export { botReportOf, sendReportSeen, noteReportSeen, resetReportsSeen, stillUnseen, useReportsSeenRev, type BotReport, type UnseenReport, type UnseenReports } from './botReports';
+export { useCapableComputers } from './agent-capabilities';
+export { botReportOf, botMessageOf, unseenBots, newestUnseen, newestFirst, sendReportSeen, noteReportSeen, resetReportsSeen, stillUnseen, useReportsSeenRev, type BotReport, type UnseenReport, type UnseenReports } from './botReports';
 export { useReportComputers, useUnseenReports, runningTargets, useBotActivity, type BotActivity, botWaiting, botTasksWaiting, botAtLimit, botNeedsYou, useAnyBot, useBotsAwaitingDecision, refreshWaitingBot, botsListRoute, botGetRoute, botKeyOf, botIdOk, botRealmOk, parseBotList, parseComputerBots, computerBotsRead, everyRealmBotsRead, noteBotTarget, useBotNamed, useComputerBots, type BotList, type BotNamed, type BotsAwaitingDecision, type ComputerBot, type WatchedBot } from './bots';
 export { FIXTURE_TARGET, FIXTURE_REALM, FIXTURE_UID } from './transport';
 // Commerce (Market, buy, wallet, subscriptions): the flows as `commerce.*` and the money rules as `commerceRules.*`;
@@ -162,7 +164,8 @@ export { projectOwnerOf, useOthersProject, useOwnProject } from './project-owner
 export { redeemRoute, retrySetupRoute, freeTierRoute, serversRoute, accountServersRoute, setupLocks } from './setup';
 export { startClaimCheck, openClaimCheck, reportNoPhone, useClaimCheck, claimCheckView, resetClaimCheck, claimCheckFixtures, claimStartRoute, claimPollRoute, claimNoPhoneRoute, type ClaimCheckPhase, type ClaimCheckView } from './claim-check';
 // One route object per endpoint (fixture rules match by route object): pages use these, never their own copy.
-export { versionRoute } from './kit-io';
+export { timerFileRoute, timerRoute, versionRoute } from './kit-io';
+export { useAgentCan } from './agent-capabilities';
 export { onAuthPurge, onTeardown, probeRoute, vaultKeyRoute, vaultKeyPutRoute, vaultNamesRoute, type VaultKeyAnswer } from './realm';
 // The realm alias surface: rename, colour, list, and the alias rules.
 export { setAlias as setRealmAlias, setTint as setRealmTint, load as loadRealms, PALETTE as REALM_PALETTE, validateRealmAliases, foldRealmAlias, readRealmAliases, aliases as realmAliases, type RealmColor } from './realm';
@@ -216,7 +219,7 @@ export { computerLifecycle, computerLifecycleRoute, computersList, computersPage
 // What the API confirmed and a list does not show yet: a row, a menu or a switch keeps saying it, never the old state again.
 export { LIFECYCLE, SETTLE, goneFrom, isGone, lookAgain, noteSending, resetSettling, settle, settledBy, settleGone, settleLifecycle, settlingOf, useSettling, type Settling } from './settling';
 // A computer whose programs are too old, restarted through that same change and followed until it is back (kit RestartComputer draws it).
-export { restartGroup, restartsApart, type RealmsOf, type GroupSkip, type GroupStep, beginRestart, cancelRestart, checkRestart, followRestart, restartLeave, restartListed, offerRestart, resetRestarts, justStarted, restartedSince, restartHeld, restartOff, restartSilent, restartTaken, restartTaking, restartView, subscribeRestart, watchRestart, RESTART_ASK_MS, RESTART_ASKS, RESTART_DOWN, RESTART_ENDS_MS, RESTART_LOOK_MS, RESTART_OFF_MS, RESTART_OLD, RESTART_STEADY, type RestartOp, type RestartView } from './restart';
+export { restartGroup, restartsApart, type RealmsOf, type GroupSkip, type GroupStep, beginRestart, cancelRestart, checkRestart, followRestart, restartLeave, restartListed, offerRestart, resetRestarts, justStarted, restartedSince, restartHeld, restartNotNeeded, restartOff, restartPressedAt, restartSentAt, restartServed, restartStarts, restartSilent, restartTaken, restartTaking, restartView, subscribeRestart, watchRestart, RESTART_ASK_MS, RESTART_ASKS, RESTART_DOWN, RESTART_ENDS_MS, RESTART_LOOK_MS, RESTART_OFF_MS, RESTART_OLD, RESTART_STEADY, type RestartOp, type RestartView } from './restart';
 export { ALLOWLIST_MAX, IP_LOOKUP_MAX, appendIp, geoLookupIp, ipLookupRoute, ipv4Problem, myIpRoute, parseAllowlist, privateV4, type IpProblemCode, type ParsedAllowlist } from './ipv4';
 export { ipGeo, createIpGeo, parseLookup, type GeoDeps, type GeoState, type IpGeo } from './ipgeo';
 export { aliasRoutes, aliasLock, aliasList, aliasListRows, aliasListWhole, aliasRowsOf, aliasAtPort, customDomainRowsOf, CUSTOM_DOMAIN_REASONS, CUSTOM_DOMAIN_STATES, ALIAS_RE, aliasProblem, suggestAliasName, validAlias, type AliasRow, type CustomDomainReason, type CustomDomainRow, type CustomDomainState } from './aliases';
@@ -265,3 +268,6 @@ export { forgetSshServer, KEPT_MAX, KEPT_NAME_MAX, keepSshServer, refreshSshServ
 export { LEGAL } from './site';
 export { type AddressedTarget } from './hosts';
 export { targetOfRow } from './hosts';
+export { signalWords, watchSignal, type Signal, type SignalBars } from './signal';
+export { askAnew, askSignal, signalAddress, useMyAddress } from './signalAsk';
+export { countriesFar, countryKnown } from './countriesFar';

@@ -2,7 +2,7 @@ import { buyerFixtures, freeCountriesFixture } from '@core';
 // Fake-API states of the billing page for hub:dev, hub:shots, tests and specs.
 // State names are the shots' and tests' vocabulary: ?fx=<state>. Every state starts from `base` and overrides keys.
 import { defineFixtures, type FixtureState } from '@app/fixtures';
-import { SAMPLE_FACTS, accountContainersRoute, answers, commerce, fixtureSession, fixtureWorld, listingRules, queryClient, reply, type FixtureRule } from '@core';
+import { SAMPLE_FACTS, accountContainersRoute, answers, commerce, fixtureSession, fixtureWorld, listingRules, queryClient, reply, setupFixtures, type FixtureRule } from '@core';
 import type { CheckoutQuote, ListingPrices } from './checkout-logic';
 import { type Availability, type Balance, type Identity, type Listing, SAMPLE_SPENT, resetUnknownCheckouts, withPlanTerms, withSubTerms } from './data';
 import { rentalServers } from './inventory';
@@ -115,6 +115,7 @@ const PLANS: RawPlan[] = [
     res: { disk_io_read_mib: 800, disk_io_write_mib: 800, network_limit_mbps: 200, snapshots_per_computer: 100 },
   }),
 ];
+const TWO_PROS: RawPlan[] = [...PLANS, { ...PLANS[1]!, id: 'plan-pro-v3', price_cents_per_month: 3100 }];
 // A plan no longer sold: one server still runs on it (usage-bare-next).
 const RETIRED_MAX = plan('plan-max-v1', 'fam-max', 'Large', 5900, { cpu: 8, ram: 16, disk: 320, computers: 16, mult: 20, tier: 'pro', sort: 3 });
 
@@ -1389,7 +1390,35 @@ export default defineFixtures({
     resuming: only({ subs: { data: { subs: [SUBS[0]!, { ...SUBS[1]!, delete_at: null, active_operation_id: 'op-4' }], partial: null } } }),
     'movements-world': only({ rules: [...extendRules(), ...movementRules({ world: true }), ...docRules()] }),
     // Wallet > Codes: a code that lowers the plans now, and an account that has none.
-    codes: only({ planCodes: { data: CODES }, plans: { data: lowered(PLANS) } }),
+    codes: only({
+      planCodes: { data: CODES }, plans: { data: lowered(PLANS) },
+      'quote.upgrade': { data: q({ ...quoteUpgrade, toPlan: { id: PLANS[1]!.id, price_cents_per_month: 2500, resources: { ...PLANS[1]!.resources } } }) },
+    }),
+    // The permanent discount of 10 %: a sale without a code, which an upgrade has too.
+    'member-upgrade': only({
+      plans: { data: PLANS.map((p) => ({ ...p, price_cents_per_month: p.price_cents_per_month * 0.9, sale: { percentOff: 10, listCentsPerMonth: p.price_cents_per_month, listTerms: [], code: null } })) },
+    }),
+    // The same account with a code while the price of its upgrade can't be read.
+    'codes-unquoted': only({ planCodes: { data: CODES }, plans: { data: lowered(PLANS) }, 'quote.upgrade': { error: 'server' } }),
+    // n12 runs on an older Plus with fewer web addresses, no longer on sale.
+    'upgrade-old-plan': only({
+      subs: { data: { subs: [{ ...SUBS[0]!, plan_id: 'plan-plus-v1', plan: { ...terms(PLUS), price_cents_per_month: 800, max_proxy_aliases: 3 } }, ...SUBS.slice(1)], partial: null } },
+      'quote.upgrade': { data: q({ ...quoteUpgrade, toPlan: { id: PLANS[1]!.id, price_cents_per_month: 2500, resources: { ...PLANS[1]!.resources } } }) },
+    }),
+    // n12 was bought with a code: it pays Plus and would pay Pro at that code's prices, as the API's quote says. The plans on
+    // sale are lowered by another code, for a new server only.
+    'codes-upgrade': only({
+      planCodes: { data: CODES }, plans: { data: lowered(PLANS) },
+      subs: { data: { subs: [{ ...SUBS[0]!, plan_id: 'plan-plus-code', plan: { ...terms(PLUS), price_cents_per_month: 600 } }, ...SUBS.slice(1)], partial: null } },
+      'quote.upgrade': {
+        data: q({
+          ...quoteUpgrade, chargeCents: 330,
+          lines: [{ label: 'co.upgradeDifference', cents: 330 }, { label: 'buy.chargeNow', cents: 330, strong: true }, { label: 'buy.wallet', cents: 4250 }],
+          notes: [{ k: 'up.until', v: dated(() => iso(11), { price: '$15.00' }) }],
+          toPlan: { id: 'plan-pro-code', price_cents_per_month: 1500, resources: { ...PLANS[1]!.resources }, max_proxy_aliases: 250, max_bot_urls: 250, ai_tier: 'pro' },
+        }),
+      },
+    }),
     // Two codes that work: one lowers the plans, one the machines in stock (servers/fixtures.ts `coded`).
     'metal-code': only({
       planCodes: { data: [...CODES, METAL_CODE] }, plans: { data: lowered(PLANS) },
@@ -1691,12 +1720,33 @@ export default defineFixtures({
     'after-failed': only({ landed: { data: true }, confirm: { outcome: 'done', data: { chargedCents: 1000, at: iso(0), setupFailed: true, ref: 'sub_7Xk29Qa81f03' } } }),
     'after-refused': only({ landed: { data: true }, confirm: { outcome: 'failed', code: 'NO_PAID_CAPACITY' } }),
     'after-soldout': only({ landed: { data: true }, confirm: { outcome: 'failed', code: 'PLAN_NOT_AVAILABLE' } }),
-    // Back from adding funds for a machine of 90 days: its window stands open again.
+    // Back from adding funds for a machine of 90 days: the notice's button names it with its price and opens its window.
     'return-machine': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'market', offer: false, item: 'l07', days: 90 } } }),
+    // Back from adding funds for a plan by the year, at the year's own price.
+    'return-year': only({
+      return: { data: { state: 'received' } },
+      resume: { data: { kind: 'buy', plan: 'fam-pro', term: 12, region: 'fi-hel', title: 'Pro' } },
+      plans: { data: PLANS.map((p) => withPlanTerms({ ...p, billing_terms: SOLD_TERMS.map((r) => termView(p.price_cents_per_month, r)) }) as RawPlan) },
+    }),
+    // The same for a plan that left the sale meanwhile: the notice has no button.
+    'return-plan-gone': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'buy', plan: 'fam-left', title: 'Pro' } } }),
+    // The same for a machine somebody else rented meanwhile: the button names no machine, its window says that it is gone.
+    'return-machine-gone': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'market', offer: false, item: 'l99', days: 90 } } }),
+    // Back from adding funds for an upgrade: the button names the plan, its window reads the amount.
+    'return-upgrade': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'upgrade', sub: SUBS[0]!.id, plan: 'fam-pro', title: 'Pro' } } }),
+    // Two versions of Pro on sale, the second one chosen; then the chosen one left the sale; then an upgrade to it.
+    'return-version': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'buy', plan: 'fam-pro', version: 'plan-pro-v3', title: 'Pro' } }, plans: { data: TWO_PROS } }),
+    'return-version-gone': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'buy', plan: 'fam-pro', version: 'plan-pro-v3', title: 'Pro' } } }),
+    'return-upgrade-version': only({ return: { data: { state: 'received' } }, resume: { data: { kind: 'upgrade', sub: SUBS[0]!.id, plan: 'fam-pro', version: 'plan-pro-v3', title: 'Pro' } }, plans: { data: TWO_PROS } }),
     // Nothing could be read about any machine's drives: its order says so and takes no payment.
     'drives-unknown': only({ listings: { data: listings.map((l) => ({ ...l, layout: null, drivesKnown: undefined })) } }),
     // The list was read, and no supplier says how many drives there are: a box of its own to tick.
     'drives-unlisted': only({ listings: { data: listings.map((l) => ({ ...l, layout: null, drivesKnown: false })) } }),
+    // Two other people are in the account's default pool, where a rented server goes.
+    'pool-shared': only({ rules: [
+      reply(setupFixtures('owned', { full: true }).find((r) => r.route.path === '/pools')!.route, answers.ok({ data: [{ id: 'a'.repeat(24), name: 'Default', is_default: true, user_role: 'owner', member_count: 3, server_count: 1 }] })),
+      ...extendRules(), ...movementRules(), ...docRules(),
+    ] }),
     // The account's plans know discount codes; the field stands open.
     'order-code': only({ codeOpen: { data: true }, plans: { data: PLANS.map((p) => ({ ...p, sale: null })) } }),
     // The account holds a code: each plan stands there as its reduced version, 30 % cheaper, in the form GET /subserver-plans

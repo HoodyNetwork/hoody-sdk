@@ -1003,12 +1003,24 @@ function Schedules() {
   const wentWrong = rows?.filter((r) => r.attention).length ?? 0;
   const places = new Set(rows?.map((r) => r.place.id)).size;
   const silent = elsewhere.filter((o) => o.failed).map((o) => o.place.name);
-  const short = !!m?.atLeast || silent.length > 0;
+  // Answered only in part. Where all that is missing is saved web requests that stand still, nothing failed: said as that.
+  const partly = elsewhere.filter((o) => o.model?.atLeast);
+  const saves = (o: (typeof partly)[number]) => !!o.model?.unchecked.every((k) => o.model?.sources[k].saved);
+  const halted = partly.filter(saves).map((o) => o.place.name);
+  const lacking = partly.filter((o) => !saves(o)).map((o) => o.place.name);
+  const short = !!m?.atLeast || silent.length > 0 || partly.length > 0;
+  // A one-time timer whose time has come, and how it ended is not known (its file is being read, or could not be).
+  const unsaid = (r: SchedRow) => r.sched.once !== undefined && r.last.k === 'unknown' && !('k' in r.next && r.next.k === 'expired');
+  // The Bots' reports come from every computer of the list: theirs are whole only when the list is, and each has answered.
+  const heard = elsewhere.some((o) => !o.model && !o.failed) ? null
+    : !short && others.reports?.atLeast === false && !rows?.some(unsaid);
+  // "What went wrong" while it is read: the same before the first answer and until the last one.
+  const wrongWaits = <div className={a.wait}><Skeleton rows={6} /></div>;
   const names = (list: string[]) => new Intl.ListFormat(hubLocale(), { type: 'conjunction' }).format(list);
   const reports = others.reports?.rows ?? [];
   // With schedules to list, the empty place does not say it.
   const lockedBand = locked && !nothing;
-  const hasNotices = notes.length > 0 || orphans.length > 0 || signInShows || silent.length > 0 || lockedBand;
+  const hasNotices = notes.length > 0 || orphans.length > 0 || signInShows || silent.length > 0 || partly.length > 0 || lockedBand;
   const notices = (
     <>
       {lockedBand ? <ShutOutBand size="table" computer={computerKey} /> : null}
@@ -1020,6 +1032,8 @@ function Schedules() {
       ))}
       {notes.length > 0 ? <SourceSummary lines={notes} onAgain={() => data.refetch()} /> : null}
       {silent.length > 0 ? <RowNote>{t('ah.unread', { count: silent.length, names: names(silent) })}</RowNote> : null}
+      {lacking.length > 0 ? <RowNote>{[names(lacking), t('st.incomplete')].join(' · ')}</RowNote> : null}
+      {halted.length > 0 ? <RowNote>{[names(halted), t('line.curl_stopped')].join(' · ')}</RowNote> : null}
     </>
   );
   const table = (
@@ -1036,7 +1050,7 @@ function Schedules() {
             empty={empty}
             // While a source is unread the list may be missing schedules: the count says "At least", as the summary does.
             // Filtered, it says of how many: the filter hides the rest.
-            countLabel={(n) => (rows && view.isFiltered && n < rows.length ? t('count.of', { shown: n, count: rows.length }) : m?.atLeast && n > 0 ? t('sum.atLeast', { count: n }) : t('count', { count: n }))}
+            countLabel={(n) => (rows && view.isFiltered && n < rows.length ? t('count.of', { shown: n, count: rows.length }) : (calm ? short : m?.atLeast) && n > 0 ? t('sum.atLeast', { count: n }) : t('count', { count: n }))}
             actions={entriesOf}
           />
   );
@@ -1094,7 +1108,7 @@ function Schedules() {
               // In the shape of what comes: the two areas side by side.
               <Areas split="1-1">
                 <Area sign="clock" title={t('ah.next')}><div className={a.wait}><Skeleton rows={6} /></div></Area>
-                <Area sign="pulse" title={t('bf.wrong')}><div className={a.wait}><Skeleton rows={6} /></div></Area>
+                <Area sign="pulse" title={t('bf.wrong')}>{wrongWaits}</Area>
               </Areas>
             ) : showAll || !rows ? (
               <Area sign="list" title={t('ah.allView')} {...(counted ? { note: counted } : {})} {...(phone || beside ? { tools: viewSwitch } : {})}><div className={a.table}>{table}</div></Area>
@@ -1102,6 +1116,8 @@ function Schedules() {
               <Brief
                 rows={rows}
                 counted={counted}
+                heard={heard}
+                waits={wrongWaits}
                 now={now}
                 mine={mine}
                 many={manyPlaces}
@@ -1148,6 +1164,7 @@ function Schedules() {
               {...(currentToScript ? { onScripts: currentToScript } : {})}
               {...agentOf(current)}
               logs={logsOf(current)}
+              {...(computersLink && handle && !termNameCell ? { onZone: () => (computersLink.kind === 'hub' ? go(computerLinks.timezone(handle)) : followPageLink(computersLink, go)) } : {})}
             />
  ) : foreign ? (
             <EmptyState icon="schedules" title={labelText(t, foreign.label)} size="sm" action={<Button onPress={() => openListed(foreign)}>{t('ah.goTo', { name: foreign.place.name })}</Button>} />

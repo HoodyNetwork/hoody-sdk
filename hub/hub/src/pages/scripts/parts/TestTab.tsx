@@ -54,6 +54,19 @@ export function formIn(forms: TestForms, key: string): { current: TestForm | nul
   forms.set(key, at);
   return at;
 }
+/** The script `from` stands at `to` (from the scripts root): the request typed for it goes along. Its own address becomes the
+ *  new one, with the query typed after it; another address the person typed stays as it is. Never over a request typed there. */
+export function moveForm(forms: TestForms, from: ScriptItem, to: string): void {
+  const was = forms.get(itemKey(from))?.current;
+  const of = itemKey({ compId: from.compId, path: to });
+  const there = forms.get(of)?.current;
+  if (!was || there?.typed || there?.name) return;
+  forms.delete(itemKey(from));
+  const own = probeRoute(from.path) ?? from.route;
+  const now = probeRoute(to);
+  const route = now !== null && (was.route === own || was.route.startsWith(`${own}?`)) ? `${now}${was.route.slice(own.length)}` : was.route;
+  forms.set(of, { current: { ...was, of, route } });
+}
 
 /** A titled part of the request and its answer; `bare`: the bench's own head already names it. */
 function Part({ title, description, bare, children }: { title: string; description?: string; bare: boolean; children: ReactNode }) {

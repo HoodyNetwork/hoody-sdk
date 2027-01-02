@@ -2,3 +2,4 @@
 // shell; pages reach it here.
 export { useNow as useBarNow } from '../shell/bar/now/useNow';
 export { botHref, useAllMenuChats, useMenuBots } from '../shell/menuWork';
+export { useNewChats } from '../shell/news';

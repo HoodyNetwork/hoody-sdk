@@ -2,7 +2,7 @@
 // as the kit's ChatGptSetup: the dev build's StrictMode ran the start twice under two keys and met its
 // own first job as "A sign-in is already open". One attempt is one key; a job the agent names is followed, or
 // cancelled and started again; a 409 naming no job is a failed start; a cancelled job ends the wait.
-import type * as Kit from '@kit';
+import type * as States from '@kit/states/States';
 import type { providers } from '@core';
 import { act, render, screen, waitFor } from '@app/testing';
 import userEvent from '@testing-library/user-event';
@@ -107,11 +107,11 @@ function envWith(): providers.Env {
 // prop, the component's own Check) from before the screen switched and calls it again: the same function a press runs.
 // The kit's OutcomeBanner is wrapped, not replaced: it renders unchanged and only records the prop it was given.
 const banner = vi.hoisted(() => ({ checks: [] as Array<() => void> }));
-vi.mock('@kit', async (orig) => {
-  const kit = await orig<typeof Kit>();
-  const Real = kit.OutcomeBanner;
+vi.mock('@kit/states/States', async (orig) => {
+  const states = await orig<typeof States>();
+  const Real = states.OutcomeBanner;
   return {
-    ...kit,
+    ...states,
     OutcomeBanner: (p: ComponentProps<typeof Real>) => {
       if (p.onCheck) banner.checks.push(p.onCheck);
       return <Real {...p} />;
@@ -204,14 +204,14 @@ describe('AI: the ChatGPT sign-in step, one attempt, one key', () => {
     env.sleep = () => Promise.resolve();
     let polls = 0;
     const poll = a.api.oauthPoll;
-    a.api.oauthPoll = (id: string) => {
+    a.api.oauthPoll = (id, pid) => {
       polls++;
       if (polls >= 50) return Promise.resolve(refusal('job_not_found', 404));
       if (polls === 2) {
         const j = a.jobs.get(id);
         if (j) j.state = 'cancelled';
       }
-      return poll(id);
+      return poll(id, pid);
     };
     step(a.api, env);
     expect(await screen.findByText(strings['gpt.ended'])).toBeInTheDocument();
@@ -326,6 +326,18 @@ describe('AI: the ChatGPT sign-in step: restart and the code after a lost cancel
     await userEvent.click(screen.getByRole('button', { name: /check/i }));
     await waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     expect(a.starts).toEqual(['k-1']);
+  });
+
+  it('neither the login before nor the start could be read: Check again takes a login it finds, and reads the page again', async () => {
+    const a = agent();
+    a.hooks.authBad = 1;
+    a.api.oauthStart = () => Promise.resolve(refusal('internal', 500)).then((r): Settled => (r.ok ? r : { ok: false, err: { ...r.err, kind: 'pending' } }));
+    const { onSigned, reload } = step(a.api, envWith());
+    expect(await screen.findByText(strings['gpt.unconfirmedTitle'])).toBeInTheDocument();
+    a.hooks.stored = true;
+    await userEvent.click(screen.getByRole('button', { name: /check/i }));
+    await waitFor(() => expect(onSigned).toHaveBeenCalledTimes(1));
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('a newer Check supersedes an older one while it reads the login: the older sign-in read signs nothing in', async () => {

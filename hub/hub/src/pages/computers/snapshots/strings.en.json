@@ -165,6 +165,7 @@
   "pick.open": "Browse folders",
   "snap.partialOld": "The list shown was already missing snapshots it could not read.",
   "err.SNAPSHOT_REPLACED": "This name now holds another snapshot (the one you chose was replaced), so nothing was done. Choose again from the list.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "The snapshot is restored, but the computer is off. Start it, and don't restore again.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "This computer moved to another server while the request was being prepared, so nothing was done. Try again.",
   "held.restoreOvertaken": "The computer's last recorded restore is another one. If a later restore replaced this one's record, this restore can't be confirmed here: look at the computer, then stop tracking this.",
   "glance.kept.room_one": "Room for {{count}} more",

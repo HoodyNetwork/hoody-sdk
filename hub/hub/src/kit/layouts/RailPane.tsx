@@ -2,12 +2,13 @@
 // pads the whole: each part keeps to the grid, so the head, the nav, a list's rows and the foot share one lead column and one
 // text edge. RailFrame sets the width both hosts read: its own grid, and SplitLayout when a conversation's frame places the
 // rail itself. The handle lies over the rail's end edge, so it needs no grid column in either.
-import type { ComponentPropsWithRef, MouseEvent, ReactNode } from 'react';
+import { useImperativeHandle, useLayoutEffect, useRef, type ComponentPropsWithRef, type MouseEvent, type ReactNode } from 'react';
 import { Link } from '../controls/Link';
 import { cx } from '../controls/Button';
 import { StripMore, useStripEdges } from '../controls/Tabs';
 import { Icon, type IconName } from '../icons';
 import { useGo } from '../nav';
+import { tellsPageScrolls } from '../tells';
 import { EmptyRail } from '../states/emptyScope';
 import { arrangedVariant, keepSlot, type ArrangedSlots } from './annotate';
 import { ListPaneContext, type ListPane } from './pane';
@@ -31,10 +32,13 @@ export interface RailFrameProps extends Omit<ComponentPropsWithRef<'div'>, 'clas
 }
 
 /** Lay out a navigation rail with its content. */
-export function RailFrame({ width, regionHeight, single, fill, children, ...rest }: RailFrameProps) {
+export function RailFrame({ width, regionHeight, single, fill, children, ref, ...rest }: RailFrameProps) {
+  const frame = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => frame.current!, []);
+  useLayoutEffect(() => (fill ? tellsPageScrolls(frame.current) : undefined), [fill]);
   const style = { '--rail-width': `${width}px`, ...(regionHeight ? { '--rail-region-h': `${regionHeight}px` } : {}) } as React.CSSProperties;
   return (
-    <div {...rest} className={s.frame} data-rail-single={single ? '' : undefined} data-rail-fill={fill ? '' : undefined} style={style}>
+    <div {...rest} ref={frame} className={s.frame} data-rail-frame="" data-rail-single={single ? '' : undefined} data-rail-fill={fill ? '' : undefined} style={style}>
       {children}
     </div>
   );

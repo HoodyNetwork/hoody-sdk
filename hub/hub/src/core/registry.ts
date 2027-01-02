@@ -169,6 +169,9 @@ export const STORAGE_REGISTRY: readonly StorageEntry[] = Object.freeze([
   // The soft-launch welcome band at the top of the shell (shell/SoftLaunchNotice.tsx) was shown in this browser: "1"
   // only, no account data, no expiry. Purged at sign-out, so the next sign-in here sees it once too. Equal to shared.js.
   { area: 'local', key: 'hub.v3.softlaunch_seen', purge: true },
+  // The height of the shell's notice row at this window width (shell/notices.tsx): two numbers, so that the page's first
+  // look (public/auth/hub-first.js) leaves its room. Gone with the account whose notices stood there. Equal to shared.js.
+  { area: 'local', key: 'hub.v3.notice_room', purge: true },
   { area: 'local', key: 'hub_boot_mode', purge: false },
   { area: 'local', prefix: 'hub_tour_v1:', purge: false },
   { area: 'local', key: 'hub_guide_v1', purge: false },

@@ -25,8 +25,9 @@ function useWho(on: boolean): { who: Who | null; failed: boolean } {
   return got;
 }
 
-/** Undefined while it is read; null where it cannot be read. `enabled`: read only while the sentence is in view. */
-export function useLinkCan(computerId: string | undefined, to: LinkTo, enabled = true): LinkCan | null | undefined {
+/** Undefined while it is read; null where it cannot be read. `enabled`: read only while the sentence is in view. `fresh`: an
+ *  answer from before counts as being read until the new one is there, for a press that acts on it at once. */
+export function useLinkCan(computerId: string | undefined, to: LinkTo, enabled = true, fresh = false): LinkCan | null | undefined {
   const on = enabled && !!computerId;
   const { who, failed } = useWho(on);
   const rules = useAccessRules(computerId, on);
@@ -34,6 +35,9 @@ export function useLinkCan(computerId: string | undefined, to: LinkTo, enabled =
   // A change just saved takes some seconds to hold: until then nothing is said.
   const onWay = !!rules.data?.onWay;
   const mode = useMemo(() => (who && rules.data && scope.data && !rules.data.onWay ? who.modeOf(rules.data, scope.data) : null), [who, rules.data, scope.data]);
+  if (on && fresh && (rules.isFetching || scope.isFetching)) return undefined;
+  // The new read failed, or waits for a connection: the answer from before is no answer to this press.
+  if (on && fresh && (rules.isError || scope.isError || rules.isPaused || scope.isPaused)) return null;
   if (who && mode) return who.linkCan(mode, to);
   if (on && !who && !failed && !rules.isError) return undefined;
   return on && (onWay || rules.isPending || (scope.isPending && !rules.isError)) ? undefined : null;

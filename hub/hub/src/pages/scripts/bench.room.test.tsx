@@ -34,4 +34,13 @@ describe('the bench with its assistant open', () => {
     // Without the assistant the page asks for no height of its own: a low window would cut it.
     expect(document.querySelector('[data-asking]')).toBeNull();
   }, 30_000);
+  it('the computer\'s name and the buttons beside it never touch, and the buttons go under each other before they press', () => {
+    expect(bodies('.strip .fact')).toMatch(/gap:\s*var\(--sp-half\) var\(--sp-3\);/);
+    // Nothing later takes the room away again where name and buttons share a line.
+    expect(bodies('.strip .fact:last-child')).not.toMatch(/gap:/);
+    expect(bodies('.doors')).toMatch(/flex-wrap:\s*wrap/);
+    // Under the name, as on a phone, the buttons keep their room too.
+    expect(bodies('.doors')).toMatch(/padding:\s*var\(--sp-2\) 0 0;/);
+    expect(bodies('.strip .doors')).not.toMatch(/padding/);
+  });
 });

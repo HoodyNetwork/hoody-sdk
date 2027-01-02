@@ -143,9 +143,9 @@ export function useLifecycleOps(reload: () => Promise<unknown>, lists: readonly 
       set(c.id, { kind: 'busy', op });
       const answered = noteSending(c.id, LIFECYCLE, op);
       const node = routingNode(c);
-      const followed = follow && op === 'restart' && node && c.project_id && !withoutKit(c)
-        ? watchRestart({ project: { id: c.project_id }, container: { id: c.id, server_name: node } }) : undefined;
       const press = op === 'restart' ? restartLeave(closed.current.signal) : undefined;
+      const followed = follow && op === 'restart' && node && c.project_id && !withoutKit(c)
+        ? watchRestart({ project: { id: c.project_id }, container: { id: c.id, server_name: node } }, press?.leave) : undefined;
       const res = await lifecycle.run({ id: c.id, op }, press?.leave).catch(() => null).finally(() => { press?.end(); inFlight.current.delete(c.id); });
       const r = asUnknown({ outcome: (res ? res.outcome : 'pending') as OutcomeKind, code: res?.error?.code ?? undefined });
       followed?.(r.outcome === 'done');

@@ -78,7 +78,8 @@ export function PermissionsProject({ c, projects, onRealms, headless }: { c: Com
       {...(projects && !project ? { notices: <Band size="table" /* noDetails: the project is not in this list, not a rejection */>{t('perm.project.missing')}</Band> } : {})}
       state={projects ? { kind: 'ready' } : { kind: 'loading', rows: 3 }}
     >
-      <Facts items={items} layout="spec" columns={2} label={t('perm.project.title')} />
+      {/* Under Access one below the other: its values are sentences, and half the width broke them into three and four lines. */}
+      <Facts items={items} layout="spec" columns={headless ? 1 : 2} label={t('perm.project.title')} />
     </AnatomySection>
   );
 }

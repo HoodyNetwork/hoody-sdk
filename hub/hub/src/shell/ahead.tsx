@@ -5,9 +5,12 @@ import { Component, useEffect, useState, type ComponentType, type ReactNode } fr
 import { hostEnv, useCore } from '@core';
 import { isLocked, useLocked } from '@core/shell';
 import { forgetChatPlaces } from '@kit/agent/chatPlace';
+import { FIRST_PAGE } from '@kit/firstPage';
 import type { PageManifest } from '@kit/page';
+import { PLANS_PATH } from '@kit/plansAddress';
 import { pageOfHash } from '@app/pageOfHash';
-import { loadedView, preloadPage, framedRefused } from './preload';
+import { useShellData } from './context';
+import { loadedView, preloadPage, framedRefused, saveData } from './preload';
 
 /** What a page's view may carry: reads what this address shows first, through the page's own hooks. */
 export type AheadPart = ComponentType<{ hash: string }>;
@@ -28,6 +31,20 @@ const hashOf = (e: Event): string => {
   const link = e.target instanceof Element ? e.target.closest('a[href^="#/"]') : null;
   return link?.getAttribute('href') ?? '';
 };
+
+/** Whoever has no computer is on the way from the first page to the plans (pages/home, useLandOnPlans): that page's files come while the
+ *  first page still asks whether there is a server, not after it. Not where data is saved: there only a visit loads a page. */
+export function PlansAhead({ pages }: { pages: readonly PageManifest[] }) {
+  const { computers, computersRead, computersMore } = useShellData();
+  const core = useCore(), locked = useLocked();
+  const none = !!core.account && !core.loggingOut && !locked && !computersRead && !computersMore && computers.length === 0;
+  useEffect(() => {
+    if (!none || hostEnv().browserPage !== true || saveData() || pageOfHash(pages, window.location.hash)?.id !== FIRST_PAGE) return;
+    const plans = pages.find((p) => p.path === PLANS_PATH);
+    if (plans && !framedRefused(plans)) preloadPage(plans);
+  }, [none, pages]);
+  return null;
+}
 
 export function LinkAhead({ pages }: { pages: readonly PageManifest[] }) {
   const [now, setNow] = useState<{ hash: string; Part: AheadPart } | null>(null);

@@ -1,7 +1,7 @@
 // Vitest: what makes a cron entry a timer that runs once, and what its own file says of its end. Anything that does not fit is an ordinary
 // entry: a comment alone, which anyone can write, never turns a repeating command into "Once".
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { onceCall, onceState, onceTime, onceTimer, timerTime } from './onceTimer';
+import { onceByClock, onceCall, onceState,onceTime, onceTimer, timerTime } from './onceTimer';
 
 const DUE = Date.UTC(2026, 11, 26, 14, 0);
 const DIR = '/home/user/.hoody/timers/call-mum-0a1b2c3d4e5f';
@@ -62,6 +62,45 @@ describe('onceTimer', () => {
     ['31 days of one that ends a year later', { comment: 'once 2027-01-15T08:31:00Z', expires_at: '2028-01-15T08:31:00Z', schedule: '1,16,31,46 * 15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,1,2,3,4,5,6,7,8,9,10,11,12,13,14 1,2 *' }],
   ])('%s: an ordinary entry', (_what, over) => {
     expect(onceTimer({ ...entry, ...over })).toBeNull();
+  });
+});
+
+describe('onceByClock: the entry as timer.sh writes it today', () => {
+  // 14:00 UTC on 26 December, gone two hours later, by the clocks of four computers.
+  const today = { ...entry, comment: undefined, expires_at: '2026-12-26T16:00:00Z' };
+  it.each([
+    ['UTC', 0, '0 14 26 12 *'],
+    ['Singapore', 28_800, '0 22 26 12 *'],
+    ['Auckland, where it is the next day', 46_800, '0 3 27 12 *'],
+    ['Kathmandu', 20_700, '45 19 26 12 *'],
+  ])('%s', (_where, offset, schedule) => {
+    expect(onceByClock({ ...today, schedule }, offset, null)).toBe(DUE);
+  });
+  it('over New Year, when the entry ends in the next one', () => {
+    expect(onceByClock({ ...today, schedule: '30 23 31 12 *', expires_at: '2027-01-01T01:30:00Z' }, 0, null)).toBe(Date.UTC(2026, 11, 31, 23, 30));
+  });
+  it('the next run the schedule program names counts, as summer time can begin before it', () => {
+    const e = { ...today, schedule: '0 14 26 4 *', expires_at: '2027-04-26T14:00:00Z' };
+    expect(onceByClock(e, 3600, Date.UTC(2027, 3, 26, 12))).toBe(Date.UTC(2027, 3, 26, 12));
+  });
+  it('in the second of the two equal hours of an autumn night it names every hour: its end tells its time, not its next run', () => {
+    const e = { ...today, schedule: '30 * 25 10 *', expires_at: '2026-10-25T03:30:00Z' };
+    expect(onceByClock(e, 7200, Date.UTC(2026, 9, 24, 22, 30))).toBe(Date.UTC(2026, 9, 25, 1, 30));
+    expect(onceByClock({ ...e, schedule: '40 * 25 10 *' }, 7200, null)).toBeNull();
+  });
+  it.each([
+    ['a command of the person\'s own', { command: 'sh /home/user/clean.sh' }],
+    ['a name of the person\'s own', { name: 'backup' }],
+    ['a timer that repeats', { schedule: '0 14 * * *' }],
+    ['more than one hour', { schedule: '0 14,15 26 12 *' }],
+    ['a day that does not exist', { schedule: '0 14 31 2 *', expires_at: '2027-03-03T16:00:00Z' }],
+    ['no end: it comes back every year', { expires_at: null }],
+    ['an end far away', { expires_at: '2027-06-26T16:00:00Z' }],
+  ])('%s: an ordinary entry', (_what, over) => {
+    expect(onceByClock({ ...today, schedule: '0 14 26 12 *', ...over }, 0, null)).toBeNull();
+  });
+  it('a computer whose clock is not known, and no next run: said by its schedule', () => {
+    expect(onceByClock({ ...today, schedule: '0 14 26 12 *' }, null, null)).toBeNull();
   });
 });
 

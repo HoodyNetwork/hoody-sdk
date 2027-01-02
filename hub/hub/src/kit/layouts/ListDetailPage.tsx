@@ -43,9 +43,15 @@ import { useStoredPaneFlag } from './paneWidth';
 import { type PageViews, ViewStrip } from './views';
 import { DetailPaneContext, type DetailPane, ListPaneContext, type ListPane, useDetailPane } from './pane';
 import { keepSlot, type ArrangedSlots } from './annotate';
+import { tells, tellsPageScrolls } from '../tells';
 import lay from './Layouts.module.css';
 import sep from './PaneSeparator.module.css';
 import s from './ListDetailPage.module.css';
+
+/** A detail alone in the window: the content area keeps its own way with the bar's room. */
+const tellsAlone = tells('data-page-alone', '[data-page-tile], #hub-main');
+/** The frame around this page keeps no room for a bar of its own: this page does. */
+const tellsFrame = tells('data-rail-page-scrolls', '[data-rail-frame]');
 
 const BackSlot = createContext<((slot: HTMLSpanElement | null) => void) | null>(null);
 
@@ -210,6 +216,10 @@ export function ListDetailPage<K extends string = string>({
   const detailRef = useRef<HTMLElement>(null);
   const detailFoot = useFieldAboveFoot();
   const pageRef = useRef<HTMLDivElement>(null);
+  const alone = focused && hasDetail;
+  useLayoutEffect(() => tellsPageScrolls(pageRef.current), []);
+  useLayoutEffect(() => tellsFrame(pageRef.current), []);
+  useLayoutEffect(() => (alone ? tellsAlone(pageRef.current) : undefined), [alone]);
   // The split loses its outer insets when both panes fit. Observe the unchanged outer box so
   // that switching insets cannot itself cross the breakpoint.
   const [splitW, setSplitW] = useState<number>();
@@ -352,9 +362,9 @@ export function ListDetailPage<K extends string = string>({
   return (
     <div
       ref={pageRef}
-      className={cx(s.page, s[mode], hasDetail && s.hasDetail, hasDetail && !stacked && s.beside, listHidden && s.listHidden, detailAt === 'replace' && s.replace, detailStays && s.stays, strip !== null && s.hasStrip, focused && hasDetail && s.alone, className)}
+      className={cx(s.page, s[mode], hasDetail && s.hasDetail, hasDetail && !stacked && s.beside, listHidden && s.listHidden, detailAt === 'replace' && s.replace, detailStays && s.stays, strip !== null && s.hasStrip, alone && s.alone, className)}
       data-detail-at={detailAt === 'replace' ? 'replace' : undefined}
-      data-detail-alone={focused && hasDetail ? '' : undefined}
+      data-detail-alone={alone ? '' : undefined}
       style={{ ['--ld-list-w' as string]: `${listW}px`, ['--ld-insp-w' as string]: `${inspW}px` }}
     >
       {header && detailOnly && <h1 className={lay.srOnly} tabIndex={-1} data-hub-title="">{header.title}</h1>}

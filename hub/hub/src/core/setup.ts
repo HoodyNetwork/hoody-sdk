@@ -470,6 +470,21 @@ export function useSharedPlacement() {
   useCore();
   return useQuery({ queryKey: sharedKey(), enabled: can('account'), staleTime: FRESH, retry: false, queryFn: ({ signal }) => sharedServers(capture(), signal) });
 }
+/** How many other people are in the account's own default pool, where a newly rented server goes. Null: not read, not readable, or no such pool. */
+export function useDefaultPoolOthers(enabled: boolean): number | null {
+  useCore();
+  const q = useQuery({
+    queryKey: [...prefix(snapshot()), 'default-pool-others'], enabled: enabled && can('account'), staleTime: FRESH, retry: false,
+    queryFn: async ({ signal }) => {
+      const { data } = await api(poolsRoute, { ctx: capture(), signal, timeoutMs: PAID_READ_MS });
+      if (!Array.isArray(data)) throw unreadable();
+      const own = data.find((p) => record(p) && p.is_default === true && p.user_role === 'owner') as Record<string, unknown> | undefined;
+      // The owner is counted in member_count.
+      return own && Number.isSafeInteger(own.member_count) ? Math.max(0, Number(own.member_count) - 1) : null;
+    },
+  });
+  return q.isError ? null : q.data ?? null;
+}
 function refused(): HubError { return { kind: 'not_sent', notSent: true, code: 'TOKEN_SESSION_REFUSED' }; }
 
 // Keep a pending walk scoped to this session. A poll follows older pending ids off page one.

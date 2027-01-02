@@ -127,6 +127,7 @@
 
 /* Many: small places in as many rows as they need, and the chosen one is marked by its edge. */
 .row[data-many] {
+  /* auto-fill: the places stay small; there are six or more, so only a very wide row has room left at its end. */
   grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   grid-auto-flow: row;
   gap: var(--sp-2);
@@ -543,6 +544,7 @@
   }
 
   .row[data-many] {
+    /* auto-fill: as above, with the larger figures of a wide page. */
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   }
 

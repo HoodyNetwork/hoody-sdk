@@ -515,9 +515,11 @@ export function engineActive(handle: { current(): AskEngine; release(): void; co
    *  and only their count crosses. */
   const takeBack = (p: PendingRef): TakeBack => {
     const e = eng();
-    const row = rowFor(e.getSnapshot(), p);
+    const s = e.getSnapshot();
+    const row = rowFor(s, p);
     if (!row) return { k: 'refused', code: 'nothing_to_take_back' };
-    if (!canEdit(row)) return { k: 'refused', code: 'not_editable' };
+    // What the transcript draws with the row (blocks) is not on the stored one.
+    if (!canEdit(C.wentAway(s.conv, row) ? { ...row, over: 'away' } : row)) return { k: 'refused', code: 'not_editable' };
     const files = fileCount(row);
     // All or nothing: a message comes back only when every one of its files fits the draft (count, images, size); otherwise the row and
     // the draft stay as they are and Edit says why. A refused file is never dropped with its row.

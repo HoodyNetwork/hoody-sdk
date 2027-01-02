@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 30   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │  [Show 14 more]
+   Scripts             │
+   Logs                │  / Search                   Filters ▾
+ Apps                  │  60 notices  [Show oldest first]  [Mark all read (30)]  [↻ Refresh]  View options ▾
+ Browsers              │
+ Files                 │  ▾ Today · 7                                                                                 █
+ Notes                 │  ▌•    API token created                                    6 minutes ago     [Review keys] ⋯█
+ Email               3 │         Security   A new API token "sleek-gecko" was created on your account. If you didn't  █
+ Web addresses         │        make this change, revoke it right away under Keys and tokens in the Hub. Request came █
+   Tunnels             │        from 192.0.2.x.                                                                       █
+ Board                 │                                                                                              ░
+ Account & help        │   •    Computer 'kind-tapir' is now running                 19 minutes ago [Open Computers] ⋯░
+   Billing             │        Your computer 'kind-tapir' in project 'Night build' has successfully started and is   ░
+   Keys and tokens     │        now running.                                                                          ░
+   API                 │                                                                                              ░
+   Vault               │   •    Payment received                                     32 minutes ago    [Open wallet] ⋯░
+   Referrals           │        Your payment of $22.00 was added to your wallet. Your balance is now $86.50.          ░
+   Guide               │                                                                                              ░
+   Support           2 │   •    API token settings changed                           45 minutes ago    [Review keys] ⋯░
+▌  Notifications    53 │         Security   The settings of API token "fast-otter" were changed: it now expires on 3  ░
+                       │        Mar 2027. Request came from 192.0.2.x.                                                ░
+                       │                                                                                              ░
+                       │   •    Paid server renewed                                  58 minutes ago   [Open Billing] ⋯░
+                       │        Your paid server on fra-7 was renewed for 1 month. $12.00 was charged to your wallet. ░
+                       │                                                                                              ░
+                       │   •    Added to project                                     1 hour ago      [Open Projects] ⋯░
+ Plans                 │        You've been added to project "Team snappy-walrus" with viewer access.                 ░
+ + Rent servers        │  1–25 of 46 ‹ ›
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

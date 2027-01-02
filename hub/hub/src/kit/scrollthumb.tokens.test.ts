@@ -1,7 +1,7 @@
 // "there is no visible scrollbar". Every scroller takes the kit's thin scrollbar (base.css `*`),
 // its thumb in --hx-scroll-thumb: a token of its own, light and dark, that shows on every panel background without
 // being loud. It was --hx-line-2 (#1313130d light, black at 5%: about 1.1:1 on the page, so not seen at all).
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -67,6 +67,16 @@ describe('the scrollbar thumb', () => {
     const all = /(?:^|\})\s*\*\s*\{([^}]*)\}/.exec(base);
     expect(all?.[1]).toMatch(/scrollbar-width:\s*thin/);
     expect(all?.[1]).toMatch(/scrollbar-color:\s*var\(--hx-scroll-thumb\)\s+transparent/);
+  });
+
+  // In Chromium and Safari one `scrollbar-width: thin` or a colour of its own takes the kit's bar away from that box: it gets the
+  // system's thin one, of another breadth and in another colour. A strip may hide its bar (none).
+  it('no style file names a thin bar or a bar colour for a box', () => {
+    const src = join(import.meta.dirname, '..');
+    const own = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.css') && f.replaceAll('\\', '/') !== 'kit/base.css')
+      .flatMap((f) => [...readFileSync(join(src, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/scrollbar-(?:width|color)\s*:\s*([^;}]+)/g)].filter((m) => !['none', 'auto'].includes(m[1]!.trim())).map((m) => `${f}: ${m[0]}`));
+    expect(own).toEqual([]);
   });
 
   it.each([

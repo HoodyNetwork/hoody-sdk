@@ -162,6 +162,21 @@ describe('the row', () => {
     expect(zoneOf(zone, r.sched.zone)).toBe('America/New_York');
   });
 
+  it('as timers are made today, one line by the computer\'s clock: once, at its time, with its history', async () => {
+    const today = { comment: null, schedule: '0 22 26 12 *', expires_at: '2026-12-26T16:00:00Z' };
+    const r = await row(DUE - HOUR, { ...today, next_runs: ['2026-12-26T14:00:00Z'] });
+    expect(r).toMatchObject({ sched: { once: DUE, zone: 'mine' }, next: { at: DUE }, upcoming: [DUE], can: { history: true, pause: true, del: true } });
+    expect(await row(DUE + HOUR, { ...today, next_runs: [] }, ran({ exit_code: 0 }))).toMatchObject({ sched: { once: DUE }, upcoming: [], last: { k: 'chat' } });
+    expect(w.asked).toEqual([]);
+  });
+
+  it('the second of two equal hours in autumn: its line names every hour of that day, and its next run is its time', async () => {
+    const every = { comment: null, schedule: '0 * 26 12 *', expires_at: '2026-12-26T16:00:00Z', next_runs: ['2026-12-26T12:00:00Z', '2026-12-26T13:00:00Z', '2026-12-26T14:00:00Z'] };
+    expect(await row(DUE - 3 * HOUR, every)).toMatchObject({ sched: { once: DUE }, next: { at: DUE }, upcoming: [DUE] });
+    expect(await row(DUE + HOUR / 2, { ...every, next_runs: ['2026-12-26T15:00:00Z'] })).toMatchObject({ next: { k: 'none' }, upcoming: [] });
+    expect(await row(DUE - 3 * HOUR, { ...every, enabled: false })).toMatchObject({ next: { k: 'paused' }, upcoming: [] });
+  });
+
   it('an entry that says nothing of itself reads as before', async () => {
     const r = await row(DUE - HOUR, { comment: null });
     expect(r).toMatchObject({ sched: { human: 'Every 15 minutes on these days' }, last: { k: 'none_since' }, can: { history: true, pause: true } });
@@ -175,6 +190,12 @@ describe('the page', () => {
     await renderPage(page, { state: 'once-timers', path: `/schedules?sel=${encodeURIComponent(`timer:user/${key}`)}` });
     return within(await screen.findByRole('region', { name: /detail/i }));
   };
+  it('a command, whose times move with the computer\'s zone, leads to where the zone is changed', async () => {
+    await renderPage(page, { path: '/schedules?sel=cron%3Auser%2Fa3' });
+    const pane = within(await screen.findByRole('region', { name: /detail/i }));
+    expect(await pane.findByRole('button', { name: strings['d.zoneChangeName'] })).toBeInTheDocument();
+  });
+
   it('one that is due now does not hide which comes next', async () => {
     await renderPage(page, { state: 'once-timers', path: '/schedules' });
     // The one that is due says so (never "a minute ago": it has not run), and the next one stands under it with its day.

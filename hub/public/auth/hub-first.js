@@ -3,8 +3,8 @@
 // /auth/home FIRST LOOK, FIRST FILES: loaded from the <head> of the Hub page (the Hub's index.html). Two jobs, both so
 // that a signed-in person waits less; neither reads or knows anything about the person:
 //   1. Before the first paint: which frame the page's first look draws (data-hub-first on <html>: 'home', the strip of
-//      signs alone; 'area', the strip and the open menu beside it) and whether it leaves the welcome band's room. The look itself is markup in #root and
-//      hub/src/shell/firstLook.css; the app's first render replaces it.
+//      signs alone; 'area', the strip and the open menu beside it) and how much room it leaves for the notice row. The look
+//      itself is markup in #root and hub/src/shell/firstLook.css; the app's first render replaces it.
 //   2. Once the program's large file has arrived: the files of the page the address names (ahead, below).
 // External, not inline: the page's CSP (script-src 'self').
 (function () {
@@ -29,9 +29,13 @@
   var folded = false;
   try { folded = JSON.parse(localStorage.getItem('hub.v3.shell') || '{}').collapsed === true; } catch (e) { /* the default */ }
   document.documentElement.setAttribute('data-hub-first', alone || folded ? 'home' : 'area');
-  // The welcome band (hub/src/shell/SoftLaunchNotice.tsx) stands above the top bar once per browser and sign-in: the
-  // frame leaves its room, so the bar does not move down when the band comes.
-  try { if (localStorage.getItem('hub.v3.softlaunch_seen') !== '1') document.documentElement.setAttribute('data-hub-first-band', ''); } catch (e) { /* no room */ }
+  // The notice row (hub/src/shell/notices.tsx) stands above the top bar from the app's first render on when a notice is
+  // known from the last visit. Its height was kept with the window width it was measured at: the frame leaves that room, so
+  // nothing moves down when the app takes its place.
+  try {
+    var room = JSON.parse(localStorage.getItem('hub.v3.notice_room') || 'null');
+    if (room && room.w === window.innerWidth && typeof room.h === 'number' && room.h > 0 && room.h < 400) document.documentElement.style.setProperty('--first-room', room.h + 'px');
+  } catch (e) { /* no room */ }
 
   // While the program's large file is read and run nothing else would be on its way. The same links
   // hub/src/app/pageChunks.ts makes, which passes over those that stand; several at once, since the page answers no

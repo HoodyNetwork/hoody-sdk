@@ -8,6 +8,7 @@ import type { ActiveSource, ConvSnapshot, ConversationSource } from './source';
 import { withGateArm } from './gateArm';
 import { SessionView } from './SessionView';
 import { openMore } from './slim/openMore.testing';
+import { chatEnd, endShown } from '../endShown';
 
 const facts: CapFacts = {
   mode: 'read', backend: 'native', reach: 'ok', state: 'running', daemonPaused: false, approval: 'default', firstTurnStarted: true,
@@ -92,6 +93,17 @@ describe('SessionView draws the snapshot', () => {
     expect(original).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(original);
     expect(screen.getByText('Saved diagnostic')).toBeInTheDocument();
+  });
+  it('a refusal with several ways draws a button for each: an outside page, and the host\'s own model switch', () => {
+    const ways = [{ label: 'See usage', href: 'https://example.com/usage' }, { label: 'Pick a model', href: '/ai/models', model: true as const }];
+    const line = { k: 'line' as const, key: 'o1', text: 'Used up.', tone: 'bad' as const, ways };
+    const onSwitchModel = vi.fn();
+    const { rerender } = render(<SessionView source={readSource(snap({ blocks: [line] }))} size="l" onSwitchModel={onSwitchModel} />);
+    expect(screen.getByRole('link', { name: /^See usage/ })).toHaveAttribute('href', 'https://example.com/usage');
+    fireEvent.click(screen.getByRole('button', { name: 'Pick a model' }));
+    expect(onSwitchModel).toHaveBeenCalledTimes(1);
+    rerender(<SessionView source={readSource(snap({ blocks: [line] }))} size="l" />);
+    expect(screen.getByRole('link', { name: 'Pick a model' })).toHaveAttribute('href', '/ai/models');
   });
   // A reply still streaming is marked busy, so a screen reader waits for it to settle instead of reading every fragment.
   it('a streaming reply is aria-busy; once it settles the mark is gone', () => {
@@ -267,6 +279,49 @@ describe('following new output', () => {
     Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => scrollHeight });
     Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => clientHeight });
   };
+  it('its end is on the screen: not while it is read or works, further up, under a drawer, or when another turn ended last', () => {
+    const at = chatEnd({ computer: 'atlas.1234', realm: 'global', sid: 's1' });
+    const rest = { state: 'idle' as const, turn: false };
+    const draw = (s: ConvSnapshot) => render(<div data-testid="page"><SessionView source={readSource(s)} size="l" /></div>);
+    draw(snap({ blocks: [] }, { ...rest, state: 'loading' }));
+    expect(endShown(at)).toBe(false);
+    cleanup();
+    expect(endShown(at)).toBe(false);
+    draw(snap({ saved: { at: 1 } }, rest));
+    expect(endShown(at)).toBe(false);
+    cleanup();
+    // It could not be read: the line that says so is not its answer.
+    draw(snap({ blocks: [{ k: 'line', key: 'reach', text: 'Not reached', tone: 'muted' }] }, { ...rest, reach: 'unreachable' }));
+    expect(endShown(at)).toBe(false);
+    cleanup();
+    draw(snap({ blocks: [{ k: 'line', key: 'reach', text: 'Reconnecting', tone: 'info' }] }, rest));
+    expect(endShown(at)).toBe(false);
+    cleanup();
+    draw(snap({ endedTurnId: 't9' }, rest));
+    const log = screen.getByRole('log');
+    dims(log, 500, 100);
+    log.scrollTop = 400;
+    expect(endShown(at, 't9')).toBe(true);
+    expect(endShown(at, 't8')).toBe(false);
+    log.scrollTop = 200;
+    expect(endShown(at, 't9')).toBe(false);
+    log.scrollTop = 400;
+    const page = screen.getByTestId('page');
+    page.setAttribute('aria-hidden', 'true');
+    expect(endShown(at, 't9')).toBe(false);
+    page.removeAttribute('aria-hidden');
+    expect(endShown(at, 't9')).toBe(true);
+    // Details in its place, on a phone.
+    page.hidden = true;
+    expect(endShown(at, 't9')).toBe(false);
+    cleanup();
+    // The last turn ran on another device: the saved record holds it, or not yet.
+    draw(snap({ endedTurnId: 't8', savedTurnId: 't9' }, rest));
+    expect(endShown(at, 't9')).toBe(true);
+    cleanup();
+    draw(snap({ endedTurnId: 't8', savedTurnId: 't8' }, rest));
+    expect(endShown(at, 't9')).toBe(false);
+  });
   it('follows rows added inside an existing step block (no new block, no new text)', async () => {
     let s = snap();
     const subs = new Set<() => void>();

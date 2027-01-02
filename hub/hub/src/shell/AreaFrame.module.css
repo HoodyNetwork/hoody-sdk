@@ -92,7 +92,10 @@
 .slot {
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
+
+  /* The bar stands on the column's line: the box reaches out over the column's own end padding and holds it inside. */
+  margin-inline-end: calc(-1 * var(--sp-1));
+  padding-inline-end: var(--sp-1);
 }
 
 .slot:not(:empty) {

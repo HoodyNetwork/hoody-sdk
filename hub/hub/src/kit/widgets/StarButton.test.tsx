@@ -37,7 +37,7 @@ it('without a number it is the words alone, with the unseen room beside the link
   expect(link.textContent).toBe('Give a star');
   const room = link.nextElementSibling!;
   expect(room.getAttribute('aria-hidden')).toBe('true');
-  expect(room.textContent).toBe('');
+  expect(room.textContent).toBe('1,000');
 });
 
 // Enter opens the new tab as the key goes down; the key then comes up in that tab and never here.

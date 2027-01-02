@@ -23,6 +23,19 @@ describe('coreApi', () => {
     expect(body.api_key).toBe('');
   });
 
+  it("a sign-in step's calls stay on the computer it opened on, its cancel after another was chosen too", async () => {
+    const at = (id: string) => ({ project: { id: 'p1' }, container: { id, server_name: 'sv1' } });
+    const to: unknown[] = [];
+    bootFixtureCore({ rules: [reply(routes.oauthCancel, (req) => { to.push(req.target?.container.id); return answers.ok({ state: 'cancelled' }); })] });
+    setTarget(at('c-first'));
+    const page = coreApi();
+    const step = page.stepOn!(capture());
+    setTarget(at('c-second'));
+    expect((await step.oauthCancel('j1', 'openai')).ok).toBe(true);
+    await page.oauthCancel('j1', 'openai');
+    expect(to).toEqual(['c-first', 'c-second']);
+  });
+
   it('treats a gateway error on a change as pending, sent once', async () => {
     let n = 0;
     bootFixtureCore({ rules: [reply(routes.keyDelete, () => { n += 1; return answers.pending5xx(502); })] });

@@ -63,6 +63,19 @@ export function holdAskComposer(el: HTMLTextAreaElement | null): () => void {
   };
 }
 
+// The chat whose talk the panel draws now, as `<computer>|<realm>/<sid>` (the menu's own name for it); null without one.
+let shownChat: string | null = null;
+const shownHears = new Set<() => void>();
+const onShownChat = (l: () => void) => { shownHears.add(l); return () => { shownHears.delete(l); }; };
+const shownChatNow = () => shownChat;
+/** The panel names the chat it draws; returns the undo (an effect of the conversation). */
+export function holdDockChat(id: string | null): () => void {
+  const put = (next: string | null) => { if (next !== shownChat) { shownChat = next; for (const l of [...shownHears]) l(); } };
+  put(id);
+  return () => { if (shownChat === id) put(null); };
+}
+export const useDockChat = (): string | null => useSyncExternalStore(onShownChat, shownChatNow, shownChatNow);
+
 /** Focus the Ask dock: an open card that can be answered (kit focusCard: its answer field, else the card itself, never
  *  Allow once, so a typed "yes, but" allows nothing), else the composer. False when the panel is not mounted. */
 export function focusAsk(): boolean {

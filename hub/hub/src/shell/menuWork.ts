@@ -163,7 +163,7 @@ function chatsOf(page: ChatSessionPage, computer: { id: string; name: string }, 
     const maker = row.model?.split('/')[0] ?? '';
     const provider = row.claude || maker === 'anthropic' ? 'claude' as const : row.agy || maker === 'google' ? 'google' as const
       : maker === 'hoody-ai' ? 'hoody' as const : maker === 'openai' || maker === 'openai-codex' ? 'openai' as const : 'other' as const;
-    return [{ title, tail, provider, bot: row.origin ? botKeyOf(computer.id, row.origin.realm, row.origin.botId) : '', at: row.lastAt ?? row.startedAt ?? 0, waiting, active: waiting || (!old && row.state === 'running'), old, computer: { id: computer.id, name: computer.name } }];
+    return [{ id: computer.id + '|' + key, title, tail, provider, bot: row.origin ? botKeyOf(computer.id, row.origin.realm, row.origin.botId) : '', at: row.lastAt ?? row.startedAt ?? 0, waiting, active: waiting || (!old && row.state === 'running'), old, realm: row.realm, sid: row.id, turn: row.lastTurn, unseen: row.unseen === true, computer: { id: computer.id, name: computer.name } }];
   });
 }
 

@@ -307,6 +307,10 @@ describe('the running turn id', () => {
     const end = (c: C.Conv): C.Conv => ({ ...c, turns: c.turns.map((t) => ({ ...t, s: { ...t.s, terminal: { outcome: 'completed' } as never } })) });
     const two = end(C.addTurn(C.addUser(end(withTurn('t7')), user({ id: 'h10', turnId: 't8' })), { turnId: 't8', user: 'h10', now: 2 }));
     expect(convSnapshot(snap({ conv: two }), HOST, 0).endedTurnId).toBe('t8');
+    // A turn of another device comes with the saved record only, beside the last one this tab had.
+    expect(convSnapshot(snap({ conv: two }), HOST, 0)).not.toHaveProperty('savedTurnId');
+    const saved = { ids: ['t7', 't8', 't9'], body: { session_id: 's1', after_turn: 0, turns_total: 3, turns_returned: 3, turn_boundaries: [-1, -1, -1], messages: [] }, closed: [], progress: [], cuts: [-1, -1, -1], version: {}, turns: [] } as unknown as NonNullable<C.Conv['saved']>;
+    expect(convSnapshot(snap({ conv: { ...two, saved } }), HOST, 0)).toMatchObject({ endedTurnId: 't8', savedTurnId: 't9' });
   });
   it('turnConfirmed only when the agent\'s last state read since the open names the turn shown running (or none while none runs)', () => {
     const run = { conv: withTurn('t7'), status: 'working' as Snapshot['status'] };

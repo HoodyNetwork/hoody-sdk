@@ -17,6 +17,10 @@
   height: 100%;
   min-height: 0;
   padding: var(--sp-4) var(--pad-page);
+
+  /* The window's bar room is this page's to keep (shell/AppShell.module.css --shell-inner-bar): what stands still ends where
+     the top bar ends, and only the part that scrolls reaches out to the window's edge (.listBody, .detailScroll below). */
+  padding-inline-end: calc(var(--pad-page) + var(--shell-inner-bar, 0px));
   container: ldpage / inline-size;
 }
 
@@ -30,9 +34,13 @@
 }
 
 .beside > :is(.banner, .views) {
-  padding-inline: var(--pad-page);
+  padding-inline: var(--pad-page) calc(var(--pad-page) + var(--shell-inner-bar, 0px));
   padding-block-start: var(--sp-3);
 }
+
+/* The detail reaches the window's edge here: its own bar stands there, and its footer ends beside that room. */
+.beside:not(.stays) .detailScroll { scrollbar-gutter: var(--shell-inner-gutter, auto); }
+.beside:not(.stays) .detailFooter { padding-inline-end: calc(var(--pane-inset, var(--sp-5)) + var(--shell-inner-bar, 0px)); }
 
 .beside .list {
   padding-inline: var(--pad-page) var(--sp-2);
@@ -125,6 +133,17 @@
   /* It clips. Where a list has no frame, its search field stands on this edge: room for the field's focus ring. */
   margin: calc(-1 * var(--cards-bleed)) calc(-1 * var(--cards-bleed)) 0;
   padding: var(--cards-bleed) var(--cards-bleed) 0;
+}
+
+/* The list alone on the page: its bar stands at the window's edge, not a page margin inside of it. The box reaches out over
+   the page's end padding and holds the same room inside, so the rows end where the head above them ends, with a bar and
+   without one. Not where the page scrolls as one (content < 600px, below). */
+@container content (width >= 600px) {
+  .page:not(.hasDetail) .listBody {
+    margin-inline-end: calc(-1 * (var(--pad-page) + var(--shell-inner-bar, 0px)));
+    padding-inline-end: max(0px, calc(var(--pad-page) + var(--shell-inner-bar, 0px) - var(--bar-room)));
+    scrollbar-gutter: stable;
+  }
 }
 
 /* fill + selection: list 340 (280-560) | separator | detail (min --detail-min). The list gives way first; the page

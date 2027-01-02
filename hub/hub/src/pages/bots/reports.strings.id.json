@@ -1,5 +1,6 @@
 {
   "new": "Laporan baru",
+  "message": "Pesan baru",
   "failed": "Proses gagal",
   "title": "Kabar baru dari Bot Anda",
   "one": "{{name}} punya laporan baru.",

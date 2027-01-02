@@ -547,7 +547,7 @@
   "sshd.turnOff": "키 제거 및 SSH 끄기",
   "sshd.turnOffBody": "약 1분 안에 {{name}} 컴퓨터의 SSH 접속이 중단되고, 지금 열려 있는 연결도 닫혀요. “액세스 권한”에 있는 키가 필요 없는 접속 방법은 계속 작동해요.",
   "sshd.remove": "키 제거…",
-  "sshd.removeBody": "키를 추가할 때까지 {{name}}에 SSH로 접속할 수 없어요.",
+  "sshd.removeBody": "키를 추가할 때까지 {{name}}에 SSH로 접속할 수 없어요. 이전 키가 작동을 멈추기까지 1분 정도, 때로는 더 걸려요.",
   "sshd.removeGo": "키 제거",
   "sshd.removeHelp": "다른 키를 추가할 때까지 SSH 로그인이 중단돼요.",
   "sshd.removeTitle": "SSH 키를 제거할까요?",

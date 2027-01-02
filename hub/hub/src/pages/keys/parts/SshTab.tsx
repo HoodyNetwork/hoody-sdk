@@ -893,6 +893,7 @@ export function SshTab({
                 setMade(line ? { line, file } : null);
               }}
             />
+            {display ? <RowNote>{t("ssh.oldKey")}</RowNote> : null}
             {/* Cancel first, then the action: the order of every form footer. The web's stand in the window's foot. */}
             {!web && (
               <Row gap={2} justify="end" wrap>

@@ -10,6 +10,7 @@
 //   - `alone`: the text is nothing but that link or id. `sure`: its shape can be nothing else (a whole id, a link with https://). What
 //     is not sure ("cafe", "node.js") is compared as well, but is words as long as nothing has it.
 //   - A text that is alone and sure is private: it is never offered to an AI (isPrivate).
+import { foundByBoth } from '../kit/placeNames';
 import { familyDomains, programName } from './hosts';
 
 /** The kinds of things that have an id or a name of their own to find them by. */
@@ -313,7 +314,7 @@ const said = new WeakMap<object, { name: string; begins: readonly string[] }>();
 function wordsOf(c: FindableComputer): { name: string; begins: readonly string[] } {
   const had = said.get(c);
   if (had) return had;
-  const around = [c.server?.name, c.server?.host, c.server?.city, c.location, c.place, c.projectName].filter((x): x is string => !!x).map((x) => x.toLowerCase());
+  const around = [c.server?.name, c.server?.host, c.server?.city, c.location, c.place, c.projectName].filter((x): x is string => !!x).map((x) => foundByBoth(x).toLowerCase());
   const own = { name: c.name.toLowerCase(), begins: [...new Set([...around, ...around.flatMap((x) => x.split(PARTS))])].filter(Boolean) };
   said.set(c, own);
   return own;

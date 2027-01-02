@@ -40,7 +40,7 @@ export function useRestartNotice(late: readonly { id: string; name: string }[], 
     const gather = setTimeout(() => {
       let pressed = false;
       const key = showToast({
-        tone: 'warn', needsYou: true, clearOfBoxes: true,
+        tone: 'warn', needsYou: true,
         title: of.length === 1 ? t('update.one', { name: first[1] }) : t('update.many', { count: of.length }),
         body: t('update.why'),
         action: { label: t('ask.go'), onAction: () => { pressed = true; press.current(of.map(([id]) => id)); } },

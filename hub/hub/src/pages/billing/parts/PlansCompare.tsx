@@ -12,10 +12,11 @@ import { useMemo, useRef } from 'react';
 import { useMailPlans, usePlans } from '../data';
 import { atListPrice, comparison, refusedHere } from '../logic';
 import { type MailPlanLimits, emailTip, emailValue, ownDomainsIncluded } from '../mail-plans';
+import type { OwnPrice } from '../order/upgrade.pure';
 import { aiMultiple, CMP_BARE_MIN, CMP_BARE_WINDOW, CMP_COLUMN_MIN, CMP_GROUPS, CMP_LABEL_MIN, compareMinWidth, compareTable, compareWindowWidth, groupOfRow, oneColumn, sharedSpan, type CmpCell, type CmpColumn, type CmpRow, type CmpTip } from '../plans-compare-logic';
 import type { BareFacts } from '../plans-next';
 import type { PlanRegion, PlanRegions } from '../plans-regions';
-import type { Key } from '../types';
+import type { Key, RawPlan } from '../types';
 import { say, type T } from './Bits';
 import { type CompareChoice, compareHead, comparePrice, compareWhat, HEAD_LEADS } from './CompareParts';
 
@@ -30,6 +31,13 @@ export interface PlansCompareProps {
   term?: number | null;
   /** The plans at their normal price, without the account's discount code (the cards speak of an upgrade). */
   listPrices?: boolean;
+  /** An upgrade: what this server costs on a plan (by plan id); null: only its quote can say, so `later` stands there,
+   *  never the price of another. */
+  prices?: Readonly<Record<string, OwnPrice | null>>;
+  /** That the exact price is seen before one pays. */
+  later?: string;
+  /** The plan (its id) the server that is upgraded is on now: its head says so. */
+  mine?: string | undefined;
   /** What each plan's card above offers, by column id (`plan:<plan id>`, `bare`): the same action, words and
    *  recommendation. */
   choices?: Readonly<Record<string, CompareChoice>>;
@@ -40,14 +48,15 @@ export interface PlansCompareProps {
 }
 
 const NO_CHOICES: Readonly<Record<string, CompareChoice>> = {};
+const NO_PRICES: Readonly<Record<string, OwnPrice | null>> = {};
 const col = createColumnHelper<CmpRow>();
 
-/** A location on its own line: its flag, then its name (kit flagged), held together (no break inside the pair; a long one
- *  still breaks anywhere in a wrapping cell rather than being cut). The flag's en space stays: a word joiner after it holds
- *  the pair together. In a right-to-left language a mark follows the flag, which counts as Latin letters: without it a
+/** A location on its own line: its flag, then its name (kit flagged). A narrow column breaks it between words ("Frankfurt, /
+ *  Germany"): held together whole, a word of it was cut in two. The flag's en space stays: a word joiner after it holds the
+ *  flag to the first word. In a right-to-left language a mark follows the flag, which counts as Latin letters: without it a
  *  Latin city ("Frankfurt") and its flag are one left-to-right run, and the flag lands in the middle of the line. */
 export const regionLine = (r: PlanRegion): string =>
-  flagged(r.country, r.name).replace(/ /g, '\u00a0').replace(/\u2002/g, `\u2002\u2060${hubDir() === 'rtl' ? '\u200f' : ''}`);
+  flagged(r.country, r.name).replace(/\u2002/g, `\u2002\u2060${hubDir() === 'rtl' ? '\u200f' : ''}`);
 
 /** The cards' email value in its two parts, mailboxes and sending, as emailValue words them (the slots it gives
  *  `plans.emailValue`). The table puts each on its own line, so a long sending limit wraps in a narrow column instead of
@@ -85,7 +94,7 @@ const HINT: Partial<Record<CmpRow['id'], Key>> = {
   aliases: 'plans.hint.aliases',
 };
 
-export function PlansCompare({ t, bare, regions, term = null, listPrices = false, choices = NO_CHOICES, only, skip }: PlansCompareProps) {
+export function PlansCompare({ t, bare, regions, term = null, listPrices = false, prices = NO_PRICES, later, mine, choices = NO_CHOICES, only, skip }: PlansCompareProps) {
   const plans = usePlans();
   // The email read as the cards above read it: its answer when there is one, "Not listed" in each cell while it is on its
   // way or when it failed (it raises nothing: the table is drawn as ever).
@@ -93,8 +102,14 @@ export function PlansCompare({ t, bare, regions, term = null, listPrices = false
   // A failed read shows no plan, even one an earlier read had (as the cards above).
   const failed = plans.isError || (!plans.isPending && !plans.data);
   const whole = useMemo(
-    () => compareTable({ cmp: plans.data && !failed ? comparison(listPrices ? plans.data.map(atListPrice) : plans.data) : null, bare, regions, term, mail }),
-    [plans.data, failed, listPrices, bare, regions, term, mail],
+    () => {
+      const priced = (p: RawPlan): RawPlan => {
+        const own = prices[p.id];
+        return own ? { ...p, price_cents_per_month: own.month, terms: own.terms, sale: null } : listPrices ? atListPrice(p) : p;
+      };
+      return compareTable({ cmp: plans.data && !failed ? comparison(plans.data.map(priced)) : null, bare, regions, term, mail });
+    },
+    [plans.data, failed, listPrices, prices, bare, regions, term, mail],
   );
   const table = useMemo(() => oneColumn(whole, only, skip), [whole, only, skip]);
   // Without buttons in the heads ("Get a server") the columns need only the room of their values, and the room is the
@@ -181,7 +196,9 @@ export function PlansCompare({ t, bare, regions, term = null, listPrices = false
     }),
     ...table.columns.map((column, i) => {
       const title = titleOf(column);
-      const plan = { t, title, price: price?.cells[i], choice: choices[column.id] };
+      const unsaid = prices[column.id.replace('plan:', '')] === null;
+      const has = mine !== undefined && column.id === `plan:${mine}`;
+      const plan = { t, title, price: unsaid ? undefined : price?.cells[i], later: unsaid && !has ? later : undefined, choice: has ? { ...choices[column.id], owned: t('yourPlan') } : choices[column.id] };
       return col.display({
         id: column.id,
         header: leads ? () => compareHead(plan) : title,
@@ -207,7 +224,9 @@ export function PlansCompare({ t, bare, regions, term = null, listPrices = false
       getRowId={(r) => r.id}
       groupBy={(r) => groupOfRow(r.id)}
       groups={CMP_GROUPS.map((g) => ({ id: g.id, label: t(g.label) }))}
-      sheet={{ spanOf: (r, id) => (id === firstPlan ? sharedSpan(r, planCount) : 1) }}
+      // As a list the same places are said once, under both names. A table's column has its own: one list over two columns
+      // stood under the first, and the other looked empty.
+      sheet={{ spanOf: (r, id) => (narrow && id === firstPlan ? sharedSpan(r, planCount) : 1) }}
       presentation={narrow ? 'cards' : 'table'}
       onRowAction={false}
       sortParam={false}

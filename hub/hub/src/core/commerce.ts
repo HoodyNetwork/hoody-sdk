@@ -349,12 +349,22 @@ export function loadListing(ctx: Ctx): Promise<Listing> {
   });
 }
 
-// The Market continuation after Add funds (hub_market_resume): a listing and a day count, no account data.
+// The Market continuation after Add funds (hub_market_resume): a listing, a day count and whose purchase it is.
 // Reopening it opens a new dialog, which takes its own displayed owner.
-export function marketResume() { return M.readResumeMarker(); }
-/** Saves the selected listing and duration for a return visit. */
-export function setMarketResume(row: { kind?: string; id?: string | null } | null | undefined, days: string): void {
-  if (row && (row.kind === 'stock' || row.kind === 'offer') && typeof row.id === 'string') M.writeResumeMarker(row.kind, row.id, days);
+/** For the account displayed now only, as readBuyResume: another's is deleted; before an identity is shown: hidden, kept. */
+export function marketResume(): ReturnType<typeof M.readResumeMarker> {
+  const m = M.readResumeMarker();
+  const me = shownId();
+  if (!m || !me) return null;
+  if (m.user !== me) { clearMarketResume(); return null; }
+  return m;
+}
+/** Saves the selected listing and duration for a return visit, for `own` only. One purchase waits at a time, the newest
+ *  (storeResume too). */
+export function setMarketResume(own: ShownOwner | null, row: { kind?: string; id?: string | null } | null | undefined, days: string): void {
+  if (!own || !own.live() || !row || (row.kind !== 'stock' && row.kind !== 'offer') || typeof row.id !== 'string') return;
+  // A browser that would not store the machine keeps the plan that waited.
+  if (M.writeResumeMarker(own.owner, row.kind, row.id, days)) clearBuyResume();
 }
 /** Clears the marketplace return selection. */
 export function clearMarketResume(): void { M.clearResumeMarker(); }
@@ -1896,19 +1906,48 @@ export function readBuyResume(): ReturnType<typeof B.parseResume> {
   if (!m || m.user !== me) { try { sessionStore().removeItem(B.RESUME_KEY); } catch { /* nothing to lose */ } return null; }
   return m;
 }
-function storeResume(m: Rec): boolean { try { sessionStore().setItem(B.RESUME_KEY, JSON.stringify(m)); return true; } catch { return false; } }
+function storeResume(m: Rec): boolean {
+  try { sessionStore().setItem(B.RESUME_KEY, JSON.stringify(m)); } catch { return false; }
+  // The newest purchase is the one that waits: an older note would name another button. A domain's note is written before any
+  // payment is asked for, so the machine that waits stays behind it.
+  if (m.kind !== 'domain') clearMarketResume();
+  return true;
+}
+/** Runs `write` (one of the writers here) and returns its undoing, for a payment that was not asked for after all: the notes stand
+ *  as before then, unless they have changed since; one whose purchase went through in the meantime does not come back. Written
+ *  before the payment leaves, so a reload in the middle keeps the note. Once another account is shown, nothing of this one's comes
+ *  back and what it wrote goes. */
+export function tryResume(write: () => void): () => void {
+  const who = shownId();
+  const from = ended.length;
+  const keys = [B.RESUME_KEY, M.RESUME_KEY];
+  const read = (): Array<string | null> => { try { return keys.map((k) => sessionStore().getItem(k)); } catch { return []; } };
+  const before = read();
+  write();
+  const after = read();
+  return () => {
+    const now = read();
+    if (before.length !== keys.length || now.some((v, i) => v !== after[i])) return;
+    const shown = shownId();
+    const other = !!shown && shown !== who;
+    try {
+      keys.forEach((k, i) => { const v = other ? null : before[i]; if (typeof v === 'string') sessionStore().setItem(k, v); else sessionStore().removeItem(k); });
+    } catch { /* nothing to lose */ }
+    for (const [kind, id] of ended.slice(from)) dropResumeOf(kind, id);
+  };
+}
 /**
  * The writers (written by openTopUp before Add funds leaves the panel):
  * bound to the owner the panel was opened for, and only while it still holds; the marker names that user, so
  * readBuyResume shows it to no one else. -> written or not.
  */
-export function writeBuyResume(own: ShownOwner | null, familyId: unknown, title?: string, region?: string | null, termMonths?: number | null): boolean {
+export function writeBuyResume(own: ShownOwner | null, familyId: unknown, title?: string, region?: string | null, termMonths?: number | null, version?: string | null): boolean {
   if (!own || !own.live() || typeof familyId !== 'string' || !familyId) return false;
   // The location chosen in the panel goes with it, as a whole code only; the panel that continues offers it again
   // only if the plan's fresh list still has room there. So does a billing term above 1 month: offered again only while
   // the plan still sells it.
   return storeResume({
-    kind: 'subserver', user: own.owner, plan: familyId, title: title || '', ...(B.regionCode(region) ? { region } : {}),
+    kind: 'subserver', user: own.owner, plan: familyId, ...(version ? { version } : {}), title: title || '', ...(B.regionCode(region) ? { region } : {}),
     ...(B.termMonths(termMonths) && termMonths > 1 ? { term_months: termMonths } : {}), at: Date.now(),
   });
 }
@@ -1917,6 +1956,12 @@ export function writePayResume(own: ShownOwner | null, sub: { id?: unknown; paid
   if (!own || !own.live() || !sub || typeof sub.id !== 'string') return false;
   const i = info || {};
   return storeResume({ kind: 'subserver-pay', user: own.owner, sub: sub.id, paid_through: sub.paid_through, title: i.title, name: i.name, hold_days: i.holdDays, at: Date.now() });
+}
+/** Add funds from an upgrade: the payment-return band offers the way back to the same subscription and plan (its family id, and the
+ *  version chosen). */
+export function writeUpgradeResume(own: ShownOwner | null, subId: unknown, toFamily: unknown, title = '', version: string | null = null): boolean {
+  if (!own || !own.live() || typeof subId !== 'string' || !subId || typeof toFamily !== 'string' || !toFamily) return false;
+  return storeResume({ kind: 'subserver-upgrade', user: own.owner, sub: subId, to: toFamily, ...(version ? { version } : {}), title, at: Date.now() });
 }
 /** Add funds from a domain's checkout or renewal (Domains): the payment-return band offers the way back to `path`. */
 export function writeDomainResume(own: ShownOwner | null, path: string, title: string): boolean {
@@ -1927,27 +1972,39 @@ export function writeDomainResume(own: ShownOwner | null, path: string, title: s
 export function forgetBuyResumeRegion(): void { forgetBuyResumeField('region'); }
 /** The continuation's billing term was offered again (or found no longer sold): asked once, like the location. */
 export function forgetBuyResumeTerm(): void { forgetBuyResumeField('term_months'); }
-function forgetBuyResumeField(field: 'region' | 'term_months'): void {
+/** The continuation's billing term was put back in its checkout: no other checkout takes it, but the notice still names it. */
+export function takeBuyResumeTerm(): void { changeBuyResume((m) => 'term_months' in m && m.term_taken !== true && !!(m.term_taken = true)); }
+/** The same for its location: the notice still leads to it. */
+export function takeBuyResumeRegion(): void { changeBuyResume((m) => 'region' in m && m.region_taken !== true && !!(m.region_taken = true)); }
+function forgetBuyResumeField(field: 'region' | 'term_months'): void { changeBuyResume((m) => field in m && delete m[field]); }
+/** Changes the stored continuation in place; `change` says whether there is anything to write. */
+function changeBuyResume(change: (m: Rec) => boolean): void {
   try {
     const raw = sessionStore().getItem(B.RESUME_KEY);
     const m = raw ? (JSON.parse(raw) as Rec | null) : null;
-    if (!m || typeof m !== 'object' || !(field in m)) return;
-    delete m[field];
+    if (!m || typeof m !== 'object' || !change(m)) return;
     sessionStore().setItem(B.RESUME_KEY, JSON.stringify(m));
   } catch { /* nothing to lose */ }
 }
 /** Clears the saved purchase return state. */
 export function clearBuyResume(): void { try { sessionStore().removeItem(B.RESUME_KEY); } catch { /* nothing to lose */ } }
-/** A purchase went through (buy: its plan family; pay: its subscription; rent and reserve: their listing): the note
- *  that led back to it after Add funds is dropped. A note for another purchase stays. */
-export function clearResumeOf(kind: 'buy' | 'pay' | 'rent' | 'reserve', id: string): void {
+type ResumeKind = 'buy' | 'pay' | 'upgrade' | 'rent' | 'reserve';
+/** The purchases that went through on this page, in order: tryResume's undoing reads those that came after its press. */
+const ended: Array<[ResumeKind, string]> = [];
+/** A purchase went through (buy: its plan family; pay and upgrade: their subscription; rent and reserve: their listing): the
+ *  note that led back to it after Add funds is dropped. A note for another purchase stays. */
+export function clearResumeOf(kind: ResumeKind, id: string): void {
+  ended.push([kind, id]);
+  dropResumeOf(kind, id);
+}
+function dropResumeOf(kind: ResumeKind, id: string): void {
   if (kind === 'rent' || kind === 'reserve') {
     const m = marketResume();
     if (m && m.kind === (kind === 'rent' ? 'stock' : 'offer') && m.id === id) clearMarketResume();
     return;
   }
-  const m = readBuyResume() as { plan?: string; pay?: string } | null;
-  if (m && (kind === 'buy' ? m.plan : m.pay) === id) clearBuyResume();
+  const m = readBuyResume() as { plan?: string; pay?: string; upgrade?: string } | null;
+  if (m && (kind === 'buy' ? m.plan : kind === 'pay' ? m.pay : m.upgrade) === id) clearBuyResume();
 }
 /** Reads the commerce catalogue. */
 export function catalogue(ctx: Ctx): Promise<unknown[]> {
@@ -2620,7 +2677,9 @@ export type TopUpSubmit = { ok: true; url: string }
   /** Check again found the owner's top-up already answered elsewhere (another drawer): nothing was sent; the
    *  drawer is ready again with a new key. */
   | { ok: false; reason: 'resolved' }
-  | { ok: false; reason: 'pending'; key: string; method: 'card' | 'crypto'; amount: string; error?: unknown };
+  /** `asked`: this very send went out and was not answered. Without it only the earlier request is open: this press read, or its
+   *  send was refused or never left. */
+  | { ok: false; reason: 'pending'; key: string; method: 'card' | 'crypto'; amount: string; error?: unknown; asked?: true };
 export interface TopUp {
   load(): Promise<void>;
   select(key: 'card' | 'crypto'): boolean;
@@ -3080,7 +3139,7 @@ export function createTopUp(o: { onChange?: (s: TopUpSnapshot) => void } = {}): 
             if (mine() && s.phase === 'pending' && s.pending?.key === key && s.pending.persisted !== ok) { s.pending = { ...s.pending, persisted: ok }; changed(); }
           });
         }
-        return { ok: false, reason: 'pending', key, method, amount, error: e };
+        return { ok: false, reason: 'pending', key, method, amount, error: e, asked: true };
       }
       // A replay's refusal (a 429, a dead context) says nothing about the first request: it stays pending.
       if (replay) {

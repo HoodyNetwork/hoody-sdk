@@ -369,6 +369,8 @@
   "hint.dismiss": "Diesen Tipp schließen",
   "alert.botTitle": "Ein Bot wartet auf dich",
   "alert.botBody": "Öffne „Bots“, um ihm zu antworten.",
+  "alert.newTitle": "Neue Nachricht von deinen Bots",
+  "alert.newBody": "Öffne „Bots“, um sie zu lesen.",
   "alert.body": "Zum Lesen den Hub öffnen.",
   "alert.many": "{{n}} neue Benachrichtigungen",
   "alert.manyMore": "{{n}}+ neue Benachrichtigungen",

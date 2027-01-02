@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │   Inbox   Server notices   Get notified
+   Bots              1 │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+   AI  Waiting for you │
+   Schedules           │  ‹ Notifications  Esc
+   Demo                │  API token created
+ Computers             │  Security and keys 18 minutes ago Read
+   Servers             │
+   Programs            │  A new API token "deploy-from-ci" was created on your account. If you didn't make this change,
+   VMs                 │  revoke it right away under Keys and tokens in the Hub. Request came from 192.0.2.x.
+   Scripts             │
+   Logs                │  [Not you? Revoke it]  Review keys
+ Apps                  │
+ Browsers              │
+ Files                 │
+ Notes                 │
+ Email               3 │
+ Web addresses         │
+   Tunnels             │
+ Board                 │
+ Account & help        │
+   Billing             │
+   Keys and tokens     │
+   API                 │
+   Vault               │
+   Referrals           │
+   Guide               │
+   Support           2 │
+▌  Notifications     4 │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Plans                 │
+ + Rent servers        │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -1,13 +1,18 @@
 // The Bot page itself carries the Allow everything button: it is in the card of the head line ("About the Bot") whatever the Bot's state, it names the setting and
 // its state, and a press opens Settings > Behaviour with the switch focused, without changing it (the fixture Bot is Off).
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { openAbout } from './about.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const open = (label: string) => `${label}. Open settings.`;
+
+// The window loads at its first press: on a loaded machine the first case waited for that and gave up.
+beforeAll(async () => {
+  await Promise.all([import('./view'), import('./parts/SettingsDrawer')]);
+}, 30000);
 
 describe('bots: the Bot pane shows Allow everything as a button that opens the setting', () => {
   it('shows the state in the header; a press opens Behaviour with the switch focused and Off still Off', async () => {

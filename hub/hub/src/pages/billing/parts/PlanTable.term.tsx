@@ -21,8 +21,8 @@ export type { PlanTableProps } from './PlanTable';
 
 /** The label column's widest; a longer label wraps in it. */
 const LABEL_MAX = 24;
-/** Two facts a row only while each value has this many cells ("50 Mbps"). */
-const VALUE_MIN = 8;
+/** Two facts a row only while each value has this many cells ("200 Mbit/s"). */
+const VALUE_MIN = 10;
 /** Cells between a label and its value, and between two facts of a row. */
 const GAP = 2;
 

@@ -359,6 +359,8 @@
   "hint.dismiss": "关闭此提示",
   "alert.botTitle": "有一个 Bot 在等待你处理",
   "alert.botBody": "打开 Bot 列表回复。",
+  "alert.newTitle": "你的 Bot 发来新消息",
+  "alert.newBody": "打开 Bot 列表查看。",
   "alert.body": "打开 Hub 查看。",
   "alert.many": "{{n}} 条新通知",
   "alert.manyMore": "{{n}}+ 条新通知",

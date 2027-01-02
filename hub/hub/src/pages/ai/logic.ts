@@ -19,7 +19,7 @@ export const t = makeT(strings);
 /** The same lookup for a key held in a variable (words and card tables choose keys at run time). */
 export const tk = (key: string, vars?: StringVars): string => t(key as never, vars);
 
-const { HOODY_NAME } = providers;
+const { HOODY_NAME, XAI, GROK_NAME } = providers;
 export const { FREE, DECIDE, HOODY, REALM_RE, SPEC_RE, own, obj, str, prefixOf, rows, CAPS, parseVersion, cap, catalogue, providerState, classify, labelOf, probeSet } =
   providers;
 export type CatalogueInput = providers.CatalogueInput;
@@ -340,7 +340,7 @@ export function accountsOf(models: readonly Model[] | null, providers: unknown):
     const a = (by[p.id] ??= {
       id: p.id,
       prefix: str(p.prefix) ? p.prefix.replace(/\/$/, '') : p.id,
-      label: p.id === HOODY ? HOODY_NAME : String(p.display_name ?? p.id),
+      label: p.id === HOODY ? HOODY_NAME : p.id === XAI && p.custom !== true ? GROK_NAME : String(p.display_name ?? p.id),
       ready: false,
       pay: UNKNOWN,
       custom: false,
@@ -377,6 +377,9 @@ export function withPlans(accounts: readonly Account[] | null, claude: ClaudeCod
 }
 
 const PAY_VIA: Record<string, string> = { included: 'included', own_key: 'stored_key', plan: 'signin' };
+
+/** Grok on its own sign-in, not on a key. */
+export const isGrok = (a: Account | undefined): boolean => a?.id === XAI && !a.custom && a.via === 'signin';
 
 /** How the account connects, in words (key of strings). */
 export function connectsKey(a: Account): string {

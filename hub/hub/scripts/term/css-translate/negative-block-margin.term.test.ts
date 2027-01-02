@@ -63,6 +63,13 @@ describe('the whole tree', () => {
   // box stays above the example's slim line (the kit's own example page only, no page of the Hub).
   // Home's open computer (stage .shelf, .peek: the drawings that stand on the card's edge) is the web's; a terminal never loads it.
   // So is a draft of the Feed shown whole (Run .whole, .wholePage), from edge to edge of its drawer: the terminal's Feed only says where to open it.
+  // Two of these stand on the first screen of a page in the terminal: the search line of Apps (shelf .seek) and the part under
+  // the head of Billing and Plans (Showroom .sections). Both keep the rows they would pull over on the web, and cover nothing.
+  // GateDock .dock, run .find, FilterWindow .phone, more .footer, canDo .title, look .phoneLead and .readings, HoverCard .head,
+  // Popover .title, start .folds and .stage, place .foot, paper .number, free .under, rent .fold, Statement .top, board .rail,
+  // link .card, the .desk of a Bot, browser .start, wall .line, Board .figures, PointLine .mark, files .pathScope and .where,
+  // the .panel of Files, now .band and .end, Reader .arrivedHead, door .why, Bench .ask and AreaFrame .head are on no first
+  // screen there; drawn in a window or a later step, they keep their row in the same way.
   test('exactly these classes carry a clamped negative block margin', () => {
     const clamped = new Set<string>();
     for (const w of ['narrow', 'medium', 'wide'])
@@ -70,25 +77,59 @@ describe('the whole tree', () => {
         if (JSON.stringify(e).includes('would draw over the neighbouring row')) clamped.add(e.id);
     expect([...clamped].sort()).toEqual([
       'kit/agent/Conversation.module.css#input',
+      'kit/agent/GateDock.module.css#dock',
+      'kit/chat/run/run.module.css#find',
       'kit/data/DataTable.module.css#cardBottom',
+      'kit/data/FilterWindow.module.css#phone',
       'kit/forms/FormSection.module.css#docked',
+      'kit/forms/more.module.css#footer',
       'kit/gallery/gallery.module.css#railGrip',
       'kit/layouts/Layouts.module.css#settingsSectionBody',
       'kit/layouts/Layouts.module.css#settingsSectionHead',
       'kit/layouts/Layouts.module.css#settingsWide',
       'kit/layouts/anatomy/anatomy.module.css#part',
+      'kit/look/canDo.module.css#title',
+      'kit/look/look.module.css#phoneLead',
+      'kit/look/look.module.css#readings',
+      'kit/overlays/HoverCard.module.css#head',
+      'kit/overlays/Popover.module.css#title',
+      'kit/start/start.module.css#folds',
       'kit/widgets/AgentHint.module.css#tabs',
+      'pages/ai/new/start/start.module.css#stage',
+      'pages/ai/place/place.module.css#foot',
       'pages/apps/launch/launch.module.css#fade',
+      'pages/apps/shelf/shelf.module.css#seek',
+      'pages/billing/concept/Showroom.module.css#sections',
+      'pages/billing/documents/paper.module.css#number',
+      'pages/billing/free/free.module.css#under',
+      'pages/billing/lineup/rent.module.css#fold',
+      'pages/billing/parts/Statement.module.css#top',
       'pages/board/parts/board.module.css#formFoot',
       'pages/board/parts/board.module.css#moreBelow',
+      'pages/board/parts/board.module.css#rail',
+      'pages/bots/parts/link.module.css#card',
       'pages/bots/parts/link.module.css#rows',
       'pages/bots/parts/link.module.css#setup',
       'pages/bots/parts/pane.module.css#inspector',
+      'pages/bots/parts/place/desk.module.css#desk',
+      'pages/browsers/browser.module.css#start',
+      'pages/computers/parts/wall/wall.module.css#line',
+      'pages/domains/parts/Board.module.css#figures',
+      'pages/domains/parts/PointLine.module.css#mark',
       'pages/feed/parts/Run.module.css#whole',
       'pages/feed/parts/Run.module.css#wholePage',
+      'pages/files/files.module.css#pathScope',
+      'pages/files/files.module.css#where',
+      'pages/files/places/desk.module.css#panel',
+      'pages/home/now/now.module.css#band',
+      'pages/home/now/now.module.css#end',
       'pages/home/stage/stage.module.css#peek',
       'pages/home/stage/stage.module.css#shelf',
+      'pages/mail/parts/Reader.module.css#arrivedHead',
+      'pages/onboarding/door/door.module.css#why',
       'pages/scripts/new/Flow.module.css#lead',
+      'pages/scripts/parts/Bench.module.css#ask',
+      'shell/AreaFrame.module.css#head',
       'shell/CommandPalette.module.css#guide',
       'standalone/FirstRun.module.css#labelAction',
       'standalone/FirstRun.module.css#legal',

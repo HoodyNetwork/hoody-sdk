@@ -2,16 +2,19 @@
 // what the app shows there. What is finished folds to a row. Nothing here sends: the window (ChatAppsTab) holds the tokens, the code
 // and every change, and hands in what a step needs.
 import { Button, CodeBlock, CodeLine, Disclosure, LinkButton, QrButton, SecretField, Why, openOutside, useIsPhone, useStrings, type StringKey } from '@kit';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Doors } from '../../../../kit/calm';
-import { StepActs as Acts, StepCopy, StepGuide, StepNote, StepSay, StepWait as Waits, StepWay, type StepGuideProps } from '../../../../kit/steps/StepGuide';
-import { botAddress, groupCommandText, groupMode, mentionOnly, pairLink, pairingMinutes } from '../../chatFlow';
-import { CHANNEL_KINDS, type Channel, type ChannelKind, type ChannelSetup } from '../../data';
+import { StepActs as Acts, StepCopy, StepGuide, StepNote, StepSay, StepWait as Waits, StepWay, StepWays, type StepGuideProps } from '../../../../kit/steps/StepGuide';
+import { asksToJoin, botAddress, groupCommandText, groupMode, mentionOnly, pairingMinutes, pairLink, privacyOn } from '../../chatFlow';
+import { chatStatus, keptOut } from '../../chatStatus';
+import { CHANNEL_KINDS, type BotView, type Channel, type ChannelKind, type ChannelSetup, type ChatRow } from '../../data';
 import { pageFaq } from '../../faq';
 import botStrings from '../../strings.en.json';
 import { HANDLE_SLOT, withHandle } from '../AppHandle';
-import { BOTFATHER_URL, withBotFather } from '../botFather';
+import { GroupClosed, GroupStatusPill } from '../GroupClosed';
+import groupWords from '../GroupClosed.strings.en.json';
 import handleWords from '../handle.strings.en.json';
+import { BOTFATHER_URL, withBotFather } from '../botFather';
 import { AppMark } from './AppMark';
 import { GlimpseView } from './GlimpseView';
 import type { GlimpseId, Names } from './glimpses';
@@ -61,7 +64,7 @@ function Copy({ value, label }: { value: string; label: string }) {
 
 /** The way into the app. Yellow until it was pressed; then the window's own next button leads. */
 function Go({ href, went, onGo, children }: { href: string; went: boolean; onGo: () => void; children: string }) {
-  return <div><LinkButton href={href} variant={went ? 'secondary' : 'primary'} chipIcon="external" onPress={onGo}>{children}</LinkButton></div>;
+  return <div><LinkButton literal href={href} variant={went ? 'secondary' : 'primary'} chipIcon="external" onPress={onGo}>{children}</LinkButton></div>;
 }
 
 /** The same link as a code for the phone's camera, for someone whose app is there. */
@@ -155,6 +158,17 @@ export interface OwnerProps {
   notes: ReactNode;
 }
 
+/** True once a wait has lasted longer than usual (20 s): then the page says what may be wrong. A new wait starts anew. */
+export function useSlow(waits: boolean): boolean {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!waits) return undefined;
+    const id = setTimeout(() => setSlow(true), 20_000);
+    return () => { clearTimeout(id); setSlow(false); };
+  }, [waits]);
+  return waits && slow;
+}
+
 /** Connected, nobody owns it yet: in Discord first the server, then the code. */
 export function OwnerGuide({ channel: c, name, code, onWipe, onGet, busy, off, notes }: OwnerProps) {
   const t = useStrings(strings);
@@ -166,6 +180,7 @@ export function OwnerGuide({ channel: c, name, code, onWipe, onGet, busy, off, n
   const onPhone = useIsPhone();
   const [inServer, setInServer] = useState(kind !== 'discord' || c.chatRows.length > 0);
   const [went, setWent] = useState(false);
+  const slow = useSlow(!HEARS.has(c.state));
   const of = stepCount(kind);
   const before = CONNECT[kind].map((x) => ({ id: x, title: t(`${kind}.${x}` as K) }));
   if (!inServer) {
@@ -197,9 +212,9 @@ export function OwnerGuide({ channel: c, name, code, onWipe, onGet, busy, off, n
         <Acts>
           <Button variant="primary" busy={busy} onPress={onGet}>{t('owner.get')}</Button>
           {/* Without a code yet this only opens the Bot's chat; with one the button below carries the code. */}
-          {chat && <LinkButton href={chat.link} variant="secondary" chipIcon="external">{h('open', { at: chat.at })}</LinkButton>}
+          {chat && <LinkButton literal href={chat.link} variant="secondary" chipIcon="external">{h('open', { at: chat.at })}</LinkButton>}
         </Acts>
-      ) : <Waits>{t('owner.connecting', { app })}</Waits>))}
+      ) : <><Waits>{t('owner.connecting', { app })}</Waits>{slow && <StepNote live>{t('stands.slow', { app })}</StepNote>}</>))}
       {link && (
         <>
           {/* The link carries the code: it opens on the press and never stands in the page. */}
@@ -220,33 +235,124 @@ export function OwnerGuide({ channel: c, name, code, onWipe, onGet, busy, off, n
   );
 }
 
-/** The way a group or a channel joins: bring the bot there, one message, and the answer to its request. */
-export function JoinGuide({ channel: c, name, onRequest, onSettings }: { channel: Channel; name: string; /** Opens the request of that chat. */ onRequest: (chatId: string) => void; onSettings: () => void }) {
+/** The last step once a chat app has its owner: a group too, or not now. */
+export function GroupOffer({ channel: c, name, onAdd, onLater }: { channel: Channel; name: string; onAdd: () => void; onLater: () => void }) {
   const t = useStrings(strings);
+  return (
+    <Step id="group-offer" title={t(`offer.title.${c.kind}`)} say={t('offer.say')} names={namesOf(c, name)}>
+      <Acts>
+        <Button variant="primary" onPress={onAdd}>{t(`add.${c.kind}`)}</Button>
+        <Button variant="secondary" onPress={onLater}>{t('offer.no')}</Button>
+      </Acts>
+    </Step>
+  );
+}
+
+export interface JoinProps {
+  channel: Channel;
+  bot: BotView;
+  /** The question before a group is let in, for the chat that asks, or for an approved one the question about the Bot's Feed; `close`
+   *  puts it away. */
+  ask: (chat: ChatRow, close: () => void) => ReactNode;
+  onSettings: () => void;
+  onReads: () => void;
+  onPeople: () => void;
+  onDone: () => void;
+}
+
+/** The way a group or a channel joins: what it may read there (Telegram), bring the bot there, one message, the answer to its
+ *  request, and how it stands there. The agent lists a group only once that message came, so the Hub cannot see the step before it. */
+export function JoinGuide({ channel: c, bot, ask, onSettings, onReads, onPeople, onDone }: JoinProps) {
+  const t = useStrings(strings);
+  const w = useStrings(groupWords);
   const kind = c.kind;
-  const names = namesOf(c, name);
+  const names = namesOf(c, bot.name);
+  // Telegram's privacy is on: how the bot joins decides what it reads. null: not chosen yet.
+  const [admin, setAdmin] = useState<boolean | null>(null);
   const [there, setThere] = useState(false);
   const [went, setWent] = useState(false);
+  // The group whose question is open: another request that comes in meanwhile never takes its place.
+  const [asking, setAsking] = useState<string | null>(null);
+  const [shownId, setShownId] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState(false);
+  // The groups it was in when the assistant opened: another one is the one just added.
+  const [had] = useState<ReadonlySet<string>>(() => new Set(c.chatRows.filter((x) => x.kind === 'group' && !asksToJoin(c, x)).map((x) => x.id)));
   const mode = groupMode(c);
-  const asks = c.chatRows.find((x) => x.kind === 'group' && x.state === 'requested');
+  const choose = privacyOn(c) && groupLink(c) !== '';
+  const of = choose ? 3 : 2;
+  const requests = c.chatRows.filter((x) => asksToJoin(c, x));
+  const pressed = requests.find((x) => x.id === asking);
+  // Once its question was opened the step is that group's, also while its answer is on the way to the list.
+  const own = pressed ?? requests.find((x) => x.id === shownId);
+  const asks = own ?? requests[0];
+  // Under open group access an answer given in the chat app leaves the state at `requested`: the group is in all the same.
+  const joined = c.chatRows.filter((x) => x.kind === 'group' && (x.state === 'approved' || (x.state === 'requested' && !asksToJoin(c, x))) && !had.has(x.id));
+  // The step stays at the group it showed first, or whose approval was opened here: one approved meanwhile never takes its place, nor its open question.
+  // Nor does one take the place of a group whose approval is being asked right now.
+  const added = own ? undefined : joined.find((x) => x.id === shownId) ?? joined[0];
+  if (added && added.id !== shownId) {
+    setShownId(added.id);
+    setDeciding(false);
+  }
   const title = t(`join.title.${kind}`);
+  if (added) {
+    // Not "Added": how it stands there, by the same rule as its row in the list, and whom it answers.
+    const held = chatStatus(c, added, bot.closed).fix === 'reads';
+    const out = keptOut(added, bot.closed);
+    // Approved outside the Hub, it still waits for the answer about the Feed: asked here too, not only in the list.
+    const open = out && added.feedAnswer === undefined;
+    return (
+      <Step id="join-in" title={t('in.title', { name: added.title || added.platformChat })} say={<GroupStatusPill channel={c} chat={added} closed={bot.closed} shut={bot.shut} />} names={names} done={[{ id: 'there', title }, { id: 'bind', title: t('bind.title') }]}>
+        {out && <GroupClosed bot={bot} />}
+        {held && <Acts><Button size="sm" variant="secondary" onPress={onReads}>{t('fix.reads')}</Button></Acts>}
+        {/* Letting a group in lets none of its members in. Any member at all is a setting of the whole app, for every group: it is
+            changed on its own page, where its warning stands. */}
+        {mode !== 'open' && !out && !bot.shut && (
+          <>
+            <StepWays>
+              <StepWay title={t('in.known')} say={t('in.known.say')}><Acts><Button variant="secondary" onPress={onPeople}>{t('in.known.go')}</Button></Acts></StepWay>
+              <StepWay title={t('in.any')} say={bot.closed ? `${t('in.any.say')} ${w('each')}` : t('in.any.say')}><Acts><Button variant="secondary" onPress={onSettings}>{t('in.any.go')}</Button></Acts></StepWay>
+            </StepWays>
+          </>
+        )}
+        <Acts>
+          {open && <Button variant="primary" onPress={() => setDeciding(true)}>{w('ask.decide')}</Button>}
+          <Button variant={open ? 'secondary' : 'primary'} onPress={onDone}>{t('in.done')}</Button>
+        </Acts>
+        {open && deciding && ask(added, () => setDeciding(false))}
+      </Step>
+    );
+  }
   if (asks) {
     const chat = asks.title || asks.platformChat;
-    return <Step id="join-asks" title={t('bind.asks', { name: chat })} say={t('bind.asks.say')} names={names} done={[{ id: 'there', title }, { id: 'bind', title: t('bind.title') }]}><div><Button variant="primary" onPress={() => onRequest(asks.id)}>{t('bind.asks.go')}</Button></div></Step>;
+    return <Step id="join-asks" title={t('bind.asks', { name: chat })} say={t('bind.asks.say')} names={names} done={[{ id: 'there', title }, { id: 'bind', title: t('bind.title') }]}><Acts><Button variant="primary" onPress={() => { setAsking(asks.id); setShownId(asks.id); }}>{t('bind.asks.go')}</Button></Acts>{pressed && ask(pressed, () => setAsking(null))}</Step>;
   }
   const blocked = mode === 'off' ? 'bind.off' : mode === null ? 'bind.unknown' : names.bind === '' ? 'bind.command' : null;
   if (blocked) return <Step id="join-blocked" title={title} say={t(blocked)} names={names}><div><Button variant="primary" onPress={onSettings}>{t('bind.settings')}</Button></div></Step>;
+  const chosen = choose && admin !== null ? [{ id: 'reads', title: t(admin ? 'join.reads.every' : 'join.reads.some') }] : [];
+  const back = (id: string) => { setWent(false); setThere(false); if (id === 'reads') setAdmin(null); };
+  if (choose && admin === null)
+    return (
+      <Step id="join-reads" title={t('join.reads')} say={t('join.reads.say', { app: APP_NAME[kind] })} at={1} of={of} then={title} names={names}>
+        <StepWays>
+          <StepWay title={t('join.reads.every')} say={t('join.reads.every.say', { app: APP_NAME[kind] })}><Acts><Button variant="primary" onPress={() => setAdmin(true)}>{t('join.reads.every.go')}</Button></Acts></StepWay>
+          <StepWay title={t('join.reads.some')} say={t('join.reads.some.say')}><Acts><Button variant="secondary" onPress={() => setAdmin(false)}>{t('join.reads.some.go')}</Button></Acts></StepWay>
+        </StepWays>
+        <Acts><Button size="sm" variant="ghost" onPress={onReads}>{t('join.reads.all')}</Button></Acts>
+      </Step>
+    );
   if (!there) {
-    const link = kind === 'telegram' ? groupLink(c) : kind === 'discord' ? (c.identity?.inviteUrl ?? '') : '';
+    const link = kind === 'telegram' ? groupLink(c, admin === true) : kind === 'discord' ? (c.identity?.inviteUrl ?? '') : '';
     const at = botAddress(c)?.at;
     return (
       <Step
-        id="join-there" title={title} at={1} of={2} then={t('bind.title')} names={names}
-        say={kind === 'telegram' && !link ? (at ? withHandle(t('join.telegram.byHand', { at: HANDLE_SLOT }), c) : t('join.telegram.byHandNoName')) : t(`join.${kind}`)}
+        id="join-there" title={title} at={of - 1} of={of} then={t('bind.title')} names={names} done={chosen} onBack={back}
+        say={admin === true ? t('reads.one.say') : kind === 'telegram' && !link ? (at ? withHandle(t('join.telegram.byHand', { at: HANDLE_SLOT }), c) : t('join.telegram.byHandNoName')) : t(`join.${kind}`)}
         glimpse={kind === 'discord' ? 'discord.server' : kind === 'slack' ? 'slack.join' : 'telegram.join'}
       >
         {kind === 'slack' && <Copy value={`/invite ${names.bot}`} label={t('copyCommand')} />}
         {mode === 'allowlist' && <StepNote>{t('bind.listed')}</StepNote>}
+        <StepNote>{t(`join.new.${kind}`, { app: APP_NAME[kind] })}</StepNote>
         <Acts>
           {link && kind !== 'slack' && <Go href={link} went={went} onGo={() => setWent(true)}>{t(kind === 'telegram' ? 'join.telegram.open' : 'join.discord.open')}</Go>}
           <Button variant={went || !link ? 'primary' : 'secondary'} onPress={() => setThere(true)}>{t('join.next')}</Button>
@@ -255,7 +361,7 @@ export function JoinGuide({ channel: c, name, onRequest, onSettings }: { channel
     );
   }
   return (
-    <Step id="join-bind" title={t('bind.title')} why={mentionOnly(c) ? 'groups' : undefined} say={mode === 'open' ? t('bind.open') : t(kind === 'telegram' ? 'bind.telegram' : 'bind.other')} at={2} of={2} names={names} done={[{ id: 'there', title }]} onBack={() => setThere(false)} glimpse={`${kind}.bind`}>
+    <Step id="join-bind" title={t('bind.title')} why={mentionOnly(c) && !bot.closed && !bot.shut ? 'groups' : undefined} say={mode === 'open' && !bot.closed && !bot.shut ? t('bind.open') : t(kind === 'telegram' ? 'bind.telegram' : 'bind.other')} at={of} of={of} names={names} done={[...chosen, { id: 'there', title }]} onBack={back} glimpse={`${kind}.bind`}>
       <Copy value={names.bind} label={t('copyCommand')} />
       <Waits>{t('bind.waits')}</Waits>
     </Step>
@@ -320,7 +426,7 @@ export function ReadsGuide({ channel: c, name, onCheck, checking, checked, onRes
   const acts = (href: string, open: K, label: K) => (
     <Acts>
       {href && <Go href={href} went={went} onGo={() => setWent(true)}>{t(open)}</Go>}
-      <Button variant={went || !href ? 'primary' : 'secondary'} onPress={() => go(walk + 1)}>{t(label)}</Button>
+      <Button literal variant={went || !href ? 'primary' : 'secondary'} onPress={() => go(walk + 1)}>{t(label)}</Button>
     </Acts>
   );
   switch (step) {

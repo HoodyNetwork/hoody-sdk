@@ -78,6 +78,11 @@ export function sortChats(chats: readonly MenuChat[], isPinned: (id: string) => 
   return out;
 }
 
+/** The first words of what it has written and nobody has seen; '' while it works or where nothing is new. */
+export const newsOf = (b: Pick<MenuBot, 'news' | 'running'>): string => (b.running ? '' : b.news ?? '');
+/** What stands for a Bot that rests: those words, else what it is for. */
+export const aboutOf = (b: Pick<MenuBot, 'news' | 'running' | 'role'>): string => newsOf(b) || b.role;
+
 /** A Bot, as the shell's own read has it. */
 export interface MenuBot {
   /** `<computer>~<realm>~<id>`, as its address names it. */
@@ -102,6 +107,8 @@ export interface MenuBot {
   at: number | null;
   waiting: boolean;
   running: boolean;
+  /** The first line of a message of it that nobody has seen yet; undefined: nothing new. */
+  news?: string | undefined;
   /** It waits in another realm than the chosen one: that realm's name, said beside its own. */
   elsewhere?: string;
 }

@@ -95,3 +95,9 @@
   inline-size: 320px;
   block-size: 140px;
 }
+
+/* As wide as the column beside a conversation. */
+.waitDemo {
+  flex: none;
+  inline-size: min(100%, 320px);
+}

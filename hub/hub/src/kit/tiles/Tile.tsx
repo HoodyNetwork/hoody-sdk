@@ -20,6 +20,7 @@ import { useCardFootprint, type CardFootprint } from '../layouts/footprint';
 import { Widget } from '../layouts/Layouts';
 import type { MenuEntry } from '../overlays/Menu';
 import { openOutside } from '../states/openOutside';
+import { ProgramDoor } from '../states/ProgramDoor';
 import { EmptyState } from '../states/States';
 import type { StateWord, Tile as TileDoc } from '../theme/v3/tiles';
 import { Chart } from '../widgets/Chart';
@@ -433,7 +434,7 @@ function BodyOf({ body, title, asTable, plot, needs, onAct, waitsFor }: { body: 
     case 'state': return <StateBody body={body} />;
     case 'note': return <p className={s.note}>{body.text}</p>;
     case 'links': return <LinksBody body={body} title={title} />;
-    case 'frame': return <WebFrame url={body.url} name={body.name || title} fill />;
+    case 'frame': return <ProgramDoor href={body.url}><WebFrame url={body.url} name={body.name || title} fill /></ProgramDoor>;
   }
 }
 

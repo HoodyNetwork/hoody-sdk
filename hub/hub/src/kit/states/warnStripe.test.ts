@@ -55,6 +55,10 @@ describe('every kit notice shape draws the warning edge as the stripe', () => {
     expect(band).toMatch(/\.band:dir\(rtl\),\s*\.notice:dir\(rtl\)\s*\{\s*background-position-x:\s*100%;/);
   });
 
+  it('where the corners are round, in a window and in the table look, the frame goes all the way round instead', () => {
+    expect(band).toMatch(/\.band\.warn:not\(\.flush\):is\(\.table, \[data-window-frame\] \*, \[data-drawer-body\] \*\),\s*\[data-window-frame\] \.notice\.warn:not\(\.inline\) \{\s*--nt-bar: var\(--nt-line\);\s*--nt-edge: none;\s*border-inline-start-width: var\(--bw\);/);
+  });
+
   it('OutcomeBanner pending and the States pending block take the same recipe', () => {
     expect(rule(states, '.outcome')).toMatch(EDGE);
     expect(rule(states, '.o_pending')).toMatch(/--nt-bar:\s*transparent;[\s\S]*--nt-edge:\s*var\(--hx-warn-stripe\);/);

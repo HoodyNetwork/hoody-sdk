@@ -110,6 +110,8 @@
   "made.notices_one": "{{count}} notice to look at",
   "made.notices_other": "{{count}} notices to look at",
   "unread": "{{name}}, {{count}} unread",
+  "freshIn": "{{name}}, something new",
+  "fresh": "New message",
   "pinIt": "Pin to the menu",
   "pinNamed": "Pin {{name}}",
   "unpin": "Unpin",

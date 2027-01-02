@@ -7,7 +7,7 @@
 // What the dock's column did that the kit's transcript has no place for stays the dock's, read from the engine's own rules and acting on
 // the engine: the hooks card (above the transcript); Check status / Stop tracking for a message
 // still Queued or of unknown outcome, Check again after a turn whose end could not be read, and the way on after a failure Retry cannot
-// help (a new conversation, the models page); the shell jobs the chat runs (all between the transcript and the composer). The dock draws
+// help (a conversation too long: a new one, the models page); the shell jobs the chat runs (all between the transcript and the composer). The dock draws
 // its own bands for reaching the computer, so the transcript's "reach" line is not drawn a second time. The column's two hidden live
 // regions (a finished reply, polite; a card's arrival, assertive) stay too: the log is not announced token by token.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
@@ -151,7 +151,8 @@ function tailFailure(snap: Snapshot) {
   const last = active ? bs.findLast(b => b.operation === active && (b.k === 'outcome' || b.k === 'error' || b.k === 'unsure')) : bs.at(-1);
   const extras = last && (last.k === 'outcome' && last.state === 'failed' ? { code: last.code, ended: true } : last.k === 'error' ? { code: last.code, ended: false } : null);
   const kind = extras ? failureKey(extras.code) : '';
-  const showExtras = !!extras && (kind === 'ask.tooLong' || kind === 'ask.noModel');
+  // (a model that cannot be used has its ways on its own line: this chat's model switch is one of them)
+  const showExtras = !!extras && kind === 'ask.tooLong';
   return { kind, showExtras, extras, unsure: last?.k === 'unsure' };
 }
 

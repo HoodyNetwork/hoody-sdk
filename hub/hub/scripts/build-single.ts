@@ -117,6 +117,7 @@ const STEPS: SingleBuildSteps = {
   // NODE_ENV production, always (an inherited development value is overridden; see build.ts).
   // Twice: first the served Hub's plan alone, for the order of its styles (nothing of it is kept), then the one file.
   vite: async (stage, cacheDir) => {
+    fs.mkdirSync(path.dirname(stage), { recursive: true }); // a stage the caller named may stand in a folder nobody made yet
     const plan = fs.mkdtempSync(path.join(path.dirname(stage), '.order-'));
     const order = path.join(plan, 'styles.json');
     const env = { HUB_CACHE_DIR: cacheDir, NODE_ENV: 'production' };

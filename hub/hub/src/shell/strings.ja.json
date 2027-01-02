@@ -359,6 +359,8 @@
   "hint.dismiss": "ヒントを閉じる",
   "alert.botTitle": "Botが対応待ちです",
   "alert.botBody": "「Bot」を開いて応答してください。",
+  "alert.newTitle": "Botから新着メッセージがあります",
+  "alert.newBody": "「Bot」を開いて読んでください。",
   "alert.body": "内容を読むにはHubを開いてください。",
   "alert.many": "新しい通知{{n}}件",
   "alert.manyMore": "新しい通知{{n}}件以上",

@@ -1,6 +1,6 @@
 // The one way the Hub's language changes (the language menu's callers pass it as onChange). Apart from lang.ts, which
 // the pure entries reach: this module touches the browser. The terminal has its own (chooseLanguage.term.ts).
-import { HUB_LANGUAGE_KEY, hubLanguage, hubLanguagesBuilt } from './lang';
+import { HUB_LANGUAGE_KEY, hubLanguage, hubLanguagesBuilt, languagePartly } from './lang';
 
 /** True where a change of language reloads the page (the web Hub). The terminal Hub has no page to reload. */
 export function languageChangeReloads(): boolean {
@@ -50,7 +50,8 @@ export function addressWithLanguage(href: string, tag: string): string {
  * Keep the choice on this device and, when it is not the language shown, reload: the page is drawn in one language
  * from its first module on, so a change takes a fresh load. A choice equal to what is shown is still stored, so it
  * stands as the person's own (English chosen after a translation failed to load stops the next load from trying it
- * again; a language that came from the browser stays when the browser's changes). A language this build does not
+ * again; a language that came from the browser stays when the browser's changes). Where a part of the language shown did
+ * not arrive, choosing it again reloads, which asks for all of it once more. A language this build does not
  * hold does nothing, and refused storage changes nothing (the reload would only draw the same language again).
  */
 export function chooseLanguage(tag: string): void {
@@ -60,7 +61,7 @@ export function chooseLanguage(tag: string): void {
   } catch {
     return;
   }
-  if (tag === hubLanguage()) {
+  if (tag === hubLanguage() && !languagePartly()) {
     // Nothing to draw again. A page opened as a file reads its language from the address on its next load, so the
     // choice is written there now, in place, with no load of the page (and so no sign-out).
     if (languageChangeSignsOut()) {

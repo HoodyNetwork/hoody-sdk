@@ -6,5 +6,5 @@
   "things": "Tout ce qui vient de vos réponses",
   "tone": "La façon dont vos Bots formulent leurs questions.",
   "workOf": "travail confié à vos Bots",
-  "work": "Un Bot du Fil ne répond qu’à vous. Les Bots qui ne sont dans aucun Fil continuent de répondre aux invités. Cette règle prend fin quand vous supprimez votre dernier Fil ou désactivez les Fils."
+  "work": "Hors des groupes, un Bot du Fil ne répond qu’à vous ; dans un groupe, seulement avec votre accord. Cela peut durer même sorti du Fil, tant que sa conversation n’est pas oubliée."
 }

@@ -44,7 +44,7 @@ const orderOf = (el: Element) =>
   Array.from(el.children).flatMap((k) => {
     const sign = k.closest('[data-computer-sign]') ?? k.querySelector('[data-computer-sign]');
     if (sign) return [`sign ${sign.getAttribute('data-computer-color') ?? 'grey'}`];
-    if (/pill|running/.test(k.className)) return [`state ${k.textContent}`];
+    if (/pill|running|chipState/.test(k.className)) return [`state ${k.textContent}`];
     if (/flag/.test(k.className)) return [`flag ${k.textContent}`];
     const name = NAMES.find((n) => k.textContent?.startsWith(n));
     return name ? [`name ${name}`] : [];

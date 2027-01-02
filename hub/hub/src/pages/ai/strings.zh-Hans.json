@@ -467,6 +467,8 @@
   "dis.confirm.signin": "退出登录",
   "dis.confirm.endpoint": "删除端点",
   "dis.stops": "使用此账号的所有功能都会停止工作。",
+  "dis.accounts": "此电脑上登录的所有 {{provider}} 账号都将退出登录（{{n}} 个）。",
+  "dis.accountsAll": "此电脑上登录的所有 {{provider}} 账号都将退出登录。",
   "dis.helper": "你的 AI 助手使用此账号。",
   "dis.bots_other": "{{count}} 个 Bot 使用此账号。",
   "dis.botsUnknown": "无法读取 Bot 列表，因此无法确定哪些功能使用此账号。",

@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB            Notifications                          ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │   Inbox 6   Server notices   Get notified
+   Bots              1 │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+   AI  Waiting for you │
+   Schedules           │  ‹ Notifications  Esc
+   Demo                │  API token created
+ Computers             │  Security and keys 12 minutes ago Read
+   Servers             │
+   Programs            │  A new API token "hoody-agent realm 4f9d2c7ab1e0 supervisor 77c1e0ab42d9 nightly-integration-
+   VMs                 │  runner-for-the-very-long-branch-name-release-2027-01-hotfix" was created on your account. If
+   Scripts             │  you didn't make this change, revoke it right away under Keys and tokens in the Hub. Request
+   Logs                │  came from 192.0.2.x.
+ Apps                  │
+ Browsers              │  [Not you? Revoke it]  Review keys
+ Files                 │
+ Notes                 │
+ Email               3 │
+ Web addresses         │
+   Tunnels             │
+ Board                 │
+ Account & help        │
+   Billing             │
+   Keys and tokens     │
+   API                 │
+   Vault               │
+   Referrals           │
+   Guide               │
+   Support           2 │
+▌  Notifications    10 │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Plans                 │
+ + Rent servers        │
+                       │
+hub.example.test       │
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

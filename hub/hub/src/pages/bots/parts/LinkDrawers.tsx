@@ -373,7 +373,8 @@ export function KeyDrawer({
       onOpenChange={(o) => !o && close()}
       size="md" height="fit"
       title={secret ? t('secret.title', { name }) : forKey ? t('keyForm.editTitle') : t('keyForm.newTitle')}
-      subtitle={secret ? w('reveal') : t('keyForm.desc')}
+      // "One key per person" would sound like a chat of one's own where KeyOpens says that all keys share one conversation.
+      subtitle={secret ? w('reveal') : rights || offered ? t('keyForm.desc') : undefined}
       dirty={!lost && (Boolean(secret) || name !== startName || rightEdited || filesEdited || ips !== (editing?.allowlist.join('\n') ?? '') || expiryTouched || notes !== (editing?.notes ?? '') || holder !== (editing?.holderNote ?? ''))}
       {...(act.running ? {} : { guardParams: ['drawer'] })}
       discardText={secret ? t('secret.closeAsk') : undefined}

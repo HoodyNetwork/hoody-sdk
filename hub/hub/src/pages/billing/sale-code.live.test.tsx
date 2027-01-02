@@ -249,11 +249,12 @@ describe('the plan list', () => {
   }, T);
 
   const upgrade = (el: HTMLElement) => within(el).queryByRole('link', { name: /^Upgrade srv-one to / });
-  it('a normal server while a code is there: only the bigger plan is an upgrade, and its link says the normal price', async () => {
+  it('a normal server while a code is there: only the bigger plan is an upgrade, and it says that the code does not count, with no price', async () => {
     await open(SERVERS);
     const pro = await card('pro-s');
-    // An upgrade never uses a code: the card's reduced price is for a new server only.
-    await waitFor(() => expect(upgrade(pro)).toHaveTextContent('$25'), WAIT);
+    // The reduced price is for a new server only. The code may hide the permanent discount, which counts: only the order knows the price.
+    await waitFor(() => expect(upgrade(pro)?.textContent).toBe('Upgrade srv-one to Pro'), WAIT);
+    expect(text(pro)).toContain(lineup['upgrade.noCode']);
     expect(upgrade(await card('plus-s'))).toBeNull();
   }, T);
 

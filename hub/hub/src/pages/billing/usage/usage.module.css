@@ -1,7 +1,7 @@
 /* One mark around both areas; the page's own gap stands between them. */
 .page { display: contents; }
 /* The sentence is the heading one sees; the area keeps its name for screen readers. */
-.first > :has(> h2) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.first > div:first-of-type { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-7); padding-block-start: var(--sp-3); }
 .words { display: grid; justify-items: start; gap: var(--sp-5); min-inline-size: 0; }
 .sentence { margin: 0; color: var(--hx-title); font: 600 28px/36px var(--font-text); letter-spacing: -.035em; font-variant-numeric: tabular-nums; text-wrap: pretty; overflow-wrap: anywhere; }

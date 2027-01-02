@@ -2,7 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
-import { holds, lacks, tells } from './tells';
+import { holds, lacks, tells, tellsPageScrolls } from './tells';
 
 const near = tells('data-with-part');
 const far = tells('data-with-part', '.box');
@@ -15,6 +15,21 @@ const Box = ({ parts, on = true }: { parts: number; on?: boolean }) => (
     <p>{Array.from({ length: parts }, (_, i) => <i key={i} className={on ? 'part' : 'other'} ref={on ? far : undefined} />)}</p>
   </div>
 );
+
+const Page = ({ id }: { id: string }) => <div data-testid={id} ref={tellsPageScrolls} />;
+const Hub = ({ own }: { own: boolean }) => (
+  <main id="hub-main"><div data-page-tile="feed"><Page id="in" /></div>{own && <Page id="own" />}</main>
+);
+
+it('a page that scrolls in a tile tells its tile, and the window around it keeps its own room', () => {
+  const r = render(<Hub own={false} />);
+  expect(screen.getByRole('main')).not.toHaveAttribute('data-page-scrolls');
+  expect(screen.getByTestId('in').parentElement).toHaveAttribute('data-page-scrolls');
+  r.rerender(<Hub own />);
+  expect(screen.getByRole('main')).toHaveAttribute('data-page-scrolls');
+  r.rerender(<Hub own={false} />);
+  expect(screen.getByRole('main')).not.toHaveAttribute('data-page-scrolls');
+});
 
 it('comes with the first part and goes with the last', () => {
   const r = render(<Box parts={0} />);

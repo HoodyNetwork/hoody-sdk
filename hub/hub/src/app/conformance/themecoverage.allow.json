@@ -634,6 +634,8 @@
     "kit/chat/Lamp.tsx": 1,
     "kit/data/ComputerSign.tsx": 1,
     "kit/look/Bot.tsx": 1,
+    "kit/states/ComputerWait.tsx": 1,
+    "kit/states/ComputerWaitArt.tsx": 20,
     "pages/computers/parts/inside/desktop/EnvPick.tsx": 1
   }
 }

@@ -65,6 +65,7 @@ const SITES: Record<string, { has: Record<string, number>; family: string }> = {
   'core/upload.ts': { has: { 'transport.fetch': 1, worker: 1 }, family: 'uploads: in the page through the kit leg; the worker is web only (never asked for in a terminal)' },
   'core/upload.worker.ts': { has: { 'raw fetch': 1 }, family: 'the upload worker\'s own send: web only' },
   'core/boot-token.ts': { has: { 'script tag': 1 }, family: 'the web\'s boot-token producer script: web only (the terminal needs its own producer)' },
+  'core/signalAsk.ts': { has: { 'raw fetch': 1 }, family: 'askSignal: the credential-less GET of a server\'s own signal address, asked only by the web\'s top bar (shell/bar/signal.ts); a terminal draws no bar and never asks' },
   'pages/api/logic.ts': { has: { 'raw fetch': 1 }, family: 'not a send: the text of a code sample the API page shows' },
   'shell/preload.ts': { has: { 'raw fetch': 1 }, family: 'the web shell\'s read ahead of the Hub\'s own page files, from the file map in the page; a terminal has no such map and asks for none' },
   'shell/staleChunk.ts': { has: { 'raw fetch': 1 }, family: 'the web shell\'s stale-bundle check: web only' },

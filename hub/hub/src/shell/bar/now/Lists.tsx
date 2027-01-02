@@ -96,15 +96,17 @@ function Act({ row, close }: { row: Need; close: () => void }) {
 }
 
 /** Both lists, one file: what needs the person, then what works (left out where the window doesn't tell it). */
-export function NowLists({ needs, works, close }: { needs: readonly Need[]; works: readonly Work[] | undefined; close: () => void }) {
-  return <><Needs rows={needs} close={close} />{works && <Works rows={works} close={close} />}</>;
+/** `onHere`: this file has arrived. `quiet`: that nothing needs the person is not said, something new stands right below. */
+export function NowLists({ needs, works, close, onHere, quiet }: { needs?: readonly Need[]; works: readonly Work[] | undefined; close: () => void; onHere?: () => void; quiet?: boolean }) {
+  useEffect(() => onHere?.(), []); // eslint-disable-line react-hooks/exhaustive-deps -- once, as it is first drawn
+  return <>{needs && <Needs rows={needs} close={close} quiet={quiet} />}{works && <Works rows={works} close={close} />}</>;
 }
 
 /** A row as it is now: `row` where it is still listed, else as it was last. An open question is only replaced by another one, never by
  *  nothing: its card shows what became of it. */
 const asNow = (was: Need, row: Need | undefined, open: boolean): Need => (!row || (open && answers(was) && !answers(row)) ? was : row);
 
-export function Needs({ rows, close }: { rows: readonly Need[]; close: () => void }) {
+export function Needs({ rows, close, quiet }: { rows: readonly Need[]; close: () => void; quiet?: boolean | undefined }) {
   const t = useStrings(strings);
   // The first question is open from the start, read or not, so the window always looks the same and is answered with one press. The
   // lists arrive one after the other: for a moment the rows take the places of `rows`, then they are settled. From the moment the
@@ -143,7 +145,7 @@ export function Needs({ rows, close }: { rows: readonly Need[]; close: () => voi
   const { counting } = useShellData();
   const heard = useHeard();
   // The sentence itself says "that we know of": it needs no name for what was not asked.
-  if (!count && !standing.length) return heard.reading ? <Skeleton rows={2} /> : <p className={s.said}><HeardLine heard={{ ...heard, unsure: false }}>{t('none')}</HeardLine></p>;
+  if (!count && !standing.length) return heard.reading ? <Skeleton rows={2} /> : quiet ? null : <p className={s.said}><HeardLine heard={{ ...heard, unsure: false }}>{t('none')}</HeardLine></p>;
   return <Group title={t('needs')} count={counting || !count ? undefined : count}><ul onPointerMove={here ? undefined : mine} onPointerDown={here ? undefined : mine} onKeyDown={here ? undefined : mine}>
     {shown.map((r) => {
       const on = open === r.key;

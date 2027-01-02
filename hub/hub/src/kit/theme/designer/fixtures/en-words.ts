@@ -17,8 +17,8 @@ export const ENGLISH: readonly string[] = [
   'code', 'cohere', 'concentrate', 'confidential', 'coop', 'echo', 'frequency', 'global', 'go', 'google', 'grid', 'hopper',
   'hubris', 'hyper', 'inception', 'infer', 'inference', 'jalapeno', 'kilo', 'kimchi', 'liquid', 'lyceum', 'mallard', 'meta',
   'mistral', 'modal', 'model', 'modular', 'morph', 'net', 'nova', 'oracle', 'pass', 'perplexity', 'phase', 'pioneer', 'plan',
-  'poolside', 'prime', 'reflection', 'router', 'run', 'step', 'steppingstone', 'stone', 'subconscious', 'synthetic', 'teapot',
-  'the', 'tinfoil', 'token', 'unbiased', 'unrestricted', 'upstage', 'wafer', 'wallaby', 'wally', 'watt',
+  'poolside', 'prime', 'reflection', 'router', 'run', 'step', 'steppingstone', 'stone', 'subconscious', 'subscription', 'synthetic',
+  'teapot', 'the', 'tinfoil', 'token', 'unbiased', 'unrestricted', 'upstage', 'wafer', 'wallaby', 'wally', 'watt',
 ];
 
 export const NOT_ENGLISH: readonly string[] = [
@@ -28,8 +28,8 @@ export const NOT_ENGLISH: readonly string[] = [
   'anonrouter', 'anyapi', 'apiko', 'arcee', 'augure', 'auriko', 'autarcho', 'bailing', 'baseten', 'berget', 'blueclaw',
   'bothub', 'bumo', 'byteplus', 'cedarllm', 'cerebras', 'cheapaimodel', 'cheapest', 'cheapesttoken', 'cheapllm', 'chutes',
   'claudinio', 'clinepass', 'cloudcode', 'cloudferro', 'cloudferrosherlock', 'cn', 'coding', 'commandcode', 'confidentialai',
-  'coralbricks', 'cortecs', 'crossmodel', 'crusoe', 'daoxe', 'deepinfra', 'deepseek', 'digitalocean', 'dinference', 'dothoosh',
-  'doubleword', 'drun', 'ebcloud', 'edenai', 'empiriolabs', 'engy', 'entrim', 'eu', 'evroc', 'ezkielyna', 'fastrouter',
+  'coralbricks', 'coralbrickssubscription', 'cortecs', 'crossmodel', 'crusoe', 'daoxe', 'deepinfra', 'deepseek', 'digitalocean',
+  'dinference', 'dothoosh', 'doubleword', 'drun', 'ebcloud', 'edenai', 'empiriolabs', 'engy', 'entrim', 'eu', 'evroc', 'ezkielyna', 'fastrouter',
   'fiftyx', 'fireworks', 'fireworksai', 'fortytwo', 'freemodel', 'friendli', 'frogbot', 'gg', 'gisoo', 'gmicloud', 'gnani',
   'gpt', 'graphn', 'greenpt', 'groq', 'helicone', 'hetzner', 'hoody', 'hoodyai', 'hostinger', 'hostingerrouter', 'hpc',
   'hpcai', 'huawei', 'huaweimaas', 'huggingface', 'humain', 'impossibl', 'inceptron', 'inco', 'inferall', 'inferenceapis',

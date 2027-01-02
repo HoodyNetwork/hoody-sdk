@@ -477,6 +477,8 @@
   "dis.confirm.signin": "Sair",
   "dis.confirm.endpoint": "Excluir endpoint",
   "dis.stops": "Tudo que usa esta conta deixa de funcionar.",
+  "dis.accounts": "Todas as contas de {{provider}} conectadas neste computador são desconectadas ({{n}}).",
+  "dis.accountsAll": "Todas as contas de {{provider}} conectadas neste computador são desconectadas.",
   "dis.helper": "Seu assistente de IA usa esta conta.",
   "dis.bots_one": "{{count}} Bot usa esta conta.",
   "dis.bots_many": "{{count}} de Bots usam esta conta.",

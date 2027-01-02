@@ -56,6 +56,20 @@ describe('the height of a phone sheet', () => {
     expect(seen(el)).toBe('');
   });
 
+  it('the room a toast has at its foot is not kept: with the toast gone it is as tall as before', () => {
+    const height = { now: 300 };
+    const { el } = mounted(height);
+    act(() => measure?.());
+    el.style.paddingBlockEnd = '76px';
+    height.now = 376;
+    act(() => measure?.());
+    expect(seen(el)).toBe('300px');
+    el.style.removeProperty('padding-block-end');
+    height.now = 320;
+    act(() => measure?.());
+    expect(seen(el)).toBe('320px');
+  });
+
   it('a turned phone starts anew with the height it has then', () => {
     const height = { now: 520 };
     const { el } = mounted(height);
@@ -111,6 +125,13 @@ describe('the height of a phone sheet', () => {
     for (const x of ['[data-panel-keyboard]', "[role='tablist']", '[data-panel-sections]', '[data-long-text]']) expect(rule?.[1]).toContain(x);
     expect(rule?.[2]).toContain('block-size: fit-content');
     expect(rule?.[2]).toContain('var(--sheet-seen');
+  });
+
+  it('cannot be scrolled itself, so its head stays in view when a low row is brought into view', () => {
+    const css = readFileSync(join(import.meta.dirname, 'PhoneSheet.module.css'), 'utf8');
+    const rule = /\.frame\.tall \{([^}]+)\}/.exec(css)?.[1];
+    expect(rule).toContain('overflow: clip;');
+    expect(rule).not.toContain('overflow: hidden;');
   });
 
   it('starts anew at a step whose form has its own foot, and keeps its height inside that step', async () => {

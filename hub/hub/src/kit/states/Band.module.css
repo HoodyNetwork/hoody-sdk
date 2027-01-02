@@ -70,10 +70,11 @@
   line-height: var(--lh-snug);
 }
 
-/* In a window its corners are round: the stripe would stop short of them and leave the frame open. There the frame goes all
-   the way round, and the sign and the words say it. */
+/* In a window, and in the table look on a page, its corners are round: the stripe would stop short of them and leave the frame
+   open. There the frame goes all the way round, and the sign and the words say it. A Notice in a window has the same corners. */
 @media (forced-colors: none) {
-  .band.warn:not(.flush):is([data-window-frame] *, [data-drawer-body] *) {
+  .band.warn:not(.flush):is(.table, [data-window-frame] *, [data-drawer-body] *),
+  [data-window-frame] .notice.warn:not(.inline) {
     --nt-bar: var(--nt-line);
     --nt-edge: none;
 
@@ -161,6 +162,12 @@
 .close {
   flex: none;
   margin-inline-end: calc(-1 * var(--sp-2));
+}
+
+/* The actions under a whole sentence, never beside it. */
+.actsBelow > .actions {
+  flex-basis: 100%;
+  margin-inline-start: calc(var(--icon-sm) + var(--sp-3));
 }
 
 /* In a narrow band the words wrap beside the sign and the close; only the actions go under them. */

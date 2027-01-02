@@ -3,6 +3,7 @@
 import { Activity, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { Button as Press, Link, type PressEvent } from 'react-aria-components';
 import { botKeyOf, capture, computerHandle, rowMeans, usePatience, useRealms } from '@core';
+import { useNewChats } from '@kit/atWork';
 import { useAnswersHeard } from '@kit/heard';
 import { HeardLine } from '@kit/states/HeardLine';
 import type { Heard } from '@kit/states/heardWords';
@@ -10,6 +11,7 @@ import { ActionMenu, agentLogin, agentSignedOut, endHoverCard, errorSentence, ma
 import { AgentSignIn, useAgentSignIn, type SignInComp } from '@app/AgentSignIn';
 import { Face } from '@kit/chat/Face';
 import { Figure } from '@kit/chat/Figure';
+import { NewDot, newName } from '@kit/data/Marks';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { FIRST_PAGE, pageIdOf } from '@kit/firstPage';
 import { AreaGroup } from '@kit/layouts/AreaGroup';
@@ -21,7 +23,7 @@ import { links as homeLinks } from '../home/links';
 import { pageFaq } from './faq';
 import { links as botLinks } from '../bots/links';
 import { chatLink, folderLink, links } from './links';
-import { ageOf, allRest, fewOf, matches, mix, nameOf, placeOf, providerOf, sortChats, stay, stayFolders, talkState, type Folder, type MenuBot, type MenuChat, type Mixed, type Show, type Talk } from './menu/list.logic';
+import { aboutOf, ageOf, allRest, fewOf, matches, mix, nameOf, newsOf, placeOf, providerOf, sortChats, stay, stayFolders, talkState, type Folder, type MenuBot, type MenuChat, type Mixed, type Show, type Talk } from './menu/list.logic';
 import { AgentsControl } from './menu/Foot';
 import { Group, GROUP_MAX } from './menu/Group';
 import { setMenuScope, useMenuScope } from './menu/menuScope';
@@ -164,8 +166,9 @@ type State = 'needs' | 'working' | 'rest';
 
 /** The one row form: a face, a name and the time of the last word, on one line. Where it works (`sub`) stands in its card, which the
  *  pointer or the keyboard opens, and at the head of its "...". */
-function TalkRow({ face, kind, name, sub, card, note, state, at, href, current, held, now, menu, fold, o }: {
+function TalkRow({ face, kind, name, sub, card, note, fresh, state, at, href, current, held, now, menu, fold, o }: {
   /** Beside a Bot's short name: what it does or waits for. */ note?: string | undefined;
+  /** Something in it nobody has seen: the dot, and its name in strong type. */ fresh?: boolean;
   /** Its card, as every page shows it (kit/thing). */ card: ThingCardProps;
   face: ReactElement; kind: string; name: string; sub: string; state: State; at: number | null; href: string; current: boolean; /** A place below carries the mark. */ held?: boolean;
   now: number; menu: () => MenuEntry[]; fold?: { open: boolean; toggle: () => void } | undefined; o: ListProps;
@@ -183,9 +186,9 @@ function TalkRow({ face, kind, name, sub, card, note, state, at, href, current, 
       <ThingHover thing={card}>
         <Link className={`${s.go}${marked ? ' ' + s.current : ''}`} href={href} isDisabled={!href} aria-current={marked ? 'page' : undefined} data-row=""
           onPress={(event) => o.go(href, event)}>
-          <span className={s.lead}><PointFace face={face} /></span>
-          <bdi className={note ? s.short : s.title}>{name}</bdi>
-          <span className={SR_ONLY}>, {kind}, {sub}{state !== 'rest' && `, ${p(state === 'needs' ? 'mark.needs' : 'mark.running')}`}</span>
+          <span className={s.lead}>{fresh && <NewDot at="row" />}<PointFace face={face} /></span>
+          <bdi className={`${note ? s.short : s.title} ${newName(fresh)}`}>{name}</bdi>
+          <span className={SR_ONLY}>{fresh && `, ${t('fresh')}`}, {kind}, {sub}{state !== 'rest' && `, ${p(state === 'needs' ? 'mark.needs' : 'mark.running')}`}</span>
           {note && <span className={s.sub} aria-hidden="true">{note}</span>}
           {/* Also without a time: the "..." stands in this place, never on the words. */}
           {' '}<span className={s.age}>{age}</span>
@@ -344,12 +347,12 @@ function BotLine({ talk, bot, openChat, now, still, o }: { talk: Talk; bot: Menu
   // Of all its tasks, as "All 3 tasks" below it and its page count them.
   const asks = waiting ? (count > 1 && count >= waiting ? t('kids.waitOf', { count: waiting, of: count }) : t('kids.wait', { count: waiting })) : '';
   // Closed, it says what waits below it; open, that stands there by itself. A bare command would not say that it waits for a yes.
-  const says = (!open && asks) || (bot.ask && t('asks', { what: bot.ask })) || (asks || (bot.why ? t(`why.${bot.why}`) : working || bot.tasks ? t('kids.work', { count: Math.max(working, bot.tasks ?? 0) }) : bot.role || (bot.running ? t('bot.works') : talk.at === null ? t('bot.new') : t('bot.idle'))));
+  const says = (!open && asks) || (bot.ask && t('asks', { what: bot.ask })) || (asks || (bot.why ? t(`why.${bot.why}`) : working || bot.tasks ? t('kids.work', { count: Math.max(working, bot.tasks ?? 0) }) : aboutOf(bot) || (bot.running ? t('bot.works') : talk.at === null ? t('bot.new') : t('bot.idle'))));
   const on = pinned(talk.id);
   return (
     <li>
       <TalkRow face={<Figure name={bot.name} state={state} />} kind={t('kind.bot')} name={bot.name} sub={place ? `${place}, ${says}` : where ? `${says}, ${where}` : says} card={{ kind: 'bot', name: bot.name, ...card(bot.key), ...(state !== 'rest' ? { state: { tone: state, label: t(state) } } : {}), line: bot.ask || (says === t('bot.works') ? undefined : says) }} note={place ? `${place}, ${says}` : says} href={bot.href} at={talk.at} now={now} o={o}
-        state={state} current={inside} held={open && opened !== undefined}
+        state={state} fresh={bot.news !== undefined} current={inside} held={open && opened !== undefined}
         fold={kids.any ? { open, toggle: () => setTurned(!open) } : undefined}
         menu={() => botMenu(bot, on, () => togglePin(talk.id), o.follow, t, copyEntry)} />
       {open && <Branch label={t('kids.of', { name: bot.name })}><KidRows bot={bot} kids={kids} now={now} o={o} /></Branch>}
@@ -363,12 +366,13 @@ function ChatLine({ chat, place, current, now, menu, o }: { chat: MenuChat; plac
   const { row } = chat;
   const { who, ended } = useWho()(row);
   const card = useChatCard();
+  const fresh = useNewChats().has(chat.id) && !current;
   const folder = row.cwd && nameOf(row.cwd, false, t('home'));
   // The group and the dot say that it waits or works; this line says where or by whom.
   const sub = ended || row.bot || (row.bot !== undefined && who) || (place === 'top' && folder) || who;
   return (
     <li><TalkRow face={<AgentFace row={row} />} kind={t('kind.agent')} name={row.title || p('row.untitled')} card={card(chat)} note={chat.elsewhere} sub={(o.all || chat.computer !== o.home) && place === 'top' && chat.computerName ? `${sub}, ${chat.computerName}` : sub}
-      state={stateOf(chat)} at={row.at} href={chat.href} current={current} now={now} menu={() => menu(chat)} o={o} /></li>
+      state={stateOf(chat)} fresh={fresh} at={row.at} href={chat.href} current={current} now={now} menu={() => menu(chat)} o={o} /></li>
   );
 }
 
@@ -414,12 +418,14 @@ function BotTeam({ o, openChat, kidsOf, still }: { o: ListProps; openChat: strin
     const kids = kidsOf(bot.key), kid = openKid(bot, kids, openChat, o);
     const state: State = talkState({ bot, kids });
     const opened = isHere(bot, o) || kid !== undefined;
+    const why = bot.why === 'tasks' ? undefined : bot.why;
     const asking = Math.max(bot.needs ?? 0, kids.filter((c) => stateOf(c) === 'needs').length);
     return {
       id: bot.key, bot, state, opened, current: opened && !kid, place: placeOf(bot, o.bots),
-      short: state !== 'needs' ? '' : bot.why && bot.why !== 'tasks' ? t(`short.${bot.why}`) : t('short.tasks', { count: asking || 1 }),
+      fresh: bot.news !== undefined,
+      short: state !== 'needs' ? (state === 'rest' ? newsOf(bot) : '') : why ? t(`short.${why}`) : t('short.tasks', { count: asking || 1 }),
       // Its card says the state by itself, so here only what that word leaves open.
-      says: state === 'needs' ? bot.ask || (bot.why && bot.why !== 'tasks' ? t(`why.${bot.why}`) : t('kids.wait', { count: asking || 1 })) : bot.role || (state === 'rest' ? t(bot.at === null ? 'bot.new' : 'bot.idle') : ''),
+      says: state === 'needs' ? bot.ask || (why ? t(`why.${why}`) : t('kids.wait', { count: asking || 1 })) : aboutOf(bot) || (state === 'rest' ? t(bot.at === null ? 'bot.new' : 'bot.idle') : ''),
       menu: () => botMenu(bot, pinned(id), () => togglePin(id), o.follow, t, copyEntry),
     };
   });

@@ -3,7 +3,7 @@ export { ActBoxes, type ActBox } from './ActBoxes';
 export { Box, Boxes, type BoxProps, type BoxesProps } from './Boxes';
 export { CardRows, useRoom, type CardRowsProps, type Room } from './CardRows';
 export { bestColumns, columnsFor, type CardSizes, type Left } from './cardFit';
-export { FactLines, type FactLine } from './FactLines';
+export { FactGroups, FactLines, type FactLine } from './FactLines';
 export { Bar, Gauge, GaugeRows, Gauges, gaugeTone, type GaugeBar, type GaugeProps, type GaugeRow } from './Gauges';
 export { LookButton, LookChoice, LookPopover } from './LookRow';
 export { SurfaceBar } from './SignLine';

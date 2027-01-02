@@ -40,7 +40,7 @@ const DEDICATED: Readonly<Record<string, readonly string[]>> = {
   // The bare-metal market (list, filters, inspector) and its listing facts at checkout.
   'pages/billing/servers/strings.en.json': ['filter.cores', 'cores.n', 'col.coresThreads', 'stat.coresThreads', 'stat.cores', 'res.specs', 'f.range.cores', 'tip.cpu', 'tip.cpu.cores', 'show.powerLine', 'show.coreHint'],
   // The machines for rent: their list and filters, the Bare metal card, the window's machine and the order's line.
-  'pages/billing/lineup/strings.en.json': ['cores_', 'line.cores_', 'tip.bare', 'better.power.text', 'order.cores', 'table.cores', 'filter.cores', 'filter.nCores'],
+  'pages/billing/lineup/strings.en.json': ['cores_', 'line.cores_', 'line.cores.tip', 'tip.bare', 'better.power.text', 'order.cores', 'table.cores', 'filter.cores', 'filter.nCores'],
   'pages/billing/getserver/strings.en.json': ['machine.chosen', 'machine.line', 'read.ownCores', 'read.ownCores.tip', 'sort.cores'],
   'pages/billing/order/strings.en.json': ['line.machine'],
   // A server's card says "cores" only for a whole machine.

@@ -7,6 +7,7 @@ import { cx } from '@kit/controls/Button';
 import { SR_ONLY } from '@kit/controls/SrOnly';
 import { ListFlag } from '@kit/controls/useFlagPlace';
 import { Lamp } from '@kit/chat/Lamp';
+import { NewDot, newName, NewSaid } from '@kit/data/Marks';
 import { Icon } from '@kit/icons';
 import { Branch } from '@kit/layouts/Branch';
 import { Tooltip } from '@kit/overlays/Popover';
@@ -136,6 +137,8 @@ export interface RowProps {
   state?: RowState;
   /** The face carries the lamp of the state already: the row says it in words only. */
   lit?: boolean;
+  /** Something in it nobody has seen: the dot before its face, and its name in strong type. */
+  fresh?: boolean;
   /** What can be done with the thing: three dots where the pin stands, with the pin as their last entry. */
   menu?: MenuEntry[];
   /** The same dots where the page draws the menu itself: a folder of Files. It has all the browser's own menu does for a link, so a
@@ -199,7 +202,7 @@ function RowMore({ computer, name, mark, several, own: pin }: { computer: string
 // The open page is marked once: a row leaves the mark to its part while that part is in sight.
 const Holds = createContext<((by: 1 | -1) => void) | null>(null);
 
-export function Row({ id, name, shown, face, href, onPress, page, flag, place, state, lit, menu: acts, more, computer: isComputer, several, word, count, capped, countTone, tag, used, current: here, checked, pin, sub, tip, tipLines, card, children }: RowProps) {
+export function Row({ id, name, shown, face, href, onPress, page, flag, place, state, lit, fresh, menu: acts, more, computer: isComputer, several, word, count, capped, countTone, tag, used, current: here, checked, pin, sub, tip, tipLines, card, children }: RowProps) {
   const a = useStrings(own);
   const menu = useMenu();
   const computer = HAS_MENU ? isComputer : undefined;
@@ -233,14 +236,15 @@ export function Row({ id, name, shown, face, href, onPress, page, flag, place, s
     {!!count && <span className={s.mark}><span className={s.count} data-tone={countTone}>{countText(count, capped)}</span></span>}
   </>;
   const first = <>
-    <span className={s.name}>{shown ?? name}</span>
+    <span className={cx(s.name, newName(fresh))}>{shown ?? name}</span>
+    {fresh && <NewSaid label={a('fresh')} />}
     {tag && <span className={s.tag}>{tag}</span>}
     {used && <span className={s.used}>{used}</span>}
     {flag && <ListFlag flag={flag} place={spot} id={where} className={s.flag} />}
     {tools ? <span className={s.slot}>{marks}</span> : marks}
   </>;
   const inside = <>
-    <span className={s.lead}><PointFace face={face} /></span>
+    <span className={s.lead}>{fresh && <NewDot at="row" />}<PointFace face={face} /></span>
     {sub ? <span className={s.two}><span className={s.line}>{first}</span><span className={s.sub}>{sub}</span></span> : first}
   </>;
   const main = href

@@ -64,6 +64,7 @@ import { clearClipTitle, clipTitle, hoverPointer } from './clipTitle';
 import { useFontsReady } from './fontsReady';
 import { latinDir } from './latinDir';
 import { OwnDirection } from './OwnDirection';
+import { PinnedStart, clearOfPins, pinHeight } from '../layouts/pinned';
 import { observeScrollFromNow, useRowScroll } from './rowScroll';
 import { useDrawnType } from './drawnType';
 import { CellPlaceContext, LineColumnsContext, NO_LINES } from './cellPlace';
@@ -455,6 +456,9 @@ export interface DataTableProps<T> {
   /** The most height of the scroll box in px; past it the rows scroll inside the frame, the column header stays pinned
    * and the footer (Show more) stays below. Rows keep their own focus, so arrow keys reach every row and scroll to it. */
   maxHeight?: number;
+  /** With fill={false}: the search line and the column heading stay in sight while the page or pane around the table scrolls, below
+   *  --pin-top (kit/layouts/pinned.ts; a [data-pin-scope] around the table names it). */
+  pinned?: boolean;
   /** Marks a row with a bar on its first cell and a wash (tokens --dt-mark-bar-<tone>/--dt-mark-wash-<tone>).
    * The mark is decorative: the row's own words must say why it is marked (a Tag such as "This browser"). */
   rowMark?: (row: T) => DataTableMarkTone | false | undefined;
@@ -861,6 +865,7 @@ function TableView<T>(props: DataTableProps<T>) {
     virtual,
     fill = true,
     maxHeight,
+    pinned = false,
     rowMark,
     railTextWord,
     menuRoom,
@@ -911,7 +916,12 @@ function TableView<T>(props: DataTableProps<T>) {
   const detail = useDetailPane();
   // A split can change the list's framing while its search still has focus.
   const localTools = Boolean(bare || !outermost || detail || (pane.flush && !pane.list));
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  const toolbarAt = useCallback((el: HTMLDivElement | null) => {
+    toolbarRef.current = el;
+    const ends = el && pinned ? [pinHeight(el, '--pin-tools'), el.parentElement && clearOfPins(el.parentElement)] : [];
+    return () => { toolbarRef.current = null; for (const end of ends) end?.(); };
+  }, [pinned]);
   const searchInput = useRef<HTMLInputElement>(null);
   const [headSearch, setHeadSearch] = useState(false);
   const [headCount, setHeadCount] = useState(false);
@@ -2354,6 +2364,9 @@ function TableView<T>(props: DataTableProps<T>) {
   const railLead = rail && (listLayout.lead !== undefined || listChecks || railMark !== undefined);
   // The end column is the rows' actions: none, and the grid has no track for it.
   const railEnd = rail && hasActions;
+  // A list row's word button stands on its second line: always in a rail, elsewhere unless a wide list wraps its names.
+  const wideWraps = !rail && width >= 560 && listLayout.primary !== undefined && table.getColumn(listLayout.primary)?.columnDef.meta?.listWraps === true;
+  const actsOnLine = (id: string) => !wideWraps && actionMap.get(id)?.some((a) => a !== '-' && a.inline && !a.rowOpen) === true;
   const lastFit = (stepIndex > 0 || rail) && stepIndex === steps.length - 1;
   const hasWidths = Object.keys(plan.widths).length > 0 && !asList;
   const colWidths = sheet && hasWidths ? sheetWidths(leafColumns.map((c) => c.id), width) : plan.widths;
@@ -2367,12 +2380,13 @@ function TableView<T>(props: DataTableProps<T>) {
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape pressed on the table's own bar ends the selection; the controls are inside
-    <div className={cx(s.wrap, !bare && !pane.flush && s.framed, fill && s.fill, rail && s.rail, railLead && s.railLead, railEnd && s.railEnd, sheet && s.sheet, showFooter && s.withFooter, className)} data-rail={rail ? '' : undefined} data-form-auto={rail && presentation === 'auto' && pane.presentation !== 'list' ? '' : undefined} data-fill={fill ? '' : undefined} data-density={density} data-table-frame={bare ? undefined : ''} data-bare-lines={bare && asList && !asTiles && !onRowAction && !hasActions && !showChecks ? '' : undefined} data-table-cut={cut ? '' : undefined} data-list-own={!bare && !pane.flush && rail && outermost ? '' : undefined} ref={wrapRef} {...dataViewMarks} {...busy} {...dnd.frameProps} onKeyDown={onFrameKey}>
+    <div className={cx(s.wrap, !bare && !pane.flush && s.framed, fill && s.fill, rail && s.rail, railLead && s.railLead, railEnd && s.railEnd, sheet && s.sheet, showFooter && s.withFooter, className)} data-rail={rail ? '' : undefined} data-form-auto={rail && presentation === 'auto' && pane.presentation !== 'list' ? '' : undefined} data-fill={fill ? '' : undefined} data-pinned={pinned && !fill ? '' : undefined} data-density={density} data-table-frame={bare ? undefined : ''} data-bare-lines={bare && asList && !asTiles && !onRowAction && !hasActions && !showChecks ? '' : undefined} data-table-cut={cut ? '' : undefined} data-list-own={!bare && !pane.flush && rail && outermost ? '' : undefined} ref={wrapRef} {...dataViewMarks} {...busy} {...dnd.frameProps} onKeyDown={onFrameKey}>
       {cut && <CardEdge cut={TABLE_CUT} mark="table" />}
+      {pinned && <PinnedStart list={wrapRef} context={view?.contextKey ?? ''} asked={JSON.stringify([view?.query.q ?? query, view?.query.filters ?? filters?.map((f) => f.value), sorting])} />}
       {dnd.hint}
       {view?.isRefreshing && <div className={s.refreshBar} role="progressbar" aria-label={tt('refreshing')} />}
         {showToolbar && (
-          <div className={cx(s.toolbar, stacked && s.toolbarStacked, tier && !showBulk && s.toolbarTiered)} ref={toolbarRef} data-bulk-alone={showBulk && bulkAlone ? '' : undefined} data-tools-rail={rail ? '' : undefined} data-tools-cards={asCards ? '' : undefined} data-fit={lastFit ? 'last' : undefined} data-room={fit.room ? '' : undefined} data-switch-tight={listSwitch && fit.filters === 'chips' && !fit.count ? '' : undefined} {...toolbarSizeProps(toolbarSize)}>
+          <div className={cx(s.toolbar, stacked && s.toolbarStacked, tier && !showBulk && s.toolbarTiered)} ref={toolbarAt} data-bulk-alone={showBulk && bulkAlone ? '' : undefined} data-tools-rail={rail ? '' : undefined} data-tools-cards={asCards ? '' : undefined} data-fit={lastFit ? 'last' : undefined} data-room={fit.room ? '' : undefined} data-switch-tight={listSwitch && fit.filters === 'chips' && !fit.count ? '' : undefined} {...toolbarSizeProps(toolbarSize)}>
             <HeadSlot place="tools" local={localTools} onHeadCount={setHeadCount} onHeadSearch={setHeadSearch}>
               {search && !showBulk && (
                 <SearchField
@@ -3058,7 +3072,7 @@ function TableView<T>(props: DataTableProps<T>) {
                                 <span className={s.listPrimary} data-list-name="" data-meta-wraps={primary?.column.columnDef.meta?.listWraps ? '' : undefined} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(primary)}</span>
                                 {signal && !middle && <span className={s.listTail} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(signal)}</span>}
                               </div>
-                              <div className={s.listLine2}>
+                              <div className={s.listLine2} data-line-acts={actsOnLine(row.id) ? '' : undefined}>
                                 <span className={s.listMeta}>
                                   {fields.map((c) => (
                                     <span key={c.id} className={s.listItem} data-meta-wraps={c.column.columnDef.meta?.listWraps ? '' : undefined} data-list-fill={c.column.columnDef.meta?.listFill ? '' : undefined} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>
@@ -3079,8 +3093,7 @@ function TableView<T>(props: DataTableProps<T>) {
                     );
                   }
                   // Icons span both lines. A word button shares the metadata line.
-                  const sideActions = (width >= 560 && primary?.column.columnDef.meta?.listWraps) ||
-                    !actionMap.get(row.id)?.some((a) => a !== '-' && a.inline && !a.rowOpen);
+                  const sideActions = !actsOnLine(row.id);
                   const place = status?.column.columnDef.meta;
                   const ownColumn = status !== undefined && width >= 560 && sideActions && (place?.listAtMenu === true || place?.listMiddle === true);
                   const controls = rowActionCell(row, true, undefined, ownColumn ? renderCell(status) : undefined, place?.listAtMenu !== true);
@@ -3104,7 +3117,7 @@ function TableView<T>(props: DataTableProps<T>) {
                               <span className={s.listPrimary} data-list-name="" data-meta-wraps={primary?.column.columnDef.meta?.listWraps ? '' : undefined} onPointerEnter={clipEnter} onPointerLeave={clipLeave} onPointerCancel={clipLeave}>{renderCell(primary)}</span>
                               {tail && <span className={s.listTail}>{renderCell(tail)}</span>}
                             </div>
-                            <div className={s.listLine2}>
+                            <div className={s.listLine2} data-line-acts={sideActions ? undefined : ''}>
                               <span className={s.listMeta}>
                                 {/* Whole fields by priority, wrapping whole onto more lines: every field stays in
                                     sight, nothing scrolls. A field wider than the whole line is cut

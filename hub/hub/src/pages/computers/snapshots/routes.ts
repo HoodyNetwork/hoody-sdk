@@ -22,7 +22,9 @@ export const snapshotRoutes = {
   // through the computer's receipt (last_restore_request_id names the request id sent). COMPUTER_SHARES_FOLDERS: this
   // computer gives a shared folder, or its withdrawal is unfinished. The API answers it before anything is sent to the
   // host, so it is a definite refusal too, and it has its own words (kit/states/errorWords.ts).
-  restore: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name', scope: 'realm', query: ['request_id', 'expected_created_at'], body: [], refuses: [...NOT_APPLIED, 'COMPUTER_SHARES_FOLDERS'] }),
+  // SNAPSHOT_RESTORED_NOT_STARTED (409): the restore is done and only the start after it failed, so it is no refusal.
+  // The tab says to start the computer; a second restore would lose what changed since.
+  restore: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name', scope: 'realm', query: ['request_id', 'expected_created_at'], body: [], refuses: [...NOT_APPLIED, 'COMPUTER_SHARES_FOLDERS'], codes: ['SNAPSHOT_RESTORED_NOT_STARTED'] }),
   rename: defineRoute({ method: 'PATCH', path: '/computers/:id/snapshots/:name/alias', scope: 'realm', query: ['expected_created_at'], body: ['alias'], refuses: NOT_APPLIED }),
   copyFrom: defineRoute({
     method: 'POST', path: '/computers/:id/copy', scope: 'realm',

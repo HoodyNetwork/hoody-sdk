@@ -241,7 +241,12 @@
 
 /* The sign takes the room of a row's mark (24 + 12), so the title and the names below it start on one line. It stands at
    the start of that room, on the edge of the plain words below it. */
-.headMark { display: flex; flex: none; align-items: center; inline-size: 24px; margin-inline-end: var(--sp-half); }
+.headMark { display: flex; flex: none; align-items: center; inline-size: 24px; block-size: 24px; margin-inline-end: var(--sp-half); }
+
+/* Sign, title and number are one: a long title wraps beside its sign, and both others stay level with its first line. */
+.headName { display: flex; align-items: flex-start; column-gap: inherit; min-inline-size: 0; }
+.areaHead[data-stays] > .headName { flex: 1 1 0; min-inline-size: min-content; } /* `actionStays`: a long title wraps before its action does */
+.headCount { display: flex; flex-shrink: 99; align-items: center; min-block-size: 24px; } /* a number in words gives way before the title does */
 
 /* What ends a head or a row and has no frame ends with its words or its glyph on the edge, not with its unseen padding.
    An icon button is a square around a 16 px glyph; one with a frame stands on the edge with its frame. */
@@ -252,19 +257,26 @@
 
 .foot > [data-variant="ghost"][data-words]:first-child { --words-start: 1; }
 
-.areaTitle { margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; }
+.areaTitle { min-inline-size: 0; margin: 0; color: var(--hx-title); font: 600 16px/24px var(--font-text); letter-spacing: -.02em; overflow-wrap: anywhere; }
 .count { color: var(--hx-muted-text); font: 500 14px/24px var(--font-text); font-variant-numeric: tabular-nums; }
 /* A card's controls are the small ones (toolbarSizeProps): 10 px of room above and below them. A finger keeps its 44 px, in a head of 52. */
 .areaHead > .acts { position: relative; margin-block: calc(-1 * var(--sp-1)); margin-inline: auto 0; }
-/* One sign alone (the "i", refresh) never takes a line of its own: the title wraps beside it. */
-.areaHead:has(> .acts > button[aria-label]:only-child:not([data-words], [data-variant])) { flex-wrap: nowrap; }
-.areaHead:has(> .acts > button[aria-label]:only-child:not([data-words], [data-variant])) > .areaTitle { min-inline-size: 0; }
-.areaHead:has(> .acts > button[aria-label]:only-child:not([data-words], [data-variant])) > .acts { flex: none; }
+/* One sign alone (the "i", refresh, a lamp) never takes a line of its own: the title wraps beside it, and it stays level with the
+   title's first line. A button is higher than that line and reaches out of it evenly. With tools and an action the head says so itself
+   (data-both): Firefox does not look at :only-child inside :has() again when a search joins a lone refresh. */
+.areaHead:not([data-both]):has(> .acts > :is(svg, button[aria-label]:not([data-words], [data-variant])):only-child) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: start; }
+.areaHead:not([data-both]) > .acts:has(> :is(svg, button[aria-label]:not([data-words], [data-variant])):only-child) { flex-wrap: nowrap; align-items: center; block-size: 24px; margin-block: 0; }
 .areaTitle[data-opens] > a::after { position: absolute; inset: 0; content: ""; }
 .note { margin: 0; padding: 0 var(--sp-4) var(--sp-2); color: var(--hx-muted-text); font: 400 14px/20px var(--font-text); text-wrap: pretty; }
-.areaBody { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-3); min-inline-size: 0; padding: var(--sp-1) var(--sp-4) var(--sp-4); }
+
+/* --area-reach: from what the area holds to its line; a list that scrolls in it puts its bar there (data-bar-in, kit/base.css). */
+.areaBody { --area-reach: 15px; display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--sp-3); min-inline-size: 0; padding: var(--sp-1) var(--sp-4) var(--sp-4); }
+
 /* The names in a table's first column take the same step after their sign as the names of a row. */
 .areaBody { --sign-row-size: 24px; --sign-row-gap: 12px; }
+
+/* `yields`: in a low window it gives way, and what it holds scrolls inside. */
+.areaBody[data-yields] { min-block-size: 0; overflow: hidden auto; }
 
 /* A table among other things in a card: the body's own inset is its edge, so its search, its first column and its end
    stand on the line of the words above it. Only in the look whose tables have no frame of their own; the ring of a focused
@@ -292,7 +304,7 @@
 @container content (width >= 1100px) {
   .areaHead { --area-edge: var(--sp-5); }
   .areaHead, .note { padding-inline: var(--sp-5); }
-  .areaBody:not([data-flush]) { padding-inline: var(--sp-5); padding-block-end: var(--sp-5); }
+  .areaBody:not([data-flush]) { --area-reach: 19px; padding-inline: var(--sp-5); padding-block-end: var(--sp-5); }
   .areaBody[data-flush] { --area-in: 19px; }
   .foot { margin-inline: var(--sp-5); }
 }

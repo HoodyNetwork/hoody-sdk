@@ -41,6 +41,6 @@ describe('routes ws flag', () => {
     expect(calls).toEqual([]);
   });
   it('the stream budget ranks voice right after open', () => {
-    expect(RANKS).toEqual(['changes', 'open', 'voice', 'focused', 'dock', 'visible', 'bot']);
+    expect(RANKS).toEqual(['changes', 'open', 'voice', 'focused', 'dock', 'visible', 'bot', 'folder']);
   });
 });

@@ -12,7 +12,7 @@
 //   - No dead end: a model whose provider isn't connected leads to its sign-in; one this place can't run itself (`elsewhere`) is chosen
 //     all the same, and the foot has the one press that goes on with it.
 //   - Nothing about limits, prices or readiness is guessed: what isn't known is left out.
-import { plan } from '@core';
+import { plan, providers } from '@core';
 import { useCallback, useMemo, useState } from 'react';
 import thinkWords from '../agent/ThinkLevel.strings.en.json';
 import tableWords from '../data/DataTable.strings.en.json';
@@ -114,7 +114,7 @@ const INHERIT = '\u0000inherit';
 /** Its provider's mark stands beside it, so the name leaves the provider out. */
 export const shortModelName = (label: string): string => label.replace(/^Claude (?=\S)/, '');
 /** Names people look for that the provider's own name does not hold. */
-const ALSO: Readonly<Record<string, readonly string[]>> = { xai: ['xAI', 'Grok'], openai: ['ChatGPT', 'Codex'], google: ['Gemini'], anthropic: ['Claude'] };
+const ALSO: Readonly<Record<string, readonly string[]>> = { xai: ['xAI', 'Grok', 'SpaceXSI'], openai: ['ChatGPT', 'Codex'], google: ['Gemini'], anthropic: ['Claude'] };
 
 const abilitiesOf = (m: PickModel): readonly ModelAbility[] => m.can ?? [...(m.levels?.length ? ['thinking' as const] : []), ...(m.tools ? ['tools' as const] : [])];
 // Made at the first use: a kit module does nothing when it is loaded.
@@ -198,7 +198,8 @@ export function ModelPick({ models: given, loading = false, partial = false, fil
       ...(left !== undefined ? [{ label: t('f.left'), value: t('model.leftPct', { n: Math.round(left) }), meter: { used: Math.min(99.9, left), max: 100, low: left < 15 } }] : []),
       ...(left !== undefined && plan?.resets ? [{ label: t('f.resets'), value: plan.resets }] : []),
       ...(size ? [{ label: t('f.context'), value: t('model.tokens', { n: size }), tip: t('tip.context') }] : []),
-      ...(pay !== 'plan' && pay !== 'included' && m.priceIn != null && m.priceOut != null && m.priceIn + m.priceOut > 0 ? [{ label: t('f.price'), value: t('model.price', { in: money(m.priceIn), out: money(m.priceOut) }), tip: t('tip.price') }] : []),
+      // (on the Grok sign-in xAI counts the use in its own way: no price is said)
+      ...(pay !== 'plan' && pay !== 'included' && !(pay === 'unknown' && m.ready === 'ready' && m.providerId === providers.XAI) && m.priceIn != null && m.priceOut != null && m.priceIn + m.priceOut > 0 ? [{ label: t('f.price'), value: t('model.price', { in: money(m.priceIn), out: money(m.priceOut) }), tip: t('tip.price') }] : []),
       { label: t('f.model'), value: m.spec, mono: true },
     ];
     return {

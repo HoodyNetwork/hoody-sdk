@@ -113,7 +113,8 @@ export function termDriver(size: { width: number; height: number } = { width: 80
           let n = h as SemNode;
           // An input takes the engine focus only on the render after the focus store moves: focus it, let
           // that render land, then send the keys to the node as it is now. Keys sent in the same tick go elsewhere.
-          if ((kind === 'type' || kind === 'setValue' || kind === 'clear') && n.actions.includes('focus') && !n.states.focused) {
+          // A press too: a person presses Enter on a button they see focused, and a request's answers take no other (GateCard.term.tsx).
+          if ((kind === 'press' || kind === 'type' || kind === 'setValue' || kind === 'clear') && n.actions.includes('focus') && !n.states.focused) {
             act(n, 'focus');
             await settle();
             try { n = getByRef(tree(), n.ref); } catch { /* the ref moved: act on the handle we have */ }

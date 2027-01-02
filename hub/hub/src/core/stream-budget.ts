@@ -11,8 +11,8 @@
 //   - Slots: a stream runs only while it holds a Web Lock `hoody-agent-stream:<computer>:<n>`, taken with
 //     hostEnv().locks.request(name, {ifAvailable: true}) (web: navigator.locks) for n = 1..8 and held for the stream's life,
 //     so the cap holds across this browser's tabs. Without locks the tab counts for itself.
-//   - Ranks, best first: changes, open, voice, focused, dock, visible, bot (default: changes for the change feed, voice
-//     for a Bot voice socket, bot for the other Bot kinds, visible otherwise). A full budget cuts the worst-ranked stream (the newest of that rank) for a better
+//   - Ranks, best first: changes, open, voice, focused, dock, visible, bot, folder (default: changes for the change feed, voice
+//     for a Bot voice socket, bot for the other Bot kinds, folder for a folder's changes, visible otherwise). A full budget cuts the worst-ranked stream (the newest of that rank) for a better
 //     one; an equal rank never preempts. The change feed ranks first, so it is never cut.
 //   - The reserved slot (one change-feed slot per computer is never preempted): the last lock (`limit`, 8) is
 //     the feed's alone. Every other kind takes only locks 1..limit-reserve (reserve 1, so at most 7 of them), in every
@@ -38,8 +38,8 @@
 
 import { hostEnv } from './host-env';
 
-export type StreamKind = 'changes' | 'session' | 'bot-log' | 'bot-session' | 'bot-voice';
-export type Rank = 'changes' | 'open' | 'voice' | 'focused' | 'dock' | 'visible' | 'bot';
+export type StreamKind = 'changes' | 'session' | 'bot-log' | 'bot-session' | 'bot-voice' | 'folder';
+export type Rank = 'changes' | 'open' | 'voice' | 'focused' | 'dock' | 'visible' | 'bot' | 'folder';
 export type Level = 'stream' | 'state' | 'off';
 export type Mode = 'stream' | 'degraded' | 'state' | 'off';
 export type WhyNot = 'budget' | 'locks' | 'pending' | 'reconnecting' | 'closed';
@@ -80,9 +80,9 @@ export interface StreamBudget {
 }
 
 /** The ranks, best first (the one list: stream-mux.ts compares by it too). */
-export const RANKS: readonly Rank[] = Object.freeze(['changes', 'open', 'voice', 'focused', 'dock', 'visible', 'bot']);
+export const RANKS: readonly Rank[] = Object.freeze(['changes', 'open', 'voice', 'focused', 'dock', 'visible', 'bot', 'folder']);
 const LOCK = (computer: string, n: number) => `hoody-agent-stream:${computer}:${n}`;
-const defaultRank = (k: StreamKind): Rank => (k === 'changes' ? 'changes' : k === 'session' ? 'visible' : k === 'bot-voice' ? 'voice' : 'bot');
+const defaultRank = (k: StreamKind): Rank => (k === 'changes' ? 'changes' : k === 'session' ? 'visible' : k === 'bot-voice' ? 'voice' : k === 'folder' ? 'folder' : 'bot');
 
 interface Slot { n: number; release(): Promise<void> }
 interface Rec { level: Level; rank: Rank; onMode?: (m: ModeInfo) => void; beforeCut?: () => Promise<unknown> | void; entry: Entry; gone: boolean }

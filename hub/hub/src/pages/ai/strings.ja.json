@@ -467,6 +467,8 @@
   "dis.confirm.signin": "ログアウト",
   "dis.confirm.endpoint": "エンドポイントを削除",
   "dis.stops": "このアカウントを使う機能はすべて動作しなくなります。",
+  "dis.accounts": "このコンピューターでログインしている{{provider}}アカウントはすべてログアウトされます（{{n}}件）。",
+  "dis.accountsAll": "このコンピューターでログインしている{{provider}}アカウントはすべてログアウトされます。",
   "dis.helper": "AIアシスタントがこのアカウントを使っています。",
   "dis.bots_other": "{{count}}つのBotがこのアカウントを使っています。",
   "dis.botsUnknown": "Botの一覧を読み込めなかったため、このアカウントを使っている機能は不明です。",

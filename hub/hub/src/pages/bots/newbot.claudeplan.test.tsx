@@ -49,7 +49,7 @@ vi.mock('@core', async (orig) => {
 });
 
 beforeAll(async () => {
-  await import('./view');
+  await Promise.all([import('./view'), import('./parts/newbot2/NewBotWindow')]);
   // eslint-disable-next-line hub/page-boundaries -- warms the AI page's lazy view for this round-trip test, not page code
   await import('../ai/tab');
 }, 60_000);

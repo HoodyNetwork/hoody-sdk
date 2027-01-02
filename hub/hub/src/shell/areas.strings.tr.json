@@ -110,6 +110,8 @@
   "made.notices_one": "Bakılacak {{count}} bildirim",
   "made.notices_other": "Bakılacak {{count}} bildirim",
   "unread": "{{name}}, {{count}} okunmamış",
+  "freshIn": "{{name}}, yeni bir şey var",
+  "fresh": "Yeni mesaj",
   "pinIt": "Menüye sabitle",
   "pinNamed": "Sabitle: {{name}}",
   "unpin": "Sabitlemeyi kaldır",

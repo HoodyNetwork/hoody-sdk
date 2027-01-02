@@ -24,6 +24,7 @@ import { Button, cx } from '../controls/Button';
 import { ListItemButton } from '../controls/ListItemButton';
 import { Band } from '../states/Band';
 import { useStrings } from '../strings';
+import { grokWords } from './grok';
 import { ModelPager } from './ModelPager';
 import { PAGE, pageOf, pager, paged } from './modelPaging';
 import { ageText, howOf } from './modelViews';
@@ -101,7 +102,8 @@ export function stateWords(t: T, cat: providers.Catalogue | null, p: DirProvider
   if (p.state === 'stored') return t('dir.keyStored');
   if (p.id === 'google' && google) return t('dir.how.google');
   if (p.id === 'anthropic' && claudePlan) return t('dir.how.anthropic');
-  return cat ? t(`dir.how.${howOf(cat, p.id, claudePlan)}`) : t('dir.how.ai');
+  const how = cat ? howOf(cat, p.id, claudePlan) : 'ai';
+  return how === 'grok' ? grokWords('how') : t(`dir.how.${how}`);
 }
 
 /** The id a provider's controls carry, for focus restore. */

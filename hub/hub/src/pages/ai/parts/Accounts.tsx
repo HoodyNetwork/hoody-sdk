@@ -2,13 +2,17 @@
 // the same maker share one tile), then a tile for every other provider this computer can use, and under them the way to all the providers
 // there are (models/MoreProviders.tsx). Each says who uses it. The menu holds what its kind can do; Test shows its result in the state's
 // place for 8 seconds; Disconnect and Replace key open their overlays.
-import { ActionMenu, Button, createColumnHelper, DataTable, ErrorState, MarkCell, ProviderMark, Skeleton, StatusPill, useDataView, useStrings, type MenuEntry, type RowActionEntry } from '@kit';
+import { ActionMenu, Button, createColumnHelper, DataTable, ErrorState, grokWords, MarkCell, ProviderMark, RowNote, Skeleton, StatusPill, useDataView, useStrings, type MenuEntry, type RowActionEntry } from '@kit';
 import { Lamp } from '@kit/chat/Lamp';
+import grokStrings from '@kit/pickers/Grok.strings.en.json';
+import setupStrings from '@kit/pickers/ProviderSetup.strings.en.json';
+import { providers } from '@core';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import calmStrings from '../calm.strings.en.json';
 import { testKey } from '../flows-key';
-import { actionsFor, connectsKey, HOODY, prefixOf, tk, usedBy, withPlans, type Account } from '../logic';
+import { actionsFor, connectsKey, HOODY, isGrok, prefixOf, tk, usedBy, withPlans, type Account } from '../logic';
 import { KEY_OF, OWN_ACCOUNTS, OwnAccounts, type OwnAccount, type OwnFacts } from '../models/OwnAccounts';
+import { useGrokProblem } from '../models/grokState';
 import { MoreProviders } from '../models/MoreProviders';
 import n from '../models/now.module.css';
 import { errorText } from '../words';
@@ -37,11 +41,18 @@ export interface AccountsSectionProps {
 /** The tile an account belongs to; undefined for Hoody AI and every other provider. */
 const tileOf = (a: Account): OwnAccount | undefined => a.plan?.member ?? (a.custom ? undefined : OWN_ACCOUNTS.find((x) => KEY_OF[x] === a.id));
 
+/** How it connects, in words. Of Grok it is not said that a plan pays: xAI decides how it counts. */
+const connects = (a: Account): string => (isGrok(a) ? grokWords('mine') : tk(connectsKey(a)));
+
 /** Show connected providers with their checks and available actions. */
 export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, parts }: AccountsSectionProps) {
   const t = useStrings(strings);
   const tc = useStrings(calmStrings);
-  const { m, api, reload, goto } = useAi();
+  const kt = useStrings(grokStrings);
+  const { m, api, reload, goto, connect } = useAi();
+  const grokProblem = useGrokProblem();
+  const ts = useStrings(setupStrings);
+  const sharesGo = (a: Account) => !a.plan && providers.sharesGoKey(m.cat?.byId[a.id]);
   const [tests, setTests] = useState<Record<string, Test>>({});
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   useEffect(() => {
@@ -71,7 +82,11 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
 
   const all = useMemo(() => withPlans(m.accounts, m.claude, m.antigravity), [m.accounts, m.claude, m.antigravity]);
   const hoody = all?.find((a) => a.id === HOODY);
-  const rows = useMemo(() => all?.filter((a) => a.id !== HOODY && !tileOf(a)), [all]);
+  // An ended sign-in comes first: in a long table it would stand below the rows shown at first.
+  const rows = useMemo(() => {
+    const ended = (a: Account) => (grokProblem && isGrok(a) ? 0 : 1);
+    return all?.filter((a) => a.id !== HOODY && !tileOf(a)).sort((a, b) => ended(a) - ended(b));
+  }, [all, grokProblem]);
   // Who uses these accounts: new chats (on the person's plan where one is the default, else on the default model's account) and the Bots.
   const usedOf = useCallback(
     (list: readonly Account[]): string | undefined => {
@@ -103,9 +118,10 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
             {a.plan.state === 'setup' ? t('acc.setup') : a.plan.state === 'unknown' ? t('cc.sign_in_unknown') : a.plan.member === 'claude' ? t('cc.outdated') : t('agy.outdated')}
           </StatusPill>
         );
+      if (isGrok(a) && grokProblem) return <span className={s.warnText}>{grokWords(`no.${grokProblem}`)}</span>;
       return a.ready ? <StatusPill tone="ok" dot>{t('acc.ready')}</StatusPill> : <StatusPill tone="warn" dot>{t('acc.noKey')}</StatusPill>;
     },
-    [t, tests],
+    [t, tests, grokProblem],
   );
   const columns = useMemo(
     () => [
@@ -123,13 +139,14 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
         id: 'how',
         header: t('acc.how'),
         meta: { minWidth: 180, grow: 0, list: 'meta' },
-        cell: (c) => tk(connectsKey(c.row.original)),
+        cell: (c) => connects(c.row.original),
       }),
       col.display({
         id: 'status',
         header: t('acc.status'),
         meta: { list: 'status', priority: 1, minWidth: 150, grow: 0 },
-        cell: (c) => statusOf(c.row.original),
+        // A short state: the tile's whole sentence is cut off here, and on a phone it takes the place of the name.
+        cell: ({ row: { original: a } }) => (isGrok(a) && grokProblem && !tests[a.id] ? <StatusPill tone="warn" dot>{tc('own.out')}</StatusPill> : statusOf(a)),
       }),
       col.display({
         id: 'used',
@@ -139,17 +156,20 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
         cell: (c) => used(c.row.original),
       }),
     ],
-    [t, statusOf, used],
+    [t, tc, statusOf, used, tests, grokProblem],
   );
 
-  const menu = (a: Account): MenuEntry[] =>
-    actionsFor(a).map((x) => ({
+  const menu = (a: Account): MenuEntry[] => [
+    // Its sign-in ended: the way back first, as the button on its tile.
+    ...(isGrok(a) && grokProblem ? [{ id: 'sign', label: grokWords('do.sign'), icon: 'account' as const, onAction: () => connect(a.id) }] : []),
+    ...actionsFor(a).map((x): MenuEntry => ({
       id: x,
       label: t(`acc.act.${x}` as never),
       icon: x === 'open' ? 'arrow-right' : x === 'edit' ? 'pen' : x === 'replace' ? 'key' : x === 'test' ? 'check-circle' : 'trash',
       tone: x === 'disconnect' ? 'danger' : 'default',
       onAction: () => (x === 'open' ? goto(a.plan?.member ?? 'claude') : x === 'edit' ? onEdit(a) : x === 'replace' ? onReplace(a) : x === 'test' ? void run(a) : onDisconnect(a)),
-    }));
+    })),
+  ];
 
   const load = m.loads.accounts;
   const view = useDataView({ rows, columns, getRowId: (x: Account) => x.id, search: ['provider'], param: 'acc', pageSize: 6, more: true, isLoading: load === 'loading', error: load === 'error' ? load : undefined });
@@ -165,7 +185,7 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
   /** Another connected provider, in the form of the four: its state, who uses it, how many models it brings, Test (or the key it lacks), the rest in "...". */
   const tile = (a: Account) => {
     const does = actionsFor(a);
-    const first = !a.ready && does.includes('replace') ? 'replace' : does.includes('test') ? 'test' : undefined;
+    const first = isGrok(a) && grokProblem ? 'sign' : !a.ready && does.includes('replace') ? 'replace' : does.includes('test') ? 'test' : undefined;
     const models = m.cat?.byId[a.id]?.count ?? m.models.filter((x) => prefixOf(x.spec) === a.prefix).length;
     const entries = menu(a) as RowActionEntry[];
     const press = entries.find((e) => e !== '-' && e.id === first);
@@ -178,15 +198,16 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
           <span className={n.mark}><ProviderMark id={a.id} name={a.label} size="md" /></span>
           <div className={n.signWords}>
             <strong className={n.signName}>{a.label}</strong>
-            <span className={n.signState} data-on={a.ready ? '' : undefined}>{tests[a.id] || !a.ready ? statusOf(a) : <><Lamp state="working" />{tk(connectsKey(a))}</>}</span>
+            <span className={n.signState} data-on={a.ready ? '' : undefined}>{tests[a.id] || !a.ready || (isGrok(a) && grokProblem) ? statusOf(a) : <><Lamp state="working" />{connects(a)}</>}</span>
             <span className={n.signState}>{uses ?? what}</span>
           </div>
           {rest.length > 0 && <ActionMenu items={rest} title={a.label} titleIsData />}
         </div>
         {uses && <p className={n.gives}>{what}</p>}
+        {sharesGo(a) && <RowNote>{ts('key.goShared')}</RowNote>}
         {press && press !== '-' && (
           <div className={n.signActs}>
-            <Button variant="secondary" chip={false} aria-label={tc('more.act', { act: press.label, name: a.label })} isDisabled={tests[a.id]?.kind === 'testing'} onPress={() => press.onAction()}>{press.label}</Button>
+            <Button variant="secondary" chip={false} aria-label={press.id === 'sign' ? kt('sign') : tc('more.act', { act: press.label, name: a.label })} isDisabled={tests[a.id]?.kind === 'testing'} onPress={() => press.onAction()}>{press.label}</Button>
           </div>
         )}
       </li>
@@ -209,6 +230,8 @@ export function AccountsSection({ onEdit, onDisconnect, onReplace, own, onOwn, p
       {load !== 'error' && rows && rows.length > TILES && (
         <>
           <h3 className={n.others}>{tc('acc.others')}</h3>
+          {/* Once above the table: in a row's narrow cells the sentence would be cut off. */}
+          {rows.some(sharesGo) && <RowNote>{ts('key.goShared')}</RowNote>}
           <DataTable
             fill={false}
             label={tc('acc.others')}

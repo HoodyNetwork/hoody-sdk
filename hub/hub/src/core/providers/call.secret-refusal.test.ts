@@ -16,19 +16,19 @@ describe('the device sign-in start refused as already running', () => {
   it('deviceStart answers busy with the waiting job id', async () => {
     boot({ realm: R1 });
     onFetch(busy({ job_id: 'job-7', other: 'x' }));
-    expect(await deviceStart(providersApi(), { idem: 'k1', another: false, replay: false })).toEqual({ state: 'busy', job: 'job-7' });
+    expect(await deviceStart(providersApi(), 'openai', { idem: 'k1', another: false, replay: false })).toEqual({ state: 'busy', job: 'job-7' });
   });
 
   it('only a short id survives, and only the job id', async () => {
     boot({ realm: R1 });
     for (const bad of ['', 'a'.repeat(65), 'has space', 'x/y', 7, null]) {
       onFetch(busy({ job_id: bad }));
-      const r = await providersApi().oauthStart(false, 'k1');
+      const r = await providersApi().oauthStart(false, 'k1', 'openai');
       expect(r.ok).toBe(false);
       expect(!r.ok && r.err.details).toEqual({});
     }
     onFetch(busy({ job_id: 'j1', field: 'api_key', reason: 'sk-secret' }));
-    const r = await providersApi().oauthStart(false, 'k1');
+    const r = await providersApi().oauthStart(false, 'k1', 'openai');
     expect(!r.ok && r.err).toMatchObject({ code: 'oauth_in_progress', status: 409, details: { job_id: 'j1' } });
     expect(JSON.stringify(r)).not.toContain('sk-secret');
   });

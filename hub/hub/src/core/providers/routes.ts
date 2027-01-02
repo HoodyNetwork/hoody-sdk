@@ -6,8 +6,8 @@ import { defineRoute } from '../routes';
 const MIB = 1024 * 1024;
 const PAGE = ['page', 'limit'] as const;
 const P = '/providers/:pid';
-const OA = '/providers/openai/auth';
-// A provider's own sign-in job (OpenRouter's PKCE flow: the person pastes back the code of the page they were sent to).
+// A provider's own sign-in job: by device code (ChatGPT: the person types the code on the provider's page), or by a pasted
+// one (OpenRouter's PKCE flow: the person pastes back the code of the page they were sent to). Same addresses, two starts.
 const PO = `${P}/auth/oauth`;
 
 export const providerRoutes = {
@@ -27,9 +27,9 @@ export const providerRoutes = {
   authDefault: defineRoute({ method: 'PUT', path: `${P}/auth/default`, scope: 'agent', realm: 'none', body: ['default'] }),
   // Secret: its answer holds the device code. Its request sends none, so core keeps the 409's waiting job id
   // (oauth_in_progress, listed here) and the Hub follows that sign-in (flows-oauth.ts deviceStart).
-  oauthStart: defineRoute({ method: 'POST', path: `${OA}/oauth`, scope: 'agent', realm: 'none', body: ['method'], idem: true, secret: true, codes: ['oauth_in_progress'], jobIdOn: ['oauth_in_progress'] }),
-  oauthPoll: defineRoute({ method: 'GET', path: `${OA}/oauth/:job`, scope: 'agent', realm: 'none', secret: true }),
-  oauthCancel: defineRoute({ method: 'DELETE', path: `${OA}/oauth/:job`, scope: 'agent', realm: 'none' }),
+  oauthStart: defineRoute({ method: 'POST', path: PO, scope: 'agent', realm: 'none', body: ['method'], idem: true, secret: true, codes: ['oauth_in_progress'], jobIdOn: ['oauth_in_progress'] }),
+  oauthPoll: defineRoute({ method: 'GET', path: `${PO}/:job`, scope: 'agent', realm: 'none', secret: true }),
+  oauthCancel: defineRoute({ method: 'DELETE', path: `${PO}/:job`, scope: 'agent', realm: 'none' }),
   signOut: defineRoute({ method: 'DELETE', path: PO, scope: 'agent', realm: 'none' }),
   // Not secret: the start sends nothing and answers a job id and OpenRouter's sign-in address, whose PKCE challenge is
   // public by design. A secret route's refusal is rebuilt without details, and the 409's job_id is what lets the Hub

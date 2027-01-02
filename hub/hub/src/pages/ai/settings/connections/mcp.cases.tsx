@@ -279,9 +279,11 @@ hooks.push([beforeEach, () => {
 hooks.push([afterEach, () => { cleanup(); mgr.reset(); setSettingsSessionsForTests(null); }]);
 
 const rowMenu = async (text: RegExp, item: string) => { await userEvent.click(await rowAct(rowOf(await screen.findByText(text)), item)); };
+/** The head of the area: its title stands in a box of its own, the actions beside that box. */
+const areaHead = () => screen.getByRole('heading', { level: 2, name: strings.title }).parentElement!.parentElement!;
 /** Import and Reconnect stand in the head's More menu: opens the menu and gives the item. */
 const headItem = async (name: string) => {
-  const head = screen.getByRole('heading', { level: 2, name: strings.title }).parentElement!;
+  const head = areaHead();
   await userEvent.click(within(head).getByRole('button', { name: 'More actions' }));
   return screen.findByRole('menuitem', { name: new RegExp(`^${name}`) });
 };
@@ -2415,7 +2417,7 @@ group(2, 'the tools a server gives agents', () => {
 });
 
 group(3, 'MCP servers is kit structure (no unstructured sections)', () => {
-  const head = () => screen.getByRole('heading', { level: 2, name: strings.title }).parentElement!;
+  const head = areaHead;
   it('the head holds the actions, none the page accent: Add as a button, Import and Reconnect in its menu; the place a choice that says what it is for', async () => {
     await show();
     expect(await screen.findByText(/^pg/)).toBeInTheDocument();

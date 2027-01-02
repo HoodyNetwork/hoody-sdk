@@ -128,17 +128,16 @@ const statuses = (answers: readonly (readonly unknown[])[], computer: string, re
     return isRecord(s) && x?.computer === computer && x.realm === realm && x.known === true;
   });
 
-/** Applied when a status of the same computer and realm lists an account of that host that was not there at the press. */
-export function loginProved(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
-  const i = identity as LoginIdentity;
-  if (!isRecord(i) || !Array.isArray(i.before)) return undefined;
-  for (const s of statuses(answers, i.computer, i.realm)) if (s.accounts.some((a) => a.host === i.host && !i.before.includes(a.key))) return 'applied';
-  return undefined;
-}
+/** A lost login is never proved by the list: the agent's list does not say who linked an account, and somebody else with this computer
+ *  may have linked one meanwhile. The page names what is new (newAccounts) and the person says whether it is theirs. */
+export const loginProved = (): undefined => undefined;
 
-/** The account a lost login linked (the first new one of that host), for "Linked as …". */
-export const newAccount = (s: GhStatus | undefined, before: readonly string[], host = 'github.com'): GhAccount | undefined =>
-  s?.accounts.find((a) => a.host === host && !before.includes(a.key));
+/** The accounts of a lost login's host that this place's list did not have at the press. */
+export function newAccounts(identity: unknown, s: GhStatus): GhAccount[] {
+  const i = identity as LoginIdentity | null | undefined;
+  if (!isRecord(i) || !Array.isArray(i.before) || !s.known || s.computer !== i.computer || s.realm !== i.realm) return [];
+  return s.accounts.filter((a) => a.host === i.host && !i.before.includes(a.key));
+}
 
 export function activeProved(identity: unknown, answers: readonly (readonly unknown[])[]): 'applied' | undefined {
   const i = identity as AccountIdentity;

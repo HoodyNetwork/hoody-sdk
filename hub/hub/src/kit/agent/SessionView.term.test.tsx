@@ -3,8 +3,10 @@
 import { afterEach, expect, test } from 'bun:test';
 import { useState } from 'react';
 import { drawTest } from '../../term/prim/testing';
-import { Box, FocusRoot } from '../../term/prim';
+import { Box, FocusRoot, Text } from '../../term/prim';
+import { Layer } from '@term/kit';
 import { focusedNode, semanticsOf } from '../../term/prim/semantics';
+import { chatEnd, endShown } from '../endShown';
 import { SessionView } from './SessionView';
 import { DEMO_SCRIPT, longScript, scriptedSource } from './scriptedSource.fixture';
 import { estimateRows, windowOf } from './sessionWindow';
@@ -270,5 +272,40 @@ test('End from outside the transcript (nothing focused, or an empty composer) ju
   await t.settle();
   src.tick();
   expect(await t.settle()).not.toContain('New messages below');
+  t.renderer.destroy();
+});
+
+test('its end counts as shown where it stands on the screen: on the page, also in a full-screen layer, not behind one', async () => {
+  const src = scriptedSource(longScript(2, 2));
+  src.drain();
+  const name = chatEnd(src.ref as never);
+  let cover: (on: 'no' | 'other' | 'itself' | 'under') => void = () => {};
+  function Screen() {
+    const [on, set] = useState<'no' | 'other' | 'itself' | 'under'>('no');
+    cover = set;
+    const chat = <SessionView source={src} size="l" typing={false} />;
+    return (
+      <FocusRoot>
+        <Box dir="column" width={80} height={24}>{(on === 'no' || on === 'other') && chat}</Box>
+        {on !== 'no' && <Layer open kind="modal" place={{ at: 'full' }} frame="none" onEscape={() => {}} initialFocus="none" sem={{ role: 'complementary', name: 'Ask' }}>{on === 'other' ? <Text>another chat</Text> : chat}</Layer>}
+        {on === 'under' && <Layer open kind="modal" place={{ at: 'full' }} frame="none" onEscape={() => {}} initialFocus="none" sem={{ role: 'dialog', name: 'Too small' }}><Text>too small</Text></Layer>}
+      </FocusRoot>
+    );
+  }
+  const t = await drawTest(<Screen />, { width: 80, height: 24 });
+  await t.settle();
+  expect(endShown(name)).toBe(true);
+  cover('other');
+  expect(await t.settle()).toContain('another chat');
+  expect(endShown(name)).toBe(false);
+  cover('itself');
+  await t.settle();
+  expect(endShown(name)).toBe(true);
+  cover('under');
+  expect(await t.settle()).toContain('too small');
+  expect(endShown(name)).toBe(false);
+  cover('no');
+  await t.settle();
+  expect(endShown(name)).toBe(true);
   t.renderer.destroy();
 });

@@ -167,6 +167,7 @@ export const shared: SharedAllow = {
     'shell/RenameRealms.module.css': 26,
     'shell/Switchers.module.css': 80, // two of them are line heights for words trimmed to their capitals (--label-box): the phone's switcher label and the letter tile
     'shell/chrome.module.css': 5,
+    'shell/bar/bar.module.css': 90, // two of them clip the computer's state beside the page's name, through a property of the bar: one rule with :has() and :nth-child() made Chromium work out most of the page again
     'shell/notify/NotifyHint.module.css': 2,
     'shell/pageHost.module.css': 5,
   },

@@ -165,6 +165,7 @@
   "pick.open": "Explorar carpetas",
   "snap.partialOld": "En la lista que se muestra ya faltaban las instantáneas que no se pudieron leer.",
   "err.SNAPSHOT_REPLACED": "Este nombre ahora corresponde a otra instantánea (la que elegiste se reemplazó), así que no se hizo nada. Vuelve a elegir en la lista.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "La instantánea se restauró, pero la computadora está apagada. Iníciala y no vuelvas a restaurar.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Esta computadora se movió a otro servidor mientras se preparaba la solicitud, así que no se hizo nada. Reintenta.",
   "held.restoreOvertaken": "La última restauración registrada de la computadora es otra. Si una restauración posterior reemplazó el registro de esta, no se puede confirmar aquí: revisa la computadora y luego deja de seguir esto.",
   "glance.kept.room_one": "Espacio para {{count}} más",

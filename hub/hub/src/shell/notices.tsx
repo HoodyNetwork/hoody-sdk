@@ -24,6 +24,11 @@
 //   offer there).
 // - The picked computer asks for a user name and password (ComputerLogin.tsx ComputerLoginBand) → a band in the same row: Sign
 //   in opens the Hub's form, Not now hides it until the page is loaded again. Not in focus mode or under maintenance.
+// - A line that comes once the row was drawn moves nothing (lateNotes.ts): good news, a notice and the computer's sign-in show as a
+//   note, the kit's toast over the page, with the row's own words; good news and a notice have their row from the next load on. An
+//   incident and a maintenance take their row at once.
+// - The first look: the row's height is kept in this browser with the window's width, so the picture that stands until the app
+//   draws leaves the room of a row the app will draw with it (firstLook.css, public/auth/hub-first.js).
 // - Announcement bars (NoticeRow, AnnouncementStack, AnnouncementRow): the bars at the top of the shell: platform news the operator posts (an incident, maintenance, good news,
 // a notice), one row each, above the top bar and the sidebar. Data: core/announcements.ts (the summary poll's bars,
 // closing, views); this file draws them.
@@ -63,7 +68,9 @@ import { motionOff } from '@kit/perf';
 import { HGrid } from '@app/HGrid';
 import { Widget } from '@kit/layouts/Layouts';
 import { Band, Notice, type BandTone } from '@kit/states/Band';
+import { openOutside } from '@kit/states/openOutside';
 import { closeToast, showToast } from '@kit/states/Toast';
+import { useGo } from '@kit/nav';
 import { makeT, type Translate, useStrings } from '@kit/strings';
 import permStrings from '@kit/states/strings.en.json';
 import { officialPageSite, useCore, words } from '@core';
@@ -75,6 +82,7 @@ import { focusPage } from './focusPage';
 import { MaintenanceArt } from './MaintenanceArt';
 import { type PageLink, placeUnder, segment, usePageLink, useServingPage } from './pageLinks';
 import { ComputerLoginBand } from './ComputerLogin';
+import { NOTE_MS, keepRow, openingOver, resetLateNotesForTests, takesRow, useLateNotes, useTabInSight } from './lateNotes';
 import { SoftLaunchNotice } from './SoftLaunchNotice';
 import { requestSignOut, useSendsKeptAtSignOut } from './signOut';
 import strings from './strings.en.json';
@@ -491,26 +499,49 @@ const running = new Map<string, { from: number; started: number }>();
 export function resetAnnouncementTimersForTests(): void {
   timeLeft.clear();
   running.clear();
+  rowIds = new Set();
+  resetLateNotesForTests();
 }
 
-/** The tab is in sight. */
-function useTabShown(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      document.addEventListener('visibilitychange', onChange);
-      return () => document.removeEventListener('visibilitychange', onChange);
-    },
-    () => document.visibilityState !== 'hidden',
-    () => true,
-  );
+/** The ids of the bars that stand in the row. */
+let rowIds: ReadonlySet<string> = new Set();
+/** A bar's key among the lines and notes (lateNotes.ts). */
+const lineOf = (a: Announcement): string => `bar:${keyOf(a)}`;
+/** The bars that have a row, the others come as notes: an incident and a maintenance always have one; good news and a notice when
+ *  they were there at the first drawing, or take the place of their own earlier wording. */
+function withRow(bars: readonly Announcement[]): readonly Announcement[] {
+  const out = bars.filter((a) => {
+    if (a.kind === 'incident' || a.kind === 'maintenance' || rowIds.has(a.id)) keepRow(lineOf(a));
+    return takesRow(lineOf(a));
+  });
+  rowIds = new Set(out.map((a) => a.id));
+  return out;
 }
 
-/** What the shell draws now: no bar under maintenance; in focus mode only the incidents nobody may close. */
 const NONE: readonly Announcement[] = Object.freeze([]);
-function useDrawnBars(focus: boolean): readonly Announcement[] {
+/** What the shell draws now, as rows and as notes: nothing under maintenance; in focus mode only the incidents nobody may close. */
+function useDrawnBars(focus: boolean): { rows: readonly Announcement[]; notes: readonly Announcement[] } {
   const bars = useAnnouncements();
   const off = useMaintenance().on;
-  return useMemo(() => (off ? NONE : focus ? bars.filter(pinned) : bars), [bars, off, focus]);
+  const placed = useMemo(() => withRow(bars), [bars]);
+  return useMemo(() => {
+    if (off) return { rows: NONE, notes: NONE };
+    return focus ? { rows: placed.filter(pinned), notes: NONE } : { rows: placed, notes: bars.filter((a) => !placed.includes(a)) };
+  }, [bars, placed, off, focus]);
+}
+
+/** What this browser keeps of the row for the page's first look (public/auth/hub-first.js, firstLook.css): its height, with the
+ *  window width it has it at. Nothing while the row is empty. */
+export const NOTICE_ROOM_KEY = 'hub.v3.notice_room';
+/** The row's height is kept once it has stood this long: closing folds it in steps. */
+export const ROOM_SETTLE_MS = 300;
+function keepRoom(h: number): void {
+  try {
+    if (h > 0) window.localStorage.setItem(NOTICE_ROOM_KEY, JSON.stringify({ w: window.innerWidth, h }));
+    else window.localStorage.removeItem(NOTICE_ROOM_KEY);
+  } catch {
+    /* storage refused: the first look has no room for it */
+  }
 }
 
 /** The notice row holds an incident nobody may close (NoticeRow's data-hub-notice-pinned, in focus mode or out of
@@ -527,23 +558,32 @@ export interface NoticeRowProps {
   hidden?: boolean;
 }
 
-/** The shell's first row: the announcement bars; under them the newer-file band. With no bar up the welcome may show, over the page. Owns
- *  --shell-notice-h. */
+/** The shell's first row: the announcement bars; under them the newer-file band. With no bar live, as a row or a note (a note
+ *  whose time is over counts too), the welcome may show, over the page. Owns --shell-notice-h. */
 export function NoticeRow({ hidden = false }: NoticeRowProps) {
-  const bars = useDrawnBars(hidden);
+  const { rows: bars, notes } = useDrawnBars(hidden);
   const [el, setEl] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     if (!el) return;
     const root = document.documentElement;
-    const put = () => root.style.setProperty('--shell-notice-h', `${el.getBoundingClientRect().height}px`);
+    let settle = 0;
+    const put = () => {
+      const { height } = el.getBoundingClientRect();
+      root.style.setProperty('--shell-notice-h', `${height}px`);
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => keepRoom(height), ROOM_SETTLE_MS);
+    };
     put();
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(put) : null;
     ro?.observe(el);
     return () => {
       ro?.disconnect();
+      window.clearTimeout(settle);
       root.style.removeProperty('--shell-notice-h');
     };
   }, [el]);
+  // The lines known at this first drawing stand in the row; one that comes after it is late (lateNotes.ts).
+  useEffect(openingOver, []);
   const shows = bars.length > 0;
   // Under maintenance its panel is the one message: no bar, and no soft-launch band (it would count as seen unseen).
   const off = useMaintenance().on;
@@ -558,12 +598,55 @@ export function NoticeRow({ hidden = false }: NoticeRowProps) {
   const soft = !off && (settled || graceOver);
   return (
     <div ref={setEl} className={s.annRow} data-hub-notice-row="" data-hub-notice-pinned={shows && bars.some(pinned) ? '' : undefined}>
-      {shows ? <AnnouncementStack bars={bars} /> : soft ? <SoftLaunchNotice hidden={hidden} /> : null}
+      {shows ? <AnnouncementStack bars={bars} /> : soft && notes.length === 0 ? <SoftLaunchNotice hidden={hidden} /> : null}
+      <AnnouncementNotes bars={notes} />
       {!off && !hidden && <FileOfferBand />}
       {!off && !hidden && <ComputerLoginBand />}
       <ArrivalSay bars={bars} />
     </div>
   );
+}
+
+/** A bar's link, at most one: an allowed web address (opens in a new tab), or a Hub page this load serves; a page it does not serve has
+ *  no link (the words stay). */
+function linkOf(t: T, bar: Announcement, servingPage: ReturnType<typeof useServingPage>): { href: string; web: boolean; label: string } | null {
+  const web = bar.link?.kind === 'web' ? bar.link.href : null;
+  const page = bar.link?.kind === 'hub' ? servingPage(bar.link.path) : null;
+  const href = web ?? (page && bar.link?.kind === 'hub' ? placeUnder(page, bar.link.path) : null);
+  if (href === null) return null;
+  // A link with no words of its own: one of Hoody's official pages is named by its site ("Hoody on X"), any other
+  // reads "Learn more".
+  const official = web ? officialPageSite(web) : null;
+  return { href, web: web !== null, label: bar.linkLabel ?? (official ? t('announce.officialPage', { site: official }) : t('announce.learnMore')) };
+}
+
+/** Good news and notices that came once the page stood, one after the other, with the row's own words: its label, the sentence, its link
+ *  as the button. Closing one closes the bar for good, as in the row; the others have their row the next time the page is loaded. */
+function AnnouncementNotes({ bars }: { bars: readonly Announcement[] }) {
+  const t = useStrings(strings);
+  const go = useGo();
+  const servingPage = useServingPage();
+  useLateNotes(
+    bars.map((bar) => ({
+      key: lineOf(bar),
+      show: () => {
+        const link = linkOf(t, bar, servingPage);
+        announcementShown(bar);
+        return showToast(
+          {
+            tone: bar.kind === 'good_news' ? 'ok' : 'info',
+            title: t(`announce.kind.${bar.kind}`),
+            // The operator's sentence keeps its own direction (the row's dir="auto").
+            body: `\u2068${bar.text}\u2069`,
+            ...(link ? { action: { label: link.label, onAction: () => void (link.web ? openOutside(link.href) : go(link.href)), from: 'any' as const }, stays: true } : {}),
+            onDismiss: () => void closeAnnouncement(bar, 'manual'),
+          },
+          NOTE_MS,
+        );
+      },
+    })),
+  );
+  return null;
 }
 
 /** The newer file this standalone Hub's Hoody offers, as a band in the notice row (in flow; the kit Band wraps on a
@@ -699,7 +782,7 @@ export function AnnouncementRow({ bar, id, concealed = false, toggle, moveFocus 
   const [leaving, setLeaving] = useState<CloseReason | null>(null);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const tabShown = useTabShown();
+  const tabShown = useTabInSight();
   const still = motionOff();
   const key = keyOf(bar);
 
@@ -784,15 +867,7 @@ export function AnnouncementRow({ bar, id, concealed = false, toggle, moveFocus 
     setFocused(to instanceof Node && e.currentTarget.contains(to));
   };
 
-  // At most one link: an allowed web address (opens in a new tab), or a Hub page this load serves; a page it does not
-  // serve has no link (the words stay).
-  const web = bar.link?.kind === 'web' ? bar.link.href : null;
-  const page = bar.link?.kind === 'hub' ? servingPage(bar.link.path) : null;
-  const href = web ?? (page && bar.link?.kind === 'hub' ? placeUnder(page, bar.link.path) : null);
-  // A link with no words of its own: one of Hoody's official pages is named by its site ("Hoody on X"), any other
-  // reads "Learn more".
-  const official = web ? officialPageSite(web) : null;
-  const linkLabel = bar.linkLabel ?? (official ? t('announce.officialPage', { site: official }) : t('announce.learnMore'));
+  const link = linkOf(t, bar, servingPage);
   const countdown = total !== null && still ? <span className={s.annCountdown}>{t('announce.closesIn', { count: Math.max(1, Math.ceil(left / 1000)) })}</span> : null;
   // Where the line starts when it is drawn (shown again after "Show fewer", or a new total): the time left now.
   const run = running.get(key);
@@ -843,11 +918,11 @@ export function AnnouncementRow({ bar, id, concealed = false, toggle, moveFocus 
           </span>
           {/* The gap before the link is a space in the page's own direction (an en space, about the kit's small gap): a
               margin on the words' span (dir auto) put it on the far side when the words' direction is not the page's. */}
-          {href !== null && (
+          {link !== null && (
             <>
               {'\u2002'}
-              <Link href={href} variant="nav" iconEnd={web !== null ? 'external' : 'arrow-right'}>
-                {linkLabel}
+              <Link href={link.href} variant="nav" iconEnd={link.web ? 'external' : 'arrow-right'}>
+                {link.label}
               </Link>
             </>
           )}

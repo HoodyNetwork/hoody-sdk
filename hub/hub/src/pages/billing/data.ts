@@ -78,8 +78,9 @@ export function billingTermProves(identity: unknown, answers: readonly (readonly
   return tm.nextTermMonths === sent || (tm.termMonths === sent && tm.nextTermMonths === null) ? 'applied' : undefined;
 }
 /** A plan as the page reads it: its billing terms parsed at the boundary (shortest first; malformed and contradictory
- *  entries dropped), the raw list left behind. Anything that is not an object stays as it was (validPlan drops it). */
-export function withPlanTerms(p: unknown): unknown {
+ *  entries dropped), the raw list left behind. Anything that is not an object stays as it was (validPlan drops it).
+ *  `byKey`: signed in with an access key, which is told a reduced price but never that a code makes it. */
+export function withPlanTerms(p: unknown, byKey = false): unknown {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return p;
   const { billing_terms: raw, sale, ...rest } = p as Record<string, unknown>;
   return {
@@ -87,6 +88,7 @@ export function withPlanTerms(p: unknown): unknown {
     terms: commerceRules.parsePlanBillingTerms(raw),
     // The account's reduced price on this plan. Kept as null too: an answer that has the field knows discount codes.
     ...(sale !== undefined ? { sale: commerceRules.parsePlanSale(p) } : {}),
+    ...(byKey ? { saleUnclear: true } : {}),
   };
 }
 /** A subscription as the page reads it: its term, next term and renewal parsed at the boundary (null: unreadable), the
@@ -137,7 +139,8 @@ const source = coreSource(
         input: () => ({ query: { locale: locale() } }),
         select: (r) => {
           const d = rec(rec(r).data);
-          return Array.isArray(d.plans) ? d.plans.map(withPlanTerms) : [];
+          const byKey = capture().page?.kind === 'token';
+          return Array.isArray(d.plans) ? d.plans.map((p) => withPlanTerms(p, byKey)) : [];
         },
       },
       // The account's own discount codes, from the same answer: read only when the person asks about a code.
@@ -467,7 +470,7 @@ const useListingFx = (kind?: 'rent' | 'reserve' | null, id?: string | null): Asy
 
 /** Where a verified top-up continues: the purchase it interrupted. null: nothing waits (live: core's readBuyResume / marketResume). */
 /** `pay.sub` is the subscription's whole id (core's resume record), which the link carries. */
-export type Resume = { kind: 'buy'; plan: string } | { kind: 'pay'; sub: string } | { kind: 'domain'; path: string; title: string } | { kind: 'market'; offer?: boolean; item?: string; days?: number } | null;
+export type Resume = { kind: 'buy'; plan: string; version?: string; title?: string; term?: number; region?: string } | { kind: 'pay'; sub: string } | { kind: 'upgrade'; sub: string; plan: string; version?: string; title?: string } | { kind: 'domain'; path: string; title: string } | { kind: 'market'; offer?: boolean; item?: string; days?: number } | null;
 const useResumeFx = () => source.useQuery<Resume>('resume');
 
 /** The AI usage read's refusals in words (403 and 429; the fixture's bad_request stands for 429): core's rule, shared with the Servers cards. */
@@ -1094,6 +1097,8 @@ export type TopUpResult =
       ok: false;
       word: Word;
       unknown: boolean;
+      /** Unknown because of an earlier payment or another window's: this press asked for none itself. */
+      elsewhere?: true;
       rekey: boolean;
       resolved?: boolean;
       key?: string;
@@ -1430,9 +1435,13 @@ export function usePaymentReturnLive(): Async<ReturnState | null> {
   }, []);
 }
 
-// Moves on when a purchase went through and its note was cleared (endResume): a band that read the note before reads
-// again, so it never offers to continue a purchase that is done.
+// Moves on when a note is written, changed or cleared (resumeChanged): a band that read the note before reads again, so it
+// never offers to continue a purchase that is done or that a newer one replaced.
 let resumeEnds = 0;
+const resumeChanged = (): void => {
+  resumeEnds += 1;
+  resumeSubs.forEach((l) => l());
+};
 const resumeSubs = new Set<() => void>();
 const onResumeEnd = (l: () => void): (() => void) => {
   resumeSubs.add(l);
@@ -1443,9 +1452,11 @@ const resumeEndsNow = (): number => resumeEnds;
 export function useResumeLive(): Async<Resume> {
   const ends = useSyncExternalStore(onResumeEnd, resumeEndsNow, resumeEndsNow);
   return useAsync(async (): Promise<Resume> => {
-    const b = commerce.readBuyResume() as { plan?: string; pay?: string; domain?: string; title?: string } | null;
-    if (b && typeof b.plan === 'string') return { kind: 'buy', plan: b.plan };
+    const b = commerce.readBuyResume() as { plan?: string; version?: string; term_months?: number; region?: string; pay?: string; upgrade?: string; to?: string; domain?: string; title?: string } | null;
+    const version = b?.version ? { version: b.version } : {};
+    if (b && typeof b.plan === 'string') return { kind: 'buy', plan: b.plan, ...version, title: b.title ?? '', ...(b.term_months ? { term: b.term_months } : {}), ...(b.region ? { region: b.region } : {}) };
     if (b && typeof b.pay === 'string') return { kind: 'pay', sub: b.pay };
+    if (b && typeof b.upgrade === 'string' && typeof b.to === 'string') return { kind: 'upgrade', sub: b.upgrade, plan: b.to, ...version, title: b.title ?? '' };
     if (b && typeof b.domain === 'string') return { kind: 'domain', path: b.domain, title: b.title ?? '' };
     const m = commerce.marketResume();
     if (!m) return null;
@@ -1584,7 +1595,9 @@ export function useTopUpLive(): TopUpApi {
     // Storage could not keep the top-up's hold: nothing was sent, in the same words as a reserve's or a rent's
     // storage refusal (buy.storeErr), so the user learns storage is the cause.
     if (r.reason === 'storageFailed') return { ok: false, word: { k: 'buy.storeErr' }, unknown: false, rekey: false };
-    if (r.reason === 'pending' || r.reason === 'busy') return fail(r.error, true);
+    // Only a request of this press that went out and was not answered is `asked`. `busy`, a machine still on an earlier payment,
+    // and a repeat that was refused or never left asked for nothing: the earlier payment alone is open.
+    if (r.reason === 'pending' || r.reason === 'busy') return { ...fail(r.error, true), ...(r.reason === 'pending' && r.asked ? {} : { elsewhere: true as const }) } as TopUpResult;
     return fail(r.reason === 'failed' ? r.error : { notSent: true });
   }, []);
   const submit = useCallback<TopUpApi['submit']>(
@@ -2450,42 +2463,65 @@ export const useTopUp = __HUB_FIXTURES__ ? useTopUpFx : useTopUpLive;
  * The location a purchase of this plan family had chosen when it left for Add funds (core's resume record of the
  * account shown), as a code. Only a wish: the drawer offers it again only when the plan's fresh list has room there.
  */
-export function resumeRegion(familyId: string | null | undefined): string | null {
-  if (__HUB_FIXTURES__ || !familyId) return null;
-  const b = commerce.readBuyResume() as { plan?: string; region?: string } | null;
-  return b && b.plan === familyId && typeof b.region === 'string' ? b.region : null;
+export function resumeRegion(familyId: string | null | undefined, others: readonly string[] = []): string | null {
+  const b = waitingBuy(familyId, others);
+  return b && !b.region_taken && typeof b.region === 'string' ? b.region : null;
 }
-/** That location was offered again, or found gone: asked once per trip to Add funds. */
-export function forgetResumeRegion(): void {
-  if (!__HUB_FIXTURES__) commerce.forgetBuyResumeRegion();
+/** The plan that waits, when it is this family's. `others`: the family's other versions on sale; a note for one of those is
+ *  another purchase's, and no window of this version reads or changes it. */
+function waitingBuy(familyId: string | null | undefined, others: readonly string[]) {
+  if (__HUB_FIXTURES__ || !familyId) return null;
+  const b = commerce.readBuyResume() as { plan?: string; version?: string; region?: string; region_taken?: boolean; term_months?: number; term_taken?: boolean } | null;
+  return b && b.plan === familyId && !(b.version && others.includes(b.version)) ? b : null;
+}
+/** That location was offered again: asked once per trip to Add funds. The notice after the payment goes on leading to it. */
+export function takeResumeRegion(familyId: string | null | undefined, others: readonly string[] = []): void {
+  if (waitingBuy(familyId, others)) commerce.takeBuyResumeRegion();
+}
+/** That location was found gone, or the person chose another one: it is dropped. Another purchase's location stays. */
+export function forgetResumeRegion(familyId: string | null | undefined, others: readonly string[] = []): void {
+  if (!waitingBuy(familyId, others)) return;
+  commerce.forgetBuyResumeRegion();
+  resumeChanged();
 }
 /** The billing term (months, over 1) a purchase of this plan family had chosen when it left for Add funds; null: none
  *  (monthly). Only a wish: the drawer offers it again only while the plan still sells it. */
-export function resumeTerm(familyId: string | null | undefined): number | null {
-  if (__HUB_FIXTURES__ || !familyId) return null;
-  const b = commerce.readBuyResume() as { plan?: string; term_months?: number } | null;
-  return b && b.plan === familyId && commerceRules.termMonths(b.term_months) && b.term_months > 1 ? b.term_months : null;
+export function resumeTerm(familyId: string | null | undefined, others: readonly string[] = []): number | null {
+  const b = waitingBuy(familyId, others);
+  return b && !b.term_taken && commerceRules.termMonths(b.term_months) && b.term_months > 1 ? b.term_months : null;
 }
-/** That term was offered again, or found gone: asked once per trip to Add funds. */
-export function forgetResumeTerm(): void {
-  if (!__HUB_FIXTURES__) commerce.forgetBuyResumeTerm();
+/** That term was offered again: asked once per trip to Add funds. The notice after the payment goes on naming it. */
+export function takeResumeTerm(familyId: string | null | undefined, others: readonly string[] = []): void {
+  if (waitingBuy(familyId, others)) commerce.takeBuyResumeTerm();
+}
+/** That term was found gone, or the person chose another one: it is dropped. Another purchase's term stays. */
+export function forgetResumeTerm(familyId: string | null | undefined, others: readonly string[] = []): void {
+  if (!waitingBuy(familyId, others)) return;
+  commerce.forgetBuyResumeTerm();
+  resumeChanged();
 }
 
-export function markResume(kind: CheckoutKind, target: CheckoutTarget | null, title: string): void {
-  if (__HUB_FIXTURES__ || !target) return;
+/** Written at the press that asks for the payment, so a reload before its answer keeps it. What it returns puts the purchase that
+ *  waited before back: for a payment that was refused, or that another window was already sending. */
+export function markResume(kind: CheckoutKind, target: CheckoutTarget | null, title: string): () => void {
+  if (__HUB_FIXTURES__ || !target) return () => undefined;
   const own = commerce.shownOwner(capture());
-  if (kind === 'buy' && target.familyId) commerce.writeBuyResume(own, target.familyId, title, target.region ?? null, target.termMonths ?? null);
-  else if (kind === 'pay' && target.subId) commerce.writePayResume(own, { id: target.subId }, { title, name: target.server });
-  else if (kind === 'rent' || kind === 'reserve')
-    commerce.setMarketResume({ kind: kind === 'rent' ? 'stock' : 'offer', id: target.item }, String(target.days ?? ''));
+  const undo = commerce.tryResume(() => {
+    if (kind === 'rent' || kind === 'reserve')
+      commerce.setMarketResume(own, { kind: kind === 'rent' ? 'stock' : 'offer', id: target.item }, String(target.days ?? ''));
+    else if (kind === 'buy' && target.familyId) commerce.writeBuyResume(own, target.familyId, title, target.region ?? null, target.termMonths ?? null, target.item);
+    else if (kind === 'pay' && target.subId) commerce.writePayResume(own, { id: target.subId }, { title, name: target.server });
+    else if (kind === 'upgrade' && target.subId && target.familyId) commerce.writeUpgradeResume(own, target.subId, target.familyId, title, target.item);
+  });
+  resumeChanged();
+  return () => { undo(); resumeChanged(); };
 }
 /** That purchase went through: nothing is left to continue after Add funds. */
 export function endResume(kind: CheckoutKind, target: Pick<CheckoutTarget, 'item' | 'subId' | 'familyId'> | null | undefined): void {
-  const id = kind === 'buy' ? target?.familyId : kind === 'pay' ? target?.subId : target?.item;
-  if (!id || kind === 'upgrade') return;
+  const id = kind === 'buy' ? target?.familyId : kind === 'pay' || kind === 'upgrade' ? target?.subId : target?.item;
+  if (!id) return;
   commerce.clearResumeOf(kind, id);
-  resumeEnds += 1;
-  resumeSubs.forEach((l) => l());
+  resumeChanged();
 }
 
 /** A purchase of this listing is still unconfirmed in core (a rent marker or a kept reservation). */

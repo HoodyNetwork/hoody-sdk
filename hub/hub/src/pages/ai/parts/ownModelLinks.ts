@@ -27,6 +27,14 @@ export function ownModelLinks(blocks: readonly ConvBlock[], modelHref: string, s
       const to = own(link);
       return to ? { ...rest, link: to } : rest;
     }
+    if (b.k === 'line' && b.ways) {
+      // A refusal's ways: the model on this chat, the provider's own page, and a key or a sign-in where the way names the chat's own
+      // computer (its press shows that one first). Another Hub page acts on the top bar's computer.
+      changed = true;
+      const { ways, ...rest } = b;
+      const mine = ways.flatMap((w) => (w.model ? (modelHref ? [{ ...w, href: modelHref }] : []) : w.on || !w.href.startsWith('/') ? [w] : []));
+      return mine.length ? { ...rest, ways: mine } : rest;
+    }
     if (b.k === 'reply' && b.explanation?.link && b.explanation.link.href === links.list) {
       changed = true;
       const { link, ...words } = b.explanation;

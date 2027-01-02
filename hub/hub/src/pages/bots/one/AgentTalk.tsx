@@ -194,9 +194,10 @@ export function AgentTalk(p: AgentTalkProps) {
     can: { folder: MAY, changes: MAY, switchModel: MAY }, edits: snap.edits ?? [], ...(snap.editsMore ? { editsMore: snap.editsMore } : {}),
   };
   const side = wide && !detailsOpen;
-  // A question is joined to the message box: nothing comes between them, so the row stands over the messages then.
-  const updateRow = update && !detailsOpen && !side ? <div className={s.updateRow}><UpdateRow update={update} /></div> : null;
+  // A question is joined to the message box: nothing comes between them, so the row stands over the messages then. On a phone the two
+  // leave the messages hardly any room, so the row is one line.
   const asksNow = snap.gates.length > 0;
+  const updateRow = update && !detailsOpen && !side ? <div className={s.updateRow}><UpdateRow update={update} short={small && asksNow} /></div> : null;
   return (
     <div
       data-file-zone="" ref={sizeRef} data-chat-room="" className={`${s.desk} ${look.chat} ${CHAT_GROUND} ${small ? slim.chat : ''}`} data-size={size} data-narrow={small || undefined} data-side={small ? undefined : detailsOpen ? (fills ? 'full' : 'details') : side ? 'about' : undefined} style={{ '--side-w': `${panel.width}px` } as CSSProperties}

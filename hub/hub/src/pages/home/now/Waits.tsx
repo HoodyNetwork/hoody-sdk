@@ -1,6 +1,6 @@
 // What waits for the person, each thing once and by its name, with the one press that settles it. A line that comes or goes under the hand
 // does not put another one's button there, and the focus of a line that was settled goes to the next one.
-import { Button, ComputerLink, LinkButton, PixelSign, Skeleton, SR_ONLY, useShellData, useStringParts, useStrings, type PixelSignName } from '@kit';
+import { Button, ComputerLink, ComputerWait, LinkButton, PixelSign, Skeleton, SR_ONLY, useShellData, useStringParts, useStrings, type PixelSignName } from '@kit';
 import { hostEnv } from '@core';
 import { Face } from '@kit/chat/Face';
 import { ComputerSign } from '@kit/data/ComputerSign';
@@ -12,6 +12,7 @@ import { contextState, noticeItem, survivorAfter, whoItem, type NeedItem, type N
 import { QuietRows } from '../parts/contributions';
 import { visibleHeaderControl } from '../parts/focus';
 import { useNeedAction, useNeedNote, useNeedSentence, useNeedsTitle } from '../parts/needsWords';
+import { stillAsked, useVersionItems, type VersionItem } from '../parts/useVersions';
 import { Later, useVersionRestart, VersionsEnd } from '../parts/VersionEnd';
 import homeStrings from '../strings.en.json';
 import type { Facts, Talk } from './facts';
@@ -65,7 +66,7 @@ export const countOf = (waits: readonly Wait[]): number => waits.reduce((n, w) =
 export function Spoken({ items }: { items: readonly NeedItem[] }) {
   const sentence = useNeedSentence();
   const note = useNeedNote();
-  const said = items.map((i) => (i.who || i.key.startsWith('due') ? `${sentence(i)}: ${note(i)}` : sentence(i)));
+  const said = items.map(stillAsked).filter((i) => i !== null).map((i) =>(i.who || i.key.startsWith('due') ? `${sentence(i)}: ${note(i)}` : sentence(i)));
   return <span className={SR_ONLY} role="status" aria-live="polite">{said.map((x) => (/[.!?]$/.test(x) ? x : `${x}.`)).join(' ')}</span>;
 }
 
@@ -140,17 +141,21 @@ const signOf = (item: NeedItem): PixelSignName =>
 const bare = (x: string): string => x.trim().replace(/[.!?。]$/, '').toLocaleLowerCase();
 
 function WaitLine(p: { wait: Wait; ov: Pick<Overview, 'computers'>; open: boolean; onOpen: () => void }) {
-  const [one, two] = p.wait.item.versions ?? [];
-  // By its computer: the restart that was pressed belongs to one of them.
-  return !one ? <AskLine {...p} /> : two ? <VersionsLine item={p.wait.item} of={p.wait.item.versions!} /> : <VersionLine key={one.id} item={p.wait.item} of={one} />;
+  return p.wait.item.versions?.length ? <VersionLines item={p.wait.item} /> : <AskLine {...p} />;
 }
 
-/** A new version for one computer: Restart asks first, and while it goes on the grey line says how far it is. */
+/** By its computer: the restart that was pressed belongs to one of them. */
+function VersionLines({ item }: { item: NeedItem }) {
+  return <>{useVersionItems(item).map((x) => x.several ?<VersionsLine key="several" item={x} of={x.versions!} /> : <VersionLine key={x.versions![0]!.id} item={x} of={x.versions![0]!} />)}</>;
+}
+
+/** A new version for one computer: Restart asks first, and once it is pressed the computer at work takes the line's place. */
 function VersionLine({ item, of }: { item: NeedItem; of: NewVersion }) {
   const { computers } = useShellData();
   const says = useVersionRestart(of);
   const name = useNeedSentence()(item), note = useNeedNote()(item);
-  const line = says.at === 'ask' ? note : says.at === 'working' ? says.before ?? says.title : says.line;
+  if (says.wait) return <li className={s.waiting} data-need={item.key}><ComputerWait form="line" name={of.name} wait={says.wait} action={says.wayOut} /></li>;
+  const line = says.at === 'ask' ? note : says.line;
   return (
     <Line
       need={item.key} tone="waits" name={name} title={name} says={line} ours whole tip={line ?? undefined}
@@ -161,13 +166,13 @@ function VersionLine({ item, of }: { item: NeedItem; of: NewVersion }) {
 }
 
 /** For several: which of them restart is ticked in the window of the Computers page. */
-function VersionsLine({ item, of }: { item: NeedItem; of: readonly NewVersion[] }) {
+function VersionsLine({ item, of }: { item: VersionItem; of: readonly NewVersion[] }) {
   const name = useNeedSentence()(item), note = useNeedNote()(item);
   return (
     <Line
       need={item.key} tone="waits" name={name} title={name} says={note} ours whole tip={note}
       mark={<Tile><PixelSign name={signOf(item)} size={22} /></Tile>}
-      end={<span className={s.two}><VersionsEnd of={of} name={name} /></span>}
+      end={<span className={s.two}><VersionsEnd of={of} name={name} next={item.next} /></span>}
     />
   );
 }

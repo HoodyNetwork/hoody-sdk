@@ -1,7 +1,7 @@
 // The Settings tab: the script's magic comments (on or off, schedule, key and the rest, from the computer's own field list), its secret
 // values, and its deletion. Every change names what it does before it is sent; a delete asks to confirm.
 import { aliasLock, capture, heldChanges, refreshFresh, sendingChanges, sourceReads, useChangesVersion, type Ctx } from '@core';
-import { Button, ConfirmDialog, EmptyState, ErrorState, Notice, RestartLine, SecretInput, SettingGroup, SettingRow, SettingsForm, Skeleton, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
+import { Button, ConfirmDialog, EmptyState, ErrorState, LeaveGuard, Notice,RestartLine, SecretInput, SettingGroup, SettingRow, SettingsForm, Skeleton, Stack, SubSection, TextField, Why, showToast, useStrings, type FaqItem, type SettingRowProps } from '@kit';
 import { useEffect, useRef, useState } from 'react';
 import { useAliasCreate, useAliasHeldElsewhere, useAliasRemove, useAliasState, useEnv, useEnvUpdate, useFile, useRemove, useRemoveManaged, useResolve, useScriptsTarget, useTests, useTestsDelete } from '../data';
 import { envLockVars } from './envlock.pure';
@@ -22,7 +22,7 @@ const rand = (n: number): Uint8Array => crypto.getRandomValues(new Uint8Array(n)
 
 /** `askDelete`: a count of asks to open the delete confirmation (the header menu's Delete, a list row's); `onAsked` tells the owner it was seen. */
 /** `secretsFaq` and `settingsFaq`: the page's answers; each link shows only when its answer is given (the page gives them). */
-export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, onAsked, secretsFaq, settingsFaq, focusSchedule = 0, onScheduleFocused }: { item: ScriptItem; comp: CompScripts; onChanged: () => unknown; onDeleted: () => void; askDelete?: number; onAsked?: () => void; secretsFaq?: FaqItem; settingsFaq?: FaqItem; focusSchedule?: number; onScheduleFocused?: () => void }) {
+export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, onAsked, secretsFaq, settingsFaq, focusSchedule = 0, onScheduleFocused, onUnsaved, moved = false }: { item: ScriptItem; /** The script is no longer at this place: a value saved here would stay behind, in a file of its old name. */ moved?: boolean;comp: CompScripts; onChanged: () => unknown; onDeleted: () => void; /** Told whether something chosen or typed here is not saved (keep it the same function between renders). */ onUnsaved?: (on: boolean) => void; askDelete?: number; onAsked?: () => void; secretsFaq?: FaqItem; settingsFaq?: FaqItem; focusSchedule?: number; onScheduleFocused?: () => void }) {
   const t = useStrings(strings);
   const file = useFile(item.id);
   const env = useEnv(item.id, !!comp.caps?.env);
@@ -211,6 +211,10 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
 
   useEffect(() => () => setEnvValue(''), []);
 
+  const [settingOpen, setSettingOpen] = useState(false);
+  const notSaved = settingOpen || envName.trim() !== '' || envValue !== '';
+  useEffect(() => { onUnsaved?.(notSaved); return () => onUnsaved?.(false); }, [onUnsaved, notSaved]);
+
   const canWrite = !!comp.caps?.revisions && comp.instances !== null;
   const block = deleteBlock(item, comp.caps, comp.agent.guardedDelete, comp.aliasesRead !== false);
   // The one predicate of Delete: the button, and a request from a menu, ask it. A refused request lands here, where the reason is shown beside the button.
@@ -247,7 +251,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
   // The reveal row's Save: it resolves once the value is saved (the editor closes) and rejects otherwise, so the editor stays
   // open with its name (the value is cleared after every answer: it is never kept in the page).
   const saveSecret = async (): Promise<void> => {
-    if (!envName.trim() || !envNameOk(envName.trim()) || !envValue || !baseOk) throw new Error('not ready');
+    if (moved || !envName.trim() ||!envNameOk(envName.trim()) || !envValue || !baseOk) throw new Error('not ready');
     const opId = newOpId(rand);
     const value = envValue;
     const sent = { compId: comp.id, path: item.path, scope: 'script', set: { [envName.trim()]: value }, ifRevision: env.data?.files.find((f) => f.scope === 'script')?.revision ?? null, opId };
@@ -374,7 +378,7 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
     ? {
         label: t('secrets.add'),
         saveLabel: t('secrets.save'),
-        canSave: !!envName.trim() && envNameOk(envName.trim()) && !!envValue && !secrets.locked,
+        canSave: !moved && !!envName.trim() && envNameOk(envName.trim()) && !!envValue && !secrets.locked,
         onSave: saveSecret,
         onCancel: () => { setEnvName(''); setEnvValue(''); },
         editor: (
@@ -390,8 +394,9 @@ export function SettingsTab({ item, comp, onChanged, onDeleted, askDelete = 0, o
   return (
     <Stack gap={4}>
       {roText ? <Notice>{roText}</Notice> : null}
+      <LeaveGuard active={moved && (envName.trim() !== '' || envValue !== '')} params={['tab', 'sel']} />
 
-      <MagicPanel key={`${comp.id}\u0000${itemKey(item)}`} item={item} comp={comp} editable={canWrite && !item.managed} onChanged={onChanged} faq={settingsFaq} focusSchedule={focusSchedule} onScheduleFocused={onScheduleFocused} />
+      <MagicPanel key={`${comp.id}\u0000${itemKey(item)}`} item={item} comp={comp} editable={canWrite && !item.managed} onChanged={onChanged} faq={settingsFaq} focusSchedule={focusSchedule} onScheduleFocused={onScheduleFocused} onUnsaved={setSettingOpen} />
 
       <SubSection title={t('secrets.title')} description={t('secrets.body')} state={{ kind: 'ready' }}>
         <Stack gap={3}>

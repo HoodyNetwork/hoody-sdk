@@ -328,6 +328,9 @@
    ],
    "type": "string"
   },
+  "stream_answers": {
+   "type": "boolean"
+  },
   "typing": {
    "type": "boolean"
   },
@@ -372,6 +375,7 @@
   "wake_replies",
   "mirror_other_doors",
   "typing",
+  "stream_answers",
   "reply_style",
   "format",
   "parse_mode",
@@ -487,6 +491,7 @@
   "reply_style",
   "show_sender_name",
   "split_at",
+  "stream_answers",
   "typing",
   "unpaired_reply",
   "wake_replies"

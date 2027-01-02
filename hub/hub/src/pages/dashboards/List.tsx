@@ -44,11 +44,12 @@ export function List({ list, failed, again }: { list: readonly DashboardRow[] | 
   const account = usePageLink('account');
   // Dashboards are made where themes are: Settings, Theme, "Make with AI", which opens at once.
   const ask = account ? () => (account.kind === 'hub' ? go(accountLinks.makeTheme) : followPageLink(account, go)) : undefined;
+  const themes = account ? () => (account.kind === 'hub' ? go(accountLinks.theme) : followPageLink(account, go)) : undefined;
   const make = ask ? <Button variant="primary" icon="plus" onPress={ask}>{t('list.new')}</Button> : undefined;
   const empty = list?.length === 0;
   return (
     <LookPage>
-      <PageLead title={t('title')} why={t('subtitle')} sign="pulse" {...(make && !empty && list ? { action: make, more: <Button chip={false} onPress={() => go(`${accountLinks.account}?section=theme`)}>{t('list.manage')}</Button> } : {})} />
+      <PageLead title={t('title')} why={t('subtitle')} sign="pulse" {...(make && themes && !empty && list ? { action: make, more: <Button chip={false} onPress={themes}>{t('list.manage')}</Button> } : {})} />
       {list === null ? (failed ? <ErrorState title={t('list.failed')} error={undefined} onRetry={again} /> : <Skeleton variant="cards" />) : empty ? (
         <Area title={t('list.label')} flush><EmptyScene scene="board" title={t('empty.title')} why={t('empty.body')} {...(make ? { action: make } : {})} /></Area>
       ) : <ul className={s.cards} aria-label={t('list.label')}>{list.map((d) => <Card key={d.id} row={d} />)}</ul>}

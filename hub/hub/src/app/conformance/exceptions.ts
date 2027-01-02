@@ -248,6 +248,7 @@ export const NON_VISUAL_KIT_EXPORTS: readonly string[] = [
   'TurnRun', // runs one typed "/" ask through the chat's turn menu items once; it draws nothing
   'Handoff', // on the web it is the part it wraps (its children); its own drawing is the terminal stand-in (states/Handoff.term.tsx)
   'PageBlock', // on the web it is its children (the page's CSS sets the gap); the terminal adds one blank row under them (layouts/PageBlock.term.tsx)
+  'PinnedBar', // holds what it wraps at the top of the box that scrolls, on that box's own ground; it draws only its children (pages/files/view.spec.ts)
   'GateAllowAll', // a context: the host's "allow everything" ask that GateCard offers when set; it draws nothing
   'GateComputer', // a context: the computer that GateCard names in its heading when set; it draws nothing
   'GateAsker', // a context: who asks on the card below it (a Bot's task), which GateCard names in its heading when set; it draws nothing

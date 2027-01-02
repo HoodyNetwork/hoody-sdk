@@ -63,9 +63,8 @@ function kitTime(v: unknown): number | null {
 }
 
 /** Since the program of this day a move takes the script's `.env`, documents and saved tests along. An older one answers the same
- *  request and leaves them behind, so a renamed script ran without its secret values. Its features name no such thing: `built` does.
- *  Rename is switched off for every program: no `built` reaches this. */
-const MOVES_WHOLE = Number.POSITIVE_INFINITY;
+ *  request and leaves them behind, so a renamed script ran without its secret values. Its features name no such thing: `built` does. */
+const MOVES_WHOLE = Date.parse('2026-12-24T00:00:00Z');
 
 /** health: the kit's GET health answer. features[] names what this kit can do; anything else has none of them. */
 export function caps(health: unknown): Caps {

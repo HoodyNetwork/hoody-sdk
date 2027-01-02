@@ -8,7 +8,7 @@
   "chat.stops": "Programs that use this key can no longer read the whole conversation, start or stop work, answer the Bot's questions or deny approvals. This can take a minute. Work that has already started goes on, and messages already sent are still handled.",
   "chat.agentOld": "This computer's agent needs an update before a key can be limited to chat. Until then the key is refused.",
   "chat.made": "This key can only chat. You can change that under Edit.",
-  "opens": "Full access: whoever holds this key can use your computer as you do, your files and your sign-in included.",
+  "opens": "Full access: whoever holds this key can use your computer as you do, your files and your sign-in included. Everyone with a key shares one conversation with this Bot, yours included: each can read what the others write.",
   "full": "Full access",
   "full.line": "Reads the whole conversation, yours included, and sees your tasks. Can have the Bot run commands and change files on your computer, often without asking you.",
   "full.work": "Can have the Bot start and stop work and can answer its questions.",

@@ -1,5 +1,6 @@
 {
   "new": "Yeni rapor",
+  "message": "Yeni mesaj",
   "failed": "Çalıştırma başarısız",
   "title": "Botlarınızdan yeni haberler",
   "one": "Yeni rapor var: {{name}}.",

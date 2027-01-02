@@ -547,7 +547,7 @@
   "sshd.turnOff": "キーを削除してSSHをオフにする",
   "sshd.turnOffBody": "1分ほどで{{name}}へのSSHが停止し、現在開いている接続は閉じます。「アクセス」にあるキー不要の接続方法は引き続き使えます。",
   "sshd.remove": "キーを削除…",
-  "sshd.removeBody": "キーを追加するまで、{{name}}にSSHで接続できなくなります。",
+  "sshd.removeBody": "キーを追加するまで、{{name}}にSSHで接続できなくなります。古いキーが使えなくなるまで約1分、場合によってはそれ以上かかります。",
   "sshd.removeGo": "キーを削除",
   "sshd.removeHelp": "別のキーを追加するまで、SSHでサインインできなくなります。",
   "sshd.removeTitle": "SSHキーを削除しますか？",

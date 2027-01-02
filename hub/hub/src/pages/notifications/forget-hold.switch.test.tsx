@@ -10,7 +10,7 @@ import { inboxTestkit } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
-const { firstRowIds, pressRead } = inboxTestkit(kitStrings);
+const { firstRowIds, openNotice: detail, pressRead } = inboxTestkit(kitStrings);
 
 // Every Forget answers "nothing was dismissed" (its hold was already gone), so the line is what is under test.
 vi.mock('./data', async (orig) => {
@@ -24,7 +24,6 @@ const rowEl = async (id: string) =>
     if (!r) throw new Error('no row');
     return r;
   });
-const detail = () => screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
 async function open(id: string) {
   const row = await rowEl(id);
   row.focus();

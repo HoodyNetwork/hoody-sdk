@@ -2,14 +2,20 @@
 // hidden React Activity, so its effects stop and run again when it shows. What a tile holds must survive that: a
 // loaded frame does not read "loading" or a false "slow", a new src that loaded while hidden included (2), a Start, a Connect over SSH or its Check again that settles while hidden lands on
 // return, only for the attempt the form still holds (3). The shell's hold says hidden while the Activity is.
-import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity, useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageNavHoldContext, type PageNavHold } from '@kit/nav';
-import { boardFixtureRoute, bootFixtureCore, computerLifecycleRoute, CoreQueryProvider, fixtureWorld, reply, answers, type FixtureAnswer } from '@core';
+import { boardFixtureRoute, bootFixtureCore, computerLifecycleRoute, CoreQueryProvider, fixtureWorld, reply, answers, type FixtureAnswer, type FixtureRule } from '@core';
+import { renderPage } from '@app/testing';
 import type { BoardComputer } from '../computers';
+import { resetBoardsForTests } from '../data';
+import { resetFixtureSessions } from '../fixtures';
+import boardPage from '../page';
 import { SESSIONS_PATH } from '../termSessions';
+import { CAPABILITIES_PATH } from './sshAs';
+import { hostKeyRoute } from './sshHostKey';
 import { Frame, SLOW_MS, type FrameState } from './Frame';
 import { useBoardPower } from './lifecycle';
 import { resetSshAttempts, SshForm } from './SshForm';
@@ -162,6 +168,151 @@ describe('kept Board: a Connect over SSH that settles while hidden lands on retu
     await waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
     expect(onPick.mock.calls[0]![0]).toMatchObject({ program: 'terminal', ssh: { host: 'db.example.com', user: 'ops' } });
   });
+});
+
+// Drawn through the Board page itself. What was typed must not wait behind another page: the password and the private key go,
+// whichever of them is in view; the server and the user stay.
+describe('kept Board: what was typed to sign in over SSH', () => {
+  const atlas = fixtureWorld.computers.find((c) => c.name === 'atlas')!;
+  const KEY = '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEA\n-----END OPENSSH PRIVATE KEY-----';
+  let show: (on: boolean) => void = () => undefined;
+  beforeEach(() => { resetSshAttempts(); });
+  afterEach(() => { vi.restoreAllMocks(); resetBoardsForTests(); resetFixtureSessions(); });
+
+  async function openForm(rules: readonly FixtureRule[] = []) {
+    const { default: Page } = await boardPage.load();
+    function Kept() {
+      const [on, setOn] = useState(true);
+      show = setOn;
+      return <Shown on={on}><Page /></Shown>;
+    }
+    await renderPage({ ...boardPage, load: async () => ({ default: Kept }) }, { rules: [...rules], path: `/board?connect=ssh&computer=${atlas.name}.${atlas.id.slice(-4)}&host=db.example.com&user=ops&port=2222` });
+    expect(await screen.findByRole('textbox', { name: 'Host' }, { timeout: 15_000 })).toHaveValue('db.example.com');
+  }
+  const turn = (on: boolean) => act(async () => { show(on); });
+  const leaveAndReturn = async () => { await turn(false); await turn(true); };
+  const way = async (name: string) => { await userEvent.click(await screen.findByRole('radio', { name })); };
+  const password = () => screen.getByLabelText('Password', { selector: 'input:not([type="radio"])' });
+  const key = () => screen.getByLabelText('Private key', { selector: 'textarea' });
+  const typeKey = async () => {
+    await userEvent.click(key());
+    await userEvent.paste(KEY);
+    expect(key()).not.toHaveValue(''); // the field shows it masked
+  };
+  const serverStays = () => {
+    expect(screen.getByRole('textbox', { name: 'Host' })).toHaveValue('db.example.com');
+    expect(screen.getByRole('textbox', { name: 'User' })).toHaveValue('ops');
+    expect(screen.getByRole('textbox', { name: 'Port' })).toHaveValue('2222');
+  };
+
+  it('a password in view is gone after a visit to another page', async () => {
+    await openForm();
+    await userEvent.type(password(), 'pw-secret');
+    await leaveAndReturn();
+    expect(password()).toHaveValue('');
+    serverStays();
+  }, 60000);
+
+  it('a private key in view is gone after a visit to another page', async () => {
+    await openForm();
+    await way('Private key');
+    await typeKey();
+    await leaveAndReturn();
+    expect(key()).toHaveValue('');
+    serverStays();
+  }, 60000);
+
+  it.each([['a visit to another page', leaveAndReturn], ['the page going away', () => act(async () => { window.dispatchEvent(new Event('pagehide')); })]])('a password and a key that are out of view, behind another way to sign in, are gone too: %s', async (_name, leave) => {
+    await openForm();
+    await userEvent.type(password(), 'pw-secret');
+    await way('Private key');
+    await typeKey();
+    await way('Key on the computer');
+    await leave();
+    await way('Password');
+    expect(password()).toHaveValue('');
+    await way('Private key');
+    expect(key()).toHaveValue('');
+    serverStays();
+  }, 60000);
+
+  // The passcode lock wipes by the same signal as the page going away (kit/forms/wipe.lock.test.tsx).
+  it.each([['while it is away', 'away'], ['after the return', 'back'], ['after the page went away under the browser', 'pagehide']])('a key file whose reading began before the page was left and ends %s does not land in the form', async (_name, ends) => {
+    let read!: (text: string) => void;
+    vi.spyOn(Blob.prototype, 'text').mockImplementation(() => new Promise((done) => { read = done; }));
+    await openForm();
+    await way('Private key');
+    // The form's own one: the Board has another, for a Board file.
+    const box = screen.getByRole('button', { name: 'Choose a file' }).parentElement!.querySelector<HTMLInputElement>('input[type="file"]')!;
+    await userEvent.upload(box, new File([KEY], 'id_ed25519'));
+    await waitFor(() => expect(read).toBeDefined());
+    const end = () => act(async () => { read(KEY); });
+    if (ends === 'pagehide') {
+      await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+      await end();
+    } else {
+      await turn(false);
+      if (ends === 'away') await end();
+      await turn(true);
+      if (ends === 'back') await end();
+    }
+    expect(key()).toHaveValue('');
+  }, 60000);
+
+  it('a connection whose outcome is unknown, left and come back to: once nothing is found, the password can be typed again and goes to the same number', async () => {
+    const sent: Record<string, unknown>[] = [];
+    const host = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKnown';
+    await openForm([
+      reply(boardFixtureRoute('terminal', 'GET', SESSIONS_PATH), answers.ok([])),
+      reply(hostKeyRoute, answers.ok({ exit_code: 0, stdout_b64: btoa(`K [db.example.com]:2222 ${host}\nS ${host} SHA256:known\n`) })),
+      reply(boardFixtureRoute('terminal', 'POST', '/api/v1/terminal/create'), (req) => { sent.push(req.body as Record<string, unknown>); return answers.pending5xx(); }),
+    ]);
+    const form = () => within(screen.getByRole('textbox', { name: 'Host' }).closest('form')!);
+    await userEvent.type(password(), 'pw-first');
+    await userEvent.click(form().getByRole('button', { name: 'Connect' }));
+    await form().findByRole('button', { name: /Check again/ }, { timeout: 10_000 });
+    expect(sent).toHaveLength(1);
+    await leaveAndReturn();
+    expect(password()).toHaveValue('');
+    await userEvent.click(form().getByRole('button', { name: /Check again/ }));
+    await waitFor(() => expect(form().getByRole('button', { name: 'Connect' })).toBeEnabled());
+    // The same try once more: its server and its way to sign in stay.
+    expect(screen.getByRole('textbox', { name: 'Host' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Key on the computer' })).toBeDisabled();
+    await userEvent.type(password(), 'pw-again');
+    await userEvent.click(form().getByRole('button', { name: 'Connect' }));
+    await waitFor(() => expect(sent).toHaveLength(2), { timeout: 10_000 });
+    expect(sent[1]).toMatchObject({ ssh_password: 'pw-again', terminal_id: sent[0]!.terminal_id });
+  }, 60000);
+
+  it('a key file still being read as the last computer stops does not land once one runs again', async () => {
+    let read!: (text: string) => void;
+    vi.spyOn(Blob.prototype, 'text').mockImplementation(() => new Promise((done) => { read = done; }));
+    bootFixtureCore({ rules: [reply(boardFixtureRoute('terminal', 'GET', CAPABILITIES_PATH), answers.ok({ features: { ssh_user_switch: true } }))] });
+    const computer = { id: atlas.id, name: atlas.name, project_id: atlas.project_id, server_name: atlas.server_name, status: 'running' } as BoardComputer;
+    const props = { failed: false, onRetry: vi.fn(), taken: () => [], onPick: vi.fn(), onBack: vi.fn() };
+    const v = render(<SshForm computers={[computer]} {...props} />, { wrapper: CoreQueryProvider });
+    await way('Private key');
+    await screen.findByRole('button', { name: 'Choose a file' });
+    await userEvent.upload(v.container.querySelector<HTMLInputElement>('input[type="file"]')!, new File([KEY], 'id_ed25519'));
+    await waitFor(() => expect(read).toBeDefined());
+    v.rerender(<SshForm computers={[{ ...computer, status: 'stopped' }]} {...props} />);
+    await act(async () => { window.dispatchEvent(new Event('pagehide')); });
+    v.rerender(<SshForm computers={[computer]} {...props} />);
+    await act(async () => { read(KEY); });
+    expect(key()).toHaveValue('');
+  });
+
+  it('without a visit elsewhere, both stay while the person goes from one way to the other', async () => {
+    await openForm();
+    await userEvent.type(password(), 'pw-secret');
+    await way('Private key');
+    await typeKey();
+    await way('Password');
+    expect(password()).toHaveValue('pw-secret');
+    await way('Private key');
+    expect(key()).not.toHaveValue('');
+  }, 60000);
 });
 
 describe('kept Board: a Check again that settles while hidden lands on return (the read back)', () => {

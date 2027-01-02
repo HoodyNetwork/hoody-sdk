@@ -26,7 +26,7 @@ import { onlyFetches, sampleProblems, unseenProblems } from './scripts/build-sam
 import { pageStyles, servedStyleOrder } from './scripts/page-styles.ts';
 import { pageFiles } from './scripts/page-chunks.ts';
 import { bootStrings } from './scripts/page-boot-strings.ts';
-import { languageTables, languageTags, translatedIn } from './scripts/lang-tables.ts';
+import { inStart, languageParts, languageTables, languageTags, translatedIn } from './scripts/lang-tables.ts';
 import { pagesIndex, SEARCH_INDEX, searchIndexModule, SRC_DIR, type SectionFlags } from './scripts/search-index-gen.ts';
 import { NODE_ISOLATED, NODE_SHARED } from './vitest.lists.mts';
 import { expandsFromDisk } from './scripts/vitest-cache-scan.ts';
@@ -672,7 +672,11 @@ function pageGroups() {
           if (!parts.has(k)) parts.set(k, []);
           parts.get(k)!.push(c);
         }
+        // The pages a sign-in lands on, and what the shell draws on every page.
+        const LANDING = ['home', 'plans', 'shell'];
         const sets = [...parts.values()].map(chunks => ({
+          // Would make a landing page wait for the translations of every page (hubLanguages).
+          slow: chunks.some(c => c.moduleIds.some(id => id.endsWith('strings.en.json') && !id.startsWith('\0') && !inStart(path.relative(path.join(HUB, 'src'), id).split(path.sep).join('/')))),
           pages: masks.get(chunks[0]!.fileName)!,
           chunks,
           size: chunks.reduce((n, c) => n + gzipSync(c.code).length, 0),
@@ -696,7 +700,7 @@ function pageGroups() {
             function add(part: Part | undefined, page: string): boolean {
               if (!part || part.pages.has(page) || extra.get(part)?.has(page)) return true;
               const total = (spend.get(page) ?? 0) + part.size;
-              if (part.heavy || total > budget.get(page)!) return false;
+              if (part.heavy || (part.slow && LANDING.includes(page)) || total > budget.get(page)!) return false;
               spend.set(page, total);
               if (!extra.has(part)) extra.set(part, new Set());
               extra.get(part)!.add(page);
@@ -713,6 +717,7 @@ function pageGroups() {
               a.chunks.push(...b.chunks);
               a.size += b.size;
               a.heavy ||= b.heavy;
+              a.slow ||= b.slow;
               sets.splice(sets.indexOf(b), 1);
             };
           }
@@ -832,8 +837,9 @@ function pageChunkMap(): Plugin {
         if (!bundle) return undefined;
         const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
         if (chunks.length <= 1) return undefined;
-        const { views, widgets } = manifests();
-        const { files, pages } = pageFiles(chunks, views, widgets, assets);
+        // Without the cards the pages offer for the overview: it shows none of them in the Hub's own arrangement, and
+        // where it does (an account somebody shared with the person) they load as they are drawn. They were half of what it fetched.
+        const { files, pages } = pageFiles(chunks, manifests().views, [], assets);
         if (Object.keys(pages).length === 0) return undefined;
         // `<` never appears in a file name; escaped anyway so the block can not end early.
         const json = JSON.stringify({ base: base + assets, files, pages }).replace(/</g, '\\u003c');
@@ -849,7 +855,11 @@ function pageChunkMap(): Plugin {
  * download beside the boot chunk instead of after it has run: one request time saved, the same files. Vite's own loader
  * finds the links when the import runs and fetches nothing twice (`crossorigin` as it writes them). Builds with one chunk
  * (the one-file Hub) have no such chunk and get no link.
+ *
+ * The small file of app/lang-later.ts is listed beside them: in Safari the start waits for it (app/textsFirst.ts), and nearly
+ * every page needs it. A link only fetches it; it runs when it is imported, as before.
  */
+const START_WAITS = /[\\/]src[\\/](?:ask[\\/]engineBoot|app[\\/]lang-later)\.ts$/;
 function askEnginePreload(): Plugin {
   let base = '/';
   let assets = 'assets/';
@@ -874,10 +884,8 @@ function askEnginePreload(): Plugin {
         };
         const initial = new Set<string>();
         for (const c of chunks) if (c.isEntry) walk(c.fileName, initial, new Set());
-        const engine = chunks.find((c) => !c.isEntry && /[\\/]src[\\/]ask[\\/]engineBoot\.ts$/.test((c.facadeModuleId ?? '').split('?')[0]!));
-        if (!engine) return undefined;
         const need = new Set<string>();
-        walk(engine.fileName, need, initial);
+        for (const c of chunks) if (!c.isEntry && START_WAITS.test((c.facadeModuleId ?? '').split('?')[0]!)) walk(c.fileName, need, initial);
         return [...need]
           .filter((f) => f.startsWith(assets) && f.endsWith('.js'))
           .map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: '', href: base + f }, injectTo: 'head' as const }));
@@ -966,7 +974,10 @@ const STRINGS_DEFAULT = 'export default';
  *   read before the language is known. A page.ts's boot table (pageBootStrings) is wrapped the same way.
  * A language chunk must import nothing: lang-boot awaits it while the chunk that holds lang-boot is still loading, so
  * a chunk that imported that one back would wait on it for ever. The build fails if one does.
- * Same in dev, build and vitest.
+ * Same in dev, build and vitest, but for one thing: a build writes each translation in two chunks (scripts/lang-tables.ts
+ * languageParts). The Hub waits for the first before it draws; a page's own strings modules import `localized` from
+ * app/lang-later.ts, which waits for the second (`virtual:hub-languages/pages`). `virtual:hub-languages/wait` loads that
+ * module, for Safari (app/textsFirst.ts); it is null where a translation is one part.
  * - `translations: 'page'` (the one-file Hub): the translations are data blocks in the page, not chunks
  *   (scripts/build-single-assemble.ts languageBlocks), and its entry settles the language before it loads anything that
  *   reads a table (src/standalone/language.ts). So `localized` comes straight from kit/lang.ts and no module waits: in
@@ -977,26 +988,38 @@ export function hubLanguages(opts: { translations: boolean | 'page'; designer?: 
   const parts = { designer: opts.designer === true };
   const src = path.join(HUB, 'src');
   const boot = opts.translations === 'page' ? path.join(src, 'kit', 'lang.ts') : path.join(src, 'app', 'lang-boot.ts');
+  const later = path.join(src, 'app', 'lang-later.ts');
+  let split = false;
   return {
     name: 'hub-languages',
+    configResolved(config) {
+      split = config.command === 'build' && opts.translations === true;
+    },
     resolveId(source) {
-      return source === LANGUAGES || source.startsWith(LANGUAGE) ? '\0' + source : null;
+      return source === LANGUAGES || source === LANGUAGES + '/pages' || source === LANGUAGES + '/wait' || source.startsWith(LANGUAGE) ? '\0' + source : null;
     },
     load(id) {
-      if (id === '\0' + LANGUAGES) {
-        const tags = opts.translations === true ? languageTags(src) : [];
-        return `export default {${tags.map((t) => `${JSON.stringify(t)}: () => import(${JSON.stringify(LANGUAGE + t)})`).join(', ')}};\n`;
+      // Only a build in two parts has the module that waits: anywhere else (the one-file Hub above all, whose language is set by its own
+      // entry) loading it would settle the language a second time, in English.
+      if (id === '\0' + LANGUAGES + '/wait') return `export default ${split ? `() => import(${JSON.stringify(later)})` : 'null'};\n`;
+      if (id === '\0' + LANGUAGES || id === '\0' + LANGUAGES + '/pages') {
+        const second = id.endsWith('/pages');
+        const tags = opts.translations === true && (split || !second) ? languageTags(src) : [];
+        return `export default {${tags.map((t) => `${JSON.stringify(t)}: () => import(${JSON.stringify(LANGUAGE + t + (second ? '/pages' : ''))})`).join(', ')}};\n`;
       }
       if (id.startsWith('\0' + LANGUAGE)) {
-        const tag = id.slice(1 + LANGUAGE.length);
+        const [tag = '', second] = id.slice(1 + LANGUAGE.length).split('/');
         if (!languageTags(src).includes(tag)) this.error(`hub-languages: no translation "${tag}"`);
-        return `export default JSON.parse(${JSON.stringify(JSON.stringify(languageTables(src, tag, parts)))});\n`;
+        const tables = split ? languageParts(src, tag, bootStrings, parts)[second ? 'pages' : 'start'] : languageTables(src, tag, parts);
+        return `export default JSON.parse(${JSON.stringify(JSON.stringify(tables))});\n`;
       }
       return null;
     },
     transform(code, id) {
       // English only: the tables stay as they are, and nothing waits on a language.
       if (!opts.translations || id.includes('?')) return null;
+      // Jump to reads the pages' texts through the language once, when it opens (shell/search/deep.ts).
+      if (split && id === '\0' + SEARCH_INDEX) return { code: `import ${JSON.stringify(later)};\n${code}`, map: null };
       const file = id.startsWith(PAGE_BOOT) ? id.slice(PAGE_BOOT.length) : id;
       if (!file.endsWith('strings.en.json') || !file.startsWith(src + path.sep)) return null;
       const rel = path.relative(src, file).split(path.sep).join('/');
@@ -1005,7 +1028,7 @@ export function hubLanguages(opts: { translations: boolean | 'page'; designer?: 
       if (at < 0 || code.indexOf(STRINGS_DEFAULT, at + 1) >= 0) this.error(`hub-languages: ${rel} is not a JSON module with one default export`);
       return {
         code:
-          `import { localized as __hubLocalized } from ${JSON.stringify(boot)};\n` +
+          `import { localized as __hubLocalized } from ${JSON.stringify(split && !id.startsWith(PAGE_BOOT) && !inStart(rel) ? later : boot)};\n` +
           code.slice(0, at) + 'const __hubEnglish =' + code.slice(at + STRINGS_DEFAULT.length) +
           `\nexport default /*#__PURE__*/ __hubLocalized(${JSON.stringify(rel)}, __hubEnglish);\n`,
         map: null,
@@ -1017,6 +1040,26 @@ export function hubLanguages(opts: { translations: boolean | 'page'; designer?: 
         if (chunk.imports.length > 0 || chunk.moduleIds.some((m) => !m.startsWith('\0' + LANGUAGE)))
           this.error(`hub-languages: the language chunk ${chunk.fileName} is not self-contained (imports ${chunk.imports.join(', ') || 'nothing'}; holds ${chunk.moduleIds.length} modules)`);
       }
+      if (!split) return;
+      // What the first drawing waits for must not wait for every page's texts: the start, the two pages a sign-in lands on, and the menu's parts.
+      const { views, shell } = manifests();
+      const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
+      const from = [...views].filter(([, page]) => page === 'home' || page === 'plans').map(([file]) => file).concat(shell);
+      const todo = chunks.filter((c) => c.isEntry || c.name === 'boot' || c.name === 'engine' || c.moduleIds.some((m) => from.includes(m.split('?')[0]!)));
+      const slow = new Set<string>();
+      for (const c of todo) {
+        for (const m of c.moduleIds) {
+          // The module that waits, whoever imports it: a page's table, the search's index (transform above) or anything new.
+          if (m === later) slow.add('app/lang-later.ts');
+          const rel = path.relative(src, m.startsWith(PAGE_BOOT) ? '' : m).split(path.sep).join('/');
+          if (rel.endsWith('strings.en.json') && translatedIn(rel, parts) && !inStart(rel)) slow.add(rel);
+        }
+        for (const next of c.imports) {
+          const dep = chunks.find((x) => x.fileName === next);
+          if (dep && !todo.includes(dep)) todo.push(dep);
+        }
+      }
+      if (slow.size > 0) this.error(`hub-languages: in a translated Hub the first page waits for every page's texts, because of ${[...slow].join(', ')}. Add them to START_PAGES in scripts/lang-tables.ts, or load that code later`);
     },
   };
 }
@@ -1135,6 +1178,8 @@ export default defineConfig(({ command, mode }) => {
         { name: 'boot', tags: ['$initial' as const], test: (id: string) => !/index\.html|[\\/]src[\\/]app[\\/]main\.tsx$/.test(id.replace(/\?.*$/, '')), priority: 100 },
         // Ask's engines, loaded beside boot and awaited before the first render (askEngineModules).
         { name: 'engine', test: askEngine.has, priority: 90 },
+        // The wait for the pages' translations (hubLanguages): alone, or what stands beside it waits too.
+        { name: 'lang-later', test: (id: string) => /[\\/]src[\\/]app[\\/]lang-later\.ts$/.test(id), priority: 80 },
       ],
     },
   };

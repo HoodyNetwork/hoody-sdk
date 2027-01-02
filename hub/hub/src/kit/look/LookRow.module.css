@@ -19,6 +19,8 @@
 
 .looks {
   display: grid;
+
+  /* auto-fill: the small pictures keep one size, before and after "more" shows the other looks. */
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: var(--sp-1);
   margin-inline: calc(-1 * var(--sp-1));

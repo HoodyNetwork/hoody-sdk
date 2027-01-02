@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { answers, api, bootFixtureCore, computerStatsRoute, projectStatsRoute, queryClient, reply } from './index';
 import { personPresses } from './answersTogether';
 import { setView } from './ctx';
-import { askVersionAgain, FIRST_MS, forgetVersion, knownVersion, laterVersion, pageOpens, PRESS_MS, useKnownVersion, useNewVersion, useNewVersions, useVersionsAtOnce, useVersionsHeard } from './newVersion';
+import { askVersionAgain, FIRST_MS, forgetVersion, knownVersion, laterVersion, pageOpens, PRESS_MS, useKnownVersion, useNewVersion, useNewVersions, useVersionsAtOnce, useVersionsHeard, versionRemembered } from './newVersion';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { cleanup(); queryClient.clear(); vi.useRealTimers(); });
@@ -245,6 +245,47 @@ it('what another tab has taken out of the remembered ones is not written back', 
   localStorage.setItem(at, JSON.stringify({ [rows[1]!.id]: stored()[rows[1]!.id] }));
   act(() => forgetVersion(rows[1]!.id));
   expect(stored()).toEqual({});
+});
+
+it('what another tab takes out of the remembered ones is not named in an open tab either, also when this tab wrote before it looked', async () => {
+  const { boot, open, answer } = visits(), rows = MANY.slice(0, 3), [own, gone, left] = rows.map((r) => r.id) as [string, string, string];
+  boot(false);
+  open(rows);
+  await answer();
+  cleanup();
+  boot(true);
+  act(() => forgetVersion(own));
+  // Their own answers do not come in this tab.
+  const page = open(rows);
+  expect([...page.current.facts.keys()]).toEqual([gone, left]);
+  const at = Object.keys(localStorage).find((k) => k.includes('versionsReady'))!;
+  const all = JSON.parse(localStorage.getItem(at)!) as Record<string, unknown>;
+  localStorage.setItem(at, JSON.stringify({ [left]: all[left] }));
+  act(() => { window.dispatchEvent(new StorageEvent('storage', { key: at, storageArea: localStorage })); });
+  await wait(FIRST_MS * 2);
+  expect([...page.current.facts.keys()]).toEqual([left]);
+  expect(versionRemembered(gone)).toBe(false);
+  expect(versionRemembered(left)).toBe(true);
+});
+
+it('a page that stays open drops what has been remembered for a week, without any answer', async () => {
+  const { rows, boot, open, answer } = visits();
+  boot(false);
+  open();
+  await answer();
+  const at = Object.keys(localStorage).find((k) => k.includes('versionsReady'))!;
+  const id = rows[0]!.id, [running, newest] = (JSON.parse(localStorage.getItem(at)!) as Record<string, [string, string, number]>)[id]!;
+  cleanup();
+  // Its week ends in half a minute.
+  localStorage.setItem(at, JSON.stringify({ [id]: [running, newest, Date.now() - 7 * 24 * 60 * 60_000 + 30_000] }));
+  boot(true);
+  const page = renderHook(() => useNewVersions(rows, 'ready')).result;
+  expect(page.current.size).toBe(1);
+  await wait(25_000);
+  expect(page.current.size).toBe(1);
+  await wait(6_000);
+  expect(page.current.size).toBe(0);
+  expect(versionRemembered(id)).toBe(false);
 });
 
 it('a few projects are asked along with the first page, but not between a press and the page it calls', async () => {

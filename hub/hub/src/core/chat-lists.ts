@@ -55,6 +55,10 @@ export interface ChatSession {
   cardStatus?: 'waiting' | 'not_decided';
   /** The Bot that opened the chat (`ref` absent: the Bot's own session); null on any other chat. */
   origin: ChatOrigin | null;
+  /** The last turn that ended, where the agent keeps whether it was seen (capability chat_unseen); absent on every other row. */
+  lastTurn?: string;
+  /** That turn ended and nobody has said that it was seen. */
+  unseen?: true;
 }
 
 export interface ChatOrigin {
@@ -127,6 +131,8 @@ export function sessionOf(raw: unknown): ChatSession | null {
     pendingGate: r.pending_gate === true,
     ...(r.card_status === 'waiting' || r.card_status === 'not_decided' ? { cardStatus: r.card_status } : {}),
     origin: originOf(r.origin),
+    ...(str(rec(r.last_turn).turn_id) ? { lastTurn: str(rec(r.last_turn).turn_id) } : {}),
+    ...(r.unseen === true ? { unseen: true as const } : {}),
   };
 }
 
@@ -153,6 +159,9 @@ export function gatesOf(raw: unknown): ChatGatePage {
   }
   return { gates, total: num(meta.total), omitted: num(meta.omitted) };
 }
+
+/** Says that a chat was on the screen down to the end of this turn. A newer turn that ended meanwhile stays unseen. */
+export const chatSeenRoute = defineRoute<unknown, { turn_id: string }>({ method: 'POST', path: '/sessions/:id/seen', scope: 'agent', body: ['turn_id'] });
 
 export const chatListReads = {
   'chats.sessions': {

@@ -1,6 +1,6 @@
 // The computer in the bar: the Hub's one dropdown (kit/pick), and beside its rows how the computer under the pointer is now.
 // Those readings live in the opened list only, so a closed bar asks for nothing.
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button, Link } from 'react-aria-components';
 import { computerHref, computerSel } from '@core';
 import { Button as KitButton } from '@kit/controls/Button';
@@ -10,7 +10,8 @@ import { Icon } from '@kit/icons';
 import { Lamp } from '@kit/chat/Lamp';
 import { useGo, usePathname, useSearch } from '@kit/nav';
 import { useStrings } from '@kit/strings';
-import { PixelSign, type PixelSignName } from '@kit';
+import { HoverCard, PixelSign, type PixelSignName } from '@kit';
+import { HoverWords } from '@kit/overlays/HoverCard';
 import { Pick, type PickBit, type PickRow } from '@kit/pick';
 import { ComputerPower } from '@kit/pick/ComputerPower';
 import { useComputerPower } from '@kit/pick/useComputerPower';
@@ -20,6 +21,8 @@ import { useGetComputerLink, useGetServerLink, useSwitcherOpener } from '../Swit
 import shell from '../strings.en.json';
 import { Glance, type GlanceNow } from './glance';
 import { segment } from '../pageLinks';
+import { SignalBars } from '@kit/pick/SignalBars';
+import { SignalCard, useSignal, useSignalCard } from './SignalBars';
 import { useSwitchMark } from './switchMark';
 import { useNamedHere, useSwitchHere } from '../way/way';
 import { listsAll } from '../way/way.pure';
@@ -99,6 +102,15 @@ export function ComputerPart() {
   const read = known ? undefined : data.computersRead;
   // Over with that read: a later one that nobody asked for here is a plain load again.
   useEffect(() => (read === 'loading' ? () => setRetriedIn(undefined) : undefined), [read]);
+  // One picked on such a page is named there too: a press that changed nothing to see would look broken. The way back knows
+  // which was picked, so a step back says "All computers" again; `picked` is for the one that was chosen already (no step).
+  const everywhere = known && listsAll(segment(path), search) && !named && picked !== segment(path);
+  const here = data.computers.find((c) => c.id === data.computerId);
+  // Measured only while it is to be seen: in the bar, or in the open list.
+  const [near, setNear] = useState(false);
+  const signal = useSignal(everywhere && !open ? undefined : here, near);
+  const card = useSignalCard(signal);
+  const cardWords = useId();
   const shows = known || !!get || (!!read && !!data.retryComputers);
   useSwitcherOpener(shows);
   if (!shows) return null;
@@ -108,36 +120,38 @@ export function ComputerPart() {
     const shown = shownStateOf(c), going = c && power.going(c.id, shown), state = going ? GOING[going] : lightOf(shown, c?.id);
     return state && says(state);
   };
-  // One picked on such a page is named there too: a press that changed nothing to see would look broken. The way back knows
-  // which was picked, so a step back says "All computers" again; `picked` is for the one that was chosen already (no step).
-  const everywhere = known && listsAll(segment(path), search) && !named && picked !== segment(path);
+  // While it runs and was measured, the bars stand in the place of its dot, and its word says both.
+  const hereBits = stateBits(here), measured = hereBits[0]?.tone === 'ok' ? signal : undefined;
+  const barBits = measured ? hereBits.map((b) => ({ ...b, text: measured.said(b.text), mark: <SignalBars lit={measured.bars} /> })) : hereBits;
+  const inBar = everywhere ? undefined : measured;
   const rows: PickRow[] = data.computers.map((c) => {
     const city = (c.location ?? '').split(' · ')[0], state = shownStateOf(c), way = power.way(c.id, state);
     return {
       id: c.id, name: c.name, mark: <ComputerLetter name={c.name} color={c.color} />, sign: 'computer',
-      bits: [...stateBits(c), ...(city ? [{ text: city, ...(c.flag ? { flag: c.flag } : {}) }] : [])], flat: true,
+      bits: [...stateBits(c), ...(measured && c === here ? [{ text: measured.figure, mark: <SignalBars lit={measured.bars} />, keep: true }] : []), ...(city ? [{ text: city, ...(c.flag ? { flag: c.flag } : {}) }] : [])], flat: true,
       acts: <ComputerPower id={c.id} name={c.name} shown={state} />, busy: !!power.going(c.id, state), ...(way ? { way } : {}),
       more: <Now computer={c} />,
     };
   });
-  const here = data.computers.find((c) => c.id === data.computerId);
   const all: PickRow = { id: 'all', name: h('top.computerAll'), mark: <PixelSign name="computer" size={20} /> };
   // A list that is not known is never "No computers yet". Try again stays, busy, through the read it started, so the keyboard
   // keeps its place; a read nobody asked for here has none.
   const unread = read === 'unknown' || (read === 'loading' && retriedIn === data.realmId);
   const retry = () => { setRetriedIn(data.realmId); void data.retryComputers?.(); };
   const empty = h(!known ? 'top.computerNoneYet' : data.computerId ? 'top.computerUnlisted' : 'top.computerAll');
-  return <span ref={mark} className={s.computer} title={tipOf(here && !everywhere ? here : undefined)}>
+  // A press opens the list and closes the card, and none comes while the list stands.
+  return <HoverCard over under card={inBar && !open ? () => <SignalCard signal={inBar} /> : null} {...(inBar ? { describedBy: cardWords } : {})}><span ref={mark} className={s.computer} onPointerEnter={() => setNear(true)} onPointerLeave={() => setNear(false)} onFocus={() => setNear(true)} onBlur={() => setNear(false)} title={inBar ? undefined : tipOf(here && !everywhere ? here : undefined)}>
     <Pick label={h('top.computer')} className={s.pick} sign="computer" memory="computer" isOpen={open} onOpenChange={setOpen} at={data.realmId} rows={read ? undefined : rows}
       value={data.computerId} {...(everywhere ? { fieldRow: all } : {})}
       onRow={(r) => { if (r.id === data.computerId) setPicked(segment(path)); return false; }}
       onChange={(id) => { switching(() => data.setComputer?.(id)); setPicked(named === undefined ? segment(path) : undefined); }} placeholder={empty} emptyText={h('top.computerNoneYet')} searchPlaceholder={t('computer.search')}
-      fieldBits={stateBits(here && !everywhere ? here : undefined)}
+      fieldBits={here && !everywhere ? barBits : []}
       loadingText={h('top.computerLoading')} status={unread ? { error: new Error(h('top.computerNotLoaded')), retrying: read === 'loading', ...(data.retryComputers ? { onRetry: retry } : {}) } : undefined}
       add={get ? { label: h('top.getComputer'), onPress: () => go(get.href) } : undefined}
       foot={(known && data.clearComputer) || server ? (close) => <>
         {known && data.clearComputer && <Button className={s.footButton} onPress={() => { close(); if (data.computerId) switching(() => data.clearComputer?.()); }}>{h('top.computerAll')}</Button>}
         {server && <Link className={s.footButton} href={server.href} onPress={close}>{t('computer.getServer')}</Link>}
       </> : undefined} />
-  </span>;
+    {inBar && card && <HoverWords id={cardWords} text={`${card.route && `${card.route}. `}${card.text}`} />}
+  </span></HoverCard>;
 }

@@ -284,6 +284,19 @@ describe('a key save stays on the computer the caller was shown', () => {
     expect(heldAttempts(LOCK)).toHaveLength(1);
   });
 
+  it('a Grok key proved late, while the computer uses the sign-in: the check says so and never takes the key into use', async () => {
+    const authDefault = vi.fn(() => Promise.resolve(ok({})));
+    const grok = new Proxy(api, { get: (t, k) => (k === 'authDefault' ? authDefault : k === 'auth' ? () => Promise.resolve(ok({ auth: { api_key_stored: true, api_key_fingerprint: stored, oauth_stored: true, default: 'oauth' } })) : t[k as keyof Api]) });
+    const on = shownComputer();
+    const r = await sendKeySave(grok, env, AT, 'xai', on, (a) => saveKey(a, env, 'xai', KEY, null, () => true));
+    expect(r.state).toBe('not_confirmed');
+    stored = FP;
+    const held = (r as { held: HeldKeySave }).held;
+    expect(await checkKeySave(grok, env, 'xai', held, on)).toBe('unused');
+    expect(authDefault).not.toHaveBeenCalled();
+    expect(heldAttempts('ai.credential:p1/c1/xai')).toEqual([]);
+  });
+
   it('Check again from a computer no longer shown reads nothing and frees nothing; back on it, it proves the key', async () => {
     const on = shownComputer();
     expect((await sendOpenAi(on)).state).toBe('not_confirmed');

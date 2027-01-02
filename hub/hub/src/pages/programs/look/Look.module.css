@@ -2,8 +2,9 @@
 .page { --pad-page: 24px; }
 .stack { display: flex; flex: 1 0 auto; flex-direction: column; gap: 28px; padding-block-end: var(--sp-9); }
 
-/* An opened app or log entry stands on a surface of its own beside the list; an opened program takes the page. */
-.page section:has(> [data-detail-scroll]) { margin-block: var(--sp-4); margin-inline-end: var(--sp-6); }
+/* An opened app or log entry stands on a surface of its own beside the list; an opened program takes the page. It ends where the top bar
+   ends: the window's bar room stays beside it (shell/AppShell.module.css --shell-inner-bar). */
+.page section:has(> [data-detail-scroll]) { margin-block: var(--sp-4); margin-inline-end: calc(var(--sp-6) + var(--shell-inner-bar, 0px)); }
 /* It takes the page's own edges too: its cards stand where the cards of the list stood. */
 .page.whole section:has(> [data-detail-scroll]) { --pane-inset: 0px; margin: 0; }
 

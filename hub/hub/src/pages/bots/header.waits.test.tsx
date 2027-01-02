@@ -11,7 +11,7 @@ import strings from './strings.en.json';
 
 const CHIEF = 'c-atlas~a1b2c3d4e5f60718293a4b5c~chief';
 const TWO = strings['bot.primary.groupWaiting_other'].replace('{{count}}', '2');
-const GROUPS = /groups? (is|are) waiting|groups? asks? to be approved/;
+const GROUPS = /2 groups (are waiting|wait for you)/;
 let width = 1300;
 
 beforeAll(async () => { await import('./view'); }, 30000);

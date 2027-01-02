@@ -3082,6 +3082,8 @@ const PORTAL_TARGETS: Readonly<Record<string, string>> = {
 const COMPUTER_COLOUR = "a computer's own colour (computerColor: a hex or nothing) on a mark, stripe or 4 px accent band: no text on it";
 /** The inline styles the census cannot read as naming no wash, and why none paints one. */
 const INLINE_STYLES: readonly (readonly [RegExp, string])[] = [
+  [/^kit\/barRoom\.ts:\d+ setProperty\(name\)$/, "the room a scroll bar takes from its box (--bar-room, --bar-own: each a number of px, measured): a length, not a colour"],
+  [/^kit\/layouts\/pinned\.ts:\d+ setProperty\(key\)$/, "the heights of the parts that stay in sight and their inset (--pin-bar, --pin-tools, --pin-inset: each a number of px, measured): lengths, not a colour"],
   [/^kit\/controls\/Tabs\.tsx:\d+ --computer: band$/, COMPUTER_COLOUR],
   [/^kit\/layouts\/ListDetailPage\.tsx:\d+ --computer: band$/, COMPUTER_COLOUR],
   [/^kit\/data\/Computer(?:Mark|Sign)\.tsx:\d+ --computer: c$/, COMPUTER_COLOUR],
@@ -3119,7 +3121,7 @@ const MULTI_LAYER: Readonly<Record<string, string>> = {
     "a hovered app that runs: text does read on both, and is measured on both (runningAppUnder: its name and its state at 4.5:1 in every look).",
 };
 /** The files that hand openMarks (kit/openMarks.ts) and holds, tells or lacks (kit/tells.ts) the names of their marks. */
-const MARK_CALLERS = ['kit/data/DataTable.tsx', 'pages/ai/place/Place.tsx', 'pages/files/places/Columns.tsx', 'pages/files/places/Desk.tsx', 'pages/mail/parts/Compose.tsx', 'pages/mail/parts/MailList.tsx', 'shell/AreasMenu.tsx'];
+const MARK_CALLERS = ['kit/data/DataTable.tsx', 'kit/layouts/ListDetailPage.tsx', 'kit/layouts/RailPane.tsx', 'pages/ai/place/Place.tsx', 'pages/board/parts/EmptySlot.tsx', 'pages/files/places/Columns.tsx', 'pages/files/places/Desk.tsx', 'pages/mail/parts/Compose.tsx', 'pages/mail/parts/MailList.tsx', 'shell/AreasMenu.tsx'];
 /** The attribute sets from code whose name or element the census cannot trace, and why none is a layer key. */
 const IMPERATIVE_UNTRACED: readonly (readonly [RegExp, string])[] = [
   [/^kit\/data\/clipTitle\.ts:\d+ setAttribute\(tipAttribute\(\)\)$/, "a cut text's whole wording, in the attribute the tip reads: no layer is painted from it"],

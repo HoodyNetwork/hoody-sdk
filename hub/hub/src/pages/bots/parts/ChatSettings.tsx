@@ -19,9 +19,11 @@ import {
   homeChatOptions,
   maxFor,
   parseSetting,
+  reportedRows,
   settingDiffers,
   settingRows,
   sourceOf,
+  unreported,
   type SettingRow as SettingRowDef,
   type SettingScope,
   type SettingsView,
@@ -29,6 +31,7 @@ import {
 import type { Change, Channel, ChannelChange, ChannelHome, ChannelKind, ChannelSettings, ChannelVars, ChatRow } from '../data';
 import strings from '../strings.en.json';
 import openWords from './ChatOpen.strings.en.json';
+import groupWords from './GroupClosed.strings.en.json';
 import paging from './apps/pages.module.css';
 import s from './pane.module.css';
 import { withBotFather } from './botFather';
@@ -86,6 +89,8 @@ interface FormProps {
   chats?: readonly ChatRow[];
   /** The home chat in force, as the agent states it: the automatic one names its chat in the home chat's "none chosen" choice. */
   home?: ChannelHome | undefined;
+  /** Channel.feed. */
+  feed?: Channel['feed'];
   draft: SettingsDraft;
   onDraft: (next: SettingsDraft) => void;
   disabled: boolean;
@@ -132,12 +137,14 @@ function Opened({ label, help, reset, children, ...rest }: OpenedProps) {
 /** Notes that say how a setting works out, not that something is wrong: their band is neutral. */
 const INFO_NOTES: ReadonlySet<string> = new Set(['home_chat_default']);
 
-export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], home, draft, onDraft, disabled, grouped, calm = false, paged = false }: FormProps) {
+export function SettingsForm({ scope, kind, view, rows: all, notes = [], chats = [], home, feed, draft, onDraft, disabled, grouped, calm = false, paged = false }: FormProps) {
   const t = useStrings(strings);
   const c = useStrings(calmWords);
   const Row = calm ? Opened : SettingRow;
   const o = useStrings(openWords);
+  const g = useStrings(groupWords);
   const [group, setGroup] = useState('all');
+  const rows = reportedRows(all, view);
   const homeIds = homeChatOptions(chats).map((c) => c.id);
   const word = (r: SettingRowDef, v: unknown): string => {
     if (v === true) return t('set.on');
@@ -246,7 +253,10 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
     // The way back to the default for a value set at this scope: the row's reset cell.
     const reset = { shown: source === scope && !edited && !disabled, label: t('set.reset'), onPress: () => setEdit(r, null, false) };
     const restart = r.restart ? t('set.restart') : undefined;
-    const baseHelp = from !== undefined && restart !== undefined ? `${from} \u00b7 ${restart}` : (from ?? restart);
+    const about = from !== undefined && restart !== undefined ? `${from} \u00b7 ${restart}` : (from ?? restart);
+    // What the name alone does not say stands first: where the setting applies.
+    const where = has(`set.h.${r.name}`) ? t(key(`set.h.${r.name}`)) : undefined;
+    const baseHelp = where !== undefined && about !== undefined ? `${where} ${about}` : (where ?? about);
     const helpWithWarn =
       baseHelp === undefined && warn === undefined ? undefined : (
         <>
@@ -274,8 +284,10 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
       );
     }
     if (r.kind === 'enum') {
+      // Letting a group in is not letting its members in: they stay unanswered, and nothing in the group says so.
+      const known = feed !== 'shut' && r.name === 'group_mode' && (v === 'owner_approves' || v === 'allowlist') ? g('who.choice') : undefined;
       return (
-        <Row key={r.name} label={label} help={baseHelp} data-chat-field="" reset={reset} {...below}>
+        <Row key={r.name} label={label} help={known === undefined ? baseHelp : <>{baseHelp !== undefined && <>{baseHelp} · </>}{known}</>} data-chat-field="" reset={reset} {...below}>
           {(ids) => (
             <Band tone="warn" /* noDetails: what the agent notes about this setting; no request was refused */ attach={<Select aria-label={name} aria-describedby={ids.helpId} value={typeof v === 'string' ? v : undefined} isDisabled={disabled} options={enumFor(r, kind).map((x) => ({ value: x, label: word(r, x) }))} onChange={(x) => take(r, x)} />}>
               {open ? <>{o('warn')} {warn}</> : warn}
@@ -288,7 +300,9 @@ export function SettingsForm({ scope, kind, view, rows, notes = [], chats = [], 
       // No home chosen while the agent names an automatic one (the owner's direct message): that choice says where updates go.
       const auto = home?.source === 'owner_dm' ? chats.find((c) => c.id === home.chatId) : undefined;
       const none = auto ? t('set.home.auto', { chat: auto.title || auto.platformChat || t('chan.chat.noTitle') }) : t('set.home.none');
-      const options = [{ value: '', label: none }, ...homeChatOptions(chats).map((c) => ({ value: c.id, label: c.title || c.platformChat || t('chan.chat.noTitle') }))];
+      // The one chosen stays in the list, also where it takes no updates now (muted, or a Feed keeps the Bot out of it).
+      const able = homeChatOptions(chats), chosen = chats.find((c) => c.id === v && !able.includes(c));
+      const options = [{ value: '', label: none }, ...(chosen ? [...able, chosen] : able).map((c) => ({ value: c.id, label: c.title || c.platformChat || t('chan.chat.noTitle') }))];
       // An informational note (the automatic home) is neutral; anything else the agent notes (updates not delivered) is a warning.
       const tone = noted.length > 0 && noted.every((n) => INFO_NOTES.has(n.code)) ? 'neutral' : 'warn';
       return (
@@ -479,6 +493,11 @@ export function useSettingsSave({
   useEffect(() => {
     if (!active) setSaved(false);
   }, [active]);
+  // The agent was put back to an older one while a change waited: a change whose row is gone would make it refuse the whole Save.
+  const gone = channel ? unreported(Object.keys(draft.edits), channel.view) : [];
+  useEffect(() => {
+    if (gone.length > 0) onDraft({ ...draft, edits: Object.fromEntries(Object.entries(draft.edits).filter(([name]) => !gone.includes(name))) });
+  });
   const busy = change.running || change.outcome === 'pending';
   const dirty = draftDirty(draft) || extraDirty;
   const canSend = draftSendable(draft) || extraSendable;
@@ -535,7 +554,7 @@ export function useSettingsSave({
 export function ChannelSettingsSection({ channel, change, draft, onDraft }: { channel: Channel; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void }) {
   const t = useStrings(strings);
   const locked = change.running || change.outcome === 'pending';
-  const common = { scope: 'channel' as const, kind: channel.kind, view: channel.view, notes: channel.notes, chats: channel.chatRows, home: channel.home, draft, onDraft, disabled: locked };
+  const common = { scope: 'channel' as const, kind: channel.kind, view: channel.view, notes: channel.notes, chats: channel.chatRows, home: channel.home, feed: channel.feed, draft, onDraft, disabled: locked };
   if (hostEnv().browserPage === true) return (
     <>
       <AnatomySection id="bot-chat-settings-main" title={t('set.main')} state={{ kind: 'ready' }}>

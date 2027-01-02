@@ -36,8 +36,9 @@ export function versionPrograms(raw: unknown): VersionFact['programs'] {
 }
 
 type Computer = { id: string; project_id: string; status: string; server_expired?: boolean };
-/** `asks`: what is known stands, and is read again at the next chance (askVersionAgain). */
-type Entry = { fact?: VersionFact; failed?: number; pending?: symbol; generation: number; asks?: true };
+/** `asks`: what is known stands, and is read again at the next chance (askVersionAgain). `single`: what is pending reads this computer
+ *  alone, not its whole project. */
+type Entry = { fact?: VersionFact; failed?: number; pending?: symbol; single?: boolean; generation: number; asks?: true };
 /** What was learnt, with each answer. One computer's own page and everything that is pressed go by it. */
 const entries = new Map<string, Entry>();
 /** What the pages were told: the parts that name many computers go by it, so that no drawing in between shows half of a round. */
@@ -149,18 +150,34 @@ const KEPT_MS = 7 * 24 * 60 * 60_000;
 type Kept = Readonly<Record<string, readonly [running: string, newest: string, at: number]>>;
 const keptSetting = () => localSetting('hub.v3.pane.computers.versionsReady.{uid}', { account: true });
 /** As last read or written here: null before. */
-let keptNow: { account: string; of: Kept } | null = null;
+let keptNow: { account: string; raw: string | null; of: Kept } | null = null;
 function keptReady(): Kept {
   const account = capture().account;
   if (!account) return {};
-  if (keptNow?.account !== account) keptNow = { account, of: storedReady() };
+  hearTabs();
+  if (keptNow?.account !== account) {
+    const raw = keptSetting().get();
+    keptNow = { account, raw, of: storedReady(raw) };
+  }
   return keptNow.of;
 }
+let deaf: (() => void) | undefined;
+/** What another tab takes out (the computer is up to date, or was restarted there) is not named here any longer either. */
+function hearTabs(): void {
+  if (deaf) return;
+  const setting = keptSetting();
+  deaf = setting.subscribe(() => {
+    const account = capture().account, raw = setting.get();
+    if (!account || keptNow?.account !== account || keptNow.raw === raw) return;
+    keptNow = { account, raw, of: storedReady(raw) };
+    learnt();
+  });
+}
 /** As it stands on this device: another tab writes it too. */
-function storedReady(): Kept {
+function storedReady(stored: string | null): Kept {
   const of: Record<string, readonly [string, string, number]> = {}, now = Date.now();
   let raw: unknown;
-  try { raw = JSON.parse(keptSetting().get() ?? '{}'); } catch { /* Not what this Hub wrote: nothing is remembered. */ }
+  try { raw = JSON.parse(stored ?? '{}'); } catch { /* Not what this Hub wrote: nothing is remembered. */ }
   for (const [id, v] of Object.entries(recordOrEmpty(raw))) {
     if (!Array.isArray(v)) continue;
     const at: unknown = v[2], is = versionPrograms({ running_version: v[0], available_version: v[1], update_ready: true });
@@ -182,7 +199,7 @@ function keepReady(): void {
     return [[id, e] as const];
   });
   if (!news.length) return;
-  const of: Record<string, Kept[string]> = { ...storedReady() };
+  const of: Record<string, Kept[string]> = { ...storedReady(keptSetting().get()) };
   let other = false;
   for (const [id, e] of news) {
     const p = e.fact?.programs, was = of[id];
@@ -197,14 +214,16 @@ function keepReady(): void {
     other = true;
   }
   if (!other) return;
-  keptNow = { account, of };
-  keptSetting().set(JSON.stringify(of));
+  const raw = JSON.stringify(of);
+  keptNow = { account, raw, of };
+  keptSetting().set(raw);
 }
 /** What is remembered of this computer, as long as it has said nothing itself. */
 function keptVersion(id: string): VersionFact | undefined {
   const e = shown.get(key(id));
   const v = e?.fact || e?.generation ? undefined : keptReady()[id];
-  return v && { id, at: v[2], started: null, programs: { running: v[0], newest: v[1], ready: true }, later: false, kept: true };
+  // The week ends also in a tab that stays open.
+  return v && Date.now() < v[2] + KEPT_MS ? { id, at: v[2], started: null, programs: { running: v[0], newest: v[1], ready: true }, later: false, kept: true } : undefined;
 }
 /** Only an earlier visit says that a new version waits there: this computer has not said it itself yet. */
 export const versionRemembered = (id: string): boolean => !entries.get(key(id))?.fact && keptVersion(id) !== undefined;
@@ -285,6 +304,9 @@ export function askVersionAgain(ids: readonly string[]): void {
 
 export function resetVersions(): void {
   entries.clear();
+  for (const k of [...ends.keys()]) goOn(k);
+  deaf?.();
+  deaf = undefined;
   rounds.clear();
   comingUntil = heldUntil = -Infinity;
   places = { taken: 0, wait: [] };
@@ -298,17 +320,36 @@ onAuthPurge(() => {
   const account = capture().account;
   resetVersions();
   // It is taken off the device with the account: nothing read before that is named again.
-  if (account) keptNow = { account, of: {} };
+  if (account) keptNow = { account, raw: null, of: {} };
 });
 
+/** Who waits for the end of a read that is under way. They look for themselves what is known then. */
+const ends = new Map<string, (() => void)[]>();
+function goOn(k: string): void {
+  const waiting = ends.get(k);
+  ends.delete(k);
+  for (const go of waiting ?? []) go();
+}
+/** The read of this one computer's version that is under way, until it has ended; null: there is none. Whoever needs the answer waits
+ *  for it: a second read takes its place, and its answer is thrown away. Not the read of a whole project: that one is only as fast as
+ *  its slowest server. */
+export function versionComing(id: string): Promise<void> | null {
+  const k = key(id), e = entries.get(k);
+  if (!e?.pending || !e.single) return null;
+  return new Promise((done) => { ends.set(k, [...(ends.get(k) ?? []), done]); });
+}
+
 // A later usage answer or a restart supersedes even a project read still on its way.
-function begin(id: string) {
+function begin(id: string, single: boolean) {
   const k = key(id);
   const e: Entry = entries.get(k) ?? { generation: 0 };
   const token = Symbol();
   e.pending = token;
+  e.single = single;
   entries.set(k, e);
   return (raw: unknown, failed: boolean, cancelled = false) => {
+    // What waits runs after this function: the answer is noted by then.
+    goOn(k);
     if (entries.get(k) !== e || e.pending !== token) return;
     // The page was left: nothing was learnt, and the next page may ask at once.
     if (cancelled) { delete e.pending; return; }
@@ -330,7 +371,7 @@ observeRead(computerStatsRoute, (input) => {
   const id = input.params?.id;
   const ctx = input.ctx ?? capture();
   if (typeof id !== 'string' || !alive(ctx)) return () => undefined;
-  const finish = begin(id);
+  const finish = begin(id, true);
   return (answer, failed) => {
     const data = recordOrEmpty(answer).data;
     finish(data, failed, input.signal?.aborted === true);
@@ -378,7 +419,7 @@ async function read(groups: Iterable<Group>, active: () => boolean, usage?: Usag
       continue;
     }
     if (round?.left.size && !rounds.has(round)) { round.from = clock(); rounds.add(round); }
-    const pending = due.map((id) => ({ id, finish: begin(id) }));
+    const pending = due.map((id) => ({ id, finish: begin(id, false) }));
     const answer = await api(projectStatsRoute, { params: { pid: project } }).catch(() => null);
     const stats = recordOrEmpty(recordOrEmpty(answer).data).stats;
     const rows = new Map<string, unknown>();
@@ -587,9 +628,10 @@ function useStats(groups: Group[], shows: Shows, usage?: UsageRead) {
     if (!f) continue;
     const until = f.programs?.ready ? laterUntil(id, f.programs.newest) : null;
     if (until !== null) back = Math.min(back, until);
+    if (f.kept) back = Math.min(back, f.at + KEPT_MS);
     facts.set(id, until === null ? f : { ...f, later: true });
   }
-  // A page that stays open brings the words back by itself.
+  // A page that stays open brings the words back by itself, and drops what has been remembered for a week.
   useEffect(() => {
     if (back === Infinity) return undefined;
     // A little after it: a timer that fires a moment early would find the day not over, and no other one is set.

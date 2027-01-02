@@ -41,7 +41,7 @@ export const STAYS: Readonly<Record<string, string>> = {
 };
 
 /** Files that run when they are loaded and export nothing another file names. */
-const RUNS = /^src\/(?:app\/(?:main|boot|lang-boot|core-boot)|standalone\/entry)\.tsx?$/;
+const RUNS = /^src\/(?:app\/(?:main|boot|lang-boot|lang-later|core-boot)|standalone\/entry)\.tsx?$/;
 
 /** The text without its comments. What stands in quotes stays whole ('src/**' starts no comment), and an address (https://) is none. */
 const noComments = (text: string): string =>

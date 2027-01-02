@@ -16,10 +16,11 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import type * as Web from './SessionView';
 import type { ConvStop, SessionViewProps, TurnMenu } from './SessionView';
 import { Box, Text } from '@term/prim';
-import { Pressable, Scroll, mergeRefs, useFocusable, useKeys, useSem, focusInk, type Key, type BoxRenderable, type ScrollBoxRenderable } from '@term/kit';
+import { useInFrontNow, Pressable, Scroll, mergeRefs, useFocusable, useKeys, useSem, focusInk, type Key, type BoxRenderable, type ScrollBoxRenderable } from '@term/kit';
 import { Button, LinkButton } from '../controls/Button';
 import { Disclosure } from '../controls/Disclosure';
 import { Link, TextButton } from '../controls/Link';
+import { WayButton } from './WayButton';
 import { formatDateTime } from '../format';
 import { HeldBand } from '../states/HeldBand';
 import { Band } from '../states/Band';
@@ -46,6 +47,7 @@ import { SourceGate } from './SourceGate';
 import { useGateArm } from './useGateArm';
 import { turnPhase, type TurnPhase } from './turnPhase';
 import { useWhy } from './why';
+import { chatEnd, holdsTurn, useEndHeld } from '../endShown';
 import approvalStrings from './ApprovalMode.strings.en.json';
 import strings from './SessionView.strings.en.json';
 import jumpStrings from './JumpToNewest.strings.en.json';
@@ -206,6 +208,14 @@ function BlockBody({ b, made, botName, turnMenu, row, retryBelow = false, onRevi
       />;
       const recheck = b.recheck && isActive(src) ? src.recheckOutcome : undefined;
       const go = b.link;
+      if (!recheck && !go && b.ways?.length) return (
+        <Box dir="column" shrink={0}>
+          {line}
+          <Box dir="row" gapX={1} wrap shrink={0}>
+            {b.ways.map((w) => <WayButton key={w.label} way={w} onSwitchModel={onSwitchModel} />)}
+          </Box>
+        </Box>
+      );
       if (!recheck && !go) return line;
       return (
         // The sentence and its button on one row where they fit, else the button under it.
@@ -441,6 +451,11 @@ export const SessionView: typeof Web.SessionView = ({ source, botName, size, typ
   const phase: TurnPhase = phaseRead.k === 'idle' && stop ? { k: 'working' } : phaseRead;
   const nothing = snap.blocks.length === 0 && snap.gates.length === 0;
   const reading = nothing && snap.facts.state === 'loading';
+  // As on the web (SessionView.tsx): seen only when the end stands here and no turn runs. What stands behind a layer (the page behind
+  // the window at the side as a full screen, that window behind the lock screen) is still drawn, but nobody sees it.
+  const inFrontNow = useInFrontNow();
+  useEndHeld('bot' in source.ref ? null : chatEnd(source.ref), (turnId) =>
+    inFrontNow(box.current) && !nothing && !snap.saved && snap.facts.reach === 'ok' && snap.facts.state !== 'loading' && !snap.blocks.some((b) => b.key === 'reach') && snap.turnId === undefined && waiting.length === 0 && holdsTurn(snap, turnId) && atEnd());
   const row: RowCtx = { source, onTakeBack, takeBackFiles };
   // A request that goes moves the next card to its place, under a click meant for the first.
   const armed = useGateArm([...unused.cards.map((k) => `unused:${k.key}`), ...snap.gates.map(gateIdOf)].join(' '), { arrivals: false });

@@ -60,9 +60,15 @@ describe('what is said', () => {
     expect(saleSaid(plan({ sale: { ...SALE, code: null } }), 1)).toBeNull();
     expect(saleSaid(normal(), 1)).toBeNull();
   });
-  it('for an upgrade a plan stands at its normal price', () => {
+  it('for an upgrade a plan stands at its normal price, or at that of the permanent discount', () => {
+    expect(atListPrice(plan({ sale: { ...SALE, code: null } })).price_cents_per_month).toBe(700);
     expect(atListPrice(plan())).toMatchObject({ price_cents_per_month: 1000, sale: null });
     expect(atListPrice(normal())).toEqual(normal());
+  });
+  it('an access key is not told whether a code makes the reduced price: for an upgrade the normal one stands', () => {
+    const byKey = withPlanTerms(raw({ sale: { ...SALE, code: null } }), true) as RawPlan;
+    expect(byKey.price_cents_per_month).toBe(700);
+    expect(atListPrice(byKey)).toMatchObject({ price_cents_per_month: 1000, sale: null });
   });
   it('a typed code matches in any case and with or without its dashes', () => {
     const codes = [{ code: CODE, state: 'usable' as const, usedAt: null }];

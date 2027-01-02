@@ -41,7 +41,7 @@ export function RunOrAsk({ c, running, onCheck }: { c: Computer; running: boolea
   if (!asks && !running) return null;
   const modes = asks && running ? <span className={s.modes}><SegmentedControl label={t('say.mode')} value={mode} onChange={setMode} items={[{ id: 'ask', label: t('say.ask') }, { id: 'run', label: t(phone ? 'say.run.short' : 'say.run') }]} /></span> : null;
   return (
-    <Area {...(mode === 'ask' && hasChoice(who) ? { title: <AskTitle c={c} who={who} />, name: t('ask.titleWho', { who: who.name || t('ask.anAgent'), name: c.name }) } : { title: t(mode === 'ask' ? 'ask.title' : 'say.title', { name: c.name }) })} action={modes} className={s.say ?? ''}>
+    <Area {...(mode === 'ask' && hasChoice(who) ? { title: <AskTitle c={c} who={who} />, name: t('ask.titleWho', { who: who.name || t('ask.anAgent'), name: c.name }) } : { title: t(mode === 'ask' ? 'ask.title' : 'say.title', { name: c.name }) })} action={modes} actionStays className={s.say ?? ''}>
       {mode === 'run' ? <Command c={c} run={run} onCheck={onCheck} /> : <Asking c={c} running={running} who={who} />}
     </Area>
   );

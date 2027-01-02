@@ -18,10 +18,7 @@
   padding-inline: var(--pad-page) var(--past-end);
 }
 
-/* Beside an open notice the list ends where its own column ends. */
-.frame section:not(:last-child) > :has(> .feed) { --past-end: var(--sp-2); }
-
-/* The feed's column: the page head, what needs the person, then the list, 28 px between them. */
+/* The feed's column: the page head, then the list. */
 .feed {
   display: flex;
   flex-direction: column;
@@ -29,105 +26,303 @@
   min-inline-size: 0;
 }
 
-/* A notice's title takes another line rather than lose its end (the list's own rule cuts it at one). */
-.feed.feed.feed [data-message-title] {
-  flex: 0 0 100%;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-}
-
-/* Its labels have one place in every row: a line of their own under the title, from the title's edge on. */
-.feed [data-message-title] + span {
-  display: none;
-}
-
 .feed:empty {
   display: none;
 }
 
-.needs {
-  min-inline-size: 0;
-  container: needs / inline-size;
+/* ── The list's first groups (TopRows.tsx) ──
+   They stand in the table as a group's note (kit TableGroup.note). Their rows are rows of the list, so they go to its edges. */
+.frame.frame.frame.frame [data-table-frame] td:has(> [data-group-note]) {
+  padding: 0;
 }
 
+.group {
+  min-inline-size: 0;
+  color: var(--hx-ink);
+}
+
+/* One grid for all rows of a group: a column each for the button, the time (over the time of every notice below) and the three dots,
+   and a part a row does not have leaves its place free. The last column is the dots and the room before them, as in a row of the
+   table (its free status place, then its actions), and the row's own edge: a row takes that off its last column. */
 .rows {
+  --row-pad: calc(var(--row-bar, var(--actions-pad-end, var(--sp-4))) + var(--row-end, 0px));
+  --dots-w: max(var(--btn-h-sm), var(--icon-hit));
+  --dots-gap: calc(var(--sp-3) + var(--list-part-gap));
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto calc(var(--dots-gap) + var(--dots-w) + var(--row-pad));
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* A sign, the words in full, what to do about it. */
 .row {
+  position: relative;
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  column-gap: var(--sp-3);
-  padding-block: var(--sp-3);
+  box-sizing: border-box;
+  min-block-size: var(--list-row-h);
+  padding-inline: var(--dt-first-inset, var(--sp-4)) var(--row-pad);
+  border-block-end: var(--bw) solid var(--hx-line);
 }
 
-.row + .row {
-  border-block-start: 1px solid var(--hx-line-2);
+.row:hover {
+  background: var(--hx-hover);
+}
+
+.row[aria-current] {
+  background: var(--list-pick);
+}
+
+.row[aria-current]::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--dt-mark-w);
+  background: var(--hx-selected-bar);
+  content: "";
+}
+
+/* The dot's place, then a sign in a box of 32 px, which a Bot's face fills. */
+.lead {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  margin-inline-end: var(--sp-3);
 }
 
 .words {
   min-inline-size: 0;
 }
 
+.head,
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* As wide as its words, in their own direction (a bdi, TopRow): it stands where the page's lines begin, and its end is cut. */
 .head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 var(--sp-4);
-}
-
-.head > .name {
-  min-block-size: 24px;
-  padding: 0;
+  display: block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   color: var(--hx-title);
-  font: 600 15px/24px var(--font-text);
-  letter-spacing: -.01em;
-  text-align: start;
+  line-height: var(--sp-6);
 }
 
-.head > .name:hover {
-  text-decoration: underline;
+.head a {
+  font: var(--t-list-name);
+  font-weight: var(--fw-head);
 }
 
-.when {
-  color: var(--hx-muted-text);
-  font: 400 13px/18px var(--font-text);
+/* A notice that is read, as its row in the table. */
+.head.quiet a {
+  font-weight: var(--fw-regular);
+}
+
+.row:not([aria-current]) .quiet {
+  color: var(--hx-muted);
+}
+
+/* A press anywhere on the row opens it; what stands at its end lies above that. */
+.head a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.head a[data-focus-visible] {
+  box-shadow: none;
+}
+
+.head a[data-focus-visible]::after {
+  box-shadow: var(--focus-ring-inset);
 }
 
 .line {
   margin: 0;
   padding-block-start: var(--sp-half);
-  color: var(--hx-muted-text);
-  font: 400 14px/20px var(--font-text);
-  overflow-wrap: anywhere;
+  color: var(--hx-muted);
+  font: var(--t-small);
+  line-height: var(--sp-5);
 }
 
-/* What a Bot asks for: a command as a rule. */
-.asked {
-  color: var(--hx-ink);
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-
-.acts {
+.act,
+.menu {
+  position: relative;
   display: flex;
+  justify-content: flex-end;
+  min-inline-size: 0;
+  margin-inline-start: var(--sp-3);
+}
+
+.act {
+  grid-column: 3;
+}
+
+.act > a {
+  max-inline-size: 200px;
+}
+
+/* The labels over the time, each on its line of the row. */
+.end {
+  display: flex;
+  grid-column: 4;
+  flex-direction: column;
+  gap: var(--sp-half);
+  align-items: flex-end;
+  justify-content: flex-end;
+  block-size: 46px;
+  margin-inline-start: var(--sp-4);
+}
+
+.when {
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--sp-5);
+  white-space: nowrap;
+}
+
+/* The dots in the ink of a table row's. */
+.menu {
+  --ghost-text: var(--hx-ink);
+
+  grid-column: 5;
+  margin: 0;
+}
+
+/* ── Little room (a phone, a narrow list) ──
+   Two lines and the dots beside both. The time ends the second line, the button ends above it beside the title or, where the two do not
+   fit (TopRow measures it), under both lines: the three keep their edges in every row. */
+.tight {
+  --line-pad: calc((var(--list-row-h) - var(--bw) - var(--sp-6) - var(--sp-half) - var(--sp-5)) / 2);
+
+  /* How far the title may run on over the room before the dots, and over theirs where a row has none. */
+  --title-over: var(--dots-gap);
+
+  grid-template-columns: auto minmax(0, 1fr) auto calc(var(--dots-gap) + var(--dots-w));
+}
+
+.free {
+  --title-over: calc(var(--dots-gap) + var(--dots-w));
+}
+
+.tight > .lead,
+.tight > .menu {
+  grid-row: 1 / 3;
+  align-self: stretch;
+}
+
+.tight > .menu {
+  grid-column: 4;
   align-items: center;
-  gap: var(--sp-1);
 }
 
-.row[data-read] .name {
-  font-weight: 400;
-}
-
-/* A Bot's own face is 32 px: it stands around the middle of the 24 px every other sign has. */
-.face {
+.top {
   display: flex;
-  margin: calc(-1 * var(--sp-1));
+  grid-row: 1;
+  grid-column: 2 / 4;
+  min-inline-size: 0;
+  margin-inline-end: calc(-1 * var(--title-over));
+  padding-block-start: var(--line-pad);
+}
+
+.top > .head {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.top > :not(.head) {
+  margin-inline-end: var(--title-over);
+}
+
+/* A title too long for its line takes a second one, two at most. */
+.wraps > .top > .head {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.tight > .line {
+  display: flex;
+  grid-row: 2;
+  grid-column: 2 / 4;
+  min-inline-size: 0;
+  padding-block-end: var(--line-pad);
+}
+
+.beside > .top {
+  --title-over: 0px;
+
+  grid-column: 2;
+}
+
+.beside > .act {
+  grid-row: 1;
+  grid-column: 3;
+  margin-block-start: var(--sp-1);
+}
+
+.below > .act {
+  grid-row: 3;
+  grid-column: 2 / 4;
+  justify-self: end;
+  max-inline-size: 100%;
+  margin: var(--sp-half) 0 calc(var(--sp-1) + var(--sp-half));
+}
+
+/* On a line of its own a button has the whole of it for its words. */
+.below > .act > a {
+  max-inline-size: 100%;
+}
+
+.says {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.says + .when {
+  flex: none;
+  padding-inline-start: var(--sp-3);
+}
+
+/* The last line of a group: its words stand under the titles. The button in it takes the font and the colour from here. */
+.foot {
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-ink);
+  font: 550 14px/20px var(--font-text);
+}
+
+.more.more.more {
+  display: flex;
+  gap: var(--sp-2);
+  align-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: calc(44px - var(--bw));
+  padding-inline: calc(var(--dt-first-inset, var(--sp-4)) + var(--sp-2) + var(--sp-2) + var(--sp-7) + var(--sp-3)) var(--sp-4);
+}
+
+/* The same group where there is no table: its name as the table writes a group's. */
+.alone {
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  padding: var(--sp-4) var(--dt-first-inset, var(--sp-4)) var(--sp-3);
+  border-block-end: var(--bw) solid var(--hx-line);
+  color: var(--hx-ink);
+  font: var(--t-list-group);
 }
 
 /* The opened notice: the same stepped card as every part of a page (kit/look Area), its title never larger than the page's. */
@@ -140,7 +335,9 @@
 
   position: relative;
   isolation: isolate;
+  min-inline-size: 0;
   margin: var(--open-top, 16px) var(--sp-6) var(--sp-6) 0;
+  overflow-wrap: anywhere;
 }
 
 .open::before,
@@ -172,28 +369,19 @@
   overflow: visible;
   font: 600 20px/28px var(--font-text);
   letter-spacing: -.02em;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
   white-space: normal;
 }
 
 @media (width < 768px) {
+  .feed {
+    gap: var(--sp-4);
+  }
+
   .open {
     --pane-inset: 16px;
 
     margin-inline: 0;
-  }
-}
-
-@container needs (width < 520px) {
-  .row {
-    grid-template-columns: 24px minmax(0, 1fr);
-    align-items: start;
-  }
-
-  /* Under the words the button starts where they do, the check mark after it. */
-  .acts {
-    flex-direction: row-reverse;
-    justify-content: flex-end;
-    grid-column: 2;
-    padding-block-start: var(--sp-2);
   }
 }

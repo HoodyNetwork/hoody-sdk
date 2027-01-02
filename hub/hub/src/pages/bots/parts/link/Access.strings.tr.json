@@ -8,7 +8,7 @@
   "chat.stops": "Bu anahtarı kullanan programlar artık konuşmanın tamamını okuyamaz, iş başlatamaz veya durduramaz, Bot'un sorularını yanıtlayamaz, onay isteklerini reddedemez. Bu bir dakika sürebilir. Başlamış olan iş devam eder, gönderilmiş mesajlar da işlenmeye devam eder.",
   "chat.agentOld": "Bir anahtarın sohbetle sınırlanabilmesi için bu bilgisayarın ajanının güncellenmesi gerekir. O zamana kadar anahtar reddedilir.",
   "chat.made": "Bu anahtar yalnızca sohbet edebilir. Bunu “Düzenle” altında değiştirebilirsiniz.",
-  "opens": "Tam erişim: Bu anahtara sahip olan herkes, dosyalarınız ve oturumunuz dahil, bilgisayarınızı sizin gibi kullanabilir.",
+  "opens": "Tam erişim: Bu anahtara sahip olan herkes, dosyalarınız ve oturumunuz dahil, bilgisayarınızı sizin gibi kullanabilir. Anahtarı olan herkes, siz de dahil, bu Bot'la aynı konuşmayı paylaşır: herkes diğerlerinin yazdıklarını okuyabilir.",
   "full": "Tam erişim",
   "full.line": "Sizinkiler dahil konuşmanın tamamını okur ve görevlerinizi görür. Bot'a, çoğu zaman size sormadan bilgisayarınızda komut çalıştırtabilir ve dosya değiştirtebilir.",
   "full.work": "Bot'a iş başlattırıp durdurtabilir ve sorularını yanıtlayabilir.",

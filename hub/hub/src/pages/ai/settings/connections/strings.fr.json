@@ -76,6 +76,8 @@
   "add.done": "Associé en tant que {{login}}",
   "add.doneUnnamed": "Compte associé",
   "add.held": "GitHub a peut-être associé le compte. Revérifier relit la liste des comptes. Rien n’est envoyé.",
+  "add.maybe": "Aucune réponse n’est arrivée. Nouveau dans la liste depuis : {{logins}}. Le compte que vous avez ajouté y figure-t-il ?",
+  "add.maybeYes": "Oui, il y figure",
   "add.heldElsewhere": "Une autre page ajoute un compte GitHub sur cet ordinateur. Consultez-la pour vérifier.",
   "add.expired": "Le code a expiré avant l’approbation. Aucun compte n’a été associé. Recommencez.",
   "add.denied": "La connexion a été refusée sur GitHub. Aucun compte n’a été associé.",

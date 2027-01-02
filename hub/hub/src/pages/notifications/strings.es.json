@@ -334,6 +334,7 @@
   "state.read": "Leído",
   "fold.count": "{{n}} iguales",
   "fold.read": "Marcar los {{n}} como leídos",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "Esta fila representa {{n}} avisos que dicen lo mismo. Este es el más reciente.",
   "fold.showAll": "Ver cada uno",
   "fold.showOne": "Ver en una sola fila",

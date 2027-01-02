@@ -1,7 +1,8 @@
 // Vitest: nobody pays without the lines about losing data. A machine whose drives can't be read says so and takes no
 // payment; once they are known, the RAID line stands above the tick. The other lines (not renewed, no way back) always do.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, within } from '@app/testing';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { reply, setupFixtures } from '@core';
 import type { FactsInput } from '../../../core/listing-facts';
 import page from '../page';
 import must from '../getserver/strings.en.json';
@@ -96,8 +97,9 @@ describe('the order window', () => {
     expect(lineOf(dialog, strings.today)).toHaveTextContent('$109.00');
     expect(lineOf(dialog, strings['ends.row'])).toHaveTextContent(/^90 days$/);
     for (const days of ['30', '90']) expect(lineOf(dialog, strings['more.row_other'].replace('{{count}}', days))).toBeNull();
-    // No notice leads back to a machine's window after the payment: what the money is for is said beside the button.
-    expect(footSays(dialog)).toBe('Add $66.50 to your wallet first.');
+    // The button alone says it: the notice after the payment leads back to this window.
+    expect(within(dialog).getByRole('button', { name: 'Add $66.50' })).toBeInTheDocument();
+    expect(footSays(dialog)).toBeNull();
   });
 
   it.each([
@@ -108,4 +110,35 @@ describe('the order window', () => {
     for (const name of names) expect(above(within(dialog).getByText(name), tick), name).toBe(true);
     expect(within(dialog).getByText(strings['note.end']).closest('p')).toHaveTextContent(/deleted/);
   });
+});
+
+// A rented server goes into the account's default pool, whose other people can make computers on it: said before paying, and
+// only when somebody else is in that pool.
+describe('the order of a server: who else can use it', () => {
+  const route = setupFixtures('owned', { full: true }).find((r) => r.route.path === '/pools')!.route;
+  const own = (member_count: number) => ({ id: 'a'.repeat(24), name: 'Default', is_default: true, user_role: 'owner', member_count, server_count: 1 });
+  const theirs = { id: 'b'.repeat(24), name: 'Team', is_default: true, user_role: 'user', member_count: 9, server_count: 2 };
+  async function order(kind: string, item: string, status: number, data: unknown) {
+    let reads = 0;
+    const { queryClient } = await renderPage(page, { path: `/billing?view=plans&checkout=${kind}&item=${item}&days=30`, rules: [reply(route, () => { reads += 1; return { status, body: { data } }; })] });
+    const dialog = await screen.findByRole('dialog', {}, { timeout: 20000 });
+    await within(dialog).findByRole('checkbox', { name: /I understand this purchase/ }, { timeout: 20000 });
+    return { dialog, answered: () => waitFor(() => { expect(reads).toBeGreaterThan(0); expect(queryClient.isFetching()).toBe(0); }, { timeout: 10000 }) };
+  }
+
+  it.each([['rent', 'l08'], ['reserve', 'o01']])('%s: two other people in the default pool are said, with what they can do', async (kind, item) => {
+    const { dialog } = await order(kind, item, 200, [theirs, own(3)]);
+    expect(await within(dialog).findByText('This server goes into your default pool. 2 other people in it can make computers on it.', {}, { timeout: 10000 })).toBeInTheDocument();
+  }, 60000);
+
+  it('one other person', async () => {
+    const { dialog } = await order('rent', 'l08', 200, [own(2)]);
+    expect(await within(dialog).findByText('This server goes into your default pool. 1 other person in it can make computers on it.', {}, { timeout: 10000 })).toBeInTheDocument();
+  }, 60000);
+
+  it.each([['alone in it', 200, [own(1)]], ['only in somebody else’s pool', 200, [theirs]], ['a read that fails', 500, null]])('%s: no such line', async (_name, status, data) => {
+    const { dialog, answered } = await order('rent', 'l08', status as number, data);
+    await answered();
+    expect(within(dialog).queryByText(/goes into your default pool/)).toBeNull();
+  }, 60000);
 });

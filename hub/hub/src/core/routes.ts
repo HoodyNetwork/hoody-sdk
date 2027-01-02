@@ -130,7 +130,7 @@ import { declaredTickets, type RouteTickets, type Ticket } from './ticket';
 export type Method = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 export type Scope = 'base' | 'realm' | 'agent' | 'kit';
 export type RealmKind = 'none' | 'realm' | 'bot' | 'list' | 'opt';
-export type KitName = 'exec' | 'logs' | 'daemon' | 'run' | 'notes' | 'terminal' | 'display' | 'cron' | 'curl' | 'files' | 'pipe' | 'egress' | 'browser' | 'tunnel' | 'code' | 'vm' | 'notifications';
+export type KitName = 'exec' | 'logs' | 'daemon' | 'run' | 'notes' | 'terminal' | 'display' | 'cron' | 'curl' | 'files' | 'pipe' | 'egress' | 'browser' | 'tunnel' | 'code' | 'vm' | 'notifications' | 'watch';
 export type IdemHeader = 'Idempotency-Key' | 'X-Idempotency-Key';
 
 /** A write's compare-and-swap (see the contract): the ETag in If-Match, or body keys that must be present. */
@@ -319,7 +319,7 @@ export interface CallInput<B = unknown> {
 
 const METHODS: readonly Method[] = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE'];
 const SCOPES: readonly Scope[] = ['base', 'realm', 'agent', 'kit'];
-const KITS: readonly KitName[] = ['exec', 'logs', 'daemon', 'run', 'notes', 'terminal', 'display', 'cron', 'curl', 'files', 'pipe', 'egress', 'browser', 'tunnel', 'code', 'vm', 'notifications'];
+const KITS: readonly KitName[] = ['exec', 'logs', 'daemon', 'run', 'notes', 'terminal', 'display', 'cron', 'curl', 'files', 'pipe', 'egress', 'browser', 'tunnel', 'code', 'vm', 'notifications', 'watch'];
 const REALM_KINDS: readonly RealmKind[] = ['none', 'realm', 'bot', 'list', 'opt'];
 // A literal may end in one custom verb (`/sessions:events`, the agent's multiplexed stream); a `:name` alone is a param.
 const SEGMENT = /^(?::[a-z][A-Za-z0-9_]*|\*[a-z][A-Za-z0-9_]*|[A-Za-z0-9._~@-]+(?::[a-z][A-Za-z0-9-]*)?)$/;

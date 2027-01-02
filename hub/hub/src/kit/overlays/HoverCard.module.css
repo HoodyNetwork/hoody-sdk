@@ -129,6 +129,33 @@
   margin: 0;
 }
 
+/* One figure and what it means: narrow, so the sentence stays beside it (260 px with the card's edge). */
+.reading {
+  display: grid;
+  gap: var(--sp-1);
+  inline-size: 228px;
+}
+
+.figure {
+  margin: 0;
+  color: var(--hx-ink);
+  font: var(--t-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.figure[data-tone='slow'] { color: light-dark(var(--hx-warn-text), var(--hand-mark)); }
+.figure[data-tone='worst'] { color: color-mix(in srgb, var(--hx-danger-text) 60%, var(--hx-warn-text)); }
+.says { margin: var(--sp-1) 0 0; }
+
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-dot);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 /* Signs, names and values stand in one column each, so the eye finds a value without reading. */
 .facts {
   display: grid;

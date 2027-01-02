@@ -138,6 +138,8 @@
   "made.notices_many": "{{count}} إشعارًا للمراجعة",
   "made.notices_other": "{{count}} إشعار للمراجعة",
   "unread": "{{name}}، غير المقروءة: {{count}}",
+  "freshIn": "{{name}}، هناك جديد",
+  "fresh": "رسالة جديدة",
   "pinIt": "ثبّت في القائمة",
   "pinNamed": "ثبّت {{name}}",
   "unpin": "ألغ التثبيت",

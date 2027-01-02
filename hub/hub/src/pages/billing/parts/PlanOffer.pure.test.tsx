@@ -26,7 +26,7 @@ describe('offerFacts', () => {
   it('the figures, limits and names are the plan’s own', () => {
     const f = facts(raw());
     expect(f.title).toBe('Plus');
-    expect(figureWords(t, f.figures)).toEqual(['3 vCPU', '6 GB memory', '75 GB disk', 'Network up to 50 Mbps']);
+    expect(figureWords(t, f.figures)).toEqual(['3 vCPU', '6 GB memory', '75 GB disk', 'Network up to 50 Mbit/s']);
     expect(f.computers).toBe('Up to 12 computers');
     expect(f.ai).toBe('Included Hoody AI');
     expect(f.limits.map((l) => l.text)).toEqual(['25 Bot links to share your Bots', '50 custom URLs for sites and domains', '25 snapshots per computer']);
@@ -34,7 +34,7 @@ describe('offerFacts', () => {
 
   it('a value the API left out is left out, never a zero or a guess', () => {
     const f = facts(raw({ disk_limit_gb: undefined, max_computers: undefined, snapshots_per_computer: undefined }));
-    expect(figureWords(t, f.figures)).toEqual(['3 vCPU', '6 GB memory', 'Network up to 50 Mbps']);
+    expect(figureWords(t, f.figures)).toEqual(['3 vCPU', '6 GB memory', 'Network up to 50 Mbit/s']);
     expect(f.computers).toBeNull();
     expect(f.limits.map((l) => l.id)).toEqual(['boturls', 'aliases']);
   });
@@ -66,11 +66,11 @@ describe('the web card draws those facts', () => {
     installLanguage('ar', {}, ['ar']);
     const ta = makeT({ ...strings, ...ar }); // as the Hub does it: a line not translated yet stays English
     const plan = planCard(raw());
-    expect(offerFacts(ta, plan, { owned: null }).figures.map((c) => [c.prefix, c.figure, c.unit])).toEqual([['', '3', ''], ['', '6', 'GB'], ['', '75', 'GB'], ['حتى', '50', 'Mbps']]);
+    expect(offerFacts(ta, plan, { owned: null }).figures.map((c) => [c.prefix, c.figure, c.unit])).toEqual([['', '3', ''], ['', '6', 'GB'], ['', '75', 'GB'], ['حتى', '50', 'Mbit/s']]);
     render(<PlanOffer t={ta} plan={plan} purpose="For apps." owned={null} price={{ amount: '$10', per: '/ month' }} layers={1} />);
     const net = [...screen.getByRole('group', { name: 'Plus' }).querySelectorAll('dl dd')].at(-1)!;
-    expect(net).toHaveTextContent('حتى 50 Mbps');
-    expect(net.querySelector('bdi[dir="ltr"]')?.textContent).toBe('50 Mbps');
+    expect(net).toHaveTextContent('حتى 50 Mbit/s');
+    expect(net.querySelector('bdi[dir="ltr"]')?.textContent).toBe('50 Mbit/s');
   });
 });
 

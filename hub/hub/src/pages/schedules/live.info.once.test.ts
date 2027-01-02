@@ -20,6 +20,8 @@ function world(health: () => Promise<unknown>): { call: Call; asked: ReadName[] 
     curlSaved: () => ok({ entries: [] }),
     loops: () => ok({ items: [], meta: { total: 0 } }),
     once: () => Promise.reject({ status: 404 }),
+    timer: () => Promise.reject({ status: 404 }),
+    conf: () => Promise.reject({ status: 404 }),
   };
   return { call: (name) => { asked.push(name); return base[name](); }, asked };
 }

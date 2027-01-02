@@ -227,7 +227,7 @@ export function MembershipOptions({ accounts, computer, locked, query = '', id }
             if (!api) return;
             setSwitching('saving');
             switchingOn.current = api;
-            const result = await providers.setDefault(api, 'oauth');
+            const result = await providers.setDefault(api, 'openai', 'oauth');
             if (switchingOn.current !== api) return;
             if (result.state !== 'saved') return setSwitching('failed');
             setSwitching(undefined);

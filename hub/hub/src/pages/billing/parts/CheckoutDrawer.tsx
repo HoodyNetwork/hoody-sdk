@@ -5,7 +5,7 @@ import { ReceiptHead } from './ReceiptHead';
 // sent again only through the separate, confirmed "Send the same request again" (never a new key). Review, consent
 // and the shortfall step are all here; the state machine is
 // checkout-logic.ts, the quotes and the send are hub-core's.
-import { useFreePlanStatus, commerceRules, isStandalone, listingRules, servedHubUrl, useCore } from '@core';
+import { useDefaultPoolOthers, useFreePlanStatus, commerceRules, isStandalone, listingRules, servedHubUrl, useCore } from '@core';
 import {
   Button,
   Checkbox,
@@ -45,6 +45,7 @@ import {
   useGo,
   usePathname,
   useSearch,
+  useSearchParam,
   useStringParts,
   useStrings,
 } from '@kit';
@@ -71,8 +72,10 @@ import {
   useListing,
   usePlanRegions,
   resumeRegion,
+  takeResumeRegion,
   forgetResumeRegion,
   resumeTerm,
+  takeResumeTerm,
   forgetResumeTerm,
   plansChanged,
   usePlans,
@@ -84,13 +87,14 @@ import {
 import { type CheckoutKind, type CheckoutQuote, type CheckoutState, type QuoteLine, canClose, confirmFooter, failedNext, planInSubtitle, quoteMoved, shortfall, walletOutdated } from '../checkout-logic';
 import movedStrings from './ExtendDialog.strings.en.json';
 import type { CheckoutRenew, Listing, ReserveNewShown } from '../data';
-import { type SpecRow, cents, heldRef, pickHeld, subByWholeId, subHandleShared, subHandleShort, subPlaceName, atListPrice, freeName, hostLabel, planByHandle, planCard, planNow, planRows, saleSaid, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
+import { type SpecRow, cents, heldRef, pickHeld, subByWholeId, subHandleShared, subHandleShort, subPlaceName, freeName, hostLabel, planByHandle, planCard, planNow, planRows, saleSaid, subHandle, termName, upgradeAi, upgradeCandidates, validPlan } from '../logic';
 import { placeName } from '../plans-regions';
 import { afterBuying, closeTo } from '../getserver/offers.pure';
 import { splitMaker } from '../lineup/Rack';
 import { spotName } from '../lineup/words';
 import type { Bought } from '../order/Included';
-import { ORDER, OrderArt, OrderBody, OrderDone, type OrderSale, type OrderTerm, orderWindow, type RenewOff, type Setup, useSetup } from '../order/Order';
+import { upgradeMonth, type UpgradeOf } from '../order/upgrade.pure';
+import { ORDER, OrderArt, OrderBody, OrderDone, type OrderAdds, type OrderSale, type OrderTerm, orderWindow, type RenewOff, type Setup, useSetup } from '../order/Order';
 import orderStrings from '../order/strings.en.json';
 import { useListings } from '../servers/data';
 import { withoutCode, type Listing as MachineRow } from '../servers/logic';
@@ -153,7 +157,7 @@ export function CheckoutDrawer({ t, banned, onReceipt }: { t: T; banned: boolean
   return (
     <Resolver
       onReceipt={onReceipt}
-      key={`${kind}:${q.plan ?? ''}:${q.exact === 'true' ? 'exact' : ''}:${q.sub ?? ''}:${q.item ?? ''}:${q.days ?? ''}:${q.held ?? ''}`}
+      key={`${kind}:${q.plan ?? ''}:${q.exact === 'true' ? 'exact' : ''}:${q.sub ?? ''}:${q.item ?? ''}:${q.held ?? ''}`}
       t={t}
       kind={kind}
       plan={q.plan ?? null}
@@ -356,7 +360,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   // Why the term field is back on another term without the person choosing it ('reset': the term asked for is no longer
   // sold, or the one chosen before Add funds is gone). The field says so.
   const [termNote, setTermNote] = useState<'reset' | null>(null);
-  const termMonths = kind !== 'buy' ? null : sells(termPick) ? termPick : sells(askedTerm) ? askedTerm : (planTerms[0]?.termMonths ?? null);
+  // The address follows a term picked here; the one the link came with is where a refused pick goes back to.
+  const [termCame, setTermCame] = useState<number | null>(null);
+  const termMonths = kind !== 'buy' ? null : sells(termPick) ? termPick : sells(askedTerm) ? askedTerm : sells(termCame) ? termCame : (planTerms[0]?.termMonths ?? null);
   // A machine's own row (its prices per term, its days after the term) and the term picked in this window.
   const rows = useListings();
   const machine = market ? (rows.data?.listings.find((x) => x.id === (lst?.id ?? item)) ?? null) : null;
@@ -411,6 +417,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   const kinds = useServerKinds();
   const { status } = useFreePlanStatus();
   const freeServer = status && (status.policy === 'legacy' || status.holding) && !usage.isError && !kinds.isError ? freeName(usage.data, kinds.data ?? {}, kinds.placements) : null;
+  // A rented server goes into the account's default pool: said only when somebody else is in it.
+  const poolOthers = useDefaultPoolOthers(market);
+  const poolNote = market && poolOthers ? t('mkt.poolOthers', { count: poolOthers }) : null;
   const { state } = co;
   const isFinished = state.phase === 'done' || state.phase === 'already' || held === 'done';
   const isSent = isFinished || SENT_PHASES.has(state.phase);
@@ -418,6 +427,27 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     setSent(isSent);
   }, [isSent]);
   const go = useGo();
+  // What the person chooses in the window takes the place of what its link asked for, so a reload, or a copied address, opens
+  // the same order at the same price, never the link's longer and dearer term.
+  const write = { term: useSearchParam('term')[1], days: useSearchParam('days')[1], region: useSearchParam('region')[1] };
+  const keepInAddress = (name: keyof typeof write, value: string | null) => write[name](value ?? undefined, { replace: true, keepScroll: true });
+  const pickTerm = (m: number) => {
+    // An address that isn't this window's own last pick came with a link.
+    if (termPick === null || termPick !== (askedTerm ?? 1)) setTermCame(askedTerm);
+    setTermPick(m);
+    setTermNote(null);
+    keepInAddress('term', m > 1 ? String(m) : null);
+  };
+  // Other days in the address of a window that stands (another link to the same machine): chosen anew, over the earlier pick.
+  const daysAsked = useRef(days);
+  useLayoutEffect(() => {
+    if (daysAsked.current === days) return;
+    daysAsked.current = days;
+    if (daysPick === days) return;
+    setDaysPick(null);
+    co.clearPlan();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- co is new in every render; what it does here is not
+  }, [days, daysPick]);
   // An upgrade refusal only a fresh read can settle (not an upgrade, the plan gone, the paid period over): the subscriptions and plans are
   // read again, so the page behind says what is true now.
   const reread = state.phase === 'failed' && state.failure?.action === 'reread';
@@ -517,37 +547,44 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     }
   }, [loc, choosingLoc, regionsRead.isFetching, regionsRead.isError, regionsRead.data]);
   // Back from Add funds: the location chosen before leaving is offered again only when the plan's fresh list has room
-  // there; else the field stays on Automatic and says the choice was reset. Asked once (the record forgets it).
+  // there; else the field stays on Automatic and says the choice was reset. Asked once: the record keeps a location still
+  // offered for the "payment received" notice only, whose button leads to it again.
   const resumeFamily = kind === 'buy' && !handsOff && !heldTitle ? (chosen?.family_id ?? null) : null;
+  // What waits for another version of this plan that is on sale too is that purchase's: left alone here.
+  const otherVersions = (plans.data ?? []).filter((p) => p.family_id === family && p.id !== chosen?.id).map((p) => p.id);
   useEffect(() => {
     if (!resumeFamily || !choosingLoc || regionsRead.isFetching || regionsRead.isError || !regionsRead.data) return;
-    const kept = resumeRegion(resumeFamily);
+    const kept = resumeRegion(resumeFamily, otherVersions);
     // The location the link carries (chosen in "Get a server"), once per opening; one kept from Add funds is newer.
     const code = kept || regionAsk.current;
     regionAsk.current = null;
     if (!code) return;
-    if (kept) forgetResumeRegion();
-    if (loc) return;
     const r = regionsRead.data.find((x) => x.region === code && x.available);
+    if (kept && r) takeResumeRegion(resumeFamily, otherVersions);
+    else if (kept) forgetResumeRegion(resumeFamily, otherVersions);
+    if (loc) return;
     // The person's own earlier choice, so it opens as a choice made here does. A place that is gone (above) is none.
     if (r) {
       co.clearPlan();
       setLoc({ code, name: placeName(r), country: r.country });
+      if (kept) keepInAddress('region', code);
     } else setLocNote(kept ? 'reset' : 'dropped');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- co is new in every render; what it does here is not
   }, [resumeFamily, choosingLoc, loc, regionsRead.isFetching, regionsRead.isError, regionsRead.data]);
   // Back from Add funds: the billing term chosen before leaving is offered again while the plan still sells it; else the
-  // field stays on the plan's first term and says the choice was reset. Asked once (the record forgets it).
+  // field stays on the plan's first term and says the choice was reset. Asked once: the record keeps a term still sold for
+  // the "payment received" notice only, which names it until the purchase went through, also after a reload.
   const termsKnown = planTerms.length > 0;
   useEffect(() => {
     if (!resumeFamily || !choosingLoc || !termsKnown) return;
-    const m = resumeTerm(resumeFamily);
+    const m = resumeTerm(resumeFamily, otherVersions);
     if (m === null) return;
-    forgetResumeTerm();
+    if (sells(m)) takeResumeTerm(resumeFamily, otherVersions);
+    else forgetResumeTerm(resumeFamily, otherVersions);
     if (termPick !== null) return;
     if (sells(m)) {
       co.clearPlan();
-      setTermPick(m);
+      pickTerm(m);
     } else setTermNote('reset');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resumeFamily, choosingLoc, termsKnown, termPick]);
@@ -575,31 +612,10 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   // A kept request's location in words (the list's name for its code; the code itself when the list no longer has it).
   const placeOfCode = (code: string | null | undefined): string | null =>
     code ? placeName(regionsRead.data?.find((r) => r.region === code) ?? { region: code, country: '', city: '' }) : null;
-  const fundsUi = useFunds(t, () => setFunds(false), t('co.backToCheckout'), fundsNeed, banned, { subject: called || undefined, subtitleShown: true, open: funds });
-  // Left Add funds without sending a top-up: nothing waits to be continued, so the term and the location kept for the way
-  // back go. Kept, they would be put over those of the next checkout of this plan. After a send they stay: that purchase
-  // does continue. Buying a plan only: no other kind keeps them, so what is kept then belongs to a plan still waiting.
-  const wasInFunds = useRef(false);
-  useEffect(() => {
-    if (funds) {
-      wasInFunds.current = true;
-      return;
-    }
-    if (!wasInFunds.current) return;
-    wasInFunds.current = false;
-    if (kind !== 'buy' || fundsUi.stage !== 'form') return;
-    forgetResumeTerm();
-    forgetResumeRegion();
-  }, [funds, fundsUi.stage, kind]);
-  // The same when the whole drawer goes while Add funds is open (the browser's Back, another page): no step back to the
-  // checkout comes then.
-  const unsentFunds = useRef(false);
-  unsentFunds.current = funds && kind === 'buy' && fundsUi.stage === 'form';
-  useEffect(() => () => {
-    if (!unsentFunds.current) return;
-    forgetResumeTerm();
-    forgetResumeRegion();
-  }, []);
+  const fundsUi = useFunds(t, () => setFunds(false), t('co.backToCheckout'), fundsNeed, banned, { subject: called || undefined, subtitleShown: true, open: funds,
+    // This purchase waits from the press that asks for its payment. Add funds opened and left unsent, or refused, keeps nothing
+    // of it, and the purchase that waited before stays as it is.
+    onSend: () => markResume(kind, target, subject || title) });
 
   // A held purchase of something that left the lists: Check again works from core's held record alone. A handle two
   // subscriptions share names neither, so no kept request is picked by it (its resend would go to whichever came first).
@@ -720,9 +736,10 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   const monthlyOnly = planTerms.every((x) => x.termMonths === 1);
   // Upgrade: the version its quote priced, which may not be the one the list holds; an older API describes none.
   const toPlan = kind === 'upgrade' ? (state.quote?.toPlan ?? null) : null;
-  const perCents = toPlan?.price_cents_per_month ?? (kind === 'upgrade' && chosen ? atListPrice(chosen) : chosen)?.price_cents_per_month;
+  // Until the quote is there an upgrade names a price only where the list can know it (order/upgrade.pure.ts).
+  const perCents = kind !== 'upgrade' ? chosen?.price_cents_per_month : chosen && subRec ? upgradeMonth(subRec, chosen, state.quote, plans.data ?? []) : null;
   const heading = useMemo(() => {
-    const per = chosen ? t('buy.perMonth', { price: cents(perCents) }) : null;
+    const per = chosen && perCents !== null ? t('buy.perMonth', { price: cents(perCents) }) : null;
     switch (kind) {
       case 'buy':
         // The adopted request's plan, without the opened plan's price (not the held request's). The catalogue monthly
@@ -858,7 +875,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       return choosePlanFrame({
         t,
         sub: subRec,
-        plans: (plans.data ?? []).map(atListPrice),
+        plans: plans.data ?? [],
         sel,
         onSel: setSel,
         onPick: setPicked,
@@ -895,7 +912,6 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
     const lacks = Math.max(0, shortfall(shown.quote));
     const adds = lacks > 0 ? fundsUi.adds(lacks) : null;
     const onFunds = () => {
-      markResume(kind, target, subject || title);
       setFundsNeed(kind === 'buy' && walletOutdated(state) ? 0 : shortfall(state.quote));
       setFunds(true);
     };
@@ -995,6 +1011,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       ) : null,
       name: orderName,
       bought: machine ? { machine } : (kind === 'buy' || kind === 'upgrade') && chosen ? { plan: toPlanOf(shown.quote, chosen) } : null,
+      up: kind === 'upgrade' && subRec && chosen ? { sub: subRec, plan: chosen, quote: shown.quote } : null,
       was,
       sale: reduced && sale ? {
         term: sale.listTerms.find((x) => x.termMonths === (termMonths ?? 1)) ?? null, percentOff: sale.percentOff, named: sale.code !== null,
@@ -1002,7 +1019,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       } : null,
       machine,
       // Said only where the button offers it: with no room, or drives nobody could read, nothing is added.
-      adds: !banned && !cannot && !drivesUnread && cf.why && SHORT_WORDS.has(cf.why.k) ? adds : null,
+      adds: !banned && !cannot && !drivesUnread && cf.why && SHORT_WORDS.has(cf.why.k) && adds !== null && fundsUi.by ? { cents: adds, by: fundsUi.by } : null,
       holdDays: chosen?.hold_days ?? (kind === 'pay' ? (plans.data?.find((p) => p.id === subRec?.plan_id)?.hold_days ?? null) : null),
       stays: market ? (machine ? { country: machine.country, name: spotName(machine) || (lst?.place ?? '') } : lst?.place ? { country: '', name: lst.place } : null) : kind === 'upgrade' && subRec && upgradePlace ? { country: subPlace(subRec)?.country ?? '', name: to('where.stays', { place: upgradePlace }) } : null,
       renewOff: subRec && renewSeen.current === subRec.id
@@ -1015,6 +1032,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
             disabled: !choosable,
             onChange: (d) => {
               setDaysPick(d);
+              keepInAddress('days', String(d));
               co.clearPlan();
             },
           }
@@ -1025,9 +1043,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
             focusRef: termFocus,
             disabled: !choosable,
             onChange: (m) => {
-              setTermPick(m);
-              setTermNote(null);
-              forgetResumeTerm();
+              pickTerm(m);
+              forgetResumeTerm(family, otherVersions);
               co.clearPlan();
             },
           },
@@ -1042,7 +1059,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         onChange: (next) => {
           setLoc(next);
           setLocNote(null);
-          forgetResumeRegion();
+          keepInAddress('region', next?.code ?? null);
+          forgetResumeRegion(family, otherVersions);
           regionAsk.current = null;
           co.clearPlan();
         },
@@ -1081,6 +1099,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
         months: termMonths ?? 1,
         banned,
         freeServer,
+        poolNote,
         listing: lst,
         specs: (kind === 'buy' || kind === 'upgrade') && chosen ? planRows(toPlan ? { ...chosen, ...toPlan, resources: toPlan.resources as Resources } : chosen) : null,
         saleNote,
@@ -1102,10 +1121,9 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
               choices={listedTerms.map((x) => ({ term: x, ...(refused.includes(x.termMonths) ? { gone: true } : {}) }))}
               value={termMonths}
               onChange={(m) => {
-                setTermPick(m);
-                setTermNote(null);
+                pickTerm(m);
                 // The person chose: a term kept from before Add funds is never put back over it.
-                forgetResumeTerm();
+                forgetResumeTerm(family, otherVersions);
                 // What stood on the earlier term (consent, why a send came back) goes with it.
                 co.clearPlan();
               }}
@@ -1129,9 +1147,10 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
               onChange={(next) => {
                 setLoc(next);
                 setLocNote(null);
+                keepInAddress('region', next?.code ?? null);
                 // The person chose: a location kept from before Add funds is never put back over it (Automatic included)
                 // when the list read settles later.
-                forgetResumeRegion();
+                forgetResumeRegion(family, otherVersions);
                 regionAsk.current = null;
                 // What stood on the earlier location (consent, why a send came back) goes with it.
                 co.clearPlan();
@@ -1150,8 +1169,7 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
       // The review steps use the kit Drawer's structured footer (reason line, Cancel, Confirm): on a phone the reason takes
       // its own row above the buttons. Every other step (and the hand-off, which has no Confirm) keeps its own footer.
       ...(reviewStep(shown.phase) && handoff === null && !moneyInWebHub()
-        ? { foot: reviewFooter({ t, co, lock: banned ? null : cannot ?? (drivesUnread ? to('drives.unread.foot') : drivesUnlisted && !drivesAgreed && lacks === 0 && shown.phase === 'review' ? to('drives.unlisted.foot') : null), consentBox, onFunds, onAdd, literal: kind === 'buy', total: !cf.disabled && !order && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, moved: movedWords(tm, quoteMoved(shown)), confirmLabel, addStep: !order || lacks === 0 ? null : adds === null ? t('addFunds') : to('go.add', { amount: cents(adds) }),
-          addFirst: kind === 'buy' || kind === 'pay' || adds === null ? null : t('buy.addFirst', { amount: cents(adds) }) }) }
+        ? { foot: reviewFooter({ t, co, lock: banned ? null : cannot ?? (drivesUnread ? to('drives.unread.foot') : drivesUnlisted && !drivesAgreed && lacks === 0 && shown.phase === 'review' ? to('drives.unlisted.foot') : null), consentBox, onFunds, onAdd, literal: kind === 'buy', total: !cf.disabled && !order && kind !== 'buy' ? shown.quote?.lines.find((l) => l.strong) : undefined, disabled: cf.disabled, reason: cf.reason, why: cf.why, moved: movedWords(tm, quoteMoved(shown)), confirmLabel, addStep: !order || lacks === 0 ? null : adds === null ? t('addFunds') : to('go.add', { amount: cents(adds) }) }) }
         : {
             footer: renderFooter({
               t,
@@ -1229,8 +1247,8 @@ function Resolver({ t, onReceipt, kind, plan, exact, planFamily, saleShown, sub,
   );
 }
 
-/** An upgrade's plan as its price read describes it, else the list's. */
-const toPlanOf = (q: CheckoutQuote | null, chosen: RawPlan): RawPlan => (q?.toPlan ? { ...chosen, ...q.toPlan, resources: q.toPlan.resources as Resources } : chosen);
+/** An upgrade's plan as its price read describes it, else the list's. The read's price is the one the server renews at: no code of a new server stands beside it. */
+const toPlanOf = (q: CheckoutQuote | null, chosen: RawPlan): RawPlan => (q?.toPlan ? { ...chosen, ...q.toPlan, resources: q.toPlan.resources as Resources, sale: null } : chosen);
 
 /** What the web's order window needs besides the quote (order/Order.tsx). */
 interface OrderParts {
@@ -1242,13 +1260,15 @@ interface OrderParts {
   name: string;
   /** What the window lists as included; null when paying for a server one has. */
   bought: Bought | null;
+  /** The server that is upgraded, whose plan and prices the comparison shows. */
+  up: UpgradeOf | null;
   /** The normal price in cents, struck beside a reduced one, before and after the payment; null: nothing is reduced. */
   was: number | null;
   /** A plan at a reduced price: what the receipt needs to say each discount with its reason; null: none. */
   sale: OrderSale | null;
   machine: MachineRow | null;
-  /** What the main button adds while the wallet is short (fundsUi.adds). */
-  adds: number | null;
+  /** What the main button adds while the wallet is short (fundsUi.adds), and how it is paid. */
+  adds: OrderAdds | null;
   holdDays: number | null;
   stays: { country: string; name: string } | null;
   /** The server that is paid for had auto-renew off when this window opened, and the payment leaves it as it is. */
@@ -1395,6 +1415,11 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
   const options = upgradeCandidates(sub, plans);
   const chosen = sel && options.some((p) => p.id === sel) ? sel : options[0]?.id;
   const server = hostLabel(sub);
+  // null: the next step's quote says it.
+  const priceOf = (p: RawPlan): string | null => {
+    const month = upgradeMonth(sub, p, null, plans);
+    return month === null ? null : t('buy.perMonth', { price: cents(month) });
+  };
   const planMeta = (p: RawPlan) =>
     planRows(p).map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }));
   return {
@@ -1419,6 +1444,7 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
         const only = options[0]!;
         const c = planCard(only);
         const ai = upgradeAi(sub, only);
+        const price = priceOf(only);
         return (
           <>
             <ReceiptHead
@@ -1426,7 +1452,7 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
               label={t('up.to')}
               icon="arrow-up"
               value={c.title}
-              meta={{ label: t('col.price'), value: t('buy.perMonth', { price: cents(c.priceCents) }) }}
+              {...(price ? { meta: { label: t('col.price'), value: price } } : {})}
             >
               <Stack gap={1}>
                 <bdi>{t('up.lede', { server, plan: sub.plan?.title ?? '' })}</bdi>
@@ -1435,7 +1461,7 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
             </ReceiptHead>
             <Facts layout="spec" columns={1} label={t('co.whatYouGet')} items={planMeta(only)} />
             <Row gap={2} wrap align="center">
-              <RowNote>{t('up.oneWay', { server })}</RowNote>
+              <RowNote>{t('up.keeps')} {t('up.oneWay', { server })}</RowNote>
               <FaqLink item={pageFaq(t).byId.upgrade}>{t('up.more')}</FaqLink>
             </Row>
           </>
@@ -1452,18 +1478,19 @@ function choosePlanFrame({ t, sub, plans, sel, onSel, onPick, market }: ChoosePr
             options={options.map((p): ChoiceCard<string> => {
               const c = planCard(p);
               const ai = upgradeAi(sub, p);
+              const price = priceOf(p);
               return {
                 value: p.id,
                 name: c.title,
                 line: ai ? t('ai.included') : undefined,
-                cue: <RowNote>{t('buy.perMonth', { price: cents(c.priceCents) })}</RowNote>,
+                ...(price ? { cue: <RowNote>{price}</RowNote> } : {}),
                 detailWide: true,
                 detail: <Facts layout="spec" columns={1} label={t('co.whatYouGet')} items={planMeta(p)} />,
               };
             })}
           />
           <Row gap={2} wrap align="center">
-            <RowNote>{t('up.oneWay', { server })}</RowNote>
+            <RowNote>{t('up.keeps')} {t('up.oneWay', { server })}</RowNote>
             <FaqLink item={pageFaq(t).byId.upgrade}>{t('up.more')}</FaqLink>
           </Row>
         </>
@@ -1511,6 +1538,8 @@ interface BodyProps {
   banned: boolean;
   /** The person's free server: a purchase adds a server and never removes it. */
   freeServer: string | null;
+  /** Who else can use the rented server, when somebody else is in the pool it goes into. */
+  poolNote: string | null;
   /** The market listing being rented or reserved (its facts show before paying); null for plan checkouts. */
   listing: Listing | null;
   /** The plan being bought or upgraded to: its spec rows show before paying. Null when paying for a server you have. */
@@ -1718,7 +1747,7 @@ function moneyRoute(kind: CheckoutKind) {
  *  is the last thing said and in view at every size. */
 const handoffInFoot = (kind: CheckoutKind): boolean => kind === 'buy' && moneyInWebHub();
 
-function renderBody({ order, t, onReceipt, co, state, kind, heading, subject, days, onFunds, months, banned, freeServer, listing, specs, saleNote, handoff, term, location, places, chosenPlace, stays, keptPlace, consentBox, walletFailed }: BodyProps): ReactNode {
+function renderBody({ order, t, onReceipt, co, state, kind, heading, subject, days, onFunds, months, banned, freeServer, poolNote, listing, specs, saleNote, handoff, term, location, places, chosenPlace, stays, keptPlace, consentBox, walletFailed }: BodyProps): ReactNode {
   // Refused for the wallet, though the balance read before covered the price: that balance is out of date, so no amount of
   // it is said (nor counted from it) until the newer one is read. The refusal's line offers Add funds meanwhile.
   const outdated = kind === 'buy' && walletOutdated(state);
@@ -1763,9 +1792,10 @@ function renderBody({ order, t, onReceipt, co, state, kind, heading, subject, da
       t={t} kind={kind} q={quote} top={order.drivesUnread || more.top ? <>{order.drivesUnread}{more.top}</> : null} failed={more.failed ?? null}
       term={order.term} location={order.location} stays={order.stays} machine={order.machine} listing={listing} holdDays={order.holdDays} was={order.was} sale={order.sale}
       short={shortfall(quote)} adds={order.adds} onReload={co.reload} lock={state.phase !== 'review'}
-      over={saleNote} code={order.code} bought={order.bought} name={order.name}
+      over={saleNote} code={order.code} bought={order.bought} up={order.up} name={order.name}
       facts={specs?.length ? <Facts layout="spec" columns={1} items={specs.map((r) => ({ label: t(r.label), value: typeof r.value === 'string' ? r.value : say(t, r.value) }))} /> : listing?.facts.length ? <ListingFacts t={t} listing={listing} /> : null}
       freeServer={kind !== 'pay' && kind !== 'upgrade' ? freeServer : null}
+      poolNote={poolNote}
       extra={quote ? quote.notes.filter((n) => !ORDER_SAYS.has(n.k) && !paidLater(n) && !n.k.startsWith('up.')) : []}
       renew={kind === 'reserve' && co.renew ? <RenewChoice t={t} renew={co.renew} onChange={co.setRenew} disabled={state.phase !== 'review'} /> : null}
       renewsAt={kind === 'reserve' && co.renew?.on ? co.renew.priceCents : null}
@@ -1814,6 +1844,8 @@ function renderBody({ order, t, onReceipt, co, state, kind, heading, subject, da
       // Plain meta notes under the ledger.
       const noteLines = notes.map((w) => ({ key: w.k, text: say(t, w) }));
       if (stays) noteLines.push({ key: 'loc.stays', text: stays });
+      if (kind === 'upgrade') noteLines.push({ key: 'up.keeps', text: t('up.keeps') });
+      if (poolNote) noteLines.push({ key: 'mkt.poolOthers', text: poolNote });
       // Upgrade warnings (restart, one-way) sit in the summary card's detail.
       const cardWarnings = kind === 'upgrade' ? q.warnings : [];
       const bodyWarnings = kind === 'upgrade' ? [] : q.warnings;
@@ -2221,8 +2253,6 @@ interface ReviewFooterProps {
   onAdd: () => void;
   /** "Add $25.50" in Confirm's place while exactly that is missing; null: Confirm stays and says why it is off. */
   addStep: string | null;
-  /** What adding funds is for, said beside that button where no notice leads back to this window after the payment; null: one does. */
-  addFirst: string | null;
 }
 
 /** The reasons that name a shortfall, one per kind of payment. */
@@ -2234,7 +2264,7 @@ const movedWords = (t: ReturnType<typeof useStrings<typeof movedStrings>>, moved
       : t('ext.priceChanged', { from: cents(moved.from), to: cents(moved.to) });
 
 /** The review, quoting and quote_error footer: the reason line, Cancel and Confirm. */
-function reviewFooter({ t, co, lock, disabled, reason, why, moved, confirmLabel, literal, total, consentBox, onFunds, onAdd, addStep, addFirst }: ReviewFooterProps): StructuredFoot {
+function reviewFooter({ t, co, lock, disabled, reason, why, moved, confirmLabel, literal, total, consentBox, onFunds, onAdd, addStep }: ReviewFooterProps): StructuredFoot {
   const line = lock ? <span id={REASON_ID}>{lock}</span> : !reason ? undefined
     : reason.k === 'consent' ? <ReasonLine id={REASON_ID} box={consentBox}>{say(t, reason)}</ReasonLine>
       : reason.k === 'buy.addFirst' || reason.k === 'buy.noFundsPlain' ? <ReasonLine id={REASON_ID} onPress={onFunds}>{say(t, reason)}</ReasonLine>
@@ -2245,7 +2275,7 @@ function reviewFooter({ t, co, lock, disabled, reason, why, moved, confirmLabel,
   // funds buys nothing, so it asks for no agreement and a changed price doesn't stop it. Its own key: when the wallet covers
   // it meanwhile, Confirm is another button, and a press begun on this one never ends as a purchase.
   if (addStep !== null && !lock && why && SHORT_WORDS.has(why.k)) {
-    return { adds: true, ...(change ? { outcome: change } : addFirst !== null ? { reason: <span id={REASON_ID}>{addFirst}</span>, reasonIcon: 'info' } : {}), cancel: t('action.cancel'), primary: <Button key="add" variant="primary" icon="plus" literal onPress={onAdd}>{addStep}</Button> };
+    return { adds: true, ...(change ? { outcome: change } : {}), cancel: t('action.cancel'), primary: <Button key="add" variant="primary" icon="plus" literal onPress={onAdd}>{addStep}</Button> };
   }
   return {
     reason: line,

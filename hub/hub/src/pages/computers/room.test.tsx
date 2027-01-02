@@ -34,9 +34,9 @@ describe('computers: room left', () => {
     expect(plain(document.body)).toMatch(/About 5 GB left on [^.]+, shared by its computers\./);
     // Everything else stands behind the small i.
     expect(plain(document.body)).not.toContain("programs can't save any more");
-    expect(plain(document.body)).not.toContain('Your data stays');
+    expect(plain(document.body)).not.toContain('links and addresses stay');
     await userEvent.click(screen.getByRole('button', { name: 'About the disk' }));
-    const more = (await screen.findAllByText(/Pro has 200\sGB\. Your data stays, the server restarts, no way back\. Today you pay the difference/))[0]!;
+    const more = (await screen.findAllByText(/Pro has 200\sGB\. Your files, links and addresses stay the same\. The server restarts, no way back\. Today you pay the difference/))[0]!;
     expect(plain(more).length).toBeLessThanOrEqual(200);
     await userEvent.keyboard('{Escape}');
     // The way on only opens the order window, and the page keeps its own main action.

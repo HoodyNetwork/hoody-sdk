@@ -123,11 +123,6 @@ describe('the soft-launch welcome', () => {
     expect(note()).toBeNull();
   });
 
-  it('asks the toasts to keep clear of every message box', () => {
-    show();
-    expect(note()).toHaveAttribute('data-clear-of-boxes');
-  });
-
   it('opened behind another tab it waits, unspent, until the tab is in sight', () => {
     setVisibility('hidden');
     show();

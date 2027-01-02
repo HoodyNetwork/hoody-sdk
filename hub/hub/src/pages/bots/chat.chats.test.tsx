@@ -1,17 +1,31 @@
 // Vitest: the Chats section and the Settings additions of a chat app: the live sends of approve, mute, forget, home chat,
 // rename and webhook removal, the list the agent returns, the group-readers warning, and the held-change rules.
-import { answers, bootFixtureCore, reply, type FixtureRequest } from '@core';
-import { renderPage, screen, userEvent, within } from '@app/testing';
-import { useState } from 'react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { answers, bootFixtureCore, fixtureWorld, reply, type FixtureRequest } from '@core';
+import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { useState, useSyncExternalStore } from 'react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { drawnForTerminal, openPart } from './chatApp.testing';
-import { ROUTES, channelChangeCall, registerTargets, type Change, type Channel, type ChannelChange, type ChannelVars } from './data';
+import { ROUTES, channelChangeCall, registerTargets, type BotView, type Change, type Channel, type ChannelChange, type ChannelVars } from './data';
+import type { ClosedByFeed } from './closed';
+import type * as Data from './data';
 import { ChatsSection as ChatsBody } from './parts/ChatChats';
+import { GroupClosed } from './parts/GroupClosed';
 import openWords from './parts/ChatOpen.strings.en.json';
+import groupWords from './parts/GroupClosed.strings.en.json';
 import { emptyDraft as noDraft } from './parts/ChatSettings';
+import { withFeedAsks } from './chatStatus';
 import page from './page';
 import { mount } from './routed';
 import strings from './strings.en.json';
+
+/** What the agent says of the Bot now, and what the page has read of it. */
+const world = vi.hoisted(() => ({ agent: 'in' as 'in' | 'history', read: 'in' as 'in' | 'history', tell: () => undefined as void }));
+vi.mock('./data', async (orig) => ({ ...(await orig<typeof Data>()), rereadBotAndFeeds: () => { world.read = world.agent; world.tell(); } }));
+vi.mock('../feed/links', async (orig) => ({
+  ...(await orig<object>()),
+  TakeOut: ({ feed, onClose }: { feed: string; onClose: () => void }) => <button type="button" onClick={() => { world.agent = 'history'; onClose(); }}>{`Out of ${feed}`}</button>,
+}));
+
 // A string that names chat apps reads with the names in place (the kit's ChatNames draws each with its mark, rule 19).
 const named = (s: string, app = '') => s.replace('{{app}}', app).replace('{{telegram}}', 'Telegram').replace('{{slack}}', 'Slack').replace('{{discord}}', 'Discord');
 // The element whose whole text is `text` (a sentence split around the app marks), not one of its ancestors.
@@ -29,7 +43,7 @@ async function pickItem(row: HTMLElement, name: string): Promise<void> {
 }
 
 // The drawer keeps a chat's settings draft; here a small host does.
-function ChatsSection(p: { channel: Channel; change: Change<ChannelChange, ChannelVars> }) {
+function ChatsSection(p: { bot?: BotView; channel: Channel; change: Change<ChannelChange, ChannelVars> }) {
   const [draft, setDraft] = useState(noDraft);
   return <ChatsBody {...p} draft={draft} onDraft={setDraft} />;
 }
@@ -62,6 +76,14 @@ describe('the live sends', () => {
     expect(seen[0]?.path).toContain('/channels/ch-dc/chats/cht-general');
     expect(seen[0]?.body).toEqual({ state: 'approved', acknowledge_group_readers: true });
     expect(seen[1]?.body).toEqual({ state: 'approved' });
+  });
+
+  it('the answer about a Feed is sent for that one group, alone or with its approval', async () => {
+    const seen = capture(ROUTES.chatPatch);
+    await channelChangeCall({ botKey: KEY, channelId: 'ch-dc', action: 'chatApprove', target: 'cht-general', acknowledgeGroup: true, feedAnswer: 'yes' }, 'k1');
+    await channelChangeCall({ botKey: KEY, channelId: 'ch-dc', action: 'chatFeed', target: 'cht-general', feedAnswer: 'no' }, 'k2');
+    expect(seen.map((s) => s.body)).toEqual([{ state: 'approved', acknowledge_group_readers: true, feed_answer: 'yes' }, { feed_answer: 'no' }]);
+    expect(seen[1]?.path).toContain('/channels/ch-dc/chats/cht-general');
   });
 
   it('mute is one PATCH with the muted state', async () => {
@@ -307,6 +329,79 @@ describe('what the section hands to the change', () => {
     expect(calls).toEqual([{ action: 'chatApprove', target: 'd1', channelId: 'ch-x' }]);
   }, 60_000);
 
+  it('under open group access the yes for a group nobody approved is taken back with one press beside it', async () => {
+    const { calls, change } = stub();
+    const bot = { key: KEY, id: 'chief', name: 'Chief', closed: { why: 'in', feeds: [{ id: 'f1', name: 'Launch' }] } } as unknown as BotView;
+    const open: Channel = { ...channel, view: { settings: {}, effective: { group_mode: { value: 'open', source: 'channel' } } }, chatRows: [{ ...channel.chatRows[0]!, state: 'requested', feedAnswer: 'yes' }] };
+    await mount(<ChatsSection bot={bot} channel={open} change={change} />);
+    const row = tableRows(screen.getByRole('table'))[0] as HTMLElement;
+    await userEvent.click(within(row).getByRole('button', { name: new RegExp(`^${groupWords['ask.stop']}`) }));
+    expect(calls).toEqual([{ action: 'chatFeed', target: 'g1', feedAnswer: 'no', channelId: 'ch-x' }]);
+  }, 60_000);
+
+  it('out of every Feed a yes given before is taken back from the menu, for the next one', async () => {
+    const { calls, change } = stub();
+    const bot = { key: KEY, id: 'chief', name: 'Chief' } as unknown as BotView;
+    await mount(<ChatsSection bot={bot} channel={{ ...channel, chatRows: [{ ...channel.chatRows[0]!, state: 'approved', feedAnswer: 'yes' }] }} change={change} />);
+    const row = tableRows(screen.getByRole('table'))[0] as HTMLElement;
+    expect(within(row).queryByRole('button', { name: new RegExp(`^${groupWords['ask.stop']}`) })).toBeNull();
+    await pickItem(row, groupWords['ask.back']);
+    expect(calls).toEqual([{ action: 'chatFeed', target: 'g1', feedAnswer: 'no', channelId: 'ch-x' }]);
+  }, 60_000);
+
+  it('a group a Feed keeps the Bot out of cannot be the home chat, and the menu says why', async () => {
+    const { change } = stub();
+    const bot = { key: KEY, id: 'chief', name: 'Chief', closed: { why: 'in', feeds: [] } } as unknown as BotView;
+    await mount(<ChatsSection bot={bot} channel={{ ...channel, chatRows: withFeedAsks([{ ...channel, chatRows: [{ ...channel.chatRows[0]!, state: 'approved', feedAnswer: 'no' }] }], bot.closed)[0]!.chatRows }} change={change} />);
+    const item = await menuItem(tableRows(screen.getByRole('table'))[0] as HTMLElement, strings['chan.chat.makeHome']);
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    expect(item).toHaveTextContent(groupWords['home.yes']);
+  }, 60_000);
+
+  it('under open group access the way a group joins never says "with no approval" for a Bot with a Feed', async () => {
+    const { change } = stub();
+    const open: Channel = { ...channel, view: { settings: {}, effective: { group_mode: { value: 'open', source: 'channel' } } }, chatRows: [] };
+    const bot = { key: KEY, id: 'chief', name: 'Chief', closed: { why: 'in', feeds: [] } } as unknown as BotView;
+    await mount(<ChatsSection bot={bot} channel={open} change={change} />);
+    expect(screen.getByText(groupWords.each)).toBeInTheDocument();
+    expect(screen.queryByText(/with no approval/)).toBeNull();
+  }, 60_000);
+
+  it('on an agent that knows no yes for a group an approval names none, and an approved group says only that', async () => {
+    const { calls, change } = stub();
+    const bot = { key: KEY, id: 'chief', name: 'Chief', shut: true } as unknown as BotView;
+    await mount(<ChatsSection bot={bot} channel={{ ...channel, chatRows: [{ ...channel.chatRows[0]!, state: 'requested' }, { ...channel.chatRows[0]!, id: 'g2', platformChat: '-1002', state: 'approved' }] }} change={change} />);
+    const rows = tableRows(screen.getByRole('table'));
+    expect(within(rows[1]!).getByText(strings['chan.chat.approved'])).toBeInTheDocument();
+    expect(screen.queryByText(groupWords['status.feedAsk'])).toBeNull();
+    expect(screen.queryByText(groupWords['status.mention'])).toBeNull();
+    // Nor does any line say whom it answers in groups: it answers nobody there.
+    expect(screen.queryByText(/^In groups it answers/)).toBeNull();
+    await userEvent.click(within(rows[0]!).getByRole('button', { name: new RegExp(`^${strings['chan.chat.approve']}`) }));
+    expect(within(await screen.findByRole('alertdialog')).queryByText(/^In groups it answers/)).toBeNull();
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: strings['chan.chat.approveGo'] }));
+    expect(calls).toEqual([{ action: 'chatApprove', target: 'g1', acknowledgeGroup: true, channelId: 'ch-x' }]);
+  }, 60_000);
+
+  it('on such an agent a group that asks says so under open group access too', async () => {
+    const { change } = stub();
+    const bot = { key: KEY, id: 'chief', name: 'Chief', shut: true } as unknown as BotView;
+    await mount(<ChatsSection bot={bot} channel={{ ...channel, view: { settings: {}, effective: { group_mode: { value: 'open', source: 'channel' } } }, chatRows: [{ ...channel.chatRows[0]!, state: 'requested' }] }} change={change} />);
+    const row = tableRows(screen.getByRole('table'))[0]!;
+    expect(within(row).getByText(groupWords['status.waiting'])).toBeInTheDocument();
+    expect(screen.queryByText(groupWords['status.mention'])).toBeNull();
+  }, 60_000);
+
+  it('where the owner approves groups again, Approve stands beside that group and taking the yes back is in its menu', async () => {
+    const { change } = stub();
+    const bot = { key: KEY, id: 'chief', name: 'Chief', closed: { why: 'in', feeds: [{ id: 'f1', name: 'Launch' }] } } as unknown as BotView;
+    await mount(<ChatsSection bot={bot} channel={{ ...channel, chatRows: [{ ...channel.chatRows[0]!, state: 'requested', feedAnswer: 'yes' }] }} change={change} />);
+    const row = tableRows(screen.getByRole('table'))[0] as HTMLElement;
+    expect(within(row).getByRole('button', { name: new RegExp(`^${strings['chan.chat.approve']}`) })).toBeEnabled();
+    expect(within(row).queryByRole('button', { name: new RegExp(`^${groupWords['ask.stop']}`) })).toBeNull();
+    expect(await menuItem(row, groupWords['ask.stop'])).toBeInTheDocument();
+  }, 60_000);
+
   it('forget is sent only from the confirm', async () => {
     const { calls, change } = stub();
     await mount(<ChatsSection channel={channel} change={change} />);
@@ -410,3 +505,109 @@ describe('the setup steps of the add flow', () => {
     expect(markOf(await screen.findByText(whole(named(strings['chan.setup.unavailable'], 'Telegram'))), 'telegram')).not.toBeNull();
   }, 60_000);
 });
+
+// A Bot in a Feed answers in a group only after its owner's yes for that group: the Chats of its chat app say which group waits, ask
+// with the warning what others could read, and let the answer be changed.
+describe('a Bot with a Feed, in groups', () => {
+  drawnForTerminal();
+  const SLOW = { timeout: 25000 };
+  const openAt = (state: string, win: string) => renderPage(page, { state, path: `/bots?sel=${encodeURIComponent(KEY)}&tab=apps&app=ch-tg&win=${win}` });
+  /** The Chats of the Telegram app: an address that names a chat which is gone opens them, with no question over them. */
+  const chats = async (state: string) => {
+    const { router } = await openAt(state, 'bot-chat-settings:gone');
+    await screen.findAllByText(groupWords['status.feedAsk'], undefined, SLOW);
+    return () => router.state.location.search as Record<string, unknown>;
+  };
+  const button = (name: string) => screen.queryByRole('button', { name: new RegExp(`^${name}`) });
+
+  it('says why it waits, with the Feed and the ways out, and which group waits for what', async () => {
+    const at = await chats('channelGroupInFeed');
+    expect(screen.getByText('CLI launch')).toBeVisible();
+    expect(screen.getByRole('button', { name: groupWords.takeOut })).toBeEnabled();
+    expect(screen.getByRole('button', { name: groupWords.another })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: groupWords.clear })).toBeNull();
+    expect(screen.getAllByText(groupWords['status.feedAsk'])).toHaveLength(1);
+    expect(screen.getAllByText(groupWords['status.waiting'])).toHaveLength(1);
+    expect(button(groupWords['ask.decide'])).toBeEnabled();
+    expect(button(strings['chan.chat.approve'])).toBeEnabled();
+    await userEvent.click(screen.getByRole('button', { name: groupWords.another }));
+    await waitFor(() => expect(at().drawer).toBe('new'));
+  }, 60_000);
+
+  it('asks with the group, the app and what others could read; no keeps it out, and the menu can change that', async () => {
+    await chats('channelGroupInFeed');
+    await userEvent.click(button(groupWords['ask.decide'])!);
+    const ask = await screen.findByRole('alertdialog', { name: /Support chat/ }, SLOW);
+    expect(ask).toHaveTextContent('Telegram');
+    expect(ask).toHaveTextContent('CLI launch');
+    expect(ask).toHaveTextContent(groupWords['ask.later']);
+    expect(within(ask).getByRole('button', { name: groupWords['ask.wait'] })).toBeEnabled();
+    await userEvent.click(within(ask).getByRole('button', { name: groupWords['ask.no'] }));
+    expect(await screen.findByText(groupWords['status.feedNo'], undefined, SLOW)).toBeVisible();
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(button(groupWords['ask.decide'])).toBeNull();
+    // The menu of that row opens the question again; now a yes is all that is left to give.
+    const row = () => screen.getAllByRole('row').find((r) => r.textContent?.includes('Support chat'))!;
+    await pickItem(row(), groupWords['ask.allow']);
+    const again = await screen.findByRole('alertdialog', { name: /Support chat/ }, SLOW);
+    expect(within(again).queryByRole('button', { name: groupWords['ask.no'] })).toBeNull();
+    await userEvent.click(within(again).getByRole('button', { name: groupWords['ask.yes'] }));
+    await waitFor(() => expect(within(row()).getByRole('button', { name: new RegExp(`^${groupWords['ask.stop']}`) })).toBeEnabled(), SLOW);
+    expect(within(row()).queryByText(groupWords['status.feedNo'])).toBeNull();
+    // The sample data is shared: the no of before stands again for the tests after this one.
+    await userEvent.click(within(row()).getByRole('button', { name: new RegExp(`^${groupWords['ask.stop']}`) }));
+    await waitFor(() => expect(within(row()).getByText(groupWords['status.feedNo'])).toBeVisible(), SLOW);
+  }, 60_000);
+
+  it('an approval says the same warning, and its button is the yes for this group', async () => {
+    await openAt('channelGroupInFeed', 'bot-chat-approve:cht-test');
+    const ask = await screen.findByRole('alertdialog', undefined, SLOW);
+    expect(ask).toHaveTextContent('CLI launch');
+    expect(within(ask).queryByRole('button', { name: strings['chan.chat.approveGo'] })).toBeNull();
+    // Opened by its address together with the app's window: the question is the upper one, so a press in it does not close the window.
+    expect(ask.closest('[inert], [aria-hidden="true"]')).toBeNull();
+    await userEvent.click(within(ask).getByRole('button', { name: groupWords['ask.approve'] }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull(), SLOW);
+    await waitFor(() => expect(screen.queryByText(groupWords['status.waiting'])).toBeNull(), SLOW);
+    // One press beside the group takes the yes back, with no question.
+    // Its button is off until the approval is through.
+    await waitFor(() => expect(button(groupWords['ask.stop'])).toBeEnabled(), SLOW);
+    // The sample data keeps the no of the test before for the other group, so this group's own is one more.
+    const keptOutNow = () => screen.queryAllByText(groupWords['status.feedNo']).length;
+    const others = keptOutNow();
+    await userEvent.click(button(groupWords['ask.stop'])!);
+    await waitFor(() => expect(keptOutNow()).toBe(others + 1), SLOW);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(button(groupWords['ask.stop'])).toBeNull();
+  }, 60_000);
+
+  it('a Bot in no Feed is asked nothing about one', async () => {
+    await openAt('channelGroupAsks', 'bot-chat-approve:cht-test');
+    const ask = await screen.findByRole('alertdialog', undefined, SLOW);
+    expect(within(ask).getByRole('button', { name: strings['chan.chat.approveGo'] })).toBeEnabled();
+    expect(within(ask).queryByText(groupWords['ask.later'])).toBeNull();
+    expect(screen.queryByText(groupWords['status.feedAsk'])).toBeNull();
+  }, 60_000);
+
+  it('once out of the Feed: the conversation can be cleared, and the button opens that question', async () => {
+    const at = await chats('channelGroupAfterFeed');
+    expect(screen.queryByRole('button', { name: groupWords.takeOut })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: groupWords.clear }));
+    await waitFor(() => expect(at().do).toBe('forget'));
+  }, 60_000);
+});
+
+// The two steps out of a Feed follow each other in one place: once the Bot was taken out it is read anew. The question itself is the
+// Feed's (pages/feed/beside.test.tsx); a plain button stands in for it.
+it('after "Take it out of the Feed" the same place offers "Clear the conversation"', async () => {
+  const Band = () => {
+    const why = useSyncExternalStore((on) => { world.tell = on; return () => { world.tell = () => undefined; }; }, () => world.read);
+    const closed: ClosedByFeed = { why, feeds: [{ id: 'f1', name: 'CLI launch' }] };
+    return <GroupClosed bot={{ key: `${fixtureWorld.computers[0]!.id}~${fixtureWorld.realms[0]?.id ?? 'global'}~chief`, id: 'chief', name: 'Chief', closed }} />;
+  };
+  await renderPage({ ...page, load: () => Promise.resolve({ default: Band }) }, { state: 'ready', path: '/bots' });
+  await userEvent.click(await screen.findByRole('button', { name: groupWords.takeOut }, { timeout: 8000 }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Out of f1' }, { timeout: 8000 }));
+  expect(await screen.findByRole('button', { name: groupWords.clear })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: groupWords.takeOut })).toBeNull();
+}, 30_000);

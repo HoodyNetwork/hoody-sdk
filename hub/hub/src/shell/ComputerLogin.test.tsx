@@ -1,7 +1,7 @@
 // ComputerLogin.tsx over the real core (computer-login.ts) and a stand-in computer with a password rule: the quiet line for
 // the picked computer, the form, a wrong login said plainly, and one login for the next read. The failed read's own notice
 // (kit ErrorState, Band, ComputerReads) leads to the same form and reads again.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useQuery } from '@tanstack/react-query';
 import { api, CoreQueryProvider, defineRoute, loginShown, queryClient, type HubError } from '@core';
@@ -12,10 +12,14 @@ import { boot, calls, onFetch, OTHER, R1, settle, TARGET, tick, UID } from '@cor
 import { ComputerReads } from '@kit/data/ComputerReads';
 import { Band } from '@kit/states/Band';
 import { ErrorState } from '@kit/states/States';
+import { Toaster } from '@kit/states/Toast';
+import kitStrings from '@kit/strings.en.json';
 import { ComputerLoginBand, ComputerLoginDialog } from './ComputerLogin';
+import { NOTE_MS, openingOver, resetLateNotesForTests } from './lateNotes';
 import { ShellDataProvider } from './context';
 
 const version = defineRoute({ method: 'GET', path: '/version', scope: 'agent' });
+const files = defineRoute({ method: 'GET', path: '/api/v1/files/list', scope: 'kit', kit: 'files', index: 1 });
 const RIGHT = 'Basic ' + btoa('ada:navy');
 const ASKS = 'atlas asks for a user name and password.';
 const PROJECT = /Also use it for the other computers/;
@@ -23,6 +27,8 @@ const UNREAD = /couldn’t check who owns this project/;
 let answer: number;
 /** What the computer's rule takes. */
 let right: string;
+/** What its Files take, when that is another login. */
+let rightFiles: string | null;
 /** Whose the project is, as the platform says; null: it does not answer. */
 let owner: string | null;
 
@@ -31,13 +37,17 @@ beforeEach(async () => {
   await cryptReady();
   answer = 200;
   right = RIGHT;
+  rightFiles = null;
   owner = snapshot().account;
   onFetch((c) => (c.url.includes('/projects/p1') ? (owner === null ? { status: 500 } : { status: 200, body: { data: { id: 'p1', user_id: owner } } })
-    : c.headers.authorization === right ? { status: answer, body: {} }
+    : c.headers.authorization === (c.url.includes('/files/') ? rightFiles ?? right : right) ? { status: answer, body: {} }
     : { status: 401, body: {}, headers: { 'x-hoody-error-code': 'AUTH_REQUIRED' } }));
   calls.length = 0;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetLateNotesForTests();
+});
 
 const read = () => api(version, {}).then(() => null, (e: HubError) => e);
 const draw = (node?: React.ReactNode, computerId = 'c1') =>
@@ -78,6 +88,96 @@ describe('the quiet line', () => {
     expect(screen.queryByText(ASKS)).toBeNull();
     await act(async () => { await read(); });
     expect(screen.queryByText(ASKS)).toBeNull();
+  });
+});
+
+describe('a computer that asks once the page stands', () => {
+  const note = () => screen.queryByRole('alertdialog');
+  const late = async (computerId?: string) => {
+    openingOver();
+    const view = draw(<Toaster />, computerId);
+    await act(async () => { await read(); });
+    return view;
+  };
+  it('a note with the same words, which waits for its button: Sign in opens the form', async () => {
+    await late();
+    expect(note()).toHaveTextContent(ASKS);
+    expect(screen.getAllByText(ASKS)).toHaveLength(1);
+    vi.useFakeTimers();
+    act(() => void vi.advanceTimersByTime(NOTE_MS * 10));
+    vi.useRealTimers();
+    expect(note()).not.toBeNull();
+    await press('Sign in');
+    expect(form()).not.toBeNull();
+    expect(screen.queryByText(ASKS)).toBeNull();
+  });
+  it('the form closed without a login: the note is back, and while the form is open it is not there', async () => {
+    await late();
+    for (let i = 0; i < 2; i++) {
+      await press('Sign in');
+      expect(form()).not.toBeNull();
+      expect(note()).toBeNull();
+      await act(async () => { fireEvent.keyDown(form()!, { key: 'Escape' }); });
+      await waitFor(() => expect(form()).toBeNull());
+      expect(screen.getAllByText(ASKS)).toHaveLength(1);
+      expect(note()).toHaveTextContent(ASKS);
+    }
+  });
+  it('its × is Not now: a later refusal brings neither note nor line', async () => {
+    await late();
+    await press(kitStrings['toast.dismiss']);
+    expect(note()).toBeNull();
+    await act(async () => { await read(); });
+    expect(screen.queryByText(ASKS)).toBeNull();
+  });
+  it('it goes with its computer: none while another one is picked, and none once the login is known', async () => {
+    const view = await late('c2');
+    expect(note()).toBeNull();
+    view.unmount();
+    draw(<Toaster />);
+    expect(note()).toHaveTextContent(ASKS);
+    await act(async () => { await signInToComputer({ target: TARGET, program: 'agent-1' }, { user: 'ada', password: 'navy' }, { remember: true, project: false }); });
+    expect(note()).toBeNull();
+  });
+});
+
+describe('a second question in the same visit', () => {
+  const note = () => screen.queryByRole('alertdialog');
+  const signIn = async (password: string) => {
+    await press('Sign in');
+    await fill('ada', password);
+    await waitFor(() => expect(form()).toBeNull());
+    expect(note()).toBeNull();
+  };
+  beforeEach(async () => {
+    openingOver();
+    draw(<Toaster />);
+    await act(async () => { await read(); });
+    expect(note()).toHaveTextContent(ASKS);
+  });
+  it('another program of the computer with a login of its own asks: it gets its note too', async () => {
+    rightFiles = 'Basic ' + btoa('ada:sand');
+    await signIn('navy');
+    await act(async () => { await api(files, {}).catch(() => null); });
+    expect(note()).toHaveTextContent(/atlas/);
+    expect(within(note()!).getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+  it('two programs ask at once: the second has its note after the first was answered', async () => {
+    rightFiles = 'Basic ' + btoa('ada:sand');
+    await act(async () => { await api(files, {}).catch(() => null); });
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    await signIn('navy');
+    await act(async () => { await api(files, {}).catch(() => null); });
+    expect(note()).toHaveTextContent(/atlas/);
+  });
+  it('a login that lapses twice is asked for twice', async () => {
+    await signIn('navy');
+    for (const next of ['blue', 'green']) {
+      right = 'Basic ' + btoa('ada:' + next);
+      await act(async () => { await read(); });
+      expect(note(), next).toHaveTextContent('The saved login for atlas no longer works.');
+      await signIn(next);
+    }
   });
 });
 

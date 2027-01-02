@@ -138,6 +138,20 @@
       "text": "Noted. I will do that as well."
     }
   ],
+  "noModel": [
+    {
+      "k": "refuse",
+      "code": "no_credentials",
+      "message": "No API key is stored for the provider anthropic, so anthropic/claude-opus-5-6 cannot run. Store a key in the Hub or with PUT /api/v1/agent/providers/anthropic/auth/api-key, or switch the session to a model from another provider."
+    }
+  ],
+  "modelGone": [
+    {
+      "k": "refuse",
+      "code": "model_unavailable",
+      "message": "Hoody no longer offers opencode/big-pickle, because OpenCode's free models work only in OpenCode's own app. Choose another model in the Hub under Model."
+    }
+  ],
   "failed": [
     {
       "k": "tool",

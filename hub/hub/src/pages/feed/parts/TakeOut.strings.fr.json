@@ -1,0 +1,5 @@
+{
+  "title": "Retirer {{bot}} du Fil {{feed}} ?",
+  "body": "Il n’y posera plus de questions. Le Fil et ses autres Bots restent. Vous pouvez le remettre dans les paramètres du Fil.",
+  "do": "Retirer"
+}

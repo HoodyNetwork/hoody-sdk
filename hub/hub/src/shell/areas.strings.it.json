@@ -117,6 +117,8 @@
   "made.notices_many": "{{count}} avvisi da controllare",
   "made.notices_other": "{{count}} avvisi da controllare",
   "unread": "{{name}}, {{count}} da leggere",
+  "freshIn": "{{name}}, c'è una novità",
+  "fresh": "Nuovo messaggio",
   "pinIt": "Fissa nel menu",
   "pinNamed": "Fissa {{name}}",
   "unpin": "Non fissare più",

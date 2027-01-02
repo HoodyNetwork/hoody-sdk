@@ -12,6 +12,45 @@ const boxes = (page: Page) => columns(page).evaluateAll((els) => els.map((e) => 
 const actionBottoms = (page: Page) =>
   columns(page).locator('[data-plan-part="action"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
 
+/** The cells of a table whose contents lie over another cell's. */
+const overlaps = (page: Page) => page.getByRole('dialog').locator('table').evaluate((t) => {
+  const cells = [...t.querySelectorAll<HTMLElement>('th, td')].filter((c) => c.getBoundingClientRect().height > 2).map((c) => {
+    const r = document.createRange();
+    r.selectNodeContents(c);
+    const inner = [r.getBoundingClientRect(), ...[...c.querySelectorAll('*')].map((x) => x.getBoundingClientRect())].filter((x) => x.width > 1 && x.height > 1);
+    return { says: c.innerText.slice(0, 30), top: Math.min(...inner.map((x) => x.top)), bottom: Math.max(...inner.map((x) => x.bottom)), left: Math.min(...inner.map((x) => x.left)), right: Math.max(...inner.map((x) => x.right)) };
+  });
+  return cells.flatMap((a, i) => cells.slice(i + 1).filter((b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1).map((b) => `${a.says} / ${b.says}`));
+});
+
+// Firefox too: it alone read the head's 100% as one line's height, and the prices lay over the first rows.
+for (const engine of ['chromium', 'firefox'] as const)
+  test(`${engine}: the comparison opened in the upgrade window at 1071 and 1440: no cell lies over another`, async ({ playwright }) => {
+    const browser = await playwright[engine].launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1071, height: 1100 } });
+      await gotoHub(page, '/billing?view=plans&checkout=upgrade&sub=a1b2c3d4e5f60718293a4b01&plan=plan-pro-v2&exact=true', { state: 'codes' });
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: /^Everything in Pro/ }).click();
+      await dialog.getByRole('button', { name: /^Compare with Plus/ }).click();
+      await expect(dialog.locator('thead th')).toHaveCount(4);
+      for (const width of [1071, 1440]) {
+        await page.setViewportSize({ width, height: 1100 });
+        await expect.poll(() => overlaps(page)).toEqual([]);
+      }
+      // Scrolled, the head stands at the very top of what scrolls: no row is seen above it.
+      const head = dialog.locator('thead th').first();
+      await dialog.locator('tbody tr').nth(9).evaluate((e) => e.scrollIntoView({ block: 'start' }));
+      await expect.poll(() => head.evaluate((e) => {
+        let box = e.parentElement;
+        while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+        return box && Math.round(e.getBoundingClientRect().top - box.getBoundingClientRect().top);
+      })).toBe(0);
+    } finally {
+      await browser.close();
+    }
+  });
+
 // 1100 is narrower than four 260 px columns beside the page's rail, so the grid wraps (auto-fit,
 // minmax(260px, 1fr)): every column still has the same width and the actions in each row line up.
 for (const [width, theme, rows] of [[1440, 'light', 1], [1440, 'dark', 1], [1100, 'light', 2], [2400, 'light', 1]] as const) {

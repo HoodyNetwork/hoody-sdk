@@ -4,7 +4,7 @@ import { addressWithLanguage, chooseLanguage } from './chooseLanguage';
 import { formatAge, formatNumber } from './format';
 import {
   FOLLOW_BROWSER_LANGUAGE, HUB_LANGUAGES, HUB_LANGUAGE_KEY, byLocale, hubDir, hubLanguage, hubLanguagesBuilt, hubLocale, installLanguage, languageName,
-  localized, matchLanguage, resolveLanguage,
+  layTables, localized, matchLanguage, resolveLanguage,
 } from './lang';
 import { makeT } from './strings';
 
@@ -281,6 +281,21 @@ describe('chooseLanguage', () => {
     chooseLanguage('fr');
     expect(window.localStorage.getItem(HUB_LANGUAGE_KEY)).toBe('fr');
     expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('the language shown, a part of which did not arrive: chosen again, it reloads', () => {
+    installLanguage('fr', {}, ['fr']);
+    const fn = reload();
+    layTables('fr', { a: { b: 'c' } });
+    chooseLanguage('fr');
+    expect(fn).not.toHaveBeenCalled();
+    layTables('fr', null);
+    chooseLanguage('fr');
+    expect(fn).toHaveBeenCalledTimes(1);
+    // Another load starts whole again.
+    installLanguage('fr', {}, ['fr']);
+    chooseLanguage('fr');
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 
   it('the address keeps every other part of its query as written', () => {

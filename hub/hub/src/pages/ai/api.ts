@@ -3,7 +3,7 @@
 // real one (over core) and the fixture one; tests build fakes. The flows in flows-*.ts are plain async
 // functions over this interface and an Env (timers, hashing, visibility), which is what makes the
 // unknown-outcome rules (read back a lost answer, never resend blindly) testable without a browser.
-import { providers, type CallInput } from '@core';
+import { providers, type CallInput, type Ctx } from '@core';
 import type { Settled } from './types';
 
 // The provider part (Env, Stop, the provider reads and changes, the outcome tests) lives in @core's
@@ -39,6 +39,10 @@ export interface Api extends providers.ProvidersApi {
   /** PUT /acp/agents/{agent}/model: the model and effort its chats start with ('' is its own default). */
   acpModelPut(realm: string, agent: 'claude' | 'antigravity', model: string, effort: string): Promise<Settled<unknown>>;
   jevPut(realm: string | null, guard: { realm: string; realmSettings: boolean }, body: { enabled?: boolean; model?: string }): Promise<Settled<unknown>>;
+
+  /** The provider calls of one sign-in step, all sent under `ctx` (the account and the computer the step opened on), its
+   *  cancel on leaving too, whatever is shown when each goes out. An api without it has one computer only. */
+  stepOn?(ctx: Ctx): providers.ProvidersApi;
 
   // ── the computer's terminal program (Claude Code setup) ──
   termCaps(): Promise<Settled<unknown>>;

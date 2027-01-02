@@ -29,6 +29,7 @@
 /* ── The person's own words: at the end edge, in their own color (--me-bg) ── */
 .chat [data-reading] > :is([data-mine], [data-waiting-message]) {
   --hx-fill: var(--me-bg);
+  --field-off-bg: var(--hx-fill);
   --hx-panel-line: var(--me-line);
 
   align-items: flex-end;

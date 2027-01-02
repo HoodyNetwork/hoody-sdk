@@ -1,6 +1,7 @@
 // Presentation only. No routing host, rental id, subscription id or revision belongs in a label.
 import { formatMemory, keepUnits } from '../kit/format';
 import { makeT, shownInOrder } from '../kit/strings';
+import { cityHere } from '../kit/placeNames';
 import { routingNode } from './hosts';
 import words from './listing-facts.strings.en.json';
 
@@ -47,10 +48,10 @@ const obj = (v: unknown): Record<string, unknown> => v && typeof v === 'object' 
 const idOf = (v: unknown) => typeof v === 'string' && v ? v : undefined;
 
 export function subscriptionPresentation(row: unknown): ServerPresentation {
-  const s = obj(row), plan = obj(s.plan), limits = obj(plan.resources);
+  const s = obj(row), plan = obj(s.plan), limits = obj(plan.resources), at = obj(s.region);
   const id = idOf(s.server_id);
   return { id, display: id ? savedServerName(s.server_display_name) : '', kind: 'paid', plan: serverFragment(plan.title),
-    city: serverFragment(obj(s.region).city), cpu: positive(limits.cpu_cores), ram: positive(limits.ram_gb) };
+    city: serverFragment(cityHere(at.city, at.country)), cpu: positive(limits.cpu_cores), ram: positive(limits.ram_gb) };
 }
 
 export function computerPresentation(row: unknown): ServerPresentation {
@@ -60,7 +61,7 @@ export function computerPresentation(row: unknown): ServerPresentation {
   const kind = s.is_free === true ? 'free' : s.paid_subserver === true ? 'paid'
     : s.paid_subserver === false && s.is_free === false ? 'dedicated' : 'server';
   return { id, kind, display: conflict ? '' : savedServerName(s.display_name, c.server_display_name),
-    city: serverFragment(s.city ?? c.city), cpu: positive(specs.cpu_cores), ram: positive(specs.ram_gb) };
+    city: serverFragment(cityHere(s.city ?? c.city, s.country ?? c.country)), cpu: positive(specs.cpu_cores), ram: positive(specs.ram_gb) };
 }
 
 /** A server's processor in words: "4 vCPU" of a shared one, "6 dedicated cores" of a whole machine. */
@@ -151,6 +152,6 @@ export function rentalPresentation(row: unknown): ServerPresentation {
   const kind = free ? 'free' : s.is_vm === true ? 'paid'
     : s.is_vm === false || (r.id && r.id !== id) ? 'dedicated' : 'server';
   return { id, kind, display: s.id && s.id !== id ? '' : savedServerName(s.display_name),
-    city: serverFragment(s.city), cpu: positive(obj(spec.cpu).cores ?? spec.cpu_cores),
+    city: serverFragment(cityHere(s.city, s.country)), cpu: positive(obj(spec.cpu).cores ?? spec.cpu_cores),
     ram: positive(obj(spec.ram).capacity_gb ?? spec.ram_gb) };
 }

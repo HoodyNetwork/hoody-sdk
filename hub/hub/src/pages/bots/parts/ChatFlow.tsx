@@ -7,6 +7,7 @@ import { botAddress, groupCommandText, groupMode, mentionOnly, pairingMinutes, p
 import type { Channel } from '../data';
 import { pageFaq } from '../faq';
 import strings from '../strings.en.json';
+import groupWords from './GroupClosed.strings.en.json';
 import s from './pane.module.css';
 import { AppHandleCopy, HANDLE_SLOT, withHandle } from './AppHandle';
 import { withBotFather } from './botFather';
@@ -16,13 +17,13 @@ type T = ReturnType<typeof useStrings<typeof strings>>;
 
 /** While the Telegram bot's privacy mode is on: the Chats list's standing warning, with a button to the Setup step that
  *  turns it off when `onSteps` is given (the steps themselves are Setup's privacy step, ChatSetup.tsx). */
-export function PrivacyBand({ channel, onSteps }: { channel: Channel; steps?: false; onSteps?: () => void }) {
+export function PrivacyBand({ channel, onSteps, quiet = false }: { channel: Channel; steps?: false; onSteps?: () => void; /** Another reason comes first (a Bot in a Feed): a note, no warning. */ quiet?: boolean }) {
   const t = useStrings(strings);
   if (!privacyOn(channel)) return null;
   return (
     <Band
       // noDetails: a note the agent attaches to the app's settings (Telegram privacy on), not a rejection: there is nothing to show.
-      tone="warn"
+      tone={quiet ? 'neutral' : 'warn'}
       size="table"
       actions={
         onSteps ? (
@@ -139,8 +140,9 @@ function groupBlock(t: T, mode: GroupMode | null, bind: string | null): { tone: 
 
 /** How a group joins: what blocks it as one Band with Open Settings, the steps as a StepList
  *  (in the app, then back here) with the command as a CodeLine, and what mentions only means there in one closed Why. */
-export function GroupHowTo({ channel, onSettings }: { channel: Channel; onSettings?: (() => void) | undefined }) {
+export function GroupHowTo({ channel, feed, onSettings }: { channel: Channel; feed?: Channel['feed']; onSettings?: (() => void) | undefined }) {
   const t = useStrings(strings);
+  const w = useStrings(groupWords);
   const { byId } = pageFaq(t);
   const addr = botAddress(channel);
   // These apps pass the Bot only group messages that are for it: the command names it.
@@ -202,7 +204,7 @@ export function GroupHowTo({ channel, onSettings }: { channel: Channel; onSettin
       where: t('flow.group.where.here'),
       items: [
         mode === 'open'
-          ? { id: 'open', text: t('flow.group.openRow'), note: t('flow.group.openNote', modeWords(t, 'open')) }
+          ? { id: 'open', text: t('flow.group.openRow'), ...(feed === 'shut' ? {} : { note: feed ? w('each') : t('flow.group.openNote', modeWords(t, 'open')) }) }
           : { id: 'approve', text: t('flow.group.approveRow'), note: t('flow.group.approveNote') },
       ],
     });
@@ -228,9 +230,12 @@ export function GroupHowTo({ channel, onSettings }: { channel: Channel; onSettin
           </Band>
         )}
         <StepList label={t('flow.group.steps')} groups={groups} />
-        <Why question={t('flow.group.why')} faq={{ item: byId.groupChats, label: t('flow.group.whyMore') }}>
-          <ChatNames text={mention} />
-        </Why>
+        {/* It tells when the Bot answers, which is not true before the yes a Feed asks for. */}
+        {feed !== 'asks' && (
+          <Why question={t('flow.group.why')} faq={{ item: byId.groupChats, label: t('flow.group.whyMore') }}>
+            <ChatNames text={mention} />
+          </Why>
+        )}
       </div>
     </Disclosure>
   );
@@ -244,9 +249,13 @@ function requestedLine(t: T, mode: GroupMode | null): string {
 
 /** A requested group's row line: a note under the chat's name in its table cell (a CellLines line; nothing for other chats). Under open group access the Bot reads the group
  *  already, so approval is no boundary there. Its own component: each note is one short region of text (the layout rules measure a region). */
-export function RequestedLine({ channel, kind, state }: { channel: Channel; kind: 'dm' | 'group'; state: string }) {
+export function RequestedLine({ channel, kind, state, out, shut }: { channel: Channel; kind: 'dm' | 'group'; state: string; /** A Feed keeps the Bot out of it. */ out?: boolean; /** BotView.shut. */ shut?: boolean | undefined }) {
   const t = useStrings(strings);
-  return kind === 'group' && state === 'requested' ? <RowNote>{requestedLine(t, groupMode(channel))}</RowNote> : null;
+  const w = useStrings(groupWords);
+  if (kind !== 'group' || state !== 'requested') return null;
+  const mode = groupMode(channel);
+  if (mode === 'open' && (out || shut)) return out ? <RowNote>{w('each')}</RowNote> : null;
+  return <RowNote>{requestedLine(t, mode)}</RowNote>;
 }
 
 /** A group's read line while Telegram privacy is on, under the chat's name in its table cell. canRead is the agent's word for this one

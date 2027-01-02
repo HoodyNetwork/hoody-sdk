@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 1   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━────────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │
+   Scripts             │  / Search                   Filters ▾
+   Logs                │  1 notice  [Show oldest first]  [Mark all read (1)]  [↻ Refresh]  View options ▾
+ Apps                  │
+ Browsers              │  ▌•  API token created                                          18 minutes ago [Review keys] ⋯
+ Files                 │       Security   A new API token "deploy-from-ci" was created on your account. If you didn't
+ Notes                 │      make this change, revoke it right away under Keys and tokens in the Hub. Request came
+ Email               3 │      from 192.0.2.x.
+ Web addresses         │
+   Tunnels             │
+ Board                 │
+ Account & help        │
+   Billing             │
+   Keys and tokens     │
+   API                 │
+   Vault               │
+   Referrals           │
+   Guide               │
+   Support           2 │
+▌  Notifications     5 │
+                       │
+                       │
+                       │
+                       │
+                       │
+                       │
+ Plans                 │
+ + Rent servers        │
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

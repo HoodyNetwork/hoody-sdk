@@ -4,20 +4,26 @@
 
 .row { display: flex; align-items: center; gap: var(--sp-1); }
 
-.row > .link { flex: 1; display: flex; align-items: flex-start; gap: var(--sp-3); min-inline-size: 0; min-block-size: 52px; padding: 7px var(--sp-2); color: var(--hx-ink); text-decoration: none; }
+.row > .link { flex: 1; display: flex; align-items: center; gap: var(--sp-3); min-inline-size: 0; min-block-size: 52px; padding: 6px var(--sp-2); color: var(--hx-ink); text-decoration: none; }
 
 .row:hover { background: var(--hx-hover); }
 
-/* In the middle of the 32 px the faces have above it, so all names begin on one edge. */
-.dot { flex: none; inline-size: 8px; block-size: 8px; margin: 6px var(--sp-3) 0; }
+/* The same 32 px as the faces of the rows above it (shell/bar/now), so all signs and all names begin on one edge. */
+.face { position: relative; display: grid; flex: none; place-items: center; inline-size: 32px; }
 
-.warn { background: var(--sign-needs); }
+.lamp { position: absolute; inset-block-start: -4px; inset-inline-end: -1px; }
 
-.danger { background: var(--sign-failed); }
+.words { display: grid; flex: 1; gap: var(--sp-half); min-inline-size: 0; font: var(--t-body); overflow-wrap: anywhere; }
 
-.words { display: grid; gap: var(--sp-half); min-inline-size: 0; font: var(--t-body); overflow-wrap: anywhere; }
+/* One line: the detail (the kit's MessageLineFit) gives way in its name, the time is always whole. */
+.words small { display: flex; min-inline-size: 0; color: var(--hx-muted); font: var(--t-small); white-space: nowrap; }
 
-.words small { color: var(--hx-muted); font: var(--t-small); }
+.words small > * { min-inline-size: 0; }
+
+.words small > .when { flex: none; }
+
+/* Beside a detail all times end on one edge; alone, the time stands where the detail would begin. */
+.words small > * + .when { margin-inline-start: auto; padding-inline-start: var(--sp-3); }
 
 .foot { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0 0; }
 

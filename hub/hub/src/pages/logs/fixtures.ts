@@ -307,7 +307,7 @@ const providerRules: FixtureRule[] = [
 ];
 
 /**
- * The model picker's benchmark for Explain: the real chat catalogue (catalogue7k 'freeOnly': 206 providers, 7,078
+ * The model picker's benchmark for Explain: the real chat catalogue (catalogue7k 'freeOnly': 206 providers, 7,042
  * models, only Hoody Free ready), on the chooser's reads and on the page's own /models read alike. Loaded on demand, so
  * the fixture stays out of every chunk but this dev-only one.
  */

@@ -15,7 +15,7 @@ vi.mock('@core', async (orig) => {
 });
 
 import type { CompScripts } from './types';
-import { askIdOf, forgetRuns, heldCount, timing } from './writer';
+import { askIdOf, askStoredFor, forgetRuns, heldCount, timing } from './writer';
 import { useAsk } from './parts/useAsk';
 
 const route = (c: Call): string => new URL(c.url).pathname.replace('/api/v1/agent', '');
@@ -337,6 +337,16 @@ describe('several views of one place over one store of asks', () => {
     expect(got).toMatchObject({ outcome: 'failed' });
     expect(got!.values).toBeUndefined();
     expect(heldCount()).toBe(0);
+  });
+
+  it('a stored ask is known by its computer and script alone, before the agent has said whose it is', async () => {
+    const path = 'default/1/weather.ts';
+    const stored: ScriptAsk = { askId: askIdOf({ compId: 'c1', path, realm: R1, owner: 'fp1' }), compId: 'c1', path, realm: R1, owner: 'fp1', sessionId: 's1', turnId: 't1', phase: 'wait', sentAt: Date.now(), createKey: 'ck', turnKey: 'tk' };
+    expect(askStoredFor('c1', path)).toBe(false);
+    expect(await putScriptAsk(stored, null)).toBe('ok');
+    expect(askStoredFor('c1', path)).toBe(true);
+    expect(askStoredFor('c1', 'default/1/sky.ts')).toBe(false);
+    expect(askStoredFor('c2', path)).toBe(false);
   });
 
   it('a press that finds an ask already out at its place continues it and says so: its result is not of the prompt it made', async () => {

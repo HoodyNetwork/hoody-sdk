@@ -8,7 +8,7 @@
 //
 // The Map, Made, Learned, Improve and Settings lie over the cards. Beside a Bot on a phone the Feed stands in a drawer already, so
 // there they take the place of the cards.
-import { ActionMenu, Button, Drawing, Icon, IconButton, InfoTip, LeaveGuard, RestartLine, Row, SignText, SrOnly, Stack, TextButton, artFeed, useChromeHidden, useDrawer, useDrawerParam, useGo, usePageShortcuts, useStrings, type MenuEntry, type PageShortcut } from '@kit';
+import { ActionMenu, Button, Drawing, Icon, IconButton, InfoTip, LeaveGuard, RestartLine, Row, SignText, SrOnly, Stack, TextButton, artFeed, tellsPageScrolls, useChromeHidden, useDrawer, useDrawerParam, useGo, usePageShortcuts, useStrings, type MenuEntry, type PageShortcut } from '@kit';
 import { botKeyOf, hostEnv, newKey } from '@core';
 import { SoftRow } from '@kit/controls/SoftRow';
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
@@ -205,6 +205,8 @@ export function Run({ at, feed: listed, feeds, sheet, draft, onSheet, onFeed, on
   }, [feed.id]);
   const stops = begun ? all.slice(0, begun.place) : all;
   const box = useRef<HTMLDivElement>(null);
+  // Only as a page of its own: beside a Bot, in a drawer and as one card alone its bar stays where its cards end.
+  useLayoutEffect(() => (fullPage ? tellsPageScrolls(box.current) : undefined), [fullPage]);
   /** Without a connection the last card stays, and nothing empty stands behind it. */
   const hasEnd = state.connected || stops.length === 0 || begun !== null;
   const lastPlace = hasEnd ? stops.length : stops.length - 1;
@@ -847,7 +849,7 @@ export function Run({ at, feed: listed, feeds, sheet, draft, onSheet, onFeed, on
      <FilesPlace value={filesPlace}>
       {actions.dialog}
       {menuAt && createPortal(menu, menuAt)}
-      <div className={fullPage ? `${s.run} ${d.run}` : s.run} data-feed-run="" data-split={split ? '' : undefined} onKeyDownCapture={onKeyDownCapture}>
+      <div className={fullPage ? `${s.run} ${d.run}` : s.run} data-feed-run="" data-bar-still={fullPage ? 'window' : undefined} data-split={split ? '' : undefined} onKeyDownCapture={onKeyDownCapture}>
         {isInstead && (sheet ? <Instead title={TITLE[sheet]} onBack={close}>{sheetOf(true)}</Instead> : things)}
         {/* Beside a Bot the introduction takes the title's place. Without a BETA tag its small i stays there. */}
         {views && (
@@ -880,7 +882,7 @@ export function Run({ at, feed: listed, feeds, sheet, draft, onSheet, onFeed, on
         <div id={split ? panelId : undefined} className={split ? `${d.desk} ${b.open}` : fullPage ? d.desk : d.bare} data-split={split ? '' : undefined}>
          <div className={split ? b.ask : b.plain}>
           {split && <Whose tiles={tiles} chosen={chosen} />}
-          <div ref={box} className={s.cards} role="feed" aria-label={t('cards')} aria-busy={feed.working.some((w) => w.kind === 'cards')} data-feed-cards="" data-away={isInstead ? '' : undefined}>
+          <div ref={box} className={s.cards} data-bar-out={fullPage ? 'window' : undefined} role="feed" aria-label={t('cards')} aria-busy={feed.working.some((w) => w.kind === 'cards')} data-feed-cards="" data-away={isInstead ? '' : undefined}>
             {/* By place and not by card: a card that comes takes the place of the end, and nothing on the screen moves. */}
             {stops.map(({ key, card: original }, i) => {
               const ahead = i > near;

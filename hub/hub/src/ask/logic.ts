@@ -26,7 +26,7 @@
 //       exactly https://<the captured computer's exec-1 host><recipe path>.
 //   store helpers  hub_ask_v1, bounded per account, holding operation references only: no prompt, reply,
 //       token, gate detail or result URL.
-import { agent, parseAgentStatus, type SignInResult } from '@core';
+import { agent, parseAgentStatus, providers, type SignInResult } from '@core';
 import { hash53 } from '@core/pure';
 import { notesOf, type NoteCall } from '@kit/agent/things/calls.pure';
 import { addEdit, editOf, settleEdit, withoutContent, type Edit } from './edits';
@@ -787,7 +787,9 @@ export function endOfStep(st: Step, r: Record<string, unknown>): Partial<Step> {
 }
 export interface Envelope { seq: number; incarnation?: string; turn_id?: string; gate?: unknown; event: { type: string; data?: unknown } }
 export interface Decision { requestId: string; gateId: string; generation: number }
-export interface Terminal extends Unsaved, Ended { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean; unstarted?: true }
+export interface Terminal extends Unsaved, Ended { state: 'completed' | 'failed' | 'cancelled' | 'interrupted'; code: string; retryAt: string | null; effects: boolean; unstarted?: true;
+  /** There was nothing of it to save (`history_save` "none"), which is not a save that went wrong. */
+  nothingKept?: true }
 /** When the turn ended, by the computer's clock (epoch ms), and how long after the agent took it (ms). Absent: the agent did not say. */
 interface Ended { endedAt?: number; ran?: number }
 const endedOf = (r: Rec): Ended => {
@@ -809,6 +811,20 @@ export function sawWork(s: AskState): boolean {
 interface Unsaved { unsaved?: true }
 const NOT_SAVED: ReadonlySet<string> = new Set(['failed', 'unknown', 'none']);
 const unsavedOf = (v: unknown): Unsaved => (typeof v === 'string' && NOT_SAVED.has(v) ? { unsaved: true } : {});
+/** The agent turned the message away before it took it in. Proven only by both: the receipt says that the turn failed with nothing saved and
+ *  no effects, and this page saw the agent's own error and the turn's end on the stream, without a gap and without a word or a step before
+ *  them. The receipt alone does not say so (a workflow's run is not saved either), nor does a turn this page did not follow: its words are
+ *  then never handed back, or the same order could go twice. */
+export const turnedAway = (s: AskState): boolean =>
+  s.terminal?.state === 'failed' && s.terminal.nothingKept === true && !s.terminal.effects && s.done?.outcome === 'failed' && s.error !== null &&
+  !s.more && !sawWork(s) && !s.gap && !s.hole && !s.cut;
+/** All that the agent sends of a turn whose message it turns away. */
+const TURNED_AWAY: ReadonlySet<string> = new Set(['event.error', 'event.agent_done', 'event.tool_mode', 'event.dir_scope', 'event.sessions_changed']);
+/** What the agent itself says of a chat whose model it could not start, where a code alone cannot name the model and the reason. Never a
+ *  provider's answer: those come with its HTTP status. */
+const MODEL_CODES: ReadonlySet<string> = new Set(['model_unavailable', 'no_credentials']);
+const ownWords = (d: Rec): { said?: string } => (MODEL_CODES.has(str(d.code)) && str(d.message).trim() !== '' && !(isObj(d.diag) && d.diag.http_status)
+  ? { said: str(d.message) } : {});
 export interface AskState {
   /** Reopened from a local record only. The first matching receipt or accepted turn event confirms it. */
   provisional?: true;
@@ -837,8 +853,12 @@ export interface AskState {
   decision: Decision | null;
   onceOnly: boolean;
   resolved: { outcome: string; mine: boolean } | null;
-  error: { code: string; retryAt: string | null } | null;
+  /** `said`: the agent's own sentence for it, for the few codes where that says more than the Hub can (ownWords). */
+  error: { code: string; retryAt: string | null; said?: string } | null;
   creditFailure?: 'hoody' | 'provider';
+  /** The newest error was xAI's refusal of the person's Grok sign-in: its one code (core's grokCode). It names the cause better than
+   *  the turn's own code, and is never a payment failure of a key. */
+  refusal?: string;
   cost: number | null;
   /** One entry per foreground response this turn's event.stream_done frames reported (same filter as `cost`: not background, no
    *  helper), in arrival order. A frame whose four counts are not all whole non-negative numbers adds none and is counted in
@@ -848,6 +868,9 @@ export interface AskState {
   /** Foreground event.stream_done frames this turn reported, whatever their counts (none, unreadable, a usage_only total): each is a
    *  finished request, which Details > Usage reads again for (C.usageRev), even when it adds no row of `responses`. */
   streamDone: number;
+  /** More of the turn than an error and its end reached this page, or may have been missed: for good, also once that text is taken away
+   *  again (turnedAway). */
+  more?: true;
   done: ({ outcome: string; code: string } & Unsaved) | null;
   discarded: boolean;
   terminal: Terminal | null;
@@ -1360,6 +1383,7 @@ function lateEvent(s: AskState, env: Envelope): void {
 /** This page lost events here: the turn's text so far is unsure from now on (AskState.unsureTo). */
 function lostTrack(s: AskState): void {
   s.gap = true;
+  s.more = true;
   s.unsureTo = posNow(s);
   // (lost before any event of this history was seen: another history's text, which no replay of this one covers)
   if (s.seq === 0) s.unsureHard = s.unsureTo;
@@ -1546,6 +1570,8 @@ function onRun(s: AskState, type: string, d: Rec, backlog?: boolean): void {
 function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): void {
   if (s.provisional && env.turn_id === s.turnId) delete s.provisional;
   const ev = env.event, d: Rec = isObj(ev.data) ? ev.data : {};
+  // (a waiting message that starts the turn is named first)
+  if (!(TURNED_AWAY.has(ev.type) || (ev.type === 'event.command_committed' && d.how === 'new_turn')) || d.helper_id || (d.out_of_turn !== undefined && d.out_of_turn !== false)) s.more = true;
   // A new history's backlog replays the turn: from its start (its first seq is 1) it is placed at the start of the text this page
   // holds; an overflowed one, at the first step this page knows. A live event ends the replay.
   if (!backlog) { s.replayAt = null; s.replayAnchor = null; }
@@ -1696,9 +1722,13 @@ function onEvent(s: AskState, env: Envelope, now?: number, backlog?: boolean): v
     }
     case 'event.error':
       s.compacting = false;
-      const credit = env.turn_id === s.turnId ? paymentFailure(d) : undefined;
+      const own = env.turn_id === s.turnId && (d.out_of_turn === undefined || d.out_of_turn === false);
+      const refusal = own && !d.helper_id && isObj(d.diag) ? providers.grokCode(d.diag.provider, d.reason) : null;
+      if (own && !d.helper_id) { if (refusal) { s.refusal = refusal; delete s.creditFailure; } else delete s.refusal; }
+      const credit = own && !refusal ? paymentFailure(d) : undefined;
       if (credit) s.creditFailure = credit;
-      s.error = { code: str(d.code), retryAt: RFC3339.test(str(d.retry_at)) ? (d.retry_at as string) : null };
+      // The frame's own code: what xAI refused stands in s.refusal, which a later error takes away.
+      s.error = { code: str(d.code), retryAt: RFC3339.test(str(d.retry_at)) ? (d.retry_at as string) : null, ...(own && !d.helper_id ? ownWords(d) : {}) };
       // The provider filtered or refused the response and the turn ends on it: that response's text is its verdict, never an answer.
       // (the rejection is placed: nothing is left unchecked either)
       // Text this page could not follow (dropRejected keeps it) stays withheld, unchecked.
@@ -2136,11 +2166,13 @@ function step(s: AskState, a: Action | null | undefined): AskState {
         // among them; the end frame, in stream order, does. A response a missed stretch may yet take back is withheld, unchecked.)
         if (!prior) withholdUnsettled(s);
         s.terminal = {
-          state: r.state, code: prior?.code || str(r.error_code),
+          // xAI's own reason names the cause better than a general code an earlier frame left.
+          state: r.state, code: providers.grokCode(r.error_provider, r.error_reason) ?? (prior?.code || str(r.error_code)),
           retryAt: prior?.retryAt ?? (RFC3339.test(str(r.retry_at)) ? (r.retry_at as string) : null),
           effects: prior?.effects === true || r.effects_may_have_occurred === true,
           ...unstartedOf(r),
           ...unsavedOf(r.history_save),
+          ...(r.history_save === 'none' ? { nothingKept: true as const } : {}),
           ...endedOf(r),
         };
         // (an agent that stopped sends no end event: its run does not go on; a later end event still says how it ended)
@@ -2323,6 +2355,10 @@ const CODE_KEYS: Readonly<Record<string, string>> = {
 export function failureKey(code: unknown): string {
   return typeof code === 'string' && own(CODE_KEYS, code) ? (CODE_KEYS[code] as string) : 'ask.failed';
 }
+
+/** The code a failed turn is worded by: xAI's refusal (on the receipt, else on the newest error), a payment failure, else `code`. */
+export const failedCode = (s: AskState, code: string): string =>
+  (providers.grokReasonOf(code) ? code : s.refusal ?? (s.creditFailure ? 'hoody_budget_exceeded' : code));
 
 /** Whether a refusal says that the turn in its way waits for the person: details.pending_gate describes the question or approval (an
  *  object; which one it is, the session's own state says). Null, anything but an object, or nothing at all is no such word. */

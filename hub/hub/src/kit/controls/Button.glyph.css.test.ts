@@ -343,6 +343,7 @@ describe('button sizes are the kit\'s: no consumer sets a button token', () => {
       'kit/themes/precise.css --btn-cut-sm',
       'kit/themes/precise.css --btn-weight',
       'kit/themes/studio.css --btn-weight',
+      'kit/themes/tonal.css --btn-gap',
       'kit/themes/tonal.css --btn-pad',
       'kit/themes/tonal.css --btn-pad-icon',
       'kit/themes/tonal.css --btn-weight',

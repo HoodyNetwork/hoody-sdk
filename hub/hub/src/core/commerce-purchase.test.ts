@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { onPending, setOtpPrompt, type PendingNotice } from './api';
 import {
   budgets, bounds, checkRentPending, checkStatus, createPurchase as createPurchaseRaw, dismissRentPending, rentPendingFor, subscribeRentPending, loadListing, marketBanned, marketLatch, marketPendingAbandon, marketPendingDrop, marketPendingFor, marketPendingKept, reserveUnknownAbandon, reserveUnknownFor, reserveUnknownForget,
-  clearMarketResume, marketResume, setMarketResume, paymentsSettled, pollReservations, resetCommerce, resPendingCount, walkReservations,
+  clearMarketResume, marketResume, setMarketResume, shownOwner, paymentsSettled, pollReservations, resetCommerce, resPendingCount, walkReservations,
 } from './commerce';
 import { market as M, pendingLockHeld } from './commerce-pure';
 import { bump, capture } from './ctx';
@@ -1041,17 +1041,20 @@ describe('a Market dispatch whose posting budget expired is never sent (per-disp
 // ── the Add funds continuation of the Market ─────────────────────────────
 describe('parity: the Market continuation after Add funds', () => {
   it('Add funds from a purchase leaves the listing to come back to; a valid one reads back, clear removes it', () => {
-    shopFor(() => undefined);
-    setMarketResume(rows().offer, '7');
+    const s = shopFor(() => undefined);
+    setMarketResume(shownOwner(s.ctx()), rows().offer, '7');
     expect(marketResume()).toMatchObject({ kind: 'offer', id: 'o1', days: '7' });
     clearMarketResume();
     expect(marketResume()).toBe(null);
   });
   it('the continuation reopens a NEW dialog, which takes the identity displayed then (no carried owner)', async () => {
     const s = shopFor((c) => (c.method === 'POST' ? { status: 201, body: reserve201() } : undefined));
-    setMarketResume(rows().offer, '7');
+    setMarketResume(shownOwner(s.ctx()), rows().offer, '7');
+    const { days } = marketResume()!;
     s.show(null);
-    const p = createPurchase(rows().offer, marketResume()!.days);
+    // No account shown: the note is hidden, and kept.
+    expect(marketResume()).toBe(null);
+    const p = createPurchase(rows().offer, days);
     expect(p.confirm(true)).toEqual({ ok: false, reason: 'accountChanged' });
     await sleep(10);
     expect(posts()).toEqual([]);

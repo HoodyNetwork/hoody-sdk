@@ -61,10 +61,11 @@ import type { BotView, Change, Channel, ChannelChange, ChannelKind, ChannelSetti
 import strings from '../strings.en.json';
 import { appKinds, needWord } from '../tabApps';
 import { dialogOutcome } from './Bits';
-import { ChatsSection } from './ChatChats';
+import { AppHandle } from './AppHandle';
+import { ApproveGroup, ChatsSection, FeedAsk } from './ChatChats';
 import { OwnerPaired, OwnerSteps } from './ChatFlow';
 import { hostEnv } from '@core';
-import { Say } from '../../../kit/calm';
+import { Say, SetRow, SetRows } from '../../../kit/calm';
 import { QuietAct } from '../../../kit/calm/Stands';
 import { CardPlace } from '../../../kit/calm/ThingCards';
 import cardWords from './apps/apps.strings.en.json';
@@ -73,7 +74,6 @@ import { SetupTrack, type ChatPart } from './ChatSetup';
 import { AllAppsSettings, ChangeFailed, ChannelSettingsSection, PressRefused, draftDirty, emptyDraft, useSettingsSave, type RefusedPress } from './ChatSettings';
 import { IssuedCodeField, PeopleSection, type CodeLine } from './ChatPeople';
 import { RailDrawer, type RailSection } from './RailDrawer';
-import { AppHandle } from './AppHandle';
 import { withBotFather } from './botFather';
 import { AddApp, AppCards, AppsHead, FirstApps } from './apps/AppCards';
 import { FirstUses } from './apps/FirstUses';
@@ -81,8 +81,8 @@ import { AppHeadActs, AppPage, AppUnder, PLACE_ICON, PlaceMenu, usePlaceSummary 
 import { AppStands, type NeedPart } from './apps/AppStands';
 import pageWords from './apps/pages.strings.en.json';
 import { AppMark } from './apps/AppMark';
-import { APP_NAME, ConnectGuide, JoinGuide, OwnerGuide, PickApp, ReadsGuide } from './apps/Guide';
-import { CONNECT, refusedAs, stopOf, tokenMix } from './apps/guide';
+import { APP_NAME, ConnectGuide, GroupOffer, JoinGuide, OwnerGuide, PickApp, ReadsGuide } from './apps/Guide';
+import { CONNECT, readsOf, refusedAs, stopOf, tokenMix } from './apps/guide';
 import guideWords from './apps/guide.strings.en.json';
 import { kindCell } from './KindCell';
 import { FACTS_IN_CELL } from './RowFacts';
@@ -550,8 +550,13 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
   const [requested] = useSearchParam('win');
   const [rights] = useSearchParam('rights');
   const disconnects = requested === 'bot-app-disconnect';
+  // A browser: the lists are pages of the menu, so an address or a press that asks for one opens its page.
+  const list = channel === undefined || !paged || disconnects ? null
+    : requested?.startsWith('bot-person-') || rights === 'invite' || start === 'people' ? 'people' as const
+      : requested?.startsWith('bot-chat-') || start === 'chats' ? 'chats' as const : null;
   const [section, setSection] = useState<Section>(channel === undefined ? 'setup'
     : disconnects ? (paged ? 'home' : 'settings')
+    : list !== null ? 'home'
     : requested?.startsWith('bot-person-') || rights === 'invite' ? 'people'
     : requested?.startsWith('bot-chat-') ? 'chats' : start === 'home' && (!paged || (!allPaused && stopOf(channel) === 'owner')) ? 'setup' // an app that only waits for its owner opens on that step
     : paged && start === 'settings' ? 'home' : start);
@@ -559,8 +564,8 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
   const pw = useStrings(pageWords);
   const placeSummary = usePlaceSummary();
   const phone = useIsPhone();
-  const [place, setPlace] = useState<AppPlace>(disconnects ? 'limits' : 'who');
-  const [placed, setPlaced] = useState(disconnects || start !== 'home');
+  const [place, setPlace] = useState<AppPlace>(disconnects ? 'limits' : list ?? (start === 'settings' ? 'who' : 'chats'));
+  const [placed, setPlaced] = useState(disconnects || list !== null || start !== 'home');
   const toPlace = (p: AppPlace) => {
     setPlace(p);
     setPlaced(true);
@@ -963,16 +968,21 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
     </Disclosure>
   );
   const openPart = (p: NeedPart | 'people' | 'join') => {
-    if (p === 'updates') return toPlace('updates');
+    if (p === 'updates' || p === 'chats' || p === 'people') return toPlace(p);
     if (p === 'owner') setOpenStep('owner');
     // Its way back leads to the page it belongs to, wherever it was opened from.
-    else setPlace(p === 'token' ? 'limits' : 'who');
+    else setPlace(p === 'token' ? 'limits' : 'chats');
     setPlaced(true);
     setSection(p === 'owner' ? 'setup' : p);
   };
   // A phone's first sight is the menu alone, then one page at a time.
   const onMenu = atHome && phone && !placed;
-  const placeEdited = (p: AppPlace) => [...Object.keys(draft.edits), ...draft.bad].some((n) => { const r = settingRow(n); return r !== undefined && placeOf(r) === p; }) || (p === 'who' && draftDirty(chatDraft));
+  // A list sends each press at once: it has no Save, and the menu says which page still holds a change.
+  const onList = !onMenu && (place === 'chats' || place === 'people');
+  const placeEdited = (p: AppPlace) => [...Object.keys(draft.edits), ...draft.bad].some((n) => { const r = settingRow(n); return r !== undefined && placeOf(r) === p; }) || (p === 'chats' && draftDirty(chatDraft));
+  // The last step once it has its owner, in this window: a group too, or not now. Not for an app that is in a group already.
+  // No group is offered while the Bot could not answer there (BotView.shut).
+  const offers = atHome && section === 'setup' && pairedNow && !waitsForOwner && !bot.shut && !channel.chatRows.some((c) => c.kind === 'group');
   const tokenBad = tokenSentUnder === null && channel?.state === 'auth_failed' && stopOf(channel) === 'token';
   const run = (on: boolean) => channel && void change.run({ channelId: channel.id, action: on ? 'enable' : 'disable' });
   const pagedFoot = !paged ? null
@@ -1009,15 +1019,15 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
           state: !adding && (draftDirty(draft) || nameDirty) ? t('chan.edited') : undefined },
       ] satisfies RailSection<ChatPart | AppPlace>[]).filter((x) => paged || adding ? x.id === railPart(section) : true)}
       {...(paged && !adding && !atHome ? { onBack: () => setSection('home'), backLabel: h('back', { name: ownerStep ? channel.label : pw(place) }) }
-        : atHome && phone && placed ? { onBack: () => setPlaced(false), backLabel: h('back', { name: channel?.label ?? '' }) }
+        : atHome && phone && placed ? { onBack: () => { if (offers) setSection('home'); setPlaced(false); }, backLabel: h('back', { name: channel?.label ?? '' }) }
         : paged && adding && step === 1 && !locked ? { onBack: () => (guideAt > 0 ? goGuide(guideAt - 1) : setStep(0)), backLabel: g('stepBack') } : {})}
       active={paged && !adding && !ownerStep && !phone ? place : railPart(section)}
-      onSelect={(id: ChatPart | AppPlace) => (isPlace(id) ? toPlace(id) : setSection(id))}
+      onSelect={(id: ChatPart | AppPlace) => (paged && isPlace(id) ? toPlace(id) : setSection(id as ChatPart))}
       railLabel={paged ? pw('menu') : t('chan.rail')}
       {...(pagedFoot ? pagedFoot : adding
         ? // Each screen's press is in its open step's foot; on a phone the drawer's sticky foot mirrors it, with why Connect is off.
           { primaryOnPhone: step === 0 ? nextPress : connectPress, reason: step === 0 ? undefined : (connectReason ?? undefined) }
-        : (section === 'settings' || atHome) && (settingsFoot.primary || settingsFoot.secondary || settingsFoot.reason || settingsFoot.outcome)
+        : (section === 'settings' || (atHome && !onList)) && (settingsFoot.primary || settingsFoot.secondary || settingsFoot.reason || settingsFoot.outcome)
           ? { primary: settingsFoot.primary, secondary: settingsFoot.secondary, reason: settingsFoot.reason, outcome: settingsFoot.outcome, cancel: false }
           : {})}
     >
@@ -1039,13 +1049,27 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
             {t('setup.elsewhere')}
           </Band>
         )}
-        {atHome && channel && (
+        {offers && (
+          <>
+            <OwnerPaired channel={channel} />
+            <GroupOffer channel={channel} name={bot.name} onAdd={() => openPart('join')} onLater={() => setSection('home')} />
+          </>
+        )}
+        {atHome && channel && !offers && (
           <>
             {onMenu && pairedNow && !waitsForOwner && <OwnerPaired channel={channel} />}
-            <AppStands channel={channel} allPaused={allPaused} tokenSent={tokenSentUnder !== null} busy={holdOff} onUpdates={!onMenu && place === 'updates'}
+            <AppStands channel={channel} allPaused={allPaused} tokenSent={tokenSentUnder !== null} busy={holdOff} onUpdates={!onMenu && place === 'updates'} onChats={!onMenu && place === 'chats'}
               onPart={openPart} onWebhook={() => setWebhookAsk(true)} onRun={run} />
             {onMenu ? <PlaceMenu channel={channel} edited={placeEdited} onOpen={toPlace} />
-              : <AppPage key={place} channel={channel} place={place} draft={draft} onDraft={settingsFoot.onDraft} busy={holdOff} chatsEdited={draftDirty(chatDraft)}
+              : place === 'chats' ? (
+                <>
+                  <ChatsSection bot={bot} channel={channel} change={change} draft={chatDraft} onDraft={setChatDraft} onHome={() => toPlace('updates')} onSettings={openSettings}
+                    page={{ news: pairedNow && !waitsForOwner ? <OwnerPaired channel={channel} /> : undefined, onReads: () => openPart('reads'),
+                      add: { id: 'chats-add', label: g(`add.${channel.kind}`), icon: 'plus', onPress: () => openPart('join'), ...(waitsForOwner ? { disabledReason: g('add.owner') } : {}) } }} />
+                  <SetRows label={g('row.reads')}><SetRow id="reads" inside label={g('row.reads')} value={g(`row.reads.${readsOf(channel)}`)} onPress={() => openPart('reads')} /></SetRows>
+                </>
+              ) : place === 'people' ? <PeopleSection channel={channel} change={change} botUid={bot.uid} onSettings={openSettings} onSetup={() => openSetupOn('owner')} codeLine={codeLine} />
+              : <AppPage key={place} channel={channel} place={place} draft={draft} onDraft={settingsFoot.onDraft} busy={holdOff}
                   tokenBad={tokenBad} news={pairedNow && !waitsForOwner ? <OwnerPaired channel={channel} /> : undefined} onPart={openPart} onDisconnect={() => setRemoving(true)} />}
           </>
         )}
@@ -1085,7 +1109,8 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
           />
         )}
         {ownerStep && channel && <OwnerGuide channel={channel} name={bot.name} code={code?.code ?? null} onWipe={() => clearCode(bot.uid, channel.id)} onGet={getOwnerCode} busy={holdOff} off={codeOff ? codeOffBand : undefined} notes={codeNotes} />}
-        {section === 'join' && channel && <JoinGuide channel={channel} name={bot.name} onRequest={() => setSection('chats')} onSettings={openSettings} />}
+        {section === 'join' && channel && <JoinGuide channel={channel} bot={bot} onSettings={openSettings} onReads={() => openPart('reads')} onPeople={() => toPlace('people')} onDone={() => toPlace('chats')}
+          ask={(chat, close) => (chat.state === 'approved' ? <FeedAsk bot={bot} channel={channel} chat={chat} change={change} onClose={close} /> : <ApproveGroup bot={bot} channel={channel} chat={chat} change={change} onClose={close} />)} />}
         {section === 'reads' && channel && (
           <ReadsGuide
             channel={channel}
@@ -1239,7 +1264,7 @@ function ChannelDrawer({ bot, channel, connected, channelCount, start, addKind, 
 
         {section === 'people' && channel && <PeopleSection channel={channel} change={change} botUid={bot.uid} onSettings={openSettings} onSetup={() => openSetupOn('owner')} codeLine={codeLine} />}
 
-        {section === 'chats' && channel && <ChatsSection channel={channel} change={change} draft={chatDraft} onDraft={setChatDraft} onSetup={() => openSetupOn('privacy')} onSettings={openSettings} onHome={paged ? () => toPlace('updates') : openSettings} />}
+        {section === 'chats' && channel && <ChatsSection bot={bot} channel={channel} change={change} draft={chatDraft} onDraft={setChatDraft} onSetup={() => openSetupOn('privacy')} onSettings={openSettings} onHome={paged ? () => toPlace('updates') : openSettings} />}
 
         {section === 'settings' && channel && (
           <section className={s.settingsSection} aria-label={t('chan.rail.settings')}>

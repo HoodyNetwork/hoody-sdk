@@ -561,7 +561,7 @@
   "sshd.turnOff": "Anahtarı kaldır, SSH'yi kapat",
   "sshd.turnOffBody": "{{name}} bilgisayarına SSH bağlantısı yaklaşık bir dakika içinde durur ve şu anda açık olan bağlantılar kapanır. “Erişim” altındaki anahtar gerektirmeyen yöntemler çalışmaya devam eder.",
   "sshd.remove": "Anahtarı kaldır…",
-  "sshd.removeBody": "Yeni bir anahtar ekleyene kadar {{name}} bilgisayarına SSH üzerinden bağlanamazsınız.",
+  "sshd.removeBody": "Yeni bir anahtar ekleyene kadar {{name}} bilgisayarına SSH üzerinden bağlanamazsınız. Eski anahtarın çalışmaz hale gelmesi yaklaşık bir dakika, bazen daha uzun sürer.",
   "sshd.removeGo": "Anahtarı kaldır",
   "sshd.removeHelp": "Başka bir anahtar ekleyene kadar SSH ile oturum açılamaz.",
   "sshd.removeTitle": "SSH anahtarı kaldırılsın mı?",

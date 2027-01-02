@@ -1148,7 +1148,7 @@
    "repo": "snipe-it",
    "category": "business",
    "tagline": "Track company equipment and licenses",
-   "why": "Know who has which laptop, and when a license expires.",
+   "why": "Know who has which device, and when a license expires.",
    "kind": "web",
    "port": 80,
    "stack": "PHP",

@@ -109,6 +109,7 @@ import { showToast } from '../states/Toast';
 import { Sparkline, WidgetActions, WidgetList, WidgetProgress, WidgetRow, WidgetStat, WidgetTitle } from '../widgets/Widgets';
 import { Icon, type IconTone } from '../icons';
 import { useStringParts, useStrings } from '../strings';
+import { ComputerWaitSpecimen } from './computerWait';
 import strings from './kit2.strings.en.json';
 import s from './kit2.module.css';
 
@@ -139,7 +140,7 @@ const EMPTY_TAGS = ['emptyTags.a', 'emptyTags.b', 'emptyTags.c', 'emptyTags.d', 
 const FACT_ID = '64f1a2b3c4d5e6f7a8b9c0d1';
 const FLAG_SG = '🇸🇬';
 const STAR_HREF = 'https://github.com/HoodyNetwork/hoody-sdk';
-const STAR_COUNT = '941';
+const STAR_COUNT = '1,000';
 // Prop values, shown as their own names.
 const ICON_SIZES = ['sm', 'md', 'lg'] as const;
 const ICON_TONES: (IconTone | undefined)[] = [undefined, 'ink', 'muted', 'faint', 'ok', 'warn', 'danger'];
@@ -526,6 +527,7 @@ export function Kit2Feedback() {
           </ProgramDoor>
         </Panel>
       </div>
+      <ComputerWaitSpecimen />
       <Panel title={t('sec.emptyPage')}>
         <Row gap={6} wrap align="end">
           {DRAWINGS.map((art, i) => <Drawing key={i} art={art} />)}

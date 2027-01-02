@@ -3,7 +3,7 @@
 // frame with a slanted bottom-right corner). Look only: the data, the actions and their labels are the table row's.
 // The kit row around it (DataTable cardRender) keeps focus, keys, selection and the row menu, and hands this card its
 // checkbox and menu cells.
-import { Button, HandSign, LinkButton, RowNote, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, useRestartGoesOn, useShutOut, useStrings, type Tone } from '@kit';
+import { Button, HandSign, LinkButton, RowNote, ReasonButton, CutFrame, formatDateTime, formatMemory, hubLocale, Row, Meter, SrOnly, StatusPill, Tag, UpgradeLink, When, useRestartGoesOn, useShutOut, useStrings, type Tone } from '@kit';
 import { placeLine } from '@kit/pure';
 import { type VersionFact, computerBeingMade } from '@core';
 import type { ReactNode } from 'react';
@@ -86,7 +86,7 @@ export function RunningTime({ computer, version }: Pick<ComputerCardProps, 'comp
   if (restarting || computer.server_expired || bucket(computer.status) !== 'running' || !version?.started) return null;
   const seconds = secondsSince(version.started, Date.now());
   if (seconds === null) return null;
-  return <RowNote><span title={formatDateTime(version.started)}>{t('widget.up', { for: upText(seconds, t) })}</span></RowNote>;
+  return <RowNote><When at={version.started} text={t('widget.up', { for: upText(seconds, t) })} /></RowNote>;
 }
 
 export function LastRunning({ programs }: Pick<ComputerCardProps, 'programs'>) {

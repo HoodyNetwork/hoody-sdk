@@ -28,7 +28,7 @@
 //   - "Another operation on this computer is running" (409) is no "nothing changed": it is watched too.
 //   - Only started_at_exact makes started_at a start time. It does not prove that the agent is back or what it can do.
 import { computerReadRoute } from './agent-signin';
-import { exactStart, forgetVersion, knownVersion, recheckVersion, versionPrograms, versionRemembered } from './newVersion';
+import { exactStart, forgetVersion, knownVersion, recheckVersion, versionComing, versionPrograms, versionRemembered } from './newVersion';
 import { api, type HubError } from './api';
 import { heldChanges, sendingChanges, subscribeChanges, type Leave } from './changes';
 import { computerStanding, type ComputerStanding } from './computer';
@@ -91,7 +91,8 @@ export type RestartView =
    *  press only waited for it, and it needs no restart any more. */
   | { readonly at: 'ready'; readonly op: RestartOp; readonly n: number; readonly current?: true; readonly restarted?: true }
   /** The press waited in vain: nothing went out. */
-  | { readonly at: 'notSent' }
+  /** `other`: the server took none because something else was being done with the computer, and nobody knows what became of that. */
+  | { readonly at: 'notSent'; readonly other?: true }
   /** Restarted, and still too old. */
   | { readonly at: 'old' }
   /** No answer for long, or no proof that it restarted. */
@@ -115,8 +116,18 @@ interface Job {
   elsewhere: boolean;
   needs: string | null;
   op: RestartOp;
+  /** When it was pressed (or, for one sent elsewhere, when this page began to follow it). */
+  pressedAt: number;
+  /** When it left from here; null while it still waits for the lock between the tabs. */
+  sentAt: number | null;
+  /** Only taken to have been away (cameBack): nobody saw it, so its answer proves no restart. */
+  assumed?: boolean;
+  /** Pressed to bring a new version: it has no purpose once none waits. */
+  update: boolean;
   /** The server said that it is done. */
   done: boolean;
+  /** The computer was down and then answered again: that proves it as well. */
+  again: boolean;
   /** The start known when it was sent, by the server's clock; without one (`known` false), that moment. Null: this server names no
    *  exact start. */
   before: Start | null;
@@ -257,6 +268,31 @@ export function restartOff(id: string): RestartOp | null {
 export function restartSilent(id: string): boolean {
   const j = jobs.get(keyOf(id));
   return !!j && !j.elsewhere && j.programs === 'silent' && (j.view.at === 'working' || j.view.at === 'slow');
+}
+
+/** When the start or restart that goes on was pressed here; "Check again" keeps it. Null: nothing goes on, or it was sent elsewhere and
+ *  nobody here knows since when. */
+export function restartPressedAt(id: string): number | null {
+  const j = jobs.get(keyOf(id));
+  return j?.view.at === 'working' && !j.elsewhere ? j.pressedAt : null;
+}
+
+/** When it went out to the server; null while nothing was sent, and for one sent elsewhere. */
+export function restartSentAt(id: string): number | null {
+  const j = jobs.get(keyOf(id));
+  return j?.view.at === 'working' && !j.elsewhere ? j.sentAt : null;
+}
+
+/** It is proven that the computer is on again (the server said so, or it was down and answered): from then on, until its agent can do
+ *  what it should, its programs are starting. Also of one that then took too long. */
+export function restartServed(id: string): boolean {
+  const j = jobs.get(keyOf(id));
+  return !!j && ['working', 'slow', 'ready'].includes(j.view.at) && !j.unsent && (j.done || j.again || (j.ended && j.sentAt !== null));
+}
+
+/** Whether what goes on, or how it ended, is a start and not a restart. */
+export function restartStarts(id: string): boolean {
+  return jobs.get(keyOf(id))?.op === 'start';
 }
 
 /** Whether a restart of this computer was proven after that moment: what was said before it (a launch that failed) is past then. */
@@ -406,13 +442,17 @@ function next(j: Job): void {
   j.timer = setTimeout(() => void ask(j), RESTART_ASK_MS);
 }
 
-/** Whether the account's own answer says that the computer runs: all there is to go by while no server is known to ask its agent on.
- *  Null: no answer, which says nothing. */
-async function runs(id: string): Promise<boolean | null> {
+/** How the computer stands by the account's own answer, read now. Null: no answer, which says nothing. */
+async function standsNow(id: string): Promise<ComputerStanding | null> {
   try {
     const v = await api(computerReadRoute, { params: { id } });
-    return isRecord(v) && isRecord(v.data) ? computerStanding(v.data) === 'running' : null;
+    return isRecord(v) && isRecord(v.data) ? computerStanding(v.data) : null;
   } catch { return null; }
+}
+/** Whether it runs: all there is to go by while no server is known to ask its agent on. */
+async function runs(id: string): Promise<boolean | null> {
+  const standing = await standsNow(id);
+  return standing === null ? null : standing === 'running';
 }
 
 async function ask(j: Job): Promise<void> {
@@ -444,11 +484,18 @@ async function ask(j: Job): Promise<void> {
     j.steady = 0;
     if (++j.silent >= RESTART_DOWN) {
       j.away = true;
+      j.assumed = false;
       if (!j.unsent && was.doing !== 'starting') show(j, { ...was, doing: 'starting' });
     }
   } else if (can !== null) {
     j.silent = 0;
     j.steady++;
+    if (j.away && !j.assumed && !j.unsent && !j.again) {
+      // The server's own answer got lost: what is known of the version can be from before the restart, so it is read again as after that answer.
+      if (!j.done) recheckVersion(j.target.container.id);
+      j.again = true;
+      tell();
+    }
     // Nothing may say any longer that it does not answer, however this ends.
     if (j.programs === 'silent') { j.programs = 'on'; tell(); }
     const sure = j.away || (j.done && j.steady >= RESTART_STEADY);
@@ -530,13 +577,23 @@ async function seeStart(j: Job): Promise<void> {
   else if (!before.known && row.started_at && row.started_at_exact !== true) j.before = null;
 }
 const updateReady = async (j: Job): Promise<boolean | undefined> => versionPrograms((await stats(j))?.hoody_programs)?.ready;
+/** The same for a computer that has not said its version itself. The question before the press may have asked already: that answer
+ *  counts. When it says nothing, or takes long, the computer is asked once more. */
+async function firstReady(j: Job): Promise<boolean | undefined> {
+  const { id } = j.target.container, until = Date.now() + LOOK_WAIT_MS;
+  for (let coming = versionComing(id); coming && Date.now() < until; coming = versionComing(id)) {
+    await soon(coming, undefined, until - Date.now());
+    if (!alive(j.ctx) || jobs.get(keyOf(id)) !== j || j.view.at !== 'working') return undefined;
+  }
+  return knownVersion(id)?.programs?.ready ?? updateReady(j);
+}
 
 /** Nothing went out for this press. The next one goes straight through. */
-function endNotSent(j: Job): void {
+function endNotSent(j: Job, other = false): void {
   const id = j.target.container.id;
   const key = keyOf(id);
   waited.set(key, Date.now());
-  end(j, { at: 'notSent' });
+  end(j, { at: 'notSent', ...(other ? { other } : {}) });
   // Once the retry no longer goes straight through, ask for confirmation again.
   if (jobs.get(key) !== j) return;
   j.timer = setTimeout(() => drop(j), RESTART_COUNTS_MS);
@@ -552,7 +609,7 @@ function waitFirst(j: Job, place?: Place): void {
   const waiting = () => jobs.get(key) === j && j.view.at === 'working' && !j.ended;
   const notSent = () => {
     if (!waiting() || (place && !here(j, place))) return;
-    endNotSent(j);
+    endNotSent(j, !place);
   };
   j.unsent = true;
   j.programs = 'on';
@@ -591,7 +648,7 @@ function make(target: Target, op: RestartOp, needs: string | null, elsewhere: bo
   stop(jobs.get(key));
   // A start that this page sent was for a stopped computer. Somebody else's "start" can be a restart that is only beginning: the
   // list says "starting" for both, and the old agent may still answer.
-  const j: Job = { view: { at: 'working', op, doing: looking ? 'looking' : op === 'start' ? 'starting' : 'restarting', elsewhere }, target, ctx: capture(), elsewhere, needs, op, done: false, before: startOf(target.container.id), away: op === 'start' && !elsewhere, programs, silent: 0, steady: 0, ended: false, listed: false, heldAt: 0, unsent: false, giveUp: undefined, timer: undefined, clocks: [] };
+  const j: Job = { view: { at: 'working', op, doing: looking ? 'looking' : op === 'start' ? 'starting' : 'restarting', elsewhere }, target, ctx: capture(), elsewhere, needs, op, pressedAt: Date.now(), sentAt: null, update: false, done: false, again: false, before: startOf(target.container.id), away: op === 'start' && !elsewhere, programs, silent: 0, steady: 0, ended: false, listed: false, heldAt: 0, unsent: false, giveUp: undefined, timer: undefined, clocks: [] };
   jobs.set(key, j);
   tell();
   return j;
@@ -621,6 +678,7 @@ export async function beginRestart(target: Target, op: RestartOp, needs: string 
   const held = restartHeld(id);
   if (held) { followRestart(target, held, needs); return; }
   const j = make(target, op, needs, false, 'on', op === 'restart');
+  j.update = place.update === true && needs === null;
   const leave = () => drop(j);
   place.signal?.addEventListener('abort', leave);
   // A change can appear under the lifecycle lock during either read, and finish before the next poll.
@@ -631,9 +689,9 @@ export async function beginRestart(target: Target, op: RestartOp, needs: string 
   j.release = () => { off(); place.signal?.removeEventListener('abort', leave); };
   if (!here(j, place)) return;
   if (op === 'restart') {
-    const pressed = Date.now(), remembered = place.update === true && needs === null && versionRemembered(id);
+    const pressed = Date.now(), unsaid = place.update === true && needs === null && !knownVersion(id)?.programs;
     /** The computer has said itself by now that nothing newer waits there. */
-    const upToDate = (): boolean => remembered && knownVersion(id)?.programs?.ready === false;
+    const upToDate = (): boolean => unsaid && knownVersion(id)?.programs?.ready === false;
     const sendsNone = (): void => { j.unsent = true; end(j, { at: 'ready', op, n: ++readyCount, current: true }); };
     // Somebody may have restarted it since the place said "too old": then there is nothing to stop a second time.
     const can = await soon(canDo(j), j);
@@ -643,11 +701,18 @@ export async function beginRestart(target: Target, op: RestartOp, needs: string 
     if (can === true && needs !== null) { await cameBack(j); return; }
     // Or is restarting it right now. The list of computers does not tell: it can say "running" while the agent still starts.
     const recent = Date.now() - (waited.get(keyOf(id)) ?? -Infinity) < RESTART_COUNTS_MS;
-    if ((can === 'down' || can === 'late') && !recent) { waitFirst(j, place); return; }
-    if (remembered && knownVersion(id)?.programs?.ready !== true) {
-      // Only an earlier visit knows of a new version: the computer's own answer decides. Without one nothing goes out, and the person
-      // can press again: that press still asks, but is not held up by silence.
-      const ready = await soon(updateReady(j), j, recent ? LOOK_WAIT_MS : pressed + REMEMBERED_WAIT_MS - Date.now());
+    if ((can === 'down' || can === 'late') && !recent) {
+      // One that is coming up is not stopped again. One that failed does not come up by itself: nothing is there to wait for. Its own
+      // answer decides, not the list on the screen, which may be older than somebody else's restart.
+      const standing = await soon(standsNow(id), j);
+      if (jobs.get(keyOf(id)) !== j || !here(j, place)) return;
+      if (standing !== 'failed') { waitFirst(j, place); return; }
+    }
+    if (unsaid && knownVersion(id)?.programs?.ready !== true) {
+      // Only an earlier visit knows of a new version, also when that memory has ended while the question stood open: the computer's own
+      // answer decides. Without one nothing goes out, and the person can press again: that press asks anew, as the read before it may
+      // hang, but is not held up by silence.
+      const ready = await soon(recent ? updateReady(j) : firstReady(j), j, recent ? LOOK_WAIT_MS : pressed + REMEMBERED_WAIT_MS - Date.now());
       if (jobs.get(keyOf(id)) !== j) return;
       if (ready === false) { sendsNone(); return; }
       if (!here(j, place)) return;
@@ -673,12 +738,20 @@ async function sendRestart(j: Job, place: Place): Promise<void> {
   waited.delete(keyOf(id));
   j.unsent = false;
   j.programs = 'off';
-  startClocks(j);
   const pressed = Date.now();
   const before = startOf(id);
   j.before = before;
-  let restarted = false;
+  let restarted = false, left = false, timed = false;
   const leave: Leave = {
+    // Until then it can still be taken back, nobody may be told that it goes on without this page, and its time does not run.
+    get left() { return left; },
+    set left(out) {
+      left = out;
+      if (!out || timed || jobs.get(keyOf(id)) !== j || j.view.at !== 'working') return;
+      timed = true;
+      j.sentAt = Date.now();
+      startClocks(j);
+    },
     still: async () => {
       if (op !== 'restart' || Date.now() - pressed < LOOK_WAIT_MS) return true;
       const row = await soon(stats(j));
@@ -710,6 +783,7 @@ async function sendRestart(j: Job, place: Place): Promise<void> {
   if (restarted) { stop(j); await cameBack(j, true); return; }
   if (r.outcome === 'done') {
     j.done = true;
+    tell();
     // The version comes from the server, not from the agent: it may be known long before the agent answers.
     recheckVersion(id);
   } else if (r.outcome === 'stale') {
@@ -719,14 +793,17 @@ async function sendRestart(j: Job, place: Place): Promise<void> {
     // Somebody else's change of this computer came first: that one is followed.
     const other = restartHeld(id);
     // Another person's: only the API knows of it.
-    if (!other && r.error?.code === IN_PROGRESS) { stop(j); waitFirst(j); return; }
+    if (!other && r.error?.code === IN_PROGRESS) { stop(j); j.sentAt = null; waitFirst(j); return; }
     // An earlier press of this page, withdrawn, still waits for the tabs' lock: this one didn't go out either.
     if (!other && r.error?.notSent && r.error.code === 'BUSY') { endNotSent(j); return; }
-    if (!other) { end(j, { at: 'refused', error: r.error }); return; }
+    // It went out and nothing came of it: no later "it is back" is this press's doing.
+    if (!other) { j.sentAt = null; end(j, { at: 'refused', error: r.error }); return; }
     j.op = other;
     j.elsewhere = true;
     if (j.view.at === 'working') show(j, { at: 'working', op: other, doing: other === 'start' ? 'starting' : 'restarting', elsewhere: true });
   }
+  // Nobody said that it left (somebody else's, or an answer that got lost before): watched from here on.
+  if (!timed) startClocks(j);
   next(j);
 }
 
@@ -773,25 +850,42 @@ export function restartListed(id: string, standing: ComputerStanding | undefined
 
 /** A restart that the computer's own menu is about to send with its own change (its banner says a refusal): followed from the press as
  *  this page's own. Sends nothing. The caller says whether the send was done; anything else its banner says, and nothing is followed. */
-export function watchRestart(target: Target): (done: boolean) => void {
+export function watchRestart(target: Target, sending?: Sending): (done: boolean) => void {
   const id = target.container.id;
   if (alreadySent(id)) return () => undefined;
   const j = make(target, 'restart', null, false);
-  startClocks(j);
+  // Its time runs from when it left, which can be long after the press: another tab's change goes first.
+  const left = (): void => {
+    if (j.sentAt !== null || jobs.get(keyOf(id)) !== j) return;
+    j.sentAt = Date.now();
+    startClocks(j);
+    tell();
+  };
+  if (sending) sending.onLeft = left; else left();
   return (done) => {
     if (jobs.get(keyOf(id)) !== j) return;
     if (!done) { drop(j); return; }
+    left();
     j.done = true;
+    tell();
     next(j);
   };
 }
 
+/** A send that tells when it leaves. */
+type Sending = Leave & { onLeft?: () => void };
+
 /** For a restart that the computer's own menu sends with its own change: the press can wait for another tab's lock. It is taken back
  *  when `signal` says that its page is closed, and after two minutes; what has left is not. `end` once it is answered. */
-export function restartLeave(signal: AbortSignal): { readonly leave: Leave; readonly end: () => void } {
+export function restartLeave(signal: AbortSignal): { readonly leave: Sending; readonly end: () => void } {
   const pressed = Date.now();
-  // The clocks of a computer that slept stood still too: the time is looked at again right before it leaves.
-  const leave: Leave = { still: async () => Date.now() - pressed < RESTART_FIRST_MS };
+  let left = false;
+  const leave: Sending = {
+    get left() { return left; },
+    set left(out) { left = out; if (out) leave.onLeft?.(); },
+    // The clocks of a computer that slept stood still too: the time is looked at again right before it leaves.
+    still: async () => Date.now() - pressed < RESTART_FIRST_MS,
+  };
   const takeBack = (): void => { if (!leave.left) leave.withdrawn = true; };
   if (signal.aborted) takeBack();
   signal.addEventListener('abort', takeBack);
@@ -811,6 +905,8 @@ async function soon<T>(look: Promise<T>, j?: Job, ms = LOOK_WAIT_MS): Promise<T 
 function cameBack(j: Job, restarted = false): Promise<void> {
   j.elsewhere = true;
   j.away = true;
+  // The server's own start time says that it was restarted.
+  if (restarted) j.done = true; else j.assumed = true;
   startClocks(j);
   show(j, { at: 'working', op: j.op, doing: 'checking', elsewhere: true, ...(restarted ? { restarted } : {}) });
   return ask(j);
@@ -898,8 +994,13 @@ export async function checkRestart(target: Target, needs: string | null): Promis
   startClocks(j);
   // What is proven stays proven.
   j.away = old.away;
+  if (old.assumed) j.assumed = true;
   j.done = old.done;
+  j.again = old.again;
   j.before = old.before;
+  j.pressedAt = old.pressedAt;
+  j.sentAt = old.sentAt;
+  tell();
   if (longHeld(id)) show(j, { at: 'working', op: j.op, doing: 'checking', elsewhere: j.elsewhere });
   await ask(j);
 }
@@ -909,6 +1010,15 @@ export async function checkRestart(target: Target, needs: string | null): Promis
 export function restartTaken(id: string): void {
   const j = jobs.get(keyOf(id));
   if (j?.view.at === 'ready') drop(j);
+}
+
+/** No new version waits there any more: a press for one that nothing was sent for has nothing to try again. One that was pressed for
+ *  something else (a capability) stays. */
+export function restartNotNeeded(id: string): void {
+  const j = jobs.get(keyOf(id));
+  if (j?.view.at !== 'notSent' || !j.update) return;
+  waited.delete(keyOf(id));
+  drop(j);
 }
 
 /** How many places of each computer are reading again now that it is back. */

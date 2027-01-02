@@ -198,6 +198,11 @@ function purged(): void {
   ending = Promise.resolve().then(expiredLeave);
 }
 let purgeFollowed = false;
+/** The machine that waited for Add funds (commerce.ts setMarketResume) goes with its account, as the plan that waited does:
+ *  the sign-in script's own list keeps this key. */
+function dropWaitingMachine(): void {
+  try { sessionStore().removeItem('hub_market_resume'); } catch { /* it names its account: nobody else is shown it */ }
+}
 
 /** The shown account is suspended (a Hoody API 403 ACCOUNT_BANNED): the suspended screen, in place, once. */
 export function suspend(): void {
@@ -237,7 +242,7 @@ export type BootResult =
 /** First boot: identity, realm, watchers. */
 export function initLive(): void {
   hookPurge();
-  if (!purgeFollowed) { purgeFollowed = true; onBeforeAuthPurge(purged); }
+  if (!purgeFollowed) { purgeFollowed = true; onBeforeAuthPurge(dropWaitingMachine); onBeforeAuthPurge(purged); }
   const pg = readPage();
   const tr = tokenRealmOf(pg);
   initCore({ page: pg, tokenRealm: tr });

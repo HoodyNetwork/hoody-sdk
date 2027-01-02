@@ -26,6 +26,16 @@ export default [
   // list it closes, and the three rows are what shows.
   { name: 'feed-security-each', state: 'feed', path: '?sel=5e0003000000000000000000', act: [{ waitFor: 'Newest of 3 alike' }, { click: 'Show each one' }] },
   { name: 'feed-news', state: 'feed', path: '?sel=5e0002000000000000000000', act: [{ waitFor: 'Hoody SDK and CLI 1.0.2' }] },
+  // What an Inbox can hold (ids are fixtures.ts HOLDS): one notice alone, sixty, very long names, everything read, several that wait.
+  { name: 'one', state: 'one', waitForText: 'API token created', extra: ['1350-light', '390-dark'] },
+  { name: 'one-open', state: 'one', path: '?sel=5e0500000000000000000000', act: [{ waitFor: 'deploy-from-ci' }] },
+  { name: 'sixty', state: 'sixty', waitForText: 'API token created', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'long-names', state: 'long-names', waitForText: 'API token created', extra: ['1350-light', '390-dark'] },
+  { name: 'long-names-open', state: 'long-names', path: '?sel=5e05c1000000000000000000', act: [{ waitFor: 'API token created' }], extra: ['1350-light', '390-dark'] },
+  { name: 'all-read', state: 'all-read', waitForText: 'Password changed', extra: ['1350-light', '1350-dark'] },
+  { name: 'many-wait', state: 'many-wait', waitForText: 'renewal needs attention', extra: ['1350-light', '1350-dark', '390-dark'] },
+  { name: 'many-wait-open', state: 'many-wait', path: '?sel=5e0645000000000000000000', act: [{ waitFor: 'API token created' }], extra: ['1350-light', '1350-dark'] },
+  { name: 'needs-only', state: 'needsOnly', waitForText: 'Computer atlas stopped' },
   // Only the read notices (the filter "Read"; an old link to the Archive opens the same).
   { name: 'feed-read', state: 'feed', path: '?box=archive', waitForText: 'Password changed' },
   // A notice for every account that the platform marked an error: its level, and the one address in its text that the

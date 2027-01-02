@@ -472,6 +472,8 @@
   "dis.confirm.signin": "Abmelden",
   "dis.confirm.endpoint": "Endpunkt löschen",
   "dis.stops": "Alles, was dieses Konto nutzt, funktioniert danach nicht mehr.",
+  "dis.accounts": "Alle auf diesem Computer angemeldeten {{provider}}-Konten werden abgemeldet ({{n}}).",
+  "dis.accountsAll": "Alle auf diesem Computer angemeldeten {{provider}}-Konten werden abgemeldet.",
   "dis.helper": "Dein KI-Helfer nutzt dieses Konto.",
   "dis.bots_one": "{{count}} Bot nutzt dieses Konto.",
   "dis.bots_other": "{{count}} Bots nutzen dieses Konto.",

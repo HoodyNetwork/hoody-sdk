@@ -20,6 +20,13 @@ const CASES = [
   { what: 'still to come', id: 'o1', says: ['Once, '], switch: true },
 ] as const;
 
+test('a command: no Change of the time zone, as the terminal has no Settings of a computer to do it in', async () => {
+  s = await renderPage({ page: 'schedules', path: '/schedules?sel=cron%3Auser%2Fa3', cols: 120, rows: 60, settleMs: 3000 });
+  const f = await until((x) => x.includes(strings['detail.history']));
+  expect(f).toContain(strings['detail.history']);
+  expect(f).not.toMatch(new RegExp(`\\b${strings['d.zoneChange']}\\b`));
+}, 180_000);
+
 for (const [cols, rows] of [[80, 24], [120, 40]] as const) {
   for (const c of CASES) {
     test(`${cols}x${rows}: ${c.what}`, async () => {

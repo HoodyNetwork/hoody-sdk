@@ -75,6 +75,8 @@
   "add.done": "Als {{login}} verknüpft",
   "add.doneUnnamed": "Verknüpft",
   "add.held": "GitHub hat das Konto möglicherweise verknüpft. „Erneut prüfen“ liest die Kontenliste. Dabei wird nichts gesendet.",
+  "add.maybe": "Es kam keine Antwort. Seitdem neu in der Liste: {{logins}}. Ist das Konto dabei, das du hinzugefügt hast?",
+  "add.maybeYes": "Ja, es ist dabei",
   "add.heldElsewhere": "Auf einer anderen Seite wird ein GitHub-Konto zu diesem Computer hinzugefügt. Prüfe den Vorgang dort.",
   "add.expired": "Der Code ist abgelaufen, bevor er bestätigt wurde. Es wurde kein Konto verknüpft. Beginne von vorn.",
   "add.denied": "Die Anmeldung wurde bei GitHub abgelehnt. Es wurde kein Konto verknüpft.",

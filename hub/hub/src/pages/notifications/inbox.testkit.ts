@@ -1,4 +1,4 @@
-// Test helpers for the Inbox's feed rows. A row shows one action beside it (where its notice leads); Mark read is in
+// Test helpers for the Inbox's feed rows. Where a row's notice leads and Mark read are in
 // the row's ⋯ menu, and the row checkboxes come with the view menu's "Select rows". A test file hands in the
 // kit's words (only test files import that table): `inboxTestkit(kitStrings)`.
 import { expect } from 'vitest';
@@ -9,9 +9,7 @@ import messageStrings from '@kit/data/MessageRows.strings.en.json';
 import strings from './strings.en.json';
 
 /** The Inbox's "Mark all read (26)" in the list's toolbar: with this number, or with any. */
-export const markAllName = (n?: number): RegExp =>
-  // It names the whole Inbox where notices that need the person stand apart, over the list.
-  new RegExp(`^(?:Mark all read|${strings.readAllInbox}) \\(${n === undefined ? '' : `${n}\\)$`}`);
+export const markAllName = (n?: number): RegExp => new RegExp(`^Mark all read \\(${n === undefined ? '' : `${n}\\)$`}`);
 /** The same button while a search, a filter or the newest-only list hides some unread notices. */
 export const markInboxName = (n: number): string => messageStrings['messages.markAllOf'].replace('{{label}}', strings.readAllInbox).replace('{{n}}', String(n));
 
@@ -37,6 +35,7 @@ export async function sayYesToAll(): Promise<void> {
 
 /** The kit words the helpers look controls up by. */
 interface KitWords {
+  'listDetail.detail': string;
   'table.rowActions': string;
   'table.selectRow': string;
   'table.view': string;
@@ -44,6 +43,30 @@ interface KitWords {
 
 export function inboxTestkit(kitStrings: KitWords) {
   const T = { timeout: 8000 };
+
+  /** The reading pane, whatever it shows. */
+  const paneNow = (): HTMLElement | null => screen.queryByRole('region', { name: kitStrings['listDetail.detail'] });
+  /** The reading pane while it holds an opened notice, else null: with none open the same region shows one by itself (`data-at-rest`). */
+  const openNow = (): HTMLElement | null => {
+    const pane = paneNow();
+    const title = pane && within(pane).queryAllByRole('heading', { level: 2 })[0]?.textContent;
+    return pane && title && !pane.querySelector('[data-at-rest]') ? pane : null;
+  };
+  /** The opened notice, once it is there. */
+  const openNotice = () =>
+    waitFor(() => {
+      const pane = openNow();
+      if (!pane) throw new Error('no notice is open');
+      return pane;
+    }, T);
+  /** The words of the ⋯ menu of notice `id`: where it leads, Mark read. */
+  async function menuOf(id: string): Promise<string[]> {
+    await closeMenu();
+    await userEvent.click(within(await rowOf(id)).getByRole('button', { name: kitStrings['table.rowActions'] }));
+    const words = within(await screen.findByRole('menu')).getAllByRole('menuitem').map((m) => m.textContent ?? '');
+    await closeMenu();
+    return words;
+  }
 
   /** The feed. */
   const feedTable = () => screen.findByRole('table', {}, T);
@@ -101,12 +124,12 @@ export function inboxTestkit(kitStrings: KitWords) {
     await selectRows();
     for (const id of ids) await userEvent.click(within(await rowOf(id)).getByRole('checkbox', { name: kitStrings['table.selectRow'] }));
   }
-  /** The bulk bar's Mark read (the inspector's button and those of "Needs you" have the same name). */
-  const bulkReadButtons = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !b.closest('li') && !b.closest('[role="region"]'));
+  /** The bulk bar's Mark read (the reading pane's button has the same name, also while the pane shows a notice by itself). */
+  const bulkReadButtons = () => screen.queryAllByRole('button', { name: strings.read }).filter((b) => !b.closest('table') && !paneNow()?.contains(b));
   async function bulkReadButton() {
     await waitFor(() => expect(bulkReadButtons().length).toBe(1));
     return bulkReadButtons()[0] as HTMLElement;
   }
 
-  return { feedTable, noticeRows, rowId, rowOf, firstRowIds, closeMenu, readItem, pressRead, readHeld, selectRows, pickRows, bulkReadButtons, bulkReadButton };
+  return { paneNow, openNow, openNotice, menuOf, feedTable, noticeRows, rowId, rowOf, firstRowIds, closeMenu, readItem, pressRead, readHeld, selectRows, pickRows, bulkReadButtons, bulkReadButton };
 }

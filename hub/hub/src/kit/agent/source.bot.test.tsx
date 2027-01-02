@@ -86,8 +86,8 @@ describe('useBotSource', () => {
     expect(opened).toHaveLength(1);
     expect(opened[0]!.ref).toEqual({ computer: 'atlas.00a1', realm: 'global', sid: 's1' });
     expect(opened[0]!.watch).toHaveBeenCalledWith('stream', 'bot');
-    // 'bot' is the budget's last rank: every other stream outranks it, so it is the one cut first.
-    expect(RANKS.at(-1)).toBe('bot');
+    // Of the budget's ranks only a folder's changes come after 'bot': every other stream outranks it and cuts it first.
+    expect(RANKS.slice(-2)).toEqual(['bot', 'folder']);
     expect(RANKS.indexOf('bot')).toBeGreaterThan(RANKS.indexOf('visible'));
     expect(seen.at(-1)!.tail()).toBeNull();
     act(() => opened[0]!.set([{ ...reply('Checking the orders'), key: 'r1' }]));

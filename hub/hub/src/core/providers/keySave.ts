@@ -26,6 +26,7 @@ import { attemptFor, heldAttempts, holdAttempt, useAttemptsVersion, type HeldAtt
 import { onAuthPurge } from '../realm';
 import { isUnknown, type Env, type ProvidersApi } from './api';
 import { confirmKey, READ_WAITS, type KeyResult } from './flows-key';
+import { takeWay } from './flows-oauth';
 
 /** The sender of these holds: only it lets them go. */
 export const KEY_SAVE_HOLD_BY = 'ai.key-save';
@@ -57,7 +58,7 @@ export interface HeldKeySave { id: string; metaVersion: number; inFlight: boolea
 const proofs = new Map<string, string>();
 /** The holds this tab proved (Check again read this key back), by hold id: a later Check again of the same save (the
  *  leave toast of the step that sent it, after a band proved it) answers 'saved' without a read. Memory only. */
-const proved = new Set<string>();
+const proved = new Map<string, 'saved' | 'unused'>();
 /** Moves on every account end: a save that began before one keeps no fingerprint. */
 let purges = 0;
 onAuthPurge(() => {
@@ -163,26 +164,30 @@ async function storedFingerprint(api: ProvidersApi, provider: string): Promise<s
 }
 
 /** Check again: one read of the stored fingerprint, never a second send, over `api` (the computer the save went to).
- *  'saved' once it is this key's and the checked free let the hold go (never while the PUT may still be out); 'unproved'
+ *  'saved' once it is this key's and the checked free let the hold go (never while the PUT may still be out); 'unused' the same,
+ *  but the computer uses the person's sign-in beside it (Grok), which a check never changes; 'unproved'
  *  when no read can tell (this tab does not know the key's fingerprint, or the same key was stored before); else
  *  'not_confirmed', and the hold stays. `live` is the caller's guard on the read (confirmKey). */
-export async function checkKeySave(api: ProvidersApi, env: Env, provider: string, held: HeldKeySave, live?: () => boolean): Promise<'saved' | 'not_confirmed' | 'unproved'> {
+export async function checkKeySave(api: ProvidersApi, env: Env, provider: string, held: HeldKeySave, live?: () => boolean): Promise<'saved' | 'unused' | 'not_confirmed' | 'unproved'> {
   // Its PUT may still be out (here or in another tab): nothing proves it yet, and the free would be refused.
   if (held.inFlight) return 'not_confirmed';
   // Already proved by this tab (another Check again of the same save): no read, the hold is gone.
-  if (proved.has(held.id)) return 'saved';
+  const before = proved.get(held.id);
+  if (before) return before;
   const fp = proofs.get(held.id);
   if (fp === undefined) return 'unproved';
   const r = await confirmKey(api, env, provider, fp, [0], live);
   if (r.state !== 'saved') return 'not_confirmed';
+  // A check only reads: the person may have signed in to Grok since this save, and a paid key never takes that place by itself.
+  const done = (await takeWay(api, provider, 'api_key', () => false)) ? 'saved' : 'unused';
   // This tab cannot let the hold go (no copy of it here) while it is still held: not done. Gone from the holds = done.
   // Such a hold is another sender's: that sender's own check or the person's Stop tracking lets it go.
   const h = attemptFor(held.id, KEY_SAVE_HOLD_BY);
   const freed = h ? await h.free('proved', { metaVersion: held.metaVersion }).catch(() => 'unresolved' as const) : stillHeld(held.id) ? 'unresolved' : 'freed';
   if (freed !== 'freed') return 'not_confirmed';
   proofs.delete(held.id);
-  proved.add(held.id);
-  return 'saved';
+  proved.set(held.id, done);
+  return done;
 }
 
 const stillHeld = (id: string): boolean => heldAttempts().some((x) => x.id === id);

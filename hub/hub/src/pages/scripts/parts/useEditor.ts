@@ -50,6 +50,15 @@ const baseOf = (f: ScriptFile): Base => {
 /** The key of a kept draft: the project and computer the editor was opened on, and the script's full path. A container id
  *  alone is not unique across projects. */
 export const draftKey = (target: Target | null, item: { compId: string; path: string }): string => `${target?.project.id ?? ''}\u0000${itemKey(item)}`;
+/** A script stands at a new place: the draft kept for it is filed there (`from`, `to`: draftKey), never over one typed there. */
+export function moveDraft(drafts: DraftStore, tell: (key: string, now: UnsavedCode | null) => void, from: string, to: string): void {
+  const d = drafts.get(from);
+  if (!d || drafts.has(to)) return;
+  drafts.delete(from);
+  tell(from, null);
+  drafts.set(to, d);
+  tell(to, 'changed');
+}
 /** The kept text of a script no list holds any more (somebody deleted it), by what its address still says: the end of its
  *  computer's id and its path. */
 export const typedAt = (drafts: DraftStore, at: { handle: string; rootRel: string } | null): string | undefined =>

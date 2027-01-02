@@ -18,6 +18,7 @@ import {
   type PlanCard, plansForSubs, priceShort, refusedHere, subByWholeId, subPlaceName, upgradeCandidates, upgradeState,
 } from '../logic';
 import { Folds, WhatYouGet, type Bought } from '../order/Included';
+import { upgradeMonth } from '../order/upgrade.pure';
 import { say } from '../parts/Bits';
 import { CodeField } from '../parts/CodeField';
 import { moneyInWebHub } from '../parts/moneyHandoff';
@@ -205,6 +206,12 @@ export function GetServerWindow({ ask, banned }: { ask: Ask; banned: boolean }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per address
   }, [straight]);
 
+  /** What the server pays a month on the larger plan; null where only the order's quote can say, and then no price is shown. */
+  const upMonth = (id: string): number | null => {
+    const to = raw.find((x) => x.id === id);
+    return target && to ? upgradeMonth(target, to, null, raw) : null;
+  };
+
   /** The row of one of the other ways. */
   const row = (p: Pick) => {
     const key = pickText(p);
@@ -218,7 +225,7 @@ export function GetServerWindow({ ask, banned }: { ask: Ask; banned: boolean }) 
     if (!c) return null;
     const computers = c.computers === null ? null : w('other.computers', { count: c.computers });
     const memory = memoryOf(c);
-    const monthly = p.kind === 'up' ? c.priceCents : (cardTerm(c, ask.months)?.term.effectiveCentsPerMonth ?? c.priceCents);
+    const monthly = p.kind === 'up' ? upMonth(c.id) : (cardTerm(c, ask.months)?.term.effectiveCentsPerMonth ?? c.priceCents);
     const line = p.kind === 'up' ? computers && w('other.up', { plan: c.title, computers }) : computers && memory && w('other.plan', { computers, memory });
     return (
       <ThingRow key={key} mark={<span className={s.mini}><MachineArt kind={c.tier === 'plus' ? 'plus' : 'pro'} /></span>} name={p.kind === 'up' && target ? w('up.other', { server: hostLabel(target) }) : c.title} line={line || undefined}
@@ -240,6 +247,7 @@ export function GetServerWindow({ ask, banned }: { ask: Ask; banned: boolean }) 
 
   const plan = card && raw.find((x) => x.id === card.id);
   const bought: Bought | null = machine ? { machine } : plan ? { plan } : null;
+  const upPrice = up && card ? upMonth(card.id) : null;
 
   const offer = pick && (card || machine) ? (
     <>
@@ -255,11 +263,13 @@ export function GetServerWindow({ ask, banned }: { ask: Ask; banned: boolean }) 
           </div>
           <div className={s.art}><MachineArt kind={machine ? 'bare' : card?.tier === 'plus' ? 'plus' : 'pro'} /></div>
           </div>
-          <p className={s.price}>
-            <b>{machine ? (rental ? money(rental.totalCents) : w('machine.none')) : priceShort(up ? card?.priceCents : (term?.term.effectiveCentsPerMonth ?? card?.priceCents))}</b>
-            <span>{machine ? rental && w('days', { count: rental.days }) : w('month')}</span>
-          </p>
-          <p className={s.small}>{up ? w('up.now') : machine ? setupLine : lines ? <>{say(t, lines.note)}{lines.save && <em>{say(t, lines.save)}</em>}</> : null}</p>
+          {(!up || upPrice !== null) && (
+            <p className={s.price}>
+              <b>{machine ? (rental ? money(rental.totalCents) : w('machine.none')) : priceShort(up ? upPrice : (term?.term.effectiveCentsPerMonth ?? card?.priceCents))}</b>
+              <span>{machine ? rental && w('days', { count: rental.days }) : w('month')}</span>
+            </p>
+          )}
+          <p className={s.small}>{up ? <>{t('up.keeps')} {w('up.now')}</> : machine ? setupLine : lines ? <>{say(t, lines.note)}{lines.save && <em>{say(t, lines.save)}</em>}</> : null}</p>
           {bought && <WhatYouGet of={bought} whole />}
         </div>
         {(up || machine) && (
@@ -271,7 +281,7 @@ export function GetServerWindow({ ask, banned }: { ask: Ask; banned: boolean }) 
         )}
         {machine ? rental && <MustKnow of={{ kind: 'machine', holdDays: rental.holdDays, listing: machine }} /> : card && <MustKnow of={{ kind: up ? 'up' : 'plan', holdDays: card.holdDays }} />}
       </section>
-      {bought && <div className={s.folds}><Folds t={t} of={bought} name={card?.title ?? ''} other={false} facts={machine && <MachineFacts listing={machine} w={w} />} note={null} /></div>}
+      {bought && <div className={s.folds}><Folds t={t} of={bought} name={card?.title ?? ''} other={false} up={up && plan ? { sub: up, plan, quote: null } : null} facts={machine && <MachineFacts listing={machine} w={w} />} note={null} /></div>}
       {!only && <Rows label={w('others')}>
         {/* Under the upgrade of one certain server a plan of its own would look like a smaller or an equal upgrade. */}
         {othersOf(need, pick, choices).filter((p) => !(up && ask.sub) || p.kind !== 'plan').map(row)}

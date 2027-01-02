@@ -568,7 +568,6 @@ const E1_BASELINE: Readonly<Record<string, number>> = {
   'pages/ai/parts/Claude.tsx': 2,
   'pages/ai/parts/Default.tsx': 1,
   'pages/ai/parts/EndpointStep.tsx': 4,
-  'pages/ai/parts/GptStep.tsx': 1,
   'pages/ai/parts/KeyStep.tsx': 1,
   'pages/ai/parts/Summary.tsx': 1,
   'pages/apps/launch/AppLauncher.tsx': 3,

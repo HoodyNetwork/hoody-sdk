@@ -652,7 +652,9 @@ export function AccessPanel({ c, onGuard, brief = false, headAsk = !brief }: { c
   // as Advanced partway, or on the last rules read when a re-read fails (it sends nothing on them: an unread step
   // waits for a newer read): the cards then stay drawn around it, turned off.
   const panelOn = choice === 'people' ? (rules && mode && (mode.kind !== 'advanced' || peopleBusy) ? { rules, mode } : (peopleBusy || behind) && !(rules && mode) ? kept : null) : null;
-  const panel = panelOn ? <AccessPeople c={c} rules={panelOn.rules} mode={panelOn.mode} held={anyHeld} read={readRules} onBusy={onPeople} onSecret={setSecretOpen} heldBand={stepBand} {...(frozen ? { readOnly } : {})} /> : null;
+  const closes = choice !== undefined && choice !== 'anyone';
+  const known = useSitesKnown(c, closes || mode?.kind === 'advanced');
+  const panel = panelOn ? <AccessPeople c={c} rules={panelOn.rules} mode={panelOn.mode} held={anyHeld} read={readRules} onBusy={onPeople} onSecret={setSecretOpen} heldBand={stepBand} openSites={sitesIn(panelOn.mode).length ? sitesText(sitesIn(panelOn.mode), known.sources, t) : null} {...(frozen ? { readOnly } : {})} /> : null;
 
   // The people choice saves through its own buttons (each add or removal asks first): Save is only for its websites.
   const writable = !!mode && (mode.kind !== 'advanced' || replaceOn) && (choice !== 'people' || peopleSites) && !frozen;
@@ -703,8 +705,6 @@ export function AccessPanel({ c, onGuard, brief = false, headAsk = !brief }: { c
   // The cards show for rules the Hub's own choices can write, and stay (off) around a people panel that must stay and
   // while a save is behind; over other rules, once the person wants to replace them.
   const cardsOn = panel !== null || (!failed && ((!!rules && !!mode && (mode.kind !== 'advanced' || replaceOn)) || (behind && choice !== undefined)));
-  const closes = choice !== undefined && choice !== 'anyone';
-  const known = useSitesKnown(c, closes || mode?.kind === 'advanced');
   const sitesOn = cardsOn && closes && (!sitesFixed || sites.length > 0);
   // links.openSites: the tab opens with "Also open to everyone" in view (with the section when nothing is closed, or the
   // rules are another kind). A port it names is filled in once the page has landed; nothing is saved by a link.
@@ -868,7 +868,13 @@ export function AccessPanel({ c, onGuard, brief = false, headAsk = !brief }: { c
     ...(asking.ips.me === 'unknown' ? [t('acc.confirm.ips.unknown')] : []),
     ...(typeof asking.ips.me === 'object' && !asking.ips.me.inside ? [t('acc.confirm.ips.out', { ip: asking.ips.me.ip })] : []),
   ];
+  // The two choices without addresses drop the people and keys as well. Open to anyone, they can still open the programs, as
+  // everybody can: what is lost is their sign-ins and links.
+  const askEnded = !asking || asking.ips || !endedNow ? []
+    : asking.want.kind === 'private' ? [t('acc.confirm.ips.ended', { n: endedNow })]
+    : asking.want.kind === 'anyone' ? [t('acc.confirm.anyone.ended', { n: endedNow })] : [];
   const askLines = [
+    ...askEnded,
     ...(askSites.length ? [t('acc.confirm.sites', { sites: sitesText(askSites, known.sources, t) })] : []),
     ...(gone.length ? [t('acc.confirm.sitesGone', { sites: sitesText(gone, known.sources, t) })] : []),
     ...askIpLines,

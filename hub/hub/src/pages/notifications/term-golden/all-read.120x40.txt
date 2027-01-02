@@ -1,0 +1,40 @@
+ ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox   Server notices   Get notified
+   Schedules           │  ━━━━━━━──────────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │
+   Scripts             │  / Search                   Filters ▾
+   Logs                │  10 notices  [Show oldest first]  [↻ Refresh]  View options ▾
+ Apps                  │
+ Browsers              │  ▾ Today · 2                                                                                 █
+ Files                 │  ▌     API token created                                      35 minutes ago    [Review keys]█
+ Notes                 │         Security   A new API token "deploy-from-ci" was created on your account. If you      █
+ Email               3 │        didn't make this change, revoke it right away under Keys and tokens in the Hub.       █
+ Web addresses         │        Request came from 192.0.2.x.                                                          █
+   Tunnels             │                                                                                              █
+ Board                 │        Payment received                                       1 hour ago        [Open wallet]█
+ Account & help        │        Your payment of $50.00 was added to your wallet. Your balance is now $84.50.          █
+   Billing             │                                                                                              █
+   Keys and tokens     │  ▾ Earlier this week · 4                                                                     █
+   API                 │        Two-factor authentication enabled                      1 day ago        [Open Account]█
+   Vault               │         Security   Two-factor authentication is now active on your account.                  █
+   Referrals           │                                                                                              █
+   Guide               │        Computer 'atlas' is now running                        2 days ago     [Open Computers]█
+   Support           2 │        Your computer 'atlas' in project 'Night build' has successfully started and is now    █
+▌  Notifications     4 │        running.                                                                              ░
+                       │                                                                                              ░
+                       │        Paid server renewed                                    3 days ago       [Open Billing]░
+                       │        Your paid server on n12 was renewed for 1 month. $12.00 was charged to your wallet.   ░
+                       │                                                                                              ░
+                       │        Hoody SDK and CLI 1.0.2                                5 days ago      [Release notes]░
+                       │         From Hoody   Hoody SDK and CLI 1.0.2 is out: the TypeScript SDK, the hoody command   ░
+ Plans                 │        and the Hub in one package.                                                           ░
+ + Rent servers        │                                                                                              ░
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

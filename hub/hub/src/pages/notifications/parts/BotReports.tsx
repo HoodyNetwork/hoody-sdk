@@ -1,7 +1,7 @@
-// The Bots whose last scheduled run nobody has looked at yet, above the notices: one row per Bot, failed runs first (core
-// useUnseenReports' order), each opening that Bot's chat. Opening it is what takes the row away, on every device; nothing here marks
+// The Bots whose last scheduled run nobody has looked at yet, above the notices: one row per Bot, the newest first (as
+// in the bell's window), each opening that Bot's chat. Opening it is what takes the row away, on every device; nothing here marks
 // it read. No row, no part.
-import { hostEnv } from '@core';
+import { hostEnv, newestUnseen } from '@core';
 import { AnatomySection, Button, ItemList, usePageLink, useShellData, useStrings } from '@kit';
 import { useState, type ReactNode } from 'react';
 import { links as bots, reportAbout, useReportWords } from '../../bots/links';
@@ -25,7 +25,7 @@ function useFirst<T>(all: readonly T[]): { rows: readonly T[]; more: ReactNode }
 export function BotReports() {
   const words = useReportWords();
   const served = usePageLink('bots');
-  const { rows, more } = useFirst(useShellData().reports?.rows ?? []);
+  const { rows, more } = useFirst(newestUnseen(useShellData().reports));
   if (rows.length === 0 || !served) return null;
   return countedRow(
       <AnatomySection id="bot-reports" title={words.title} state={{ kind: 'ready' }}>
@@ -37,10 +37,10 @@ export function BotReports() {
             return {
               id: `report-${key}`,
               title: name,
-              name: `${words.open(name)}. ${words.mark(report.failed)}`,
+              name: `${words.open(name)}. ${words.mark(report)}`,
               href: bots.item(key),
               leading: 'hoody-bots' as const,
-              status: { tone: report.failed ? ('danger' as const) : ('info' as const), label: words.mark(report.failed) },
+              status: { tone: report.failed && !report.message ? ('danger' as const) : ('info' as const), label: words.mark(report) },
               meta: about ? ([about, when] as const) : ([when] as const),
             };
           })}

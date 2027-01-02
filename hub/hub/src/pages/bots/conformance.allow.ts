@@ -69,7 +69,7 @@ export const allow: PageAllow = {
   },
   'layout.explain': {
     'parts/ChatAppsTab.tsx overlay:bots-chat-apps-drawer': 3, // the add flow's connect step (the agent's steps, the paste row, the secret fields' promises and its foot line, 173 characters) and its Options fold (name help and the webhook choice's help, 232 characters)
-    'parts/ChatFlow.tsx overlay:bots-chat-apps-drawer': 6, // the rule reads StepList item text and notes and Why answers: the Setup Track owner steps and the add-people StepLists count here
+    'parts/ChatFlow.tsx overlay:bots-chat-apps-drawer': 12, // the rule reads StepList item text and notes and Why answers: the Setup Track owner steps and the add-people StepLists count here; 6 -> 12: no new text. The list "How to add the Bot to a group" and its Why (492 and 176 characters, as before; it shows all its steps at once) stand in ChatsSection, which the window now draws at one of two places, its page Chats or the former section. The rule adds up both, a person sees one
     'parts/ChatPeople.tsx overlay:bots-chat-apps-drawer': 1, // the People section: its three one-line invite steps with the notices under them (200 characters)
     'parts/ChatPeople.tsx overlay:bots-people-add': 1, // the role cards' one-line helps and the first-owner band under them (162 characters)
     'parts/ChatPeople.tsx overlay:bots-people-edit': 1, // the owner lines are Bands attached to the Owner switch
@@ -79,7 +79,7 @@ export const allow: PageAllow = {
     'parts/LinkTab.tsx': 8, // Combined guidance copy across the controls in this region.
     'parts/MessageTask.tsx overlay:bots-message-task-drawer': 3,
     'parts/Peers.tsx': 1, // Combined guidance copy across the controls in this region.
-    'parts/RailDrawer.tsx': 1, // the helper model and effort pickers' field help in the Helpers settings (178 characters)
+    'parts/RailDrawer.tsx': 11, // the helper model and effort pickers' field help in the Helpers settings (178 characters); 1 -> 11: the rule counts length. 8 of it stood here before the yes for a group, above the row (681 characters, held by asof.json alone); 3 are new: 127 characters in the guide that adds a group (Guide.tsx) and 94 on the page Chats (ChatChats.tsx). It adds up all pages and steps of the window; a person sees one page, or one step of the guide, at a time
     // 3 -> 4: Behaviour's Allow everything switch says what it allows and what still asks you (allow.settingOn with
     // allow.scope, 161 characters): its words may not claim more than it does
     // 4 -> 5: each page of the drawer opens with what it is for; the rule adds up the opening lines of all of them, and only
@@ -93,6 +93,7 @@ export const allow: PageAllow = {
     // is waiting. If you send again, that step won't run. The Bot can ask again." (96 characters, was 81); one of these notes shows at a time
     'view.tsx': 3, // 4 -> 5: the composer's note when a request waits says what a message does to it, "If you write now, the waiting step won't run. The Bot can ask again." (68 characters, was 38), so one more site crosses the budget; the Activity composer's field help joins the pane's explanation (a kit gap); sibling conditionals on exclusive conditions count once (the longest); 3, not 1: the Bot ⋯ items an agent too old turns off each say why (every off item says why, the kit's menu rule), counted with the region, as on keys; 4: the Tasks tab says its rows may be out of date beside a Stop's unconfirmed outcome (both true at once, neither hides the other)
     'parts/PeersAllow.tsx overlay:bots-peers-allow-drawer': 1, // more text in one place than the rule allows
+    'parts/ChatChats.tsx overlay:bots-chats-approve': 2, // new: one region of 204 characters, how long a yes counts (ask.later) and whom the Bot answers there (who.onlyYou). Both are read before a group is let in
   },
   'layout.explainGap': {
     // 3 -> 4: the log's rows are drawn in parts (LogPart), a component of its own: its map over the thread's messages, which are no page text
@@ -103,7 +104,7 @@ export const allow: PageAllow = {
     'parts/Bits.tsx': 1,
     'parts/ChatAppsTab.tsx': 4, // drawn in a lazy chunk (Bots performance), which the rule reads as its own root; one line per app that can still be set up and per group that asks, each a StateRow
     'parts/ChatAppsTab.tsx overlay:bots-chat-apps-drawer': 1, // the add flow's StepList groups are built from the agent's own steps (a filter and a map the rule cannot read)
-    'parts/ChatChats.tsx overlay:bots-chats-settings': 1, // drawn in a lazy chunk (Bots performance); the rule reads the chunk as its own root and counts what it cannot follow there
+    'parts/ChatChats.tsx overlay:bots-chats-settings': 6, // drawn in a lazy chunk (Bots performance); the rule reads the chunk as its own root and counts what it cannot follow there; 1 -> 6: no new text. Five places in ChatSettings.tsx (four lists, one flatMap) are reached now, because ChatAppsTab opens the two questions of this file itself; with the former ChatSettings.tsx the rule counts the same 6
     'parts/ChatFlow.tsx overlay:bots-chat-apps-drawer': 1, // StepList groups and Why are read; the one left is withParts' map over data of unknown size
     'parts/ChatPeople.tsx overlay:bots-people-add': 1, // Add's primaryDisabled reason is chosen by a condition chain the rule does not read
     'parts/ChatPeople.tsx overlay:bots-people-edit': 1,
@@ -122,7 +123,7 @@ export const allow: PageAllow = {
     'parts/Peers.tsx': 4, // the change notices: one per change still shown (a list of the session's changes), each in its own words, which the rule cannot read through the map; 1 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/PeersAllow.tsx overlay:bots-peers-allow-drawer': 4, // the pairing's progress: RuleChecklist rows are the step names (peers.step.*), which the rule does not read in its rules prop; 1 -> 4: text the rule cannot read here (a list over data, a prop, a key chosen at run time)
     'parts/ReportMark.tsx': 1, // no explanation: the Bot's own name, handed in by the list
-    'parts/RailDrawer.tsx': 7, // the Settings and Chat apps drawers are lazy chunks, read as their own roots; the settings drawer footer's submitDisabled reads the Behaviour text checks, which the rule counts as text; the Setup Verdict and Track (segments, count, next, the sentence call, the steps map), the add flow's Track step why and foot, and SecretInput promises are kit props the rule does not read yet
+    'parts/RailDrawer.tsx': 25, // the Settings and Chat apps drawers are lazy chunks, read as their own roots; the settings drawer footer's submitDisabled reads the Behaviour text checks, which the rule counts as text; the Setup Verdict and Track (segments, count, next, the sentence call, the steps map), the add flow's Track step why and foot, and SecretInput promises are kit props the rule does not read yet; 7 -> 25: 18 stood here before the yes for a group, above the row (held by asof.json alone); 7 are new: in the guide that adds a group four `say` props and two keys chosen at run time (Guide.tsx), and the state of a group (GroupClosed.tsx)
     'parts/SettingsDrawer.tsx overlay:bots-settings-drawer': 6, // the model list's draft, rules, leave, under and think props, and one property read, which the rule cannot read
     'parts/Team.tsx': 4, // Dynamic or helper-composed text in this region is opaque to static counting.
     // 10 -> 14: the note beside Add goes through besideAdd, which puts the sentence about programs that run without asking above it; the
@@ -153,6 +154,9 @@ export const allow: PageAllow = {
     'parts/FilesByTask.tsx': 2, // drawn in a lazy chunk, read as its own root: tasks and their files are lists over data, and a task's line joins its time and computer
     'parts/FilesTab.tsx': 1, // drawn in a lazy chunk, read as its own root: the section's state while it loads or failed
     'parts/Peers.tsx overlay:bots-peers-messaging-on': 1, // text the rule cannot read here (a list over data, a prop, a key chosen at run time)
+    'parts/ChatChats.tsx overlay:bots-chat-apps-drawer': 1, // new: what just happened, said once under the title of the page (page.news), handed in by the window
+    'parts/ChatChats.tsx overlay:bots-chats-approve': 1, // new: the warning comes from useFeedWarning (GroupClosed.tsx), which sets the names of the Bot and of its Feed in their own marks; the rule does not read a call
+    'parts/ChatChats.tsx overlay:bots-chats-feed': 1, // new: the same warning, in the question about a group approved before
   },
   'layout.heading': {
     'parts/ActivityTab.tsx': 1, // the archive's heading (the Details rail's groups are kit SubSections)

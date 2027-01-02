@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { fixtureStore } from '@app/fixtures';
 import page from '../page';
+import billing from '../strings.en.json';
 import { askHref, openHref, readAsk } from './offers.pure';
 import words from './strings.en.json';
 
@@ -62,6 +63,29 @@ it('asked for one server by name, its larger plan leads: no order for a second s
   const { win, search } = await at(askHref({ need: 'servers', from: FROM.from, sub: 'a1b2c3d4e5f60718293a4b01', step: 'offer', pick: null, city: null, months: null, days: null }), 'many');
   await userEvent.click(await within(win).findByRole('button', { name: /^Upgrade / }, WAIT));
   await waitFor(() => expect(search()).toMatchObject({ checkout: 'upgrade', sub: 'a1b2c3d4e5f60718293a4b01' }), WAIT);
+}, SLOW);
+
+// The large price and the comparison say what that server would pay, and nothing where only the order's quote can say it.
+it.each([
+  ['no discount: the price', 'many', '$25'],
+  ['the permanent discount, which counts on an upgrade', 'member-upgrade', '$22.50'],
+  ['paid by the year: a month of a year', 'plans-terms', '$20.83'],
+  ['a code, which does not count: no price', 'codes', null],
+  ['a server bought with a code: no price', 'codes-upgrade', null],
+])('a larger plan for a server one has, %s', async (_name, state, price) => {
+  const sub = 'a1b2c3d4e5f60718293a4b01';
+  // Picked in the window: a link to that one upgrade would go straight to its order.
+  const { win } = await at(askHref({ need: 'ai', from: null, sub, step: 'offer', pick: { kind: 'up', sub, plan: 'plan-pro-v2' }, city: null, months: null, days: null }), state);
+  const lead = await within(win).findByRole('region', { name: 'Pro' }, WAIT);
+  await waitFor(() => expect(lead).toHaveTextContent(words['up.now']), WAIT);
+  expect(/\$[\d.]+/.exec(lead.querySelector('b')?.textContent ?? '')?.[0] ?? null).toBe(price);
+  if (price === null) expect(lead).not.toHaveTextContent('$');
+  await userEvent.click(within(win).getByRole('button', { name: /^Everything in Pro/ }));
+  await userEvent.click(await within(win).findByRole('button', { name: /^Compare with Plus/ }, WAIT));
+  const head = await waitFor(() => { const x = win.querySelectorAll('thead th')[2]; expect(x).toBeTruthy(); return x!; }, WAIT);
+  expect(head).toHaveTextContent(price ?? words['up.now']);
+  expect(head).not.toHaveTextContent(billing['plans.notListed']);
+  if (price === null) expect(head).not.toHaveTextContent('$');
 }, SLOW);
 
 it('a machine chosen in the window stays there: only its own button opens the order', async () => {

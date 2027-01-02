@@ -9,6 +9,7 @@ import { scheduleCountsAgain } from '../computers/links';
 import { loadLogMask } from '../logs/links';
 import { type Call, loadSchedules, type OnceKnown } from './live';
 import { type Act, needsSignIn, type NewWeb, type RawSchedules, type SchedRow, tookMs } from './logic';
+import type { TimerKnown } from './timerSays';
 import { askTime, liveAct, liveDismiss, liveDismissSave, liveHold, liveHoldSave, liveSave, liveSettle, liveSettleSave } from './live-act';
 
 export { routes } from './routes';
@@ -101,7 +102,7 @@ export function useComputer(): ComputerRead {
 
 const READ = {
   overview: routes.overview, health: routes.health, info: routes.info, entries: routes.entries, userEntries: routes.userEntries,
-  runs: routes.runs, execList: routes.execList, curlList: routes.curlList, curlSaved: routes.curlSaved, loops: routes.loops, once: routes.once,
+  runs: routes.runs, execList: routes.execList, curlList: routes.curlList, curlSaved: routes.curlSaved, loops: routes.loops, once: routes.once, timer: routes.timer, conf: routes.conf,
 } as const;
 
 /** Every source of the selected computer, read again every 30 s while shown (live), or the page's fixtures. */
@@ -127,7 +128,8 @@ function useSchedulesLive(enabled: boolean) {
   // so the 30 s poll does not keep the files program busy. Its list being read (it runs) forgets it, and so does a Refresh.
   const saved = useRef<{ key: string; answer: Promise<unknown> } | null>(null);
   // What the one-time timers' files said last, per context: one that is over is not read at every poll.
-  const once = useRef<{ key: string; known: OnceKnown }>({ key, known: new Map() });
+  // `timers`: the same for what the agent said of its repeating ones, each asked for again once its next run has passed.
+  const once = useRef<{ key: string; known: OnceKnown; timers: TimerKnown }>({ key, known: new Map(), timers: new Map() });
   // The newest read of the page, with the `load` that started it, also after it gave its list: such a file can still answer.
   const newest = useRef<{ owner: unknown; ctl: AbortController } | null>(null);
   const load = useCallback(function thisLoad(): Promise<{ data?: RawSchedules }> {
@@ -136,8 +138,9 @@ function useSchedulesLive(enabled: boolean) {
     if (current) newest.current?.ctl.abort();
     const ctl = new AbortController();
     if (current) newest.current = ac.current = { owner: thisLoad, ctl };
-    if (current && once.current.key !== key) once.current = { key, known: new Map() };
+    if (current && once.current.key !== key) once.current = { key, known: new Map(), timers: new Map() };
     const known: OnceKnown = current ? once.current.known : new Map();
+    const timers: TimerKnown = current ? once.current.timers : new Map();
     const late = (raw: RawSchedules): void => { if (shows()) setState({ key, data: { ...raw, computer: id ?? '' }, error: null, pending: false }); };
     const shows = () => current && loadNow.current === thisLoad && !ctl.signal.aborted;
     const ended = () => { if (ac.current?.ctl === ctl) ac.current = null; };
@@ -153,7 +156,7 @@ function useSchedulesLive(enabled: boolean) {
       answer.then(keep, (e: unknown) => { if (recordOrEmpty(e).status === 404) keep(); });
       return answer;
     };
-    return loadSchedules(call, () => version(target, { ctx, signal: ctl.signal }), Date.now, { known, late }).then(
+    return loadSchedules(call, () => version(target, { ctx, signal: ctl.signal }), Date.now, { known, timers, late }).then(
       (loaded) => { ended(); const data: RawSchedules = { ...loaded, computer: id ?? '' }; if (shows()) setState({ key, data, error: null, pending: false }); return { data }; },
       (error: unknown) => { ended(); if (shows()) setState((p) => ({ key, data: p.key === key ? p.data : undefined, error, pending: false })); return {} as { data?: RawSchedules }; },
     );

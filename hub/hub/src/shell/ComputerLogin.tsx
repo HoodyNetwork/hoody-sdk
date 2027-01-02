@@ -1,7 +1,8 @@
 // A computer whose access settings ask for a user name and password (core/computer-login.ts). The browser never asks: the
 // Hub does, here.
 // - ComputerLoginBand: one quiet line in the notice row (notices.tsx NoticeRow) for the computer picked in the top bar, with
-//   Sign in and Not now. Not now holds until the page is loaded again; the same form stays behind the Sign in of every
+//   Sign in and Not now. A computer that asks once the page stands moves nothing: the same words come as a note over the page
+//   (lateNotes.ts), whose × is Not now. Not now holds until the page is loaded again; the same form stays behind the Sign in of every
 //   notice that says why something could not be read (kit useComputerLogin) and on the computer's own page.
 // - ComputerLoginDialog: the one form. It checks the login with the computer before anything is kept and says plainly when
 //   it is wrong. The password lives in this component only until it is sent (security tier: never logged; the kit's
@@ -17,9 +18,11 @@ import { Stack } from '@kit/layouts/Stack';
 import { Dialog } from '@kit/overlays/Dialog';
 import { useCloseOnLeave } from '@kit/overlays/shared';
 import { Band, Notice } from '@kit/states/Band';
+import { showToast } from '@kit/states/Toast';
 import { useStrings } from '@kit/strings';
 import { useShellData } from './context';
 import { focusPage } from './focusPage';
+import { forgetLines, takesRow, useLateNotes } from './lateNotes';
 import strings from './ComputerLogin.strings.en.json';
 
 /** The line for the picked computer, or nothing. */
@@ -28,8 +31,28 @@ export function ComputerLoginBand() {
   useLoginRev();
   const { computerId, computers } = useShellData();
   const computer = computers.find((c) => c.id === computerId);
-  const place = computer ? loginWanted(computer.id) : null;
-  if (!computer || !place || loginPutOff(computer.id)) return null;
+  const place = computer && !loginPutOff(computer.id) ? loginWanted(computer.id) : null;
+  const lapsed = place !== null && loginLapsed(place);
+  // The computer answers after the page stands: then the line is a note over the page, which waits for Sign in or its ×.
+  // One line for each program that asks and each reason; once it is answered, the same one asking again is new.
+  const lines = computer ? `login:${computer.id}/` : '';
+  const line = place ? `${lines}${place.program}:${lapsed ? 'lapsed' : 'asks'}` : '';
+  const note = line !== '' && !takesRow(line);
+  // While the form is open it asks, not the note. Closed without a login, the note is back: only its × puts it off.
+  const asking = useLoginPrompt().place !== null;
+  const stands = note && asking ? '' : line;
+  useEffect(() => {
+    if (lines !== '') forgetLines(lines, stands);
+  }, [lines, stands]);
+  useLateNotes(
+    note && !asking && computer && place
+      ? [{
+          key: line,
+          show: () => showToast({ tone: 'info', title: t(lapsed ? 'line.lapsed' : 'line.asks', { name: computer.name }), action: { label: t('line.signIn'), onAction: () => openLogin(place), from: 'any' }, stays: true, onDismiss: () => putOffLogin(computer.id) }),
+        }]
+      : [],
+  );
+  if (!computer || !place || note) return null;
   const later = () => {
     const held = document.activeElement?.closest('[data-hub-notice-row]') != null;
     putOffLogin(computer.id);
@@ -47,7 +70,7 @@ export function ComputerLoginBand() {
         </>
       }
     >
-      {t(loginLapsed(place) ? 'line.lapsed' : 'line.asks', { name: computer.name })}
+      {t(lapsed ? 'line.lapsed' : 'line.asks', { name: computer.name })}
     </Band>
   );
 }

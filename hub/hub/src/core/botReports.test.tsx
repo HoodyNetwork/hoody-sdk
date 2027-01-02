@@ -6,7 +6,7 @@ import { versionRoute } from './kit-io';
 import { act, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { botReportOf, noteReportSeen, sendReportSeen, resetReportsSeen, stillUnseen, type UnseenReports } from './botReports';
+import { botMessageOf, botReportOf, noteReportSeen, sendReportSeen, resetReportsSeen, stillUnseen, type UnseenReports } from './botReports';
 import { botsListRoute, useUnseenReports } from './bots';
 import { containersRoute } from './computer';
 import { bootFixtureCore } from './fixture-boot';
@@ -101,4 +101,27 @@ it('retries once after another read, then stops even when another window cleared
   await flush();
   readAt(3);
   expect(sent).toEqual([1, 2]);
+});
+
+describe('what a Bot has written', () => {
+  const said = (over: Record<string, unknown> = {}) => ({ count: 1, first_seq: 7, seq: 7, at: '2026-12-28T03:00:00Z', first_line: 'The tests are green.', kind: 'answer', ...over });
+
+  it('an answer and a failed one are read, a question is none: it waits by its own sign', () => {
+    expect(botMessageOf({ unseen_messages: said() })).toMatchObject({ seq: 7, firstLine: 'The tests are green.', failed: false, message: true });
+    expect(botMessageOf({ unseen_messages: said({ kind: 'error' }) })).toMatchObject({ failed: true });
+    expect(botMessageOf({ unseen_messages: said({ kind: 'later' }) })).toMatchObject({ failed: false });
+    expect(botMessageOf({ unseen_messages: said({ kind: 'question' }) })).toBeUndefined();
+    expect(botMessageOf({ unseen_messages: said({ seq: '7' }) })).toBeUndefined();
+    expect(botMessageOf({})).toBeUndefined();
+  });
+
+  it('a Bot with a report and a message stands in one list only, and both go with the later one', async () => {
+    const got = read({ c1: [bot('a', { unseen_report: report(), unseen_messages: said() }), bot('b', { unseen_messages: said() })] });
+    await flush();
+    expect(got()?.rows.map((r) => r.name)).toEqual(['a']);
+    expect(got()?.wrote?.map((r) => r.name)).toEqual(['b']);
+    act(() => noteReportSeen('c1~global~a', 'u-a', 7));
+    expect(got()?.rows).toEqual([]);
+    expect(got()?.wrote?.map((r) => r.name)).toEqual(['b']);
+  });
 });

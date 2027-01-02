@@ -1,3 +1,13 @@
 /* Until it has measured, as many cards as fit; then CardRows.tsx sets the columns. All rows are of one height. The gap is a step of the
    theme, --card-gap where a page wants another one, and the columns are counted with it as drawn. */
-.cards { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--least)), 1fr)); gap: var(--card-gap, var(--sp-3)); margin: 0; padding: 0; list-style: none; }
+.cards {
+  display: grid;
+  grid-auto-rows: 1fr;
+
+  /* auto-fill: only until CardRows.tsx has measured the room and sets the columns that fill it. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--least)), 1fr));
+  gap: var(--card-gap, var(--sp-3));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

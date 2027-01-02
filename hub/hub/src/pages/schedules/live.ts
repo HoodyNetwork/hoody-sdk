@@ -3,11 +3,12 @@
 // blocks the others. `call` and `version` are injected so the load is testable without a core session.
 import { agent, type Rec, recordOrEmpty } from '@core';
 import { agentLogin } from '@kit';
-import { onceState, onceTimer, type OnceState } from '@kit/pure';
+import { onceState, onceTimer, timerConfOf, timerFileAsk, timerSaysOf, unsureTimer, type OnceState } from '@kit/pure';
 import type { Caps, RawCronEntry, RawCronRun, RawCurl, RawExec, RawHandLine, RawLoop, RawSchedules, Source, SourceState } from './logic';
+import type { TimerKnown } from './timerSays';
 
-export type Call = (name: ReadName, input?: { query?: Record<string, string | number>; params?: { user?: string; parts?: readonly string[] } }) => Promise<unknown>;
-export type ReadName = 'overview' | 'health' | 'info' | 'entries' | 'userEntries' | 'runs' | 'execList' | 'curlList' | 'curlSaved' | 'loops' | 'once';
+export type Call = (name: ReadName, input?: { query?: Record<string, string | number>; params?: { user?: string; parts?: readonly string[]; timer?: string } }) => Promise<unknown>;
+export type ReadName = 'overview' | 'health' | 'info' | 'entries' | 'userEntries' | 'runs' | 'execList' | 'curlList' | 'curlSaved' | 'loops' | 'once' | 'timer' | 'conf';
 
 const PAGE = 200;
 const USERS = ['user', 'root'] as const;
@@ -198,6 +199,48 @@ async function onceStates(call: Call, items: RawCronEntry[], now: number, known:
   await Promise.all(Array.from({ length: ONCE_AT_A_TIME }, some));
 }
 
+/** The most such timers one reading of the list asks about, those that come first; the next reading goes on with the rest. */
+const TIMERS_A_LOAD = 40;
+
+/** How long an answer about such a timer is kept: its days can change without a change of its entry. */
+const TIMER_KEPT_MS = 5 * 60_000;
+
+/** What is true of each timer whose line can name more times than it has (kit/repeatTimer.ts), asked only for those. One whose next run is still
+ *  to come, and whose entry neither changed nor ran since, is asked for again only after a while. An agent that does not run, has no such
+ *  route (`can`) or gives no answer leaves it to the timer's own file. No answer fails the list, and a program that gives none at all is not
+ *  asked for the rest. */
+async function timerStates(call: Call, items: RawCronEntry[], now: number, known: TimerKnown, can: () => Promise<boolean>, got: () => void): Promise<void> {
+  const mine = items.flatMap((e) => { const timer = unsureTimer(e); return timer ? [{ e, ...timer, sig: `${e.revision ?? ''} ${e.schedule} ${e.last_run?.run_id ?? ''} ${e.last_run?.status ?? ''}` }] : []; });
+  if (mine.length === 0) return;
+  /** What is known of it as its entry stands now, unless its next run has passed. */
+  const still = (id: string, sig: string) => { const was = known.get(id); return was?.sig === sig && was.says && (was.says.next ?? Infinity) > now ? was : undefined; };
+  for (const { e, id, sig } of mine) e.timer = still(id, sig)?.says ?? null;
+  const asks = await can();
+  const first = (e: RawCronEntry): number => Date.parse(e.next_runs?.[0] ?? '') || Infinity;
+  const open = mine.filter(({ id, sig }) => {
+    const was = still(id, sig);
+    return !was || now - was.at >= TIMER_KEPT_MS || (was.file && asks);
+  }).sort((a, b) => (known.get(a.id)?.at ?? 0) - (known.get(b.id)?.at ?? 0) || first(a.e) - first(b.e) || 0).slice(0, TIMERS_A_LOAD).values();
+  const silent = { timer: !asks, conf: false };
+  const ask = (name: 'timer' | 'conf', input: Parameters<Call>[1]): Promise<unknown> => (silent[name] ? Promise.resolve(null) : call(name, input).catch((x: unknown) => {
+    const none = soft(null)(x);
+    const code = status(x) ?? 0;
+    silent[name] ||= code === 0 || code >= 500;
+    return none;
+  }));
+  const some = async (): Promise<void> => {
+    for (const { e, id, dir, sig } of open) {
+      let says = timerSaysOf(await ask('timer', { params: { timer: id } }), id);
+      const file = says === null;
+      if (file) says = timerConfOf(await ask('conf', timerFileAsk(dir)));
+      e.timer = says;
+      known.set(id, { sig, at: now, says, ...(file ? { file: true as const } : {}) });
+      got();
+    }
+  };
+  await Promise.all(Array.from({ length: ONCE_AT_A_TIME }, some));
+}
+
 /** Waits for `work`, `ms` at the longest. A failure after that is the caller's no more. */
 function atMost(work: Promise<void>, ms: number): Promise<void> {
   return new Promise((done, fail) => {
@@ -283,8 +326,11 @@ async function loopSource(call: Call, version: () => Promise<{ supported: readon
 }
 
 /** Reads every source of the selected computer. `utcOffset` comes from the cron kit's info when it names one. `once.known`: what the one-time
- *  timers' files said, kept from read to read; `once.late`: the list again, each time such a file answered after the list was given. */
-export async function loadSchedules(call: Call, version: () => Promise<{ supported: readonly string[] }>, now: () => number = Date.now, once: { known?: OnceKnown; late?: (raw: RawSchedules) => void } = {}): Promise<RawSchedules> {
+ *  timers' files said, kept from read to read; `once.timers`: the same for what the agent says of the repeating ones; `once.late`: the list
+ *  again, each time one of them answered after the list was given. */
+export async function loadSchedules(call: Call, askVersion: () => Promise<{ supported: readonly string[] }>, now: () => number = Date.now, once: { known?: OnceKnown; timers?: TimerKnown; late?: (raw: RawSchedules) => void } = {}): Promise<RawSchedules> {
+  let asked: ReturnType<typeof askVersion> | undefined;
+  const version = (): ReturnType<typeof askVersion> => (asked ??= askVersion());
   const overview = call('overview').then((answer) => {
     const programs = recordOrEmpty(answer).programs;
     return Array.isArray(programs) ? programs as Prog[] : null;
@@ -296,8 +342,11 @@ export async function loadSchedules(call: Call, version: () => Promise<{ support
   const at = now();
   let given: RawSchedules | null = null;
   const got = (): void => { if (given) once.late?.({ ...given, cron: { ...given.cron, items: given.cron.items.map((e) => ({ ...e })) } }); };
+  const looks = async (): Promise<boolean> => progState(await overview, 'hoody-agent') === 'running' && ((await version().catch(soft(null)))?.supported.includes('timer_look') ?? false);
   const [cron, exec, curl, loop, programs, details] = await Promise.all([
-    cronSource(call, health, info, (items) => atMost(onceStates(call, items, at, once.known ?? new Map(), got), ONCE_WAIT_MS)),
+    cronSource(call, health, info, (items) => atMost(Promise.all([
+      onceStates(call, items, at, once.known ?? new Map(), got), timerStates(call, items, at, once.timers ?? new Map(), looks, got),
+    ]).then(() => undefined), ONCE_WAIT_MS)),
     execSource(call),
     overview.then((programs) => curlSource(call, progState(programs, 'hoody-curl'))),
     overview.then((programs) => loopSource(call, version, progState(programs, 'hoody-agent'), now)),

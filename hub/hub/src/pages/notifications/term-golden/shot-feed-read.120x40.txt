@@ -1,40 +1,40 @@
  ▐━┓ HOODY HUB                                                   ◆ Personal ▾  ● atlas ▾  [A]  Ctrl+K commands · ? keys
- Home                  │  Notifications
- Computers             │  Messages about your account: computers, rentals, sign-in and keys.
- Files                 │   Inbox 12   Notices   Get notified
- Bots                  │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
- Email               3 │
- Domains               │  / Search                   Filters (1) ▾
- Board                 │  4 notices  [Show oldest first]  [Mark the whole Inbox read (12)]  [↻ Refresh]  View options ▾
- Demo                  │
- Vault                 │  ▌  Server rental confirmed                                      20 days ago    [Open Servers]
-                       │     fra-7 (Frankfurt). Rented for 30 days.
-On atlas ▾             │
- Programs & apps       │     Hoody SDK and CLI 1.0.1                                      24 days ago [Open github.com]
- Schedules             │      From Hoody   Hoody SDK and CLI 1.0.1 is out. It starts faster and fixes the sign-in from
- Scripts               │     a terminal.
- Logs                  │
- Tunnels               │     Password changed                                             26 days ago    [Open Account]
- Notes                 │      Security   Your account password was just changed. If you didn't make this change, sign
- AI    Waiting for you │     in and revoke active sessions immediately.
- VMs                   │
-                       │     Computer failed                                              last month   [Open Computers]
-                       │     · Error  ember on fra-7 entered FAILED state (host reported error). Try restarting it from
-                       │     Computers in the Hub.
+ AI & Bots             │  Notifications
+   Bots              1 │  Messages about your account: computers, rentals, sign-in and keys.
+   AI  Waiting for you │   Inbox 12   Server notices   Get notified
+   Schedules           │  ━━━━━━━━━━───────────────────────────────────────────────────────────────────────────────────
+   Demo                │
+ Computers             │  ── Needs you ────────────────────────────────────────────────────────────────────────────────
+   Servers             │  Deploy the staging site
+   Programs            │  Find out why the game server stutters
+   VMs                 │
+   Scripts             │  / Search                   Filters (1) ▾
+   Logs                │  4 notices  [Show oldest first]  [Mark the whole Inbox read (12)]  [↻ Refresh]  View options ▾
+ Apps                  │
+ Browsers              │  ▌   Support reply                                               20 days ago    [Open Support]
+ Files                 │      You have a new reply in a support ticket.
+ Notes                 │
+ Email               3 │      Hoody SDK and CLI 1.0.1                                     24 days ago [Open github.com]
+ Web addresses         │       From Hoody   Hoody SDK and CLI 1.0.1 is out. It starts faster and fixes the sign-in from
+   Tunnels             │      a terminal.
+ Board                 │
+ Account & help        │      Password changed                                            26 days ago    [Open Account]
+   Billing             │       Security   Your account password was just changed. If you didn't make this change, sign
+   Keys and tokens     │      in and revoke active sessions immediately. Request came from 192.0.2.x.
+   API                 │
+   Vault               │      Computer failed                                             1 month ago  [Open Computers]
+   Referrals           │      · Error  ember on fra-7 stopped working. Try restarting it from Computers in the Hub.
+   Guide               │
+   Support           2 │
+▌  Notifications    16 │
                        │
                        │
                        │
-Account                │
- Plans & Billing       │
- Referrals             │
- Keys and tokens       │
- API                   │
-▌Notifications      12 │
- Account               │
                        │
+                       │
+                       │
+ Plans                 │
  + Rent servers        │
- Guide                 │
- Support             2 │
-                       │
-hub.example.test       │
+                       │  New notices appear here and are counted beside              [How it works] [Dismiss this tip]
+hub.example.test       │  Notifications in the sidebar.
  Tab move · Enter open · Ctrl+K commands · ? keys · q quit

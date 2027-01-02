@@ -113,8 +113,8 @@ const noPlan = reply(subsListRoute, answers.ok({ data: [], total: 0, limit: 200,
 const stars = (n: number | null) => reply(socialStatsRoute, answers.ok({ data: { github: n } }));
 /** A new version waits for these computers: each one's own answer, in the list of its project. */
 const newVersion = (names: readonly string[]): FixtureRule => reply(projectStatsRoute, (r) => answers.ok({ data: { stats: W.computers.filter((c) => names.includes(c.name) && r.path.includes(c.project_id)).map((c) => ({ ...lifecycleFixtures.atlasVersion(), id: c.id })) } }));
-const many: FixtureRule[] = [...lifecycleFixtures.atlasRestart, newVersion(['atlas']), ...crowd, list(here.map((c) => raw(c))), yardBots, ...happened, keys(2), stars(941)];
-const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules, stars(941)];
+const many: FixtureRule[] = [...lifecycleFixtures.atlasRestart, newVersion(['atlas']), ...crowd, list(here.map((c) => raw(c))), yardBots, ...happened, keys(2), stars(1000)];
+const freeSetup = (...a: Parameters<typeof setupFixtures>): FixtureRule[] => [noPlan, ...setupFixtures(...a), ...optionRules, stars(1000)];
 // The setup read asks the same route with include_expired: core's setup rule answers that one, the empty list the rest.
 const plainList = (rows: Array<Record<string, unknown>>) => reply(containersRoute, answers.ok({ data: { computers: rows } }), { when: (r) => !r.query.include_expired });
 const setup = (kind: Parameters<typeof setupFixtures>[0], failed?: boolean): FixtureRule[] => [plainList([]), ...freeSetup(kind, { signupCodeFailed: failed }), keys(0)];
@@ -170,7 +170,7 @@ export default defineFixtures({
     starsMany: [stars(1024), ...setup('waiting'), plansRule()],
     starsNone: [stars(null), ...setup('waiting'), plansRule()],
     starsFailed: [reply(socialStatsRoute, answers.refused(500, 'SERVER_ERROR')), ...setup('waiting'), plansRule()],
-    starsSlow: [reply(socialStatsRoute, answers.slow({ data: { github: 941 } }, 3000)), ...setup('waiting'), plansRule()],
+    starsSlow: [reply(socialStatsRoute, answers.slow({ data: { github: 1000 } }, 3000)), ...setup('waiting'), plansRule()],
     capacity: setup('capacity'),
     mailbox: setup('mailbox'),
     // The free server is given only after a review by the Hoody team: pending, then declined with the team's reason.

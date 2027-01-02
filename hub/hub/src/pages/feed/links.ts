@@ -1,4 +1,8 @@
 // Public hrefs of the Feed, and the one rule the Bots page shares with it: the only file other pages may import from this folder.
+import { lazyPanel } from '@kit';
+
+/** The question that takes a Bot out of a Feed, for the Bot's own page. Loaded at the press. */
+export const TakeOut = lazyPanel(() => import('./parts/TakeOut'), 'TakeOut');
 
 /** Which of a Bot's Feeds is meant where nobody named one: the one with the most questions, then one that runs, and one that was
  *  never started last. The line over the Bot's chat box and the view of its Feed (beside.tsx) both go by it, so they never say two. */

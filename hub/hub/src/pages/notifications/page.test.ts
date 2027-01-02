@@ -9,7 +9,7 @@ import strings from './strings.en.json';
 import kitStrings from '@kit/strings.en.json';
 import formStrings from '@kit/forms/forms.strings.en.json';
 
-const { bulkReadButton: bulkButton, firstRowIds, pickRows, pressRead } = inboxTestkit(kitStrings);
+const { bulkReadButton: bulkButton, firstRowIds, openNotice, openNow, pickRows, pressRead, rowOf } = inboxTestkit(kitStrings);
 
 // unknown-outcome wording: the kit's own pending title, the same on every page.
 const PENDING = formStrings['outcome.pendingShort'];
@@ -30,19 +30,15 @@ describe('notifications inbox', () => {
     expect(router.state.location.search).toMatchObject({
       sel: expect.any(String),
     });
-    expect(
-      await screen.findByRole('region', {
-        name: kitStrings['listDetail.detail'],
-      }),
-    ).toBeInTheDocument();
+    expect(await openNotice()).toBeInTheDocument();
   });
 
   it('a notice about a stopped computer links to Computers, and to no logs: it does not name its computer', async () => {
     await renderPage(page, { state: 'many' });
-    // It waits for the person, so it stands in "Needs you" above the list.
+    // It waits for the person, so it stands under "Needs you", the list's first group.
     const waits = await screen.findByRole('list', { name: strings['period.needs'] }, { timeout: 8000 });
     await userEvent.click(within(waits).getAllByRole('link', { name: /Computer atlas stopped/ })[0]!);
-    const insp = await screen.findByRole('region', { name: kitStrings['listDetail.detail'] });
+    const insp = await openNotice();
     expect(within(insp).getByRole('link', { name: strings['action.computers'] })).toHaveAttribute('href', expect.stringContaining('computers'));
     expect(within(insp).getAllByRole('link').map((a) => a.getAttribute('href') ?? '').filter((h) => h.includes('logs'))).toEqual([]);
   });
@@ -151,12 +147,12 @@ describe('notifications acks that may have gone through', () => {
 
   it('selecting the row after its check button went pending does not show it as failed', async () => {
     await renderPage(page, { state: 'ack-pending-unreadable' });
-    await readFirst();
+    const [id] = await firstRowIds(1);
+    await pressRead(id!);
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
-    const table = await screen.findByRole('table');
-    const row = within(table).getAllByRole('row').find((r) => r.getAttribute('aria-label') || r.textContent?.includes('Computer'));
-    row?.focus();
+    (await rowOf(id!)).focus();
     await userEvent.keyboard('{Enter}');
+    await openNotice();
     await new Promise((r) => setTimeout(r, 300));
     expect(screen.queryByText(/Couldn’t mark/)).toBeNull();
     expect(screen.getAllByText(strings['ack.pendingMeta']).length).toBeGreaterThan(0);
@@ -166,7 +162,7 @@ describe('notifications acks that may have gone through', () => {
     await renderPage(page, { state: 'ack-pending-unreadable' });
     await readFirst();
     expect(await screen.findByText(PENDING)).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: kitStrings['listDetail.detail'] })).toBeNull();
+    expect(openNow()).toBeNull();
   });
 
   it('the bulk Read button records each id, so opening the row afterwards does not show it as failed', async () => {

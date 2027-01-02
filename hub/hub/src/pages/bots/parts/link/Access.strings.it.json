@@ -8,7 +8,7 @@
   "chat.stops": "I programmi che usano questa chiave non potranno più leggere tutta la conversazione, avviare o fermare lavori, rispondere alle domande del Bot né negare le approvazioni. Può volerci un minuto. Il lavoro già avviato continua e i messaggi già inviati vengono ancora elaborati.",
   "chat.agentOld": "L’agente di questo computer va aggiornato prima di poter limitare una chiave alla chat. Fino ad allora la chiave viene rifiutata.",
   "chat.made": "Questa chiave può solo chattare. Puoi cambiarlo in «Modifica».",
-  "opens": "Accesso completo: chi ha questa chiave può usare il tuo computer come te, compresi i tuoi file e il tuo accesso.",
+  "opens": "Accesso completo: chi ha questa chiave può usare il tuo computer come te, compresi i tuoi file e il tuo accesso. Tutti quelli che hanno una chiave condividono un’unica conversazione con questo Bot, che è anche la tua: ognuno può leggere ciò che scrivono gli altri.",
   "full": "Accesso completo",
   "full.line": "Legge tutta la conversazione, compresi i tuoi messaggi, e vede le tue attività. Può far eseguire comandi e modificare file al Bot sul tuo computer, spesso senza chiedertelo.",
   "full.work": "Può far avviare e fermare lavori al Bot e può rispondere alle sue domande.",

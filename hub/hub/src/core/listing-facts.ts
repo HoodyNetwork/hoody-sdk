@@ -6,11 +6,13 @@
 // up). The labels and value words are
 // listing-facts.strings.en.json; both pages read them from here.
 import { formatMemory, formatNumber, formatStorage, keepUnits } from '../kit/format';
+import { cityHere, countryHere, countryName, landHere } from '../kit/placeNames';
 import { makeT } from '../kit/strings';
 import type { MarketDisk, MarketRow } from './commerce-pure';
 import words from './listing-facts.strings.en.json';
 
 export { words as listingFactWords };
+export { cityHere, countryHere, countryName, landHere };
 
 const t = makeT(words);
 /** A word key as t() takes it (plural keys by their base name). */
@@ -205,32 +207,24 @@ export function bandwidthLine(mbps: number): string {
 }
 
 /** Where the machine is, each place once: "Singapore", "Falkenstein, Germany", "Ashburn, Virginia, United States".
- *  The city, then the region only when it is neither the city nor the country, then the country's name. A datacenter
- *  code ("sgp1") is never shown: it names nothing a customer can place. '' when the row says nowhere. */
+ *  The city, then the region only when it is neither the city nor the country, then the country's name in the Hub's
+ *  language. A datacenter code ("sgp1") is never shown: it names nothing a customer can place. '' when the row says nowhere. */
 export function locationLine(row: Pick<FactsInput, 'city' | 'region' | 'country'>): string {
   const same = (a: string, b: string) => a.toLocaleLowerCase('en') === b.toLocaleLowerCase('en');
   const code = (row.country ?? '').trim();
   const country = code ? countryName(code) : '';
+  const here = code ? countryHere(code) : '';
   const city = (row.city ?? '').trim();
   const region = (row.region ?? '').trim();
   // A region that only repeats the city or the country (its code or its name, in any case) adds nothing.
-  const regionSays = region !== '' && ![city, code, country].some((x) => x !== '' && same(x, region));
+  const regionSays = region !== '' && ![city, code, country, here].some((x) => x !== '' && same(x, region));
   const out: string[] = [];
-  for (const p of [city, regionSays ? region : '', country]) if (p && !out.some((x) => same(x, p))) out.push(p);
+  for (const p of [cityHere(city, code), regionSays ? region : '', here]) if (p && !out.some((x) => same(x, p))) out.push(p);
   return out.join(', ');
 }
 
 /** A listing delivered right after payment: the stock rail (its delivery is the API's constant 0). Offers are reserved. */
 export const isInstant = (row: Pick<FactsInput, 'kind'>): boolean => row.kind === 'stock';
-
-/** A country's English name from its ISO code, falling back to the code. */
-export function countryName(code: string): string {
-  try {
-    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code.toUpperCase()) ?? code;
-  } catch {
-    return code;
-  }
-}
 
 /** A word for `k` from a fixed table, by own key only: a row's "__proto__" or "toString" finds nothing. */
 const own = (table: Readonly<Record<string, Key>>, k: string | null): Key | null => (k !== null && Object.hasOwn(table, k) ? (table[k] as Key) : null);

@@ -210,13 +210,15 @@ describe('the Bot page', () => {
   it('insets the tab strip like the header and the body, not flush against the list', async () => {
     await open('idle');
     const tab = (await screen.findAllByRole('tab', { name: new RegExp(`^${strings['tab.activity']}`) }))[0]!;
-    // Head, tabs and body are parts of one box, so they start at one edge; that box stands in from the list by its own margin.
+    // Head, tabs and body are parts of one box, so they start at one edge; that box stands in from the list by its own margin,
+    // and holds the same room inside at its end, where its bar is.
     const row = tab.closest('[data-sticky-tabs]')!;
     const box = row.parentElement!;
     expect(box).toHaveClass(desk.desk!);
     expect([...box.children].filter((x) => x.matches('[data-chat-head], [data-sticky-tabs], [data-pane-tab]'))).toHaveLength(3);
     const css = readFileSync(join(__dirname, 'parts/place/desk.module.css'), 'utf8');
     expect(/\n {2}\.desk\.desk \{([^}]*)\}/.exec(css)?.[1]).toMatch(/margin: 0 var\(--sp-6\) /);
+    expect(box).toHaveAttribute('data-bar-in', 'pane');
   });
 
   it('shows no card, no line and no count when nothing waits', async () => {

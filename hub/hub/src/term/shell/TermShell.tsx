@@ -27,6 +27,7 @@ import { useAskWaiting } from '../../ask/dockState';
 import { ShellDataProvider, switchTarget, useShellData } from '../../shell/context';
 import { LeaveConfirm } from '../../shell/LeaveConfirm';
 import { LiveShellData } from '../../shell/live';
+import { NewsWatch } from '../../shell/news';
 import { usePageHeaderShown } from './headerShown';
 import { OneFileSlot } from '../../shell/OneFileSlot';
 import { OtpDialog } from '../../shell/OtpDialog';
@@ -490,6 +491,7 @@ export function TermShell(props: TermShellProps) {
   return (
     <KeymapContext value={props.keymap}>
       <LiveShellData>
+        <NewsWatch />
         <PagesProvider pages={props.pages}>
           {/* What pages contribute to each other (Home's page cards, the Guide's topics, the Board's tile views), as
               AppShell provides it: without it every reader got none (Home had no "Your computer" card). */}

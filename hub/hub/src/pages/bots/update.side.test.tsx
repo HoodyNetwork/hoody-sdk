@@ -80,6 +80,6 @@ it('Later takes it away, and a restart that goes on brings it back', async () =>
   await waitFor(() => expect(title.isConnected).toBe(false));
   const atlas = fixtureWorld.current;
   void beginRestart({ project: { id: atlas.project_id }, container: { id: atlas.id, server_name: atlas.server_name } }, 'restart', null);
-  const again = await screen.findByRole('heading', { name: TITLE }, { timeout: 8000 });
-  await waitFor(() => expect(again.closest('section')!.textContent).toMatch(/Restarting/));
+  // The computer at work stands there now, and its title says what happens.
+  expect(await screen.findByRole('group', { name: 'Restarting atlas' }, { timeout: 8000 })).toBeVisible();
 });

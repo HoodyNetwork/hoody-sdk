@@ -75,6 +75,8 @@
   "add.done": "Linked as {{login}}",
   "add.doneUnnamed": "Linked",
   "add.held": "GitHub may have linked the account. Check again reads the accounts; nothing is sent.",
+  "add.maybe": "No answer came. New in the list since then: {{logins}}. Do you see the account you added?",
+  "add.maybeYes": "Yes, I see it",
   "add.heldElsewhere": "Another page is adding a GitHub account on this computer. Check it there.",
   "add.expired": "The code expired before it was approved. Nothing was linked. Start again.",
   "add.denied": "The sign-in was declined at GitHub. Nothing was linked.",

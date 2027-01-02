@@ -6,5 +6,5 @@
   "things": "Tutto ciò che è nato dalle tue risposte",
   "tone": "Come i tuoi Bot formulano le domande.",
   "workOf": "lavoro per i tuoi Bot",
-  "work": "Un Bot nel Feed risponde solo a te. I Bot che non sono in nessun Feed rispondono ancora agli ospiti. Finisce quando elimini il tuo ultimo Feed o disattivi i Feed."
+  "work": "Fuori dai gruppi un Bot nel Feed risponde solo a te; in un gruppo solo con il tuo consenso. Può restare così anche fuori dal Feed, finché non svuoti la sua conversazione."
 }

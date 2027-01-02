@@ -20,7 +20,7 @@
 .panel {
   position: sticky;
   z-index: 1;
-  inset-block-start: 0;
+  inset-block-start: var(--pin-beside, 0);
   display: flex;
   flex-direction: column;
   align-self: start;
@@ -69,11 +69,10 @@
   box-sizing: border-box;
   block-size: 100%;
   margin: 0;
-  padding: 0 var(--sp-2) var(--sp-4) 0;
+  padding: 0 0 var(--sp-4);
   overflow: hidden auto;
   list-style: none;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
 }
 
 .row,

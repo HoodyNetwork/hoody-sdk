@@ -127,6 +127,13 @@ test('the toolbar count says "At least" while a source is unread', async () => {
   expect(f).not.toMatch(/^.*│\s+8 schedules\s/m);
 }, 120_000);
 
+// The terminal lists the selected computer alone: what another one left out takes nothing from its count.
+test('the toolbar count stays exact while another computer answered only in part', async () => {
+  const f = await frameOf('elsewhere-partial', '/schedules');
+  expect(f).toMatch(/\d+ schedules?\b/);
+  expect(f).not.toContain('At least');
+}, 120_000);
+
 const lead = '15 schedules on atlas · next: ping-api in 3 minutes · 4 failed today';
 const after = [
   { key: 'c', text: 'Computers ›', node: <Text>Computers ›</Text> },

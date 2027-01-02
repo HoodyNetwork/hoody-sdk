@@ -50,7 +50,7 @@ export function stoppedTurn(snap: Pick<ConvSnapshot, 'blocks'>): StoppedTurn | n
     // Only what came right before the failure: words the agent wrote after a step say more than that step.
     if (!looked && (b.k === 'steps' || b.k === 'reply')) { looked = true; if (b.k === 'steps') step = failedStep(b); }
     if (b.k === 'line') {
-      if (b.signIn || b.credit || b.link) return null;
+      if (b.signIn || b.credit || b.link || b.ways) return null;
       // A workflow run's failure is its own.
       if (b.end?.state === 'failed' || (b.tone === 'bad' && !b.end && !b.run)) {
         if (!failed) { why = b.text; row = b.key; }

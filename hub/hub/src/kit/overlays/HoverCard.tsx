@@ -22,8 +22,10 @@ import { getInteractionModality } from 'react-aria/private/interactions/useFocus
 import { createPortal } from 'react-dom';
 import { Link } from '../controls/Link';
 import { hubFrame } from '../hubFrame';
+import { PickFlag } from '../pick/PickFlag';
 import { PixelSign, type PixelSignName } from '../PixelSign';
 import { type Box, around, common, placeCard } from './hoverPlace';
+import { standsOpen } from './openFrom';
 import { useCloseOnContextEnd } from './shared';
 import corner from './cutCorner.module.css';
 import s from './HoverCard.module.css';
@@ -255,6 +257,8 @@ export function HoverCard({ card, children, describedBy, over = false, within = 
     else control.removeAttribute('aria-describedby');
   });
 
+  // A card of a row in the folded left menu's panel: the panel waits for the pointer that is in it.
+  useEffect(() => (phase === 'open' ? standsOpen({ kind: 'card', close: () => me.current.end(), box: () => pop.current }, words.current) : undefined), [phase]);
   useCloseOnContextEnd(phase !== 'away', end);
   useEffect(() => () => {
     clearTimeout(resting.current);
@@ -375,6 +379,32 @@ export function HoverFacts({ facts }: { facts: readonly HoverFact[] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+export interface HoverFigureProps {
+  figure: string;
+  /** Where it is slow. */
+  tone?: 'slow' | 'worst' | undefined;
+  /** What it lies between, in order: words, and places with their country's flag. */
+  line?: readonly (string | { place: string; country: string | undefined })[];
+  text: string;
+  /** At most one way on. */
+  way?: { label: string; href: string } | undefined;
+}
+
+/** A card's words for a screen reader: `describedBy` names this `id`. */
+export const HoverWords = ({ id, text }: { id: string; text: string }) => <span hidden id={id}>{text}</span>;
+
+/** A card about one figure: the figure large, what it lies between and a sentence. */
+export function HoverFigure({ figure, tone, line = [], text, way }: HoverFigureProps) {
+  return (
+    <div className={s.reading}>
+      <p className={s.figure} data-tone={tone}><bdi>{figure}</bdi></p>
+      {line.length > 0 && <p className={s.now}>{line.map((x, i) => (typeof x === 'string' ? x : <span key={i} className={s.place}><PickFlag code={x.country} /><bdi>{x.place}</bdi></span>))}</p>}
+      <p className={s.says}>{text}</p>
+      {way && <p className={s.says}><Way href={way.href}>{way.label}</Way></p>}
+    </div>
   );
 }
 

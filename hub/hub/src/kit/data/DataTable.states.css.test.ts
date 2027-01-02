@@ -38,6 +38,15 @@ describe('DataTable state looks', () => {
     expect(all.some((r) => /\.menuItem\[data-disabled\] \.menuCheck/.test(r.sel) && /color:\s*var\(--hx-ink\)/.test(r.body)), 'its check mark too').toBe(true);
   });
 
+  it('a sheet’s head is as tall as what it holds: its cells have no height of their own', () => {
+    // Firefox reads the label's 100% from a cell's own height, so one line's height let a price lie over the first rows.
+    const all = rules(table);
+    const own = all.findIndex((r) => r.sel === '.thead th' && /(?<!-)height:\s*var\(--th-h\)/.test(r.body));
+    const sheet = all.findIndex((r) => r.sel === '.sheet .thead .th' && /(?<!-)height:\s*auto/.test(r.body));
+    expect(own).toBeGreaterThan(-1);
+    expect(sheet).toBeGreaterThan(own);
+  });
+
   it('the dead action-column classes are gone', () => {
     expect(table).not.toMatch(/\.colActions(Wide)?\b/);
   });

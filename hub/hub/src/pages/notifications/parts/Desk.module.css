@@ -1,0 +1,349 @@
+/* The Inbox as one thing: the list at the start, one line, and at the end what is read. The line of the list that is chosen and
+   the pane's head have one colour, so it is seen which belongs to which. The rows are the bell's: sign, title over what it is
+   about, the time at the end of the second line, every row as high as the next. */
+
+/* ── The frame around both (kit ListDetailPage: a page of a banner and the two panes; its last part holds them) ── */
+.joined {
+  /* The pane's head is as high as the bar with the search: one line goes through both. */
+  --band-h: calc(var(--tb-ctl-h) + 2 * var(--sp-2) + var(--bw));
+  --frame-corner: 10px;
+}
+
+/* At the end side it also keeps the room of the window's scroll bar, as the kit's page does: the frame ends where the top bar ends. */
+.joined > div {
+  padding-block: 0 var(--sp-5);
+  padding-inline: var(--pad-page) calc(var(--pad-page) + var(--shell-inner-bar, 0px));
+}
+
+/* The page's head stands over the frame, where it stands on a page with one pane. */
+.joined > div > :first-child:not(:last-child) {
+  padding: var(--sp-4) 0;
+}
+
+/* It ends with what it holds, and a long list scrolls inside it. */
+.joined > div > :last-child {
+  --ld-sep: var(--bw);
+
+  /* The pane's width while nobody has moved the line: what the list leaves once its rows have title, button and time in one row (728 px
+     and the line), at least 320 px, and never more than half, so that on a very wide page the two share the room. */
+  --pane-rest: max(320px, min(50%, 100% - 729px));
+
+  isolation: isolate;
+  flex: 0 1 auto;
+  min-block-size: min(100%, 400px);
+}
+
+/* The kit's width is that of a fixed pane (440 px, Inbox.tsx PANE_PX): only what the person moved the line by counts here. */
+.joined.joined > div > :last-child {
+  grid-template-columns: minmax(0, 1fr) var(--ld-sep) clamp(320px, calc(var(--pane-rest) + var(--ld-insp-w) - 440px), calc(100% - var(--pane-list-min) - var(--ld-sep)));
+}
+
+.joined > div > :last-child::before,
+.joined > div > :last-child::after {
+  position: absolute;
+  z-index: var(--z-thumb);
+  clip-path: var(--shape-card);
+  pointer-events: none;
+  content: "";
+}
+
+.joined > div > :last-child::before {
+  inset: 0;
+  background: var(--card-rim);
+}
+
+.joined > div > :last-child::after {
+  inset: var(--bw);
+  background: var(--hx-card);
+}
+
+/* One line between the two. One takes hold of it from the pane's side: the list keeps its scroll bar free. */
+.joined > div > :last-child > [role="separator"] {
+  z-index: calc(var(--z-sticky) + 2);
+  margin-inline-end: calc(-1 * var(--sp-2));
+  background: linear-gradient(var(--hx-line) 0 0) no-repeat 0 0 / var(--bw) 100%;
+}
+
+.joined > div > :last-child > [role="separator"]:dir(rtl) {
+  background-position-x: 100%;
+}
+
+.joined > div > :last-child > [role="separator"]::after {
+  inset-inline-start: 0;
+}
+
+/* The list's side: what became of a press first, then the lines of the list. One pixel stays free for the frame's line. */
+.joined > div > :last-child > section:first-child {
+  padding: var(--bw) 0 var(--bw) var(--bw);
+}
+
+.joined > div > :last-child > section:first-child > :not(:last-child) {
+  padding: var(--sp-3) var(--sp-4);
+}
+
+.joined > div > :last-child > section:first-child > :last-child {
+  margin: 0;
+  padding: 0;
+}
+
+/* The pane's side. */
+.joined > div > :last-child > section:last-child {
+  --ring-gap: var(--hx-card);
+  --focus-ring: 0 0 0 2px var(--ring-gap), 0 0 0 4px var(--hx-focus);
+  --t-open-name: 600 17px/24px var(--font-text);
+
+  align-self: stretch;
+  max-block-size: none;
+  padding: var(--bw) var(--bw) var(--bw) 0;
+  border: 0;
+  border-radius: unset;
+  background: transparent;
+}
+
+/* ── The pane's head: the colour of the chosen line of the list ── */
+.joined.joined .pane header {
+  box-sizing: border-box;
+  min-block-size: var(--band-h);
+  padding-block: var(--sp-2);
+  border-start-end-radius: var(--frame-corner);
+  background: linear-gradient(var(--hx-selected) 0 0) var(--hx-card);
+}
+
+/* A title is never cut here: it takes the lines it needs, and a name without a space breaks. */
+.joined .pane header h2 {
+  overflow: visible;
+  letter-spacing: -.01em;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+/* What the pane holds: from its top on for every notice. */
+.pane {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A message in lines of a readable length at every width. */
+.readable {
+  max-inline-size: var(--measure);
+}
+
+/* ── The list ── */
+.list,
+.card {
+  --toolbar-h: 48px;
+  --list-bar-pad: var(--sp-2);
+  --list-bar-gap: var(--sp-2);
+}
+
+.list {
+  --list-ground: var(--hx-card);
+
+  /* Its lines and the chosen row run to the line between the two: no room is kept for a bar that is not there. */
+  --table-gutter: auto;
+  --table-room: 0px;
+
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding-block-end: var(--sp-2);
+}
+
+/* The one number of "Needs you", in its group's head: the one yellow thing of the list. */
+.number {
+  padding: var(--sp-half) var(--sp-2);
+  border-radius: var(--r-pill);
+  background: var(--hx-acc);
+  color: var(--hx-acc-ink);
+  font: var(--count-font);
+}
+
+/* ── Its rows, in the frame and alone ── */
+.rows {
+  --list-row-h: 56px;
+  --list-pick: var(--hx-selected);
+  --sign-row-size: 24px;
+  --sign-row-gap: 12px;
+
+  container: notices / inline-size;
+  min-inline-size: 0;
+}
+
+.list > .rows {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.list > .apart {
+  display: block;
+  overflow-y: auto;
+}
+
+/* In the frame the search starts where the rows do. */
+.list.list.list > .rows [data-table-frame][data-table-cut] {
+  --list-bar-inset: var(--sp-4);
+}
+
+/* With one pane the list fills a card without a head (kit/look Surface): the tab over it says what it is. Its lines run to the
+   card's own line, as they do in the frame, and its words and its dots have the same room at both edges. */
+.card {
+  padding: var(--bw) var(--bw) var(--sp-3);
+}
+
+.card.card.card > .rows [data-table-frame][data-table-cut] {
+  --list-bar-inset: var(--sp-4);
+  --table-cut-clear: var(--sp-4);
+}
+
+/* A day's name stands where its rows begin. */
+.rows.rows.rows [data-table-frame] table {
+  --group-indent: 0px;
+}
+
+/* The line about alerts is the foot of the list: under the rows, which scroll above it and end at its edge. With one pane it
+   follows the whole list on the page. */
+.list > .rows + div:not(.rows) {
+  flex: none;
+  padding: var(--sp-1) var(--sp-4) 0;
+  border-block-start: var(--bw) solid var(--hx-line);
+}
+
+/* The sign, level with the middle of both lines; what is wrong is a lamp on it, as in the bell. */
+.rows.rows [data-message-lead] {
+  position: relative;
+  inset-block-start: 13px;
+}
+
+.sign {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+.lamp {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -1px;
+}
+
+/* First line: the title gives way, its labels stand over the time. */
+.rows.rows.rows [data-list-name] {
+  flex: 1 1 auto;
+}
+
+.rows.rows.rows [data-list-name] > span {
+  flex-wrap: nowrap;
+}
+
+.rows.rows.rows [data-message-title] {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* The words themselves are cut: they have their own direction, so their end goes, never their beginning. */
+.rows.rows.rows [data-message-title] > bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Every label is the same plain word, whatever it says: its last letter stands over the time's. */
+.labels {
+  display: flex;
+  flex: none;
+  gap: var(--sp-2);
+  margin-inline-start: auto;
+  padding-inline-start: var(--sp-2);
+  color: var(--hx-muted);
+  font: var(--t-small);
+  font-weight: var(--fw-semibold);
+  line-height: var(--sp-5);
+  white-space: nowrap;
+}
+
+/* Second line: which one, where, and at the end the time. The first takes the whole shortage, as in the bell (kit MessageLineFit): an
+   address is never cut, and takes another line before it loses a letter. */
+.line {
+  display: flex;
+  min-inline-size: 0;
+  inline-size: 100%;
+  white-space: nowrap;
+}
+
+.line > * {
+  flex: none;
+}
+
+.line > .what {
+  flex: 0 1000000 auto;
+  min-inline-size: 1ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The dot stands in the page's direction, between two parts that each have their own. */
+.line > .where {
+  display: flex;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.line > .what + .where::before {
+  flex: none;
+  margin-inline: var(--sp-1);
+  content: "·";
+}
+
+.where > bdi {
+  min-inline-size: 0;
+}
+
+/* A computer's name can be as long as the line: it has up to this much of it, and its end is cut. */
+.line > .named {
+  flex: none;
+  max-inline-size: 45%;
+  white-space: nowrap;
+}
+
+.named > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.line > .when {
+  margin-inline-start: auto;
+  padding-inline-start: var(--sp-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Little room: the sign alone says security or money, and a title runs on over the time, up to the dots. */
+@container notices (width < 480px) {
+  .labels {
+    display: none;
+  }
+
+  .rows.rows.rows [data-list-name] {
+    margin-inline-end: calc(-1 * (var(--sp-3) + var(--sp-2)));
+  }
+}
+
+@media (forced-colors: active) {
+  .joined > div > :last-child {
+    border: var(--bw) solid canvastext;
+  }
+}

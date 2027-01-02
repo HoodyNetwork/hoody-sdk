@@ -17,6 +17,8 @@
   "move.unsaved": "Save or discard your changes first.",
   "move.action": "Rename",
   "move.left": "Still at the old place: {{files}}",
+  "move.nowAt": "This script is now at {{route}}.",
+  "move.asked": "Your question to the agent is still waiting here. Read its answer before you open the script at its new place.",
   "title": "Scripts",
   "nav": "Scripts",
   "cmd.open": "Open Scripts",

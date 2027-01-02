@@ -434,16 +434,29 @@ describe('the dock\'s SessionView keeps what the column did', () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
-  it('a chat with no usable model: the models page is offered, and no New conversation or Retry', async () => {
+  it('a chat whose model cannot be used: its own model switch is offered, and no New conversation or Retry', async () => {
     const { eng } = await withScript([[{ k: 'fail', code: 'model_unavailable' }]]);
     await vi.waitFor(() => expect(JSON.stringify(eng.getSnapshot().conv.turns)).toContain('failed'), { timeout: 8000 });
     render(<Dock eng={eng} />);
-    await vi.waitFor(() => expect(screen.queryByText('Open AI models'), 'no link to the models page').not.toBeNull(), { timeout: 5000 });
-    // Saved and live both explain it until the turn can be proven. The action is offered once.
-    expect(screen.getAllByText(/No usable model/)).toHaveLength(2);
-    // The dock's own way on, once: the transcript line's page link is left to pages without that tail.
+    await vi.waitFor(() => expect(screen.queryByRole('link', { name: 'Switch model' }), 'no way to this chat\'s model').not.toBeNull(), { timeout: 5000 });
+    expect(screen.getByRole('link', { name: 'Switch model' }).getAttribute('href')).toMatch(/\/ai\/c\/.*details=model/);
+    // Saved and live both explain it until the turn can be proven. Each way on is offered once.
+    expect(screen.getAllByText(/model can't be used/)).toHaveLength(2);
     expect(screen.getAllByText('Open AI models')).toHaveLength(1);
     expect(names()).not.toContain('New chat');
+    expect(names()).not.toContain('Retry');
+  });
+
+  it('a message the agent turned away: the agent\'s own reason with this chat\'s model switch, Edit, and no Retry', async () => {
+    const why = 'Hoody no longer offers opencode/big-pickle. Choose another model in the Hub under Model.';
+    const { eng } = await withScript([[{ k: 'refuse', code: 'model_unavailable', message: why }]]);
+    await vi.waitFor(() => expect(eng.turnedAway()).toHaveLength(1), { timeout: 8000 });
+    render(<Dock eng={eng} />);
+    expect(await screen.findByText(why, undefined, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText('Your agent did not take this message.')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Switch model' })).toHaveLength(1);
+    expect(screen.queryByText('Open AI models')).toBeNull();
+    expect(names()).toContain('Edit');
     expect(names()).not.toContain('Retry');
   });
 

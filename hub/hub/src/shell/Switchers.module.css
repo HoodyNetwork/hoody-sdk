@@ -550,6 +550,20 @@
 .sheetLine > .sheetItem:first-child { flex: 1; min-width: 0; }
 .sheetPlace { margin: 0 0 var(--sp-2); color:var(--hx-muted); font: var(--t-small); }
 
+/* The chip's state: as wide with its dot as with the signal's bars. */
+.chipState {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-inline-size: 14px;
+}
+
+.sheetSignal {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
 .sheetItem.sheetWay {
   flex: none;
   width: auto;

@@ -3,15 +3,21 @@
 // and what whoever writes there can ask the Bot for.
 import { hostEnv } from '@core';
 import { UnderHead } from '../../../kit/calm/Stands';
-import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, When, createColumnHelper, LeaveGuard, useDrawerParam, useSearchParam, useStrings, type RowActionEntry } from '@kit';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { homeInForce, ownerless, type Change, type Channel, type ChannelChange, type ChannelVars, type ChatRow } from '../data';
-import { homeCanTake, homeLack, lostSend, privacyOn } from '../chatFlow';
+import { Stack, AnatomySection, Band, Button, ConfirmDialog, DataTable, Dialog, EmptyState, RowNote, StatusPill, Tag, When, createColumnHelper, LeaveGuard, useDrawerParam, useSearchParam, useStrings, type ActionSpec, type RowActionEntry } from '@kit';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { chatStatus, keptOut } from '../chatStatus';
+import { homeInForce, ownerless, type BotView, type Change, type Channel, type ChannelChange, type ChannelVars, type ChatRow } from '../data';
+import { groupMode, homeCanTake, homeKeptOut, homeLack, lostSend, privacyOn } from '../chatFlow';
 import strings from '../strings.en.json';
 import { homeChatOptions, settingRows } from '../chatSettings';
 import { dialogOutcome } from './Bits';
 import { GroupHowTo, PrivacyBand, ReadLine, RequestedLine } from './ChatFlow';
+import { useFeedWarning, GroupClosed, GroupStatusPill, GroupWho } from './GroupClosed';
+import groupWords from './GroupClosed.strings.en.json';
+import { APP_NAME } from './apps/Guide';
 import openWords from './ChatOpen.strings.en.json';
+import guideWords from './apps/guide.strings.en.json';
+import { isOwnChat } from './chatOwner';
 import { homeListFields } from './HomeField';
 import { FACTS_IN_CELL, rowFactFields } from './RowFacts';
 import { DiscardAsk, SettingsForm, draftAfterSave, draftDirty, draftSendable, emptyDraft, refusalDetail, useRefusal, withRefusal, type SettingsDraft } from './ChatSettings';
@@ -23,7 +29,7 @@ const chatName = (c: ChatRow, t: T) => c.title || c.platformChat || t('chan.chat
 const stateWord = (st: string, t: T) => (st === 'approved' ? t('chan.chat.approved') : st === 'muted' ? t('chan.chat.muted') : st === 'requested' ? t('chan.chat.requested') : st);
 type ChangeT = Change<ChannelChange, ChannelVars>;
 // The settings dialog keeps only the chat's id: what it shows is resolved from the current list, so a save that refreshes the chat is seen.
-type Dlg = { kind: 'approve'; chat: ChatRow } | { kind: 'forget'; chat: ChatRow } | { kind: 'settings'; id: string } | null;
+type Dlg = { kind: 'approve'; chat: ChatRow } | { kind: 'feed'; chat: ChatRow } | { kind: 'forget'; chat: ChatRow } | { kind: 'settings'; id: string } | null;
 
 /** A chat's state as its pill: beside the name on the web, the first fact of line 2 in the terminal (a long title cut it there). */
 function ChatState({ state }: { state: string }) {
@@ -50,6 +56,8 @@ const homeOfRow = (channel: Channel, c: ChatRow): 'set' | 'auto' | null => {
  *  the fix there, and its code makes the owner's direct message the home). */
 function HomeBand({ channel, busy, onMake, onUnmute, onSettings }: { channel: Channel; busy: boolean; onMake: (id: string) => void; onUnmute: (id: string) => void; onSettings?: (() => void) | undefined }) {
   const t = useStrings(strings);
+  const w = useStrings(groupWords);
+  if (homeKeptOut(channel)) return <Band tone="warn" size="table" /* noDetails: the owner's own answer about a Feed; nothing was refused */>{w('home.out')}</Band>;
   const lack = homeLack(channel);
   if (lack === null || ownerless(channel)) return null;
   if (lack === 'undelivered') {
@@ -81,6 +89,8 @@ function HomeBand({ channel, busy, onMake, onUnmute, onSettings }: { channel: Ch
   ) : undefined;
   // Approved chats that still cannot take updates: their access settings or their person's rights are the fix, not approval.
   const barred = options.length === 0 && unmute === undefined && channel.chatRows.some((c) => c.state === 'approved');
+  // Approved groups that a Feed keeps the Bot out of: the owner's yes is the fix, not the access settings.
+  const kept = barred && channel.chatRows.some((c) => c.state === 'approved' && c.feedOut === true);
   const fix = channel.chatRows.length === 0 ? 'chan.home.noChats' : barred ? 'chan.home.noneEligible' : options.length === 0 ? 'chan.home.approveFirst' : action === undefined ? 'chan.home.fixMany' : null;
   return (
     <Band
@@ -90,7 +100,7 @@ function HomeBand({ channel, busy, onMake, onUnmute, onSettings }: { channel: Ch
       actions={action}
     >
       {t(lack === 'missing' ? 'chan.home.missing' : 'chan.home.dropped')}
-      {fix ? ` ${t(fix)}` : null}
+      {kept ? ` ${w('home.feed')}` : fix ? ` ${t(fix)}` : null}
     </Band>
   );
 }
@@ -110,18 +120,101 @@ function LostBand({ channel }: { channel: Channel }) {
   );
 }
 
-/** `draft` is the draft of the open chat's settings, kept by the drawer so its guard counts it. */
-export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSettings, onHome = onSettings }: { channel: Channel; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void; onSetup?: () => void; onSettings?: () => void; /** Where the home chat is chosen, when it has a page of its own. */ onHome?: (() => void) | undefined }) {
+/** Asks the agent again after a lost answer: once it shows that the change went through, its question is over. */
+async function checked(change: ChangeT, onClose: () => void): Promise<boolean> {
+  const settled = await change.readBack();
+  if (settled) onClose();
+  return settled;
+}
+
+/** The question before a group is let in, with its own send: from the list, and from the assistant that adds a group. */
+export function ApproveGroup({ bot, channel, chat, change, onClose }: { bot?: BotView | undefined; channel: Channel; chat: ChatRow; change: ChangeT; onClose: () => void }) {
   const t = useStrings(strings);
   const o = useStrings(openWords);
+  const w = useStrings(groupWords);
+  const [sent, setSent] = useState(false);
+  // For a Bot with a Feed the approval is its yes too: approved without one it would still answer nobody there. What the person read
+  // decides: a Feed that turns up while the question is open changes neither the words nor what is sent.
+  const [feedBot] = useState(() => (bot && keptOut(chat, bot.closed) ? bot : undefined));
+  const warning = useFeedWarning(feedBot, APP_NAME[channel.kind]);
+  return (
+    <ConfirmDialog sign="shield"
+      overlayId="bots-chats-approve"
+      isOpen
+      onOpenChange={(x) => !x && onClose()}
+      title={t('chan.chat.approveTitle', { name: chatName(chat, t) })}
+      body={feedBot ? <>{warning} {w('ask.later')}</> : t('chan.chat.approveBody')}
+      consequences={[o('warn')]}
+      confirmLabel={feedBot ? w('ask.approve') : t('chan.chat.approveGo')}
+      busy={change.running}
+      outcome={sent ? dialogOutcome(change) : undefined}
+      onCheck={() => checked(change, onClose)}
+      onConfirm={() => {
+        setSent(true);
+        void change.run({ channelId: channel.id, action: 'chatApprove', target: chat.id, acknowledgeGroup: true, ...(feedBot ? { feedAnswer: 'yes' as const } : {}) }).then((r) => { if (r.outcome === 'done') onClose(); });
+      }}
+    >
+      <GroupWho channel={channel} shut={bot?.shut} />
+    </ConfirmDialog>
+  );
+}
+
+/** Whether a Bot with a Feed may answer in a group its owner approved before: which group, which app, and what others could read. */
+export function FeedAsk({ bot, channel, chat, change, onClose }: { bot: BotView; channel: Channel; chat: ChatRow; change: ChangeT; onClose: () => void }) {
+  const t = useStrings(strings);
+  const w = useStrings(groupWords);
+  const [sent, setSent] = useState(false);
+  const warning = useFeedWarning(bot, APP_NAME[channel.kind]);
+  const answer = (feedAnswer: 'yes' | 'no') => {
+    setSent(true);
+    void change.run({ channelId: channel.id, action: 'chatFeed', target: chat.id, feedAnswer }).then((r) => { if (r.outcome === 'done') onClose(); });
+  };
+  // All three answers stand in the foot, in one row (hence `lg`). After a no, only a yes is left to give.
+  const open = chat.feedAnswer !== 'no';
+  return (
+    <Dialog sign="shield"
+      role="alertdialog"
+      centered
+      size="lg"
+      overlayId="bots-chats-feed"
+      isOpen
+      onOpenChange={(x) => !x && onClose()}
+      title={w('ask.title', { bot: bot.name || bot.id, group: chatName(chat, t) })}
+      body={<>{warning} {w('ask.later')}</>}
+      {...(open ? { cancelLabel: w('ask.wait'), footer: <Button variant="secondary" literal chip={false} isDisabled={change.running || change.outcome === 'pending'} onPress={() => answer('no')}>{w('ask.no')}</Button> } : {})}
+      primaryLabel={w('ask.yes')}
+      busy={change.running}
+      outcome={sent ? dialogOutcome(change) : undefined}
+      onCheck={() => checked(change, onClose)}
+      onPrimary={() => answer('yes')}
+    />
+  );
+}
+
+/** What a browser's page of its own adds to the list: the button that adds a group, and each group's repair beside it. */
+export interface ChatsPage {
+  /** What just happened, said once: it stands under the page's title. */
+  news?: ReactNode;
+  add: ActionSpec;
+  onReads: () => void;
+}
+
+/** `draft` is the draft of the open chat's settings, kept by the drawer so its guard counts it. */
+export function ChatsSection({ bot, channel, change, draft, onDraft, onSetup, onSettings, onHome = onSettings, page }: { /** Whose app it is: it may be closed in groups (GroupClosed). */ bot?: BotView | undefined; channel: Channel; change: ChangeT; draft: SettingsDraft; onDraft: (d: SettingsDraft) => void; onSetup?: () => void; onSettings?: () => void; /** Where the home chat is chosen, when it has a page of its own. */ onHome?: (() => void) | undefined; page?: ChatsPage | undefined }) {
+  const t = useStrings(strings);
   const [win, showChat, hideChat] = useDrawerParam('win');
   const [captured, setCaptured] = useState<{ address: string; dialog: NonNullable<Dlg> } | null>(null);
-  const dlg = captured && captured.address === win ? captured.dialog : null;
+  // An address (a link, a reload) can open the app's window and a question over it in one draw. The window would then count as the upper
+  // one: nothing in the question could be pressed. So the question comes one draw later.
+  const [windowUp, setWindowUp] = useState(false);
+  useEffect(() => setWindowUp(true), []);
+  const dlg = windowUp && captured && captured.address === win ? captured.dialog : null;
   if (captured && captured.address !== win) setCaptured(null);
   if (!captured && win?.startsWith('bot-chat-')) {
-    for (const kind of ['approve', 'forget', 'settings'] as const) {
+    for (const kind of ['approve', 'feed', 'forget', 'settings'] as const) {
       const chat = channel.chatRows.find((c) => win === `bot-chat-${kind}:${c.id}`);
       if (!chat || (kind === 'approve' && (chat.kind !== 'group' || chat.state === 'approved'))) continue;
+      if (kind === 'feed' && (chat.kind !== 'group' || !keptOut(chat, bot?.closed))) continue;
       setCaptured({ address: win, dialog: kind === 'settings' ? { kind, id: chat.id } : { kind, chat } });
     }
   }
@@ -175,10 +268,11 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
   useEffect(() => {
     if (settingsGone) hideChat();
   }, [settingsGone, hideChat]);
-  // Approve and Forget are bound to their chat: once no send is running, a refresh that takes the chat away (or, for
-  // Approve, shows it approved already) closes the dialog, so Confirm never sends for a chat that is gone or settled.
-  const askChat = dlg?.kind === 'approve' || dlg?.kind === 'forget' ? channel.chatRows.find((c) => c.id === dlg.chat.id) : undefined;
-  const askGone = (dlg?.kind === 'approve' || dlg?.kind === 'forget') && (askChat === undefined || (dlg.kind === 'approve' && askChat.state === 'approved'));
+  // Approve, the Feed's question and Forget are bound to their chat: once no send is running, a refresh that takes the chat away (or
+  // shows it approved, or answered with a yes, already) closes the dialog, so Confirm never sends for a chat that is gone or settled.
+  const asked = dlg !== null && dlg.kind !== 'settings' ? dlg : null;
+  const askChat = asked ? channel.chatRows.find((c) => c.id === asked.chat.id) : undefined;
+  const askGone = asked !== null && (askChat === undefined || (asked.kind === 'approve' && askChat.state === 'approved') || (asked.kind === 'feed' && !keptOut(askChat, bot?.closed)));
   useEffect(() => {
     if (askGone && !change.running) hideChat();
   }, [askGone, change.running, hideChat]);
@@ -191,8 +285,23 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
 
   // Groups that ask to be approved come first: they are what the person came for.
   const rows = useMemo(() => [...channel.chatRows].sort((a, b) => Number(b.state === 'requested') - Number(a.state === 'requested')), [channel.chatRows]);
-  const columns = useMemo(
-    () => [
+  const g = useStrings(guideWords);
+  const w = useStrings(groupWords);
+  const closed = bot?.closed;
+  const shut = bot?.shut;
+  // Once every group has its yes or its no, nothing waits for the person: the band would only repeat what they decided.
+  const groups = channel.chatRows.filter((c) => c.kind === 'group');
+  const band = closed !== undefined && (groups.length === 0 || groups.some((c) => c.feedAnswer === undefined));
+  const paged = page !== undefined;
+  const columns = useMemo(() => {
+    // The owner's own chat is "You" here, as the settings say "me".
+    const rowName = (c: ChatRow): string => (!isOwnChat(channel, c) ? chatName(c, t) : c.title ? t('chan.chat.you', { name: c.title }) : t('chan.chat.youOnly'));
+    // A group says whether the Bot answers there: "Approved" alone does not.
+    const stateOf = (c: ChatRow) => (c.kind === 'group' ? <GroupStatusPill channel={channel} chat={c} closed={closed} shut={shut} /> : <ChatState state={c.state} />);
+    // While a group waits for the yes a Feed asks for, that is the one thing its row says: what the Bot reads there changes nothing yet.
+    const asks = (c: ChatRow) => <RequestedLine channel={channel} kind={c.kind} state={c.state} out={c.kind === 'group' && keptOut(c, closed)} shut={shut} />;
+    const reads = (c: ChatRow) => (keptOut(c, closed) ? null : <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} />);
+    return [
       colC.accessor((c) => chatName(c, t), {
         id: 'chat',
         enableSorting: false,
@@ -206,32 +315,33 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
           return (
             <div className={l.doorRow}>
               <div className={l.doorHead}>
-                <span className={l.name}>{chatName(c, t)}</span>
+                <span className={l.name}>{rowName(c)}</span>
                 {FACTS_IN_CELL && home !== null && <Tag>{t('chan.chat.home')}</Tag>}
-                {FACTS_IN_CELL && <ChatState state={c.state} />}
+                {FACTS_IN_CELL && stateOf(c)}
               </div>
               {FACTS_IN_CELL && (
                 <>
                   <RowNote>{t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm')}</RowNote>
                   {home === 'auto' && <RowNote>{t('chan.chat.homeAuto')}</RowNote>}
-                  <RequestedLine channel={channel} kind={c.kind} state={c.state} />
-                  <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} />
+                  {/* On a page of its own the state says both already, with the repair beside it. */}
+                  {!paged && asks(c)}
+                  {!paged && reads(c)}
                 </>
               )}
             </div>
           );
         },
       }),
-      ...rowFactFields<ChatRow>([{ id: 'state', cell: (c) => <ChatState state={c.state} /> }]),
+      ...rowFactFields<ChatRow>([{ id: 'state', cell: stateOf }]),
       ...homeListFields((c) => homeOfRow(channel, c), { set: t('chan.chat.home'), auto: t('chan.chat.homeAutoField'), label: t('chan.chat.home') }),
       ...rowFactFields<ChatRow>([
         { id: 'kind', cell: (c) => t(c.kind === 'group' ? 'chan.chat.group' : 'chan.chat.dm') },
-        { id: 'asks', cell: (c) => <RequestedLine channel={channel} kind={c.kind} state={c.state} /> },
-        { id: 'reads', cell: (c) => <ReadLine channel={channel} kind={c.kind} canRead={c.canRead} /> },
+        { id: 'asks', cell: asks },
+        // Not below a state that says the same.
+        { id: 'reads', cell: (c) => (c.kind === 'group' && chatStatus(channel, c, closed).code === 'commandsOnly' ? null : reads(c)) },
       ]),
-    ],
-    [t, channel],
-  );
+    ];
+  }, [t, channel, closed, shut, paged]);
   // A menu item turned off says why (the menu's rule): a change still running, or one whose answer was lost.
   const busyWhy = change.running ? { disabledReason: t('model.wait') } : busy ? { disabledReason: t('chan.pause.maybeBody') } : {};
   const entries = (c: ChatRow): RowActionEntry[] => {
@@ -240,33 +350,58 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
       c.state === 'approved'
         ? { id: 'mute', label: t('chan.chat.mute'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'chatMute', target: c.id }) }
         : { id: 'approve', label: t('chan.chat.approve'), opens: c.kind === 'group', isDisabled: busy, ...busyWhy, onAction: () => approve(c) };
+    const out = c.kind === 'group' && keptOut(c, closed);
+    const noHome = out && c.state === 'approved' ? w('home.yes') : homeChatOptions([c]).length === 0 ? t('chan.chat.homeNeedsApproval') : undefined;
     const home: RowActionEntry =
       channel.homeChat === c.id
         ? { id: 'home', label: t('chan.chat.clearHome'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'homeClear' }) }
-        : { id: 'home', label: t('chan.chat.makeHome'), isDisabled: busy || homeChatOptions([c]).length === 0, ...(homeChatOptions([c]).length === 0 ? { disabledReason: t('chan.chat.homeNeedsApproval') } : busyWhy), onAction: () => void run({ action: 'homeSet', target: c.id }) };
+        : { id: 'home', label: t('chan.chat.makeHome'), isDisabled: busy || noHome !== undefined, ...(noHome ? { disabledReason: noHome } : busyWhy), onAction: () => void run({ action: 'homeSet', target: c.id }) };
     const forget: RowActionEntry = { id: 'forget', label: t('chan.chat.forget'), icon: 'trash', tone: 'danger', opens: true, isDisabled: busy, ...busyWhy, onAction: () => { setLast(''); setDlg({ kind: 'forget', chat: c }); } };
+    // Whether a Bot with a Feed may answer here: asked beside the state until it is answered. A yes is taken back with one press in
+    // the same place; a no is changed from the menu. Under open group access the Bot answers in a group nobody approved, too.
+    const mayAnswer = c.state === 'approved' || c.feedAnswer !== undefined || groupMode(channel) === 'open';
+    const openFeed = () => { setLast(''); setDlg({ kind: 'feed', chat: c }); };
+    // Out of every Feed a yes changes nothing now, but it would count again in the next one: it can be taken back from the menu.
+    const feed: RowActionEntry[] = c.kind !== 'group' || !mayAnswer ? []
+      : !closed ? (c.feedAnswer === 'yes' ? [{ id: 'feed', label: w('ask.back'), isDisabled: busy, ...busyWhy, onAction: () => void run({ action: 'chatFeed', target: c.id, feedAnswer: 'no' }) }] : [])
+      : c.feedAnswer === 'yes' ? [{ id: 'feed', label: w('ask.stop'), inline: true, isDisabled: busy, onAction: () => void run({ action: 'chatFeed', target: c.id, feedAnswer: 'no' }) }]
+        : c.feedAnswer === 'no' ? [{ id: 'feed', label: w('ask.allow'), opens: true, isDisabled: busy, ...busyWhy, onAction: openFeed }]
+          : [{ id: 'feed', label: w('ask.decide'), opens: true, inline: true, isDisabled: busy, onAction: openFeed }];
+    // What keeps a group from being answered or read is put right from its own row, beside the state that says so. A Feed's ways out
+    // stand once, over the list; an approval has its own button below.
+    const fix = page && c.kind === 'group' ? chatStatus(channel, c, closed).fix : undefined;
+    const mend: RowActionEntry[] = fix === 'reads' && page ? [{ id: 'fix', label: g('fix.reads'), inline: true, onAction: page.onReads }]
+      : fix === 'settings' && onSettings ? [{ id: 'fix', label: t('flow.group.settings'), inline: true, onAction: onSettings }] : [];
+    // A row shows its first inline action only, the others are in its menu. The Feed's question and taking its yes back come first, but
+    // approving comes before them where the Bot answers in no group without it.
     // Approve stays inline while a chat asks to join; all other actions live inside the frameless ⋯ menu.
     if (c.state === 'requested') {
       const { disabledReason: _inMenuOnly, ...approveInline } = toggle as Exclude<RowActionEntry, '-'>;
-      return [{ ...approveInline, inline: true }, settings, home, '-', forget];
+      const join: RowActionEntry = { ...approveInline, inline: true };
+      return [...(groupMode(channel) === 'open' ? [...feed, join] : [join, ...feed]), settings, home, '-', forget];
     }
-    return [settings, toggle, home, '-', forget];
+    return [...feed, ...mend, settings, toggle, home, '-', forget];
   };
 
   // The home-chat notice, the last error and the Telegram privacy warning each decide for themselves; all that apply show.
-  const hasHomeNotice = homeLack(channel) !== null && !ownerless(channel);
+  const hasHomeNotice = homeKeptOut(channel) || (homeLack(channel) !== null && !ownerless(channel));
+  // A page of its own says the privacy at the group it concerns, not here once more.
+  const privacyBand = !page && privacyOn(channel);
   const chatsNotice =
-    hasHomeNotice || lostSend(channel) !== null || privacyOn(channel) ? (
-      <>
+    page?.news || band || hasHomeNotice || lostSend(channel) !== null || privacyBand ? (
+      <UnderHead on={hostEnv().browserPage === true}><Stack gap={3}>
+        {page?.news}
+        {bot && band && <GroupClosed bot={bot} />}
         <LostBand channel={channel} />
         <HomeBand channel={channel} busy={busy} onMake={(id) => void run({ action: 'homeSet', target: id })} onUnmute={(id) => void run({ action: 'chatApprove', target: id })} onSettings={onHome} />
-        <PrivacyBand channel={channel} steps={false} onSteps={onSetup} />
-      </>
+        {privacyBand && <PrivacyBand channel={channel} steps={false} onSteps={onSetup} quiet={band} />}
+      </Stack></UnderHead>
     ) : undefined;
 
   return (
     <Stack gap={4}>
-      <AnatomySection id="bot-chats" title={t('chan.rail.chats')} description={t('chan.chatsHelp')} notices={chatsNotice} state={{ kind: 'ready' }} flush={rows.length > 0}>
+      <AnatomySection id="bot-chats" title={t('chan.rail.chats')} description={t('chan.chatsHelp')} {...(page ? { actions: { primary: page.add } } : {})} state={{ kind: 'ready' }} flush={rows.length > 0}>
+        {chatsNotice}
         <UnderHead on={hostEnv().browserPage === true}><DataTable
           bare
           fill={false}
@@ -288,7 +423,8 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
           empty={<EmptyState size="sm" icon="mail" title={t('chan.chats.empty')} />}
         /></UnderHead>
       </AnatomySection>
-      <GroupHowTo channel={channel} onSettings={onSettings} />
+      {groups.some((c) => !keptOut(c, closed)) && <GroupWho channel={channel} shut={shut} />}
+      {!page && <GroupHowTo channel={channel} feed={closed ? 'asks' : shut ? 'shut' : undefined} onSettings={onSettings} />}
 
       <LeaveGuard active={!!settingsChat && draftDirty(draft)} saving={change.running} params={['win']} />
       {settingsChat && (
@@ -323,21 +459,8 @@ export function ChatsSection({ channel, change, draft, onDraft, onSetup, onSetti
         onOpenChange={setAsking}
         onDiscard={leaveSettings}
       />
-      {dlg?.kind === 'approve' && (
-        <ConfirmDialog sign="shield"
-          overlayId="bots-chats-approve"
-          isOpen
-          onOpenChange={(o) => !o && hideChat()}
-          title={t('chan.chat.approveTitle', { name: nameOf(dlg.chat) })}
-          body={t('chan.chat.approveBody')}
-          consequences={[o('warn')]}
-          confirmLabel={t('chan.chat.approveGo')}
-          busy={change.running}
-          outcome={own('chatApprove', dlg.chat.id)}
-          onCheck={() => change.readBack()}
-          onConfirm={() => void run({ action: 'chatApprove', target: dlg.chat.id, acknowledgeGroup: true }).then(done)}
-        />
-      )}
+      {dlg?.kind === 'approve' && <ApproveGroup key={dlg.chat.id} bot={bot} channel={channel} chat={dlg.chat} change={change} onClose={hideChat} />}
+      {dlg?.kind === 'feed' && bot && <FeedAsk key={dlg.chat.id} bot={bot} channel={channel} chat={dlg.chat} change={change} onClose={hideChat} />}
       {dlg?.kind === 'forget' && (
         <ConfirmDialog sign="chat"
           overlayId="bots-chats-forget"

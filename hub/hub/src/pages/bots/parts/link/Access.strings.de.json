@@ -8,7 +8,7 @@
   "chat.stops": "Programme mit diesem Schlüssel können nicht mehr die ganze Unterhaltung lesen, keine Arbeit starten oder stoppen, keine Fragen des Bots beantworten und keine Freigaben ablehnen. Das kann eine Minute dauern. Bereits begonnene Arbeit läuft weiter, und schon gesendete Nachrichten werden noch bearbeitet.",
   "chat.agentOld": "Der Agent dieses Computers braucht ein Update, bevor ein Schlüssel auf Chatten beschränkt werden kann. Bis dahin wird der Schlüssel abgewiesen.",
   "chat.made": "Dieser Schlüssel kann nur chatten. Das kannst du unter „Bearbeiten“ ändern.",
-  "opens": "Voller Zugriff: Wer diesen Schlüssel hat, kann deinen Computer so benutzen wie du, auch deine Dateien und deine Anmeldung.",
+  "opens": "Voller Zugriff: Wer diesen Schlüssel hat, kann deinen Computer so benutzen wie du, auch deine Dateien und deine Anmeldung. Alle mit einem Schlüssel teilen sich mit dir eine einzige Unterhaltung mit diesem Bot: Jeder kann lesen, was die anderen schreiben.",
   "full": "Voller Zugriff",
   "full.line": "Liest die ganze Unterhaltung, auch deine Nachrichten, und sieht deine Aufgaben. Kann den Bot Befehle ausführen und Dateien auf deinem Computer ändern lassen, oft ohne dich zu fragen.",
   "full.work": "Kann den Bot Arbeit starten und stoppen lassen und seine Fragen beantworten.",

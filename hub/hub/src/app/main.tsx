@@ -32,6 +32,7 @@ import { discoverPages, visiblePages } from './pages';
 import { registerPageResolver } from './page-resolver';
 import { preloadFirstPage } from './pageChunks';
 import { buildRouter } from './router';
+import { textsFirst } from './textsFirst';
 import { askEngineReady } from '../ask';
 import { adoptViewParam } from '../shell/hubUrl';
 import { LockRoot } from '../shell/LockRoot';
@@ -59,6 +60,9 @@ declare global {
     HubBootGate?: { reveal: () => void };
   }
 }
+
+// First of all, in Safari only: the pages' texts, before any page is asked for (app/textsFirst.ts).
+await textsFirst();
 
 // Before anything renders: React Aria's run-time <style> elements become CSP-safe sheets.
 if (!__HUB_FIXTURES__) adoptInjectedStyles();

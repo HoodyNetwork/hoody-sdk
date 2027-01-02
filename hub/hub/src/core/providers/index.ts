@@ -12,6 +12,8 @@ export { call, providersApi } from './call';
 export * from './keySave';
 export * from './flows-key';
 export * from './flows-oauth';
+// What xAI refuses on a Grok sign-in, as one code each.
+export * from './grok';
 export { browserEnv } from './env';
 // The model choice contract: evidence reads, readiness, and the judgement at submit.
 export * from './read';

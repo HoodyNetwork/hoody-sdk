@@ -17,6 +17,8 @@
   "move.unsaved": "Primero guarda o descarta tus cambios.",
   "move.action": "Renombrar",
   "move.left": "Siguen en el lugar anterior: {{files}}",
+  "move.nowAt": "Este script ahora está en {{route}}.",
+  "move.asked": "Tu pregunta al agente sigue esperando aquí. Lee la respuesta antes de abrir el script en su nuevo lugar.",
   "title": "Scripts",
   "nav": "Scripts",
   "cmd.open": "Abrir Scripts",

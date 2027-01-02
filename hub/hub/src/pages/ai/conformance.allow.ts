@@ -121,7 +121,6 @@ export const allow: PageAllow = {
     'parts/CloseDialog.tsx overlay:ai-chat-close': 2,
     'parts/Connect.tsx overlay:ai-connect-drawer': 5, // Scoped to this overlay by its literal overlayId.
     'parts/DeleteDialog.tsx overlay:ai-chat-delete': 1,
-    'parts/GptStep.tsx': 1,
     'parts/Pane.tsx': 7, // All computers with no row names each computer's gap above the empty state (GroupNotes notes, a list built by flatMap the rule cannot read)
     'parts/PlanEnded.tsx': 1, // the one part per failure (Ended) gets every prop in one spread, which the rule cannot read
     'parts/raw.tsx': 1, // the raw view's one explain gap
@@ -237,7 +236,6 @@ export const allow: PageAllow = {
     'parts/Connect.tsx': 2,
     'parts/Default.tsx': 2,
     'parts/EndpointStep.tsx overlay:ai-endpoint-edit-drawer': 2, // Scoped to this overlay by its literal overlayId.
-    'parts/GptStep.tsx': 1,
     'parts/Spending.tsx': 1,
     'parts/Summary.tsx': 1,
     'tab.tsx': 1,

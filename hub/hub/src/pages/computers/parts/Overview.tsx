@@ -45,7 +45,7 @@ import {
 import { ServerHover } from '@kit/thing';
 import { COMPUTER_STATE_TONE, useComputerLight } from '@kit/data/ComputerRow.pure';
 import { placeLine } from '@kit/pure';
-import { type VersionFact, computerColor, computerSel, computerShownState, hostEnv, imageWords, serverFragment } from '@core';
+import { type VersionFact, computerColor, computerSel, computerShownState, hostEnv, imageWords, listingRules, serverFragment } from '@core';
 import type { ReactNode } from 'react';
 import { Areas, Reading, Readings } from '@kit/look';
 import { subjectOf, targetOf, useAccessLock, useCpuReread, useShownRealm, useUsage } from '../data';
@@ -91,6 +91,7 @@ import { useServerOf } from './useServerOf';
 import { IdRow, Mono } from './PartBits';
 import { End, Keep, TabColumn, TabCols } from './TabA';
 import { FactRow, FactRows } from './TabRows';
+import { useZoneShown } from './ZoneShown';
 import s from './parts.module.css';
 import { Part } from './wall/Part';
 import { Stage } from './wall/Stage';
@@ -142,6 +143,7 @@ export function Overview({
   const go = useGo();
   const out = useOut();
   const web = hostEnv().browserPage === true;
+  const zone = useZoneShown(c, !web);
   const shownRealm = useShownRealm();
   const b = bucket(c.status);
   const running = b === 'running';
@@ -344,7 +346,7 @@ export function Overview({
   const serverId = c.server_id ?? c.server?.id;
   const kind = serverKindOf(c);
   const sv = c.server;
-  const placeWords = [serverFragment(sv?.city), serverFragment(sv?.country_name)]
+  const placeWords = [serverFragment(listingRules.cityHere(sv?.city, sv?.country)), serverFragment(listingRules.landHere(sv?.country_name, sv?.country))]
     .filter((x): x is string => typeof x === 'string' && x !== '')
     .filter((x, i, a) => a.indexOf(x) === i && !server.split(' · ').includes(x))
     .join(', ');
@@ -426,6 +428,7 @@ export function Overview({
   const details: Fact[] = [
     { label: t('fact.computer'), id: c.id },
     { label: t('fact.image'), value: <ImageFact image={c.computer_image} /> },
+    ...(zone ? [zone] : []),
     ...(created ? [{ label: t('fact.created'), value: <When at={created} text={formatDateTime(created)} /> }] : []),
     ...(comment ? [{ label: t('ov.note'), value: comment, wide: true }] : []),
   ];

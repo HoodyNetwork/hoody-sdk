@@ -125,7 +125,7 @@ function ToastItem({ toast, queue, timed, hint }: { toast: Queued; queue: QueueL
         <Box dir="row" gap={1}>
           <Text colour={TONE[tone]} bold>{MARK[tone]}</Text>
           <Text bold grow={1}>{c.title}</Text>
-          <Pressable shrink={0} onPress={() => queue.close(toast.key)}>
+          <Pressable shrink={0} onPress={() => { c.onDismiss?.(); queue.close(toast.key); }}>
             {({ focused }) => <Text colour="muted" {...focusInk(focused)}>× {t('toast.dismiss')}</Text>}
           </Pressable>
         </Box>

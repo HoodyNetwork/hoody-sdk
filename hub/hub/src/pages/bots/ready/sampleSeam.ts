@@ -81,6 +81,16 @@ export function installSampleSaves(fn: (botKey: string, patch: Readonly<Record<s
 /** A settings save a sample Bot has taken (data.ts useChange, only while fixtures are on). */
 export const sampleSaves = (botKey: string, patch: Readonly<Record<string, unknown>>): void => saves?.(botKey, patch);
 
+let letsIn: ((chatId: string, feedAnswer?: 'yes' | 'no') => void) | null = null;
+
+/** Called by fixtures.ts only: how the sample goes on once a group was let in, or its Feed's question answered. */
+export function installSampleLetsIn(fn: (chatId: string, feedAnswer?: 'yes' | 'no') => void): void {
+  letsIn = fn;
+}
+
+/** A group of a sample chat app that was let in or answered for (data.ts useChange, only while fixtures are on). */
+export const sampleLetsIn = (chatId: string, feedAnswer?: 'yes' | 'no'): void => letsIn?.(chatId, feedAnswer);
+
 /** What a Create sent, as far as the sample shows it afterwards. `model`: its spec, a plan's too. */
 export interface SampleOrder {
   readonly id: string;

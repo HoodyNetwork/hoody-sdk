@@ -2,7 +2,7 @@
 // since the computer started and is never shown in its place. Its upgrade link waits for a CPU that stayed high: the
 // Overview reads a high one again by itself, twice at most.
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { answers, computerLifecycleRoute, containersRoute, queryClient, reply, resetRestarts, versionRoute } from '@core';
+import { answers, computerLifecycleRoute, containersRoute, queryClient, reply, resetRestarts, restartView, versionRoute } from '@core';
 import { interpolate } from '@kit';
 import { act, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { forgetCpuReads } from './data';
@@ -149,22 +149,24 @@ describe('a high CPU is read again by the Overview itself', () => {
     let sentAt: number | undefined;
     let readBefore: number | undefined;
     let checkedAt: number | undefined;
-    let asked = 0;
-    let askedThen: number | undefined;
+    let id = '';
+    const notSeenDown = (): boolean => { const v = restartView(id); return v.at === 'working' && v.doing === 'restarting'; };
+    let downThen: boolean | undefined;
     try {
       const r = await renderPage(page, { path: '/computers?sel=atlas.00a1', rules: [
         reply(routes.stats, () => {
           if (sentAt === undefined) readBefore = Date.now();
-          else if (checkedAt === undefined) { checkedAt = Date.now(); askedThen = asked; }
+          else if (checkedAt === undefined) { checkedAt = Date.now(); downThen = notSeenDown(); }
           return answers.ok({ data: {
             cpu: { usage_percent: 2, current_usage_percent: 91 },
             started_at: '2024-12-24T22:20:00Z', started_at_exact: true,
             hoody_programs: { running_version: sentAt === undefined ? '20261224-101112' : newest, available_version: newest, update_ready: sentAt === undefined },
           } });
         }),
-        reply(computerLifecycleRoute, () => { sentAt = Date.now(); return answers.ok({ data: {} }); }),
-        // Its agent is down for two asks: only then is the restart proven, and the page says since when it is up to date.
-        reply(versionRoute, () => (asked++ < 2 ? answers.pending5xx() : answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [] })), { when: () => sentAt !== undefined }),
+        reply(computerLifecycleRoute, (sent) => { sentAt = Date.now(); id = sent.path.split('/').at(-2)!; return answers.ok({ data: {} }); }),
+        // Its agent is down until the restart has seen that itself (two asks of its own): only then is it proven, and the page says
+        // since when it is up to date. Never a count of asks: other parts of the page ask for the version too.
+        reply(versionRoute, () => (notSeenDown() ? answers.pending5xx() : answers.ok({ api_version: '1', supported: ['1'], available: ['1'], pinned_realm: null, capabilities: [] })), { when: () => sentAt !== undefined }),
       ] });
       const section = await openUsage();
       await waitFor(() => expect(cpuMeter(section, '91')).toBeInTheDocument());
@@ -176,9 +178,9 @@ describe('a high CPU is read again by the Overview itself', () => {
       // Since when it is up to date stands in Settings.
       await act(async () => { await r.router.navigate({ to: page.path as never, search: { sel: 'atlas.00a1', tab: 'settings' } as never }); });
       expect(await screen.findByText(/^Up to date since /, undefined, { timeout: 25_000 })).toBeVisible();
-      // Neither the scheduled sample (10 s after the last read before the press) nor the read once the agent is back (its third answer).
+      // Neither the scheduled sample (10 s after the last read before the press) nor the read once the agent is back (it was not even seen down).
       expect(checkedAt! - readBefore!).toBeLessThan(CPU_REREAD_MS);
-      expect(askedThen).toBeLessThan(3);
+      expect(downThen).toBe(true);
     } finally {
       act(() => resetRestarts());
     }

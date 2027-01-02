@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { monorepoLayout, monorepoRoot, resolveSibling } from '@core/test/monorepo';
 import { ENVELOPE } from './crypto';
 
-const SDK_SHA256 = 'e680f56240392c742531de6b33c718eeb31eee217964f0566e8f369320e90390';
+const SDK_SHA256 = '860d4edc0f386993b2ea1a31f9c412119a3b08c4eeb822de5b6acd21d21f3389';
 
 function findSdk(): string | null {
   const dir = dirname(fileURLToPath(import.meta.url));

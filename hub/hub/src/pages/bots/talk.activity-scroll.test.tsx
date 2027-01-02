@@ -13,6 +13,7 @@ import type { LogPage, LogRow } from './data';
 import page from './page';
 import { ActivityLog } from './parts/ActivityTab';
 import { focusGate } from './parts/GateCard';
+import { endShown } from '@kit/endShown';
 import { newestSaid, useDecided, useGateSent } from './parts/gate-sent';
 import { renderHook } from '@testing-library/react';
 import S from './strings.en.json';
@@ -89,6 +90,21 @@ describe('the log in one scroll', () => {
   it('opens at the end of the scroll it lives in', () => {
     render(<InScroller {...logProps} onLoadOlder={() => undefined} page={pageOf(1, 20)} />);
     expect(sc().scrollTop).toBe(sc().scrollHeight - 400);
+  });
+
+  it('what is new in it counts as seen only at its end, and not under a drawer', () => {
+    const fileBot = { key: 'c1~global~ada', uid: 'u1', editable: false, folder: '' };
+    const shown = () => endShown('bot|c1~global~ada');
+    const r = render(<InScroller {...logProps} fileBot={fileBot} loading onLoadOlder={() => undefined} page={undefined} />);
+    expect(shown()).toBe(false);
+    r.rerender(<InScroller {...logProps} fileBot={fileBot} onLoadOlder={() => undefined} reading page={pageOf(1, 20)} />);
+    sc().scrollTop = sc().scrollHeight - 400;
+    expect(shown()).toBe(true);
+    sc().scrollTop = 100;
+    expect(shown()).toBe(false);
+    sc().scrollTop = sc().scrollHeight - 400;
+    r.container.setAttribute('aria-hidden', 'true');
+    expect(shown()).toBe(false);
   });
 
   it('at the end, a new row is followed', () => {

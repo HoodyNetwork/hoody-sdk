@@ -369,6 +369,8 @@
   "hint.dismiss": "Bu ipucunu kapat",
   "alert.botTitle": "Bir Bot sizi bekliyor",
   "alert.botBody": "Yanıtlamak için Bot'lar sayfasını açın.",
+  "alert.newTitle": "Bot'larınızdan yeni mesaj",
+  "alert.newBody": "Okumak için Bot'lar sayfasını açın.",
   "alert.body": "Okumak için Hub'ı açın.",
   "alert.many": "{{n}} yeni bildirim",
   "alert.manyMore": "{{n}}+ yeni bildirim",

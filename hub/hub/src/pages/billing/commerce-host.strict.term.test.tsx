@@ -17,7 +17,7 @@ test('locks and the resume marker work in a billing mount, with no trap', async 
   let held = false;
   expect(await C.withPendingLock(() => { held = C.pendingLockHeld(); return 7; })).toBe(7);
   expect(held).toBe(true);
-  C.writeResumeMarker('stock', 'abc', '30');
+  C.writeResumeMarker('u1', 'stock', 'abc', '30');
   expect(C.readResumeMarker()?.id).toBe('abc');
   C.clearResumeMarker();
   expect(C.readResumeMarker()).toBeNull();

@@ -36,6 +36,8 @@ export interface BandProps {
   children?: ReactNode;
   /** One or two actions: TextButtons, or a small Button for the one that resolves it. */
   actions?: ReactNode;
+  /** The actions always stand under the sentence, at its text edge: for a whole sentence that two buttons would squeeze. */
+  actsBelow?: boolean;
   /** Only for bands that are safe to hide (never for a recover or an unknown outcome). */
   onDismiss?: () => void;
   /** The rejection behind a warn/danger band (core): a Details button shows its facts with "Copy details for
@@ -142,7 +144,7 @@ export function Band(props: BandProps) {
     : <ShutOutBand computer={shut} {...(size ? { size } : {})} {...(flush ? { flush } : {})} {...(over ? { over } : {})} {...(onDismiss ? { onDismiss } : {})} {...(closeLabel ? { closeLabel } : {})} {...(live ? { live } : {})} {...(className ? { className } : {})} />;
 }
 
-function PlainBand({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, onDismiss, error, errorWords, pendingActions, flush, attach, over, held = false, live = 'auto', lead, end, closeLabel, className }: BandProps) {
+function PlainBand({ tone: given = 'neutral', size: givenSize = 'page', icon, children, actions: givenActions, actsBelow, onDismiss, error, errorWords, pendingActions, flush, attach, over, held = false, live = 'auto', lead, end, closeLabel, className }: BandProps) {
   const t = useStrings(kitStrings);
   const id = useId();
   const size = attach ? 'table' : givenSize;
@@ -165,7 +167,7 @@ function PlainBand({ tone: given = 'neutral', size: givenSize = 'page', icon, ch
   const band = (
     <div
       id={attach ? id : undefined}
-      className={cx(s.band, s[tone], s[size], flush && s.flush, attach && s.attach, over && !attach && s.over, led && s.withLead, attach ? undefined : className)}
+      className={cx(s.band, s[tone], s[size], flush && s.flush, attach && s.attach, over && !attach && s.over, led && s.withLead, actsBelow && s.actsBelow, attach ? undefined : className)}
       data-acts=""
       data-band-flush={flush ? '' : undefined}
       data-band-over={over && !attach ? '' : undefined}

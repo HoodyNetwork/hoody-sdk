@@ -172,7 +172,7 @@ function Tree({ c, path, top, topName, hrefOf, onMove, drop, menu }: TreeProps):
   return (
     <div className={s.scroll} {...drag.frameProps}>
       {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- its rows have the focus, one of them the Tab stop */}
-      <ul ref={list} role="tree" aria-label={t('title')} className={s.rows} onKeyDown={onKeyDown} onFocus={() => { inside.current = true; }} onBlur={() => { inside.current = false; }}>
+      <ul ref={list} role="tree" aria-label={t('title')} className={s.rows} data-bar-in="sm" onKeyDown={onKeyDown} onFocus={() => { inside.current = true; }} onBlur={() => { inside.current = false; }}>
         {rows.map((r) => (r.kind === 'folder' ? (
           <li
             key={r.path} role="treeitem" className={s.row} style={{ '--level': r.level - 1 } as CSSProperties} title={r.name}

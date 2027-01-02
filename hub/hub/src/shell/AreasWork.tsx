@@ -14,6 +14,7 @@ import { Group, Row, useMenu, useOpenHere } from './AreasRow';
 import { ChatsMenuSlot } from './ChatsMenuSlot';
 import { useShellData } from './context';
 import { botHref, useBotsRead, useMenuBots } from './menuWork';
+import { newsLine, useNewBots } from './news';
 import { usePageLink } from './pageLinks';
 import { useShellPrefs } from './prefs';
 import own from './areasThings.strings.en.json';
@@ -25,7 +26,7 @@ const AI = '/ai';
 export type MenuBot = ReturnType<typeof useMenuBots>[number];
 
 /** One Bot. Its places (Messages, Tasks, Files ...) stand in a row on top of its page, so its row is marked on all of them. */
-export function BotRow({ bot }: { bot: MenuBot }) {
+export function BotRow({ bot, news }: { bot: MenuBot; /** The first words of a message nobody has seen. */ news?: string | undefined }) {
   const a = useStrings(own);
   const { path, search } = useMenu();
   const { realmId } = useShellData();
@@ -33,10 +34,10 @@ export function BotRow({ bot }: { bot: MenuBot }) {
   const href = botHref(BOTS, bot.key, bot.realm, realmId);
   const word = bot.waiting ? a('bot.waits') : bot.running ? a('bot.works') : undefined;
   // What it does now, or when it last did something.
-  const sub = (bot.ask && a('bot.asks', { what: bot.ask })) || word || (bot.at === null ? a('bot.idle') : a('bot.last', { when: formatRelative(bot.at) }));
+  const sub = (bot.ask && a('bot.asks', { what: bot.ask })) || word || news || (bot.at === null ? a('bot.idle') : a('bot.last', { when: formatRelative(bot.at) }));
   return (
     <Row id={'bot/' + bot.key} name={bot.name} href={href} face={<Face kind="bot" name={bot.name} state={bot.waiting ? 'needs' : bot.running ? 'working' : 'rest'} />} lit pin
-      state={bot.waiting ? 'waits' : bot.running ? 'running' : undefined} word={word} sub={sub} card={thing(bot.key) ?? { kind: 'bot', name: bot.name }} current={path === BOTS && search.sel === bot.key} />
+      state={bot.waiting ? 'waits' : bot.running ? 'running' : undefined} word={word} fresh={news !== undefined} sub={sub} card={thing(bot.key) ?? { kind: 'bot', name: bot.name }} current={path === BOTS && search.sel === bot.key} />
   );
 }
 
@@ -61,14 +62,15 @@ export function WorkThings() {
   const bots = page ? all : [];
   // Bots that this list leaves out count as not read.
   const botsRead = useBotsRead() && bots.length === all.length;
-  const listed = bots.map((b) => ({ ...b, href: botHref(BOTS, b.key, b.realm, realmId), computerName: computers.find((c) => c.id === b.computer)?.name || b.computerName || '' }));
+  const fresh = new Map(useNewBots().map((r) => [r.key, newsLine(r)]));
+  const listed = bots.map((b) => ({ ...b, news: fresh.get(b.key), href: botHref(BOTS, b.key, b.realm, realmId), computerName: computers.find((c) => c.id === b.computer)?.name || b.computerName || '' }));
   const open = bots.find((b) => path === BOTS && search.sel === b.key);
   const waits = bots.find((b) => b.waiting);
   useOpenHere(open && 'bot/' + open.key, waits && 'bot/' + waits.key);
   const saved = prefs.branches?.[owner];
   const { toggleBranch } = prefs;
   const flags = useMemo(() => ({ has: (id: string) => saved?.includes(id) ?? false, toggle: (id: string) => toggleBranch(owner, id) }), [saved, owner]); // eslint-disable-line react-hooks/exhaustive-deps -- toggleBranch is new on each render and reads nothing from it
-  const rows = (which: (b: MenuBot) => boolean) => bots.filter(which).map((b) => <BotRow key={b.key} bot={b} />);
+  const rows = (which: (b: MenuBot) => boolean) => bots.filter(which).map((b) => <BotRow key={b.key} bot={b} news={fresh.get(b.key)} />);
   // An older address of the chat list with its search and folder: the search over title and folder says the same.
   const asked = path === AI ? [search.q, search.folder].filter(Boolean).join(' ') : '';
   useEffect(() => { if (asked) setQuery(asked); }, [asked]);

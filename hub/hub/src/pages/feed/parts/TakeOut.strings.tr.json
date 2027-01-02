@@ -1,0 +1,5 @@
+{
+  "title": "{{bot}}, {{feed}} Akışından çıkarılsın mı?",
+  "body": "Orada artık soru sormaz. Akış ve diğer Bot'ları kalır. Akışın ayarlarından onu geri ekleyebilirsiniz.",
+  "do": "Çıkar"
+}

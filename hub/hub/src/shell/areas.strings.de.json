@@ -110,6 +110,8 @@
   "made.notices_one": "{{count}} Meldung zur Prüfung",
   "made.notices_other": "{{count}} Meldungen zur Prüfung",
   "unread": "{{name}}, {{count}} ungelesen",
+  "freshIn": "{{name}}, etwas Neues",
+  "fresh": "Neue Nachricht",
   "pinIt": "Im Menü anheften",
   "pinNamed": "{{name}} anheften",
   "unpin": "Lösen",

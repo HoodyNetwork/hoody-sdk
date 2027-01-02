@@ -477,6 +477,8 @@
   "dis.confirm.signin": "Se déconnecter",
   "dis.confirm.endpoint": "Supprimer l’endpoint",
   "dis.stops": "Tout ce qui utilise ce compte cesse de fonctionner.",
+  "dis.accounts": "Tous les comptes {{provider}} connectés sur cet ordinateur sont déconnectés ({{n}}).",
+  "dis.accountsAll": "Tous les comptes {{provider}} connectés sur cet ordinateur sont déconnectés.",
   "dis.helper": "Votre assistant IA utilise ce compte.",
   "dis.bots_one": "{{count}} Bot utilise ce compte.",
   "dis.bots_many": "{{count}} Bots utilisent ce compte.",

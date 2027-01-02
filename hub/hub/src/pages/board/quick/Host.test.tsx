@@ -337,6 +337,24 @@ it('Enter in a field connects, once', async () => {
   expect(made).toHaveLength(1);
 });
 
+it('an unknown answer and nothing found: Enter in the password field sends the same try once more', async () => {
+  can = able;
+  create = () => answers.lost(0);
+  await open({ how: 'new' });
+  const d = await dialog();
+  await fill(d);
+  await userEvent.type(secretField(d), SECRET);
+  await press(d, strings.connect);
+  await within(d).findByText(PRINT, {}, { timeout: 5000 });
+  await press(d, sign.trust);
+  await userEvent.click(await within(d).findByRole('button', { name: /check again/i }, { timeout: 5000 }));
+  await waitFor(() => expect(secretField(d)).toBeEnabled());
+  expect(made).toHaveLength(1);
+  await userEvent.type(secretField(d), '{Enter}');
+  await waitFor(() => expect(made).toHaveLength(2));
+  expect(made[1]).toMatchObject({ ssh_password: SECRET, terminal_id: made[0]!.terminal_id });
+}, 30000);
+
 it('keeps it under the name it was given, with the computer it goes through', async () => {
   await open({ how: 'new' });
   const d = await dialog();

@@ -18,7 +18,7 @@ import {
   linkFor,
   readAuth,
   setDefault,
-  signedIn,
+  signedInTo,
   type DeviceCode,
   type Plan,
 } from './flows-oauth';
@@ -29,6 +29,8 @@ import { checkSetupCreate, closeSetup, confirmBackend, confirmEnabled, setBacken
 import { setChecker } from './flows-checker';
 import { COMMANDS, catalogue, DECIDE, type Account } from './logic';
 import type { ClaudeCode, Outcome, Settled } from './types';
+
+const OPENAI = 'openai';
 
 // ── fakes ─────────────────────────────────────────────────────────────────────────────────
 
@@ -258,15 +260,18 @@ describe('linkFor', () => {
   const CODE = 'ABCD-1234';
   const good = 'https://auth.openai.com/codex/device';
   it('allows https on auth.openai.com and chatgpt.com', () => {
-    expect(linkFor(good, CODE)).toBe(good);
-    expect(linkFor('https://chatgpt.com/device', CODE)).toBe('https://chatgpt.com/device');
-    expect(linkFor(good, null)).toBe(good);
+    expect(linkFor(OPENAI, good, CODE)).toBe(good);
+    expect(linkFor(OPENAI, 'https://chatgpt.com/device', CODE)).toBe('https://chatgpt.com/device');
+    expect(linkFor(OPENAI, good, null)).toBe(good);
+  });
+  it('the hosts are the provider\'s own: no link for a provider without a list, whatever its name', () => {
+    for (const pid of ['openrouter', 'anthropic', '', 'toString', '__proto__']) expect(linkFor(pid, good, CODE)).toBeNull();
   });
   it('refuses a malformed address, another scheme, another host and look-alike hosts', () => {
-    for (const u of ['not a url', 'http://auth.openai.com/x', 'javascript:alert(1)', 'https://evil.com/x', 'https://auth.openai.com.evil.com/x', 'https://evil-chatgpt.com/x', 'https://openai.com/x', 'ftp://chatgpt.com/x']) expect(linkFor(u, CODE)).toBeNull();
+    for (const u of ['not a url', 'http://auth.openai.com/x', 'javascript:alert(1)', 'https://evil.com/x', 'https://auth.openai.com.evil.com/x', 'https://evil-chatgpt.com/x', 'https://openai.com/x', 'ftp://chatgpt.com/x']) expect(linkFor(OPENAI, u, CODE)).toBeNull();
   });
   it('refuses a user name, a password and a port', () => {
-    for (const u of ['https://user@auth.openai.com/x', 'https://user:pw@auth.openai.com/x', 'https://auth.openai.com:8443/x']) expect(linkFor(u, CODE)).toBeNull();
+    for (const u of ['https://user@auth.openai.com/x', 'https://user:pw@auth.openai.com/x', 'https://auth.openai.com:8443/x']) expect(linkFor(OPENAI, u, CODE)).toBeNull();
   });
   it('hides the link when the code is in the path, query or fragment, whatever the case or hyphens', () => {
     for (const u of [
@@ -278,7 +283,7 @@ describe('linkFor', () => {
       `https://auth.openai.com/x#${CODE}`,
       'https://auth.openai.com/x#abcd1234',
     ])
-      expect(linkFor(u, CODE)).toBeNull();
+      expect(linkFor(OPENAI, u, CODE)).toBeNull();
   });
   it('hides the link for encoded and doubly encoded variants', () => {
     for (const u of [
@@ -293,14 +298,14 @@ describe('linkFor', () => {
       'https://auth.openai.com/ABCD‑1234',
       'https://auth.openai.com/ABCD–1234',
     ])
-      expect(linkFor(u, CODE)).toBeNull();
+      expect(linkFor(OPENAI, u, CODE)).toBeNull();
   });
   it('hides the link when an escape cannot be decoded', () => {
-    expect(linkFor('https://auth.openai.com/%E0%A4%A', CODE)).toBeNull();
-    expect(linkFor('https://auth.openai.com/x?q=%zz', CODE)).toBeNull();
+    expect(linkFor(OPENAI, 'https://auth.openai.com/%E0%A4%A', CODE)).toBeNull();
+    expect(linkFor(OPENAI, 'https://auth.openai.com/x?q=%zz', CODE)).toBeNull();
   });
   it('keeps the link when the code is not in it', () => {
-    expect(linkFor('https://auth.openai.com/codex/device?lang=en#top', CODE)).toBe('https://auth.openai.com/codex/device?lang=en#top');
+    expect(linkFor(OPENAI, 'https://auth.openai.com/codex/device?lang=en#top', CODE)).toBe('https://auth.openai.com/codex/device?lang=en#top');
   });
 });
 
@@ -308,47 +313,57 @@ describe('deviceStart', () => {
   const plan = (): Plan => ({ idem: 'k1', another: false, replay: false });
   it('starts a job and reads its code', async () => {
     const f = fakeApi({ oauthStart: [ok({ job_id: 'j1', user_code: 'ABCD-1234', verification_uri: 'https://auth.openai.com/d' })] });
-    expect(await deviceStart(f.api, plan())).toEqual({ state: 'job', job: 'j1', code: { code: 'ABCD-1234', uri: 'https://auth.openai.com/d' } });
-    expect(f.argsOf('oauthStart')).toEqual([[false, 'k1']]);
+    expect(await deviceStart(f.api, OPENAI, plan())).toEqual({ state: 'job', job: 'j1', code: { code: 'ABCD-1234', uri: 'https://auth.openai.com/d' } });
+    expect(f.argsOf('oauthStart')).toEqual([[false, 'k1', OPENAI]]);
   });
   it('an answer without a job is not confirmed', async () => {
-    expect(await deviceStart(fakeApi({ oauthStart: [ok({})] }).api, plan())).toEqual({ state: 'not_confirmed' });
+    expect(await deviceStart(fakeApi({ oauthStart: [ok({})] }).api, OPENAI, plan())).toEqual({ state: 'not_confirmed' });
   });
   it('a sign-in already waiting is busy with the job the agent names; a 409 naming none is a failed start', async () => {
-    expect(await deviceStart(fakeApi({ oauthStart: [refused('oauth_in_progress', 409, { details: { job_id: 'j9' } })] }).api, plan())).toEqual({ state: 'busy', job: 'j9' });
-    expect(await deviceStart(fakeApi({ oauthStart: [refused('oauth_in_progress', 409)] }).api, plan())).toMatchObject({ state: 'failed', err: { code: 'oauth_in_progress' } });
+    expect(await deviceStart(fakeApi({ oauthStart: [refused('oauth_in_progress', 409, { details: { job_id: 'j9' } })] }).api, OPENAI, plan())).toEqual({ state: 'busy', job: 'j9' });
+    expect(await deviceStart(fakeApi({ oauthStart: [refused('oauth_in_progress', 409)] }).api, OPENAI, plan())).toMatchObject({ state: 'failed', err: { code: 'oauth_in_progress' } });
   });
   it('a lost answer replays once with the same Idempotency-Key and the same body', async () => {
     const f = fakeApi({ oauthStart: [lost(), ok({ job_id: 'j2' })] });
     const p = plan();
-    expect(await deviceStart(f.api, p)).toMatchObject({ state: 'job', job: 'j2' });
-    expect(f.argsOf('oauthStart')).toEqual([[false, 'k1'], [false, 'k1']]);
+    expect(await deviceStart(f.api, OPENAI, p)).toMatchObject({ state: 'job', job: 'j2' });
+    expect(f.argsOf('oauthStart')).toEqual([[false, 'k1', OPENAI], [false, 'k1', OPENAI]]);
     expect(p.replay).toBe(true);
   });
   it('a second lost answer is not confirmed, after exactly two sends', async () => {
     const f = fakeApi({ oauthStart: [lost()] });
-    expect(await deviceStart(f.api, plan())).toEqual({ state: 'not_confirmed' });
+    expect(await deviceStart(f.api, OPENAI, plan())).toEqual({ state: 'not_confirmed' });
     expect(f.count('oauthStart')).toBe(2);
   });
   it('does not replay once the drawer is gone', async () => {
     const f = fakeApi({ oauthStart: [lost()] });
-    expect(await deviceStart(f.api, plan(), () => false)).toEqual({ state: 'not_confirmed' });
+    expect(await deviceStart(f.api, OPENAI, plan(), () => false)).toEqual({ state: 'not_confirmed' });
     expect(f.count('oauthStart')).toBe(1);
   });
   it('a refusal is failed and a stale answer ends quietly', async () => {
-    expect(await deviceStart(fakeApi({ oauthStart: [refused('oauth_unsupported', 400)] }).api, plan())).toMatchObject({ state: 'failed', err: { code: 'oauth_unsupported' } });
-    expect(await deviceStart(fakeApi({ oauthStart: [stale()] }).api, plan())).toEqual({ state: 'stale' });
+    expect(await deviceStart(fakeApi({ oauthStart: [refused('oauth_unsupported', 400)] }).api, OPENAI, plan())).toMatchObject({ state: 'failed', err: { code: 'oauth_unsupported' } });
+    expect(await deviceStart(fakeApi({ oauthStart: [stale()] }).api, OPENAI, plan())).toEqual({ state: 'stale' });
   });
   it('carries "another" when a second account is added', async () => {
     const f = fakeApi({ oauthStart: [ok({ job_id: 'j' })] });
-    await deviceStart(f.api, { idem: 'k', another: true, replay: false });
-    expect(f.argsOf('oauthStart')[0]).toEqual([true, 'k']);
+    await deviceStart(f.api, OPENAI, { idem: 'k', another: true, replay: false });
+    expect(f.argsOf('oauthStart')[0]).toEqual([true, 'k', OPENAI]);
+  });
+  it('every call of a sign-in names its own provider, the replay of a lost start too', async () => {
+    const f = fakeApi({ oauthStart: [lost(), ok({ job_id: 'j' })], oauthPoll: [ok({ state: 'complete' })], oauthCancel: [ok({ state: 'cancelled' })], auth: [ok({ auth: { oauth_stored: true, default: 'oauth' } })] });
+    await deviceStart(f.api, 'acme', plan());
+    await devicePoll(f.api, fakeEnv(), 'acme', 'j', () => undefined, { stopped: false });
+    await deviceCancel(f.api, 'acme', 'j');
+    await jobEnd(f.api, 'acme', 'j');
+    await signedInTo(f.api, 'acme');
+    await setDefault(f.api, 'acme', 'oauth');
+    expect(f.calls.map((c) => [c.name, c.args.at(-1)])).toEqual(['oauthStart', 'oauthStart', 'oauthPoll', 'oauthCancel', 'oauthPoll', 'auth', 'authDefault', 'auth'].map((n) => [n, 'acme']));
   });
 });
 
 describe('devicePoll', () => {
   const pending = (code?: string) => ok({ state: 'pending', ...(code ? { user_code: code } : {}) });
-  const run = (f: Fake, e: FakeEnv, stop: Stop = { stopped: false }, on: (c: DeviceCode) => void = () => void 0) => devicePoll(f.api, e, 'j1', on, stop);
+  const run = (f: Fake, e: FakeEnv, stop: Stop = { stopped: false }, on: (c: DeviceCode) => void = () => void 0) => devicePoll(f.api, e, OPENAI, 'j1', on, stop);
 
   it('polls every 3 seconds until complete', async () => {
     const f = fakeApi({ oauthPoll: [pending(), pending(), pending(), ok({ state: 'complete' })] });
@@ -356,7 +371,7 @@ describe('devicePoll', () => {
     expect(await run(f, e)).toEqual({ state: 'complete' });
     expect(e.waits).toEqual([0, POLL_STEP, POLL_STEP, POLL_STEP]);
     expect(POLL_STEP).toBe(3000);
-    expect(f.argsOf('oauthPoll')).toEqual([['j1'], ['j1'], ['j1'], ['j1']]);
+    expect(f.argsOf('oauthPoll')).toEqual([['j1', OPENAI], ['j1', OPENAI], ['j1', OPENAI], ['j1', OPENAI]]);
   });
   it('an error state ends it, and each pending answer hands over its code', async () => {
     const seen: Array<string | null> = [];
@@ -441,20 +456,20 @@ describe('devicePoll', () => {
 
 describe('deviceCancel and jobEnd', () => {
   it('deviceCancel answers cancelled or complete (the sign-in won the race), else not confirmed', async () => {
-    expect(await deviceCancel(fakeApi({ oauthCancel: [ok({ state: 'cancelled' })] }).api, 'j')).toEqual({ state: 'cancelled' });
-    expect(await deviceCancel(fakeApi({ oauthCancel: [ok({ state: 'complete' })] }).api, 'j')).toEqual({ state: 'complete' });
-    expect(await deviceCancel(fakeApi({ oauthCancel: [ok({ state: 'pending' })] }).api, 'j')).toEqual({ state: 'not_confirmed' });
-    expect(await deviceCancel(fakeApi({ oauthCancel: [lost()] }).api, 'j')).toEqual({ state: 'not_confirmed' });
-    expect(await deviceCancel(fakeApi({ oauthCancel: [refused('job_not_found', 404)] }).api, 'j')).toEqual({ state: 'not_confirmed' });
-    expect(await deviceCancel(fakeApi({ oauthCancel: [stale()] }).api, 'j')).toEqual({ state: 'stale' });
+    expect(await deviceCancel(fakeApi({ oauthCancel: [ok({ state: 'cancelled' })] }).api, OPENAI, 'j')).toEqual({ state: 'cancelled' });
+    expect(await deviceCancel(fakeApi({ oauthCancel: [ok({ state: 'complete' })] }).api, OPENAI, 'j')).toEqual({ state: 'complete' });
+    expect(await deviceCancel(fakeApi({ oauthCancel: [ok({ state: 'pending' })] }).api, OPENAI, 'j')).toEqual({ state: 'not_confirmed' });
+    expect(await deviceCancel(fakeApi({ oauthCancel: [lost()] }).api, OPENAI, 'j')).toEqual({ state: 'not_confirmed' });
+    expect(await deviceCancel(fakeApi({ oauthCancel: [refused('job_not_found', 404)] }).api, OPENAI, 'j')).toEqual({ state: 'not_confirmed' });
+    expect(await deviceCancel(fakeApi({ oauthCancel: [stale()] }).api, OPENAI, 'j')).toEqual({ state: 'stale' });
   });
   it('deviceCancel sends the cancel once', async () => {
     const f = fakeApi({ oauthCancel: [lost()] });
-    await deviceCancel(f.api, 'j');
+    await deviceCancel(f.api, OPENAI, 'j');
     expect(f.count('oauthCancel')).toBe(1);
   });
   it('jobEnd reads the job: complete signed in; cancelled or error saved nothing; pending still waits; unreadable is unknown', async () => {
-    const end = (a: Settled<unknown>) => jobEnd(fakeApi({ oauthPoll: [a] }).api, 'j');
+    const end = (a: Settled<unknown>) => jobEnd(fakeApi({ oauthPoll: [a] }).api, OPENAI, 'j');
     expect(await end(ok({ state: 'complete' }))).toEqual({ state: 'complete' });
     expect(await end(ok({ state: 'cancelled' }))).toEqual({ state: 'signed_out' });
     expect(await end(ok({ state: 'error' }))).toEqual({ state: 'signed_out' });
@@ -466,7 +481,7 @@ describe('deviceCancel and jobEnd', () => {
   it('checkHeldJob reads the held job: complete, ended (cancelled or error), pending, or unknown; nothing once stale or superseded', async () => {
     const run = async (a: Settled<unknown>, on = () => true) => {
       const hit: string[] = [];
-      await checkHeldJob(fakeApi({ oauthPoll: [a] }).api, 'j', on, { complete: () => hit.push('complete'), ended: () => hit.push('ended'), pending: () => hit.push('pending'), unknown: () => hit.push('unknown') });
+      await checkHeldJob(fakeApi({ oauthPoll: [a] }).api, OPENAI, 'j', on, { complete: () => hit.push('complete'), ended: () => hit.push('ended'), pending: () => hit.push('pending'), unknown: () => hit.push('unknown') });
       return hit;
     };
     expect(await run(ok({ state: 'complete' }))).toEqual(['complete']);
@@ -479,36 +494,36 @@ describe('deviceCancel and jobEnd', () => {
   });
 });
 
-describe('readAuth, signedIn and setDefault', () => {
+describe('readAuth, signedInTo and setDefault', () => {
   it('readAuth returns the auth block, or not confirmed / stale', async () => {
     expect(await readAuth(fakeApi({ auth: [ok({ auth: { ready: true } })] }).api, 'openai')).toEqual({ state: 'ok', auth: { ready: true } });
     expect(await readAuth(fakeApi({ auth: [ok({})] }).api, 'openai')).toEqual({ state: 'not_confirmed' });
     expect(await readAuth(fakeApi({ auth: [lost()] }).api, 'openai')).toEqual({ state: 'not_confirmed' });
     expect(await readAuth(fakeApi({ auth: [stale()] }).api, 'openai')).toEqual({ state: 'stale' });
   });
-  it('signedIn reads OpenAI oauth_stored', async () => {
+  it('signedInTo reads OpenAI oauth_stored', async () => {
     const f = fakeApi({ auth: [ok({ auth: { oauth_stored: true } })] });
-    expect(await signedIn(f.api)).toEqual({ state: 'signed_in' });
+    expect(await signedInTo(f.api, OPENAI)).toEqual({ state: 'signed_in' });
     expect(f.argsOf('auth')).toEqual([['openai']]);
-    expect(await signedIn(fakeApi({ auth: [ok({ auth: { oauth_stored: false } })] }).api)).toEqual({ state: 'signed_out' });
-    expect(await signedIn(fakeApi({ auth: [ok({ auth: {} })] }).api)).toEqual({ state: 'not_confirmed' });
+    expect(await signedInTo(fakeApi({ auth: [ok({ auth: { oauth_stored: false } })] }).api, OPENAI)).toEqual({ state: 'signed_out' });
+    expect(await signedInTo(fakeApi({ auth: [ok({ auth: {} })] }).api, OPENAI)).toEqual({ state: 'not_confirmed' });
   });
   it('setDefault is saved only when the read-back shows the choice', async () => {
     const f = fakeApi({ authDefault: [ok()], auth: [ok({ auth: { default: 'oauth' } })] });
-    expect(await setDefault(f.api, 'oauth')).toEqual({ state: 'saved' });
-    expect(f.argsOf('authDefault')).toEqual([['oauth']]);
-    expect(await setDefault(fakeApi({ authDefault: [ok()], auth: [ok({ auth: { default: 'api_key' } })] }).api, 'oauth')).toEqual({ state: 'not_confirmed' });
-    expect(await setDefault(fakeApi({ authDefault: [ok()], auth: [ok({ auth: {} })] }).api, 'oauth')).toEqual({ state: 'not_confirmed' });
+    expect(await setDefault(f.api, OPENAI, 'oauth')).toEqual({ state: 'saved' });
+    expect(f.argsOf('authDefault')).toEqual([['oauth', OPENAI]]);
+    expect(await setDefault(fakeApi({ authDefault: [ok()], auth: [ok({ auth: { default: 'api_key' } })] }).api, OPENAI, 'oauth')).toEqual({ state: 'not_confirmed' });
+    expect(await setDefault(fakeApi({ authDefault: [ok()], auth: [ok({ auth: {} })] }).api, OPENAI, 'oauth')).toEqual({ state: 'not_confirmed' });
   });
   it('setDefault reads back a lost answer, sends once, and reports a refusal without reading', async () => {
     const f = fakeApi({ authDefault: [lost()], auth: [ok({ auth: { default: 'api_key' } })] });
-    expect(await setDefault(f.api, 'api_key')).toEqual({ state: 'saved' });
+    expect(await setDefault(f.api, OPENAI, 'api_key')).toEqual({ state: 'saved' });
     expect(f.count('authDefault')).toBe(1);
     const g = fakeApi({ authDefault: [refused('credential_not_stored', 409)] });
-    expect(await setDefault(g.api, 'oauth')).toMatchObject({ state: 'failed', err: { code: 'credential_not_stored' } });
+    expect(await setDefault(g.api, OPENAI, 'oauth')).toMatchObject({ state: 'failed', err: { code: 'credential_not_stored' } });
     expect(g.count('auth')).toBe(0);
-    expect(await setDefault(fakeApi({ authDefault: [stale()] }).api, 'oauth')).toEqual({ state: 'stale' });
-    expect(await setDefault(fakeApi({ authDefault: [ok()], auth: [lost()] }).api, 'oauth')).toEqual({ state: 'not_confirmed' });
+    expect(await setDefault(fakeApi({ authDefault: [stale()] }).api, OPENAI, 'oauth')).toEqual({ state: 'stale' });
+    expect(await setDefault(fakeApi({ authDefault: [ok()], auth: [lost()] }).api, OPENAI, 'oauth')).toEqual({ state: 'not_confirmed' });
   });
 });
 

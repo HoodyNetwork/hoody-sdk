@@ -215,7 +215,7 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     expect(line(dialog, WALLET)![1]).toContain('$5.00');
     expect(line(dialog, MISSING)![1]).toBe('$3.00');
     expect(within(dialog).getByRole('button', { name: 'Add $5.00' })).toBeEnabled();
-    expect(dialog).toHaveTextContent(order['missing.rest'].replace('{{amount}}', '$5.00'));
+    expect(dialog).toHaveTextContent(order['missing.rest.card'].replace('{{amount}}', '$5.00'));
     expect(within(dialog).getByRole('checkbox')).toBeChecked();
     expect(within(dialog).queryByRole('button', { name: PAY.buy })).toBeNull();
   });
@@ -262,7 +262,7 @@ describe('Checkout: Referral credit counts toward the charge', () => {
     expect(line(dialog, MISSING)![1]).toBe('$7.00');
     // More than the smallest payment: exactly that is added, and nothing is said of a rest.
     expect(within(dialog).getByRole('button', { name: 'Add $7.00' })).toBeEnabled();
-    expect(dialog).not.toHaveTextContent('The smallest payment');
+    expect(dialog).not.toHaveTextContent('The smallest');
   });
 
   it('baremetal_setup_in_affordability: rental 90.00 + setup 20.00 against 60.00 + 40.00 is short by $10.00', async () => {

@@ -22,7 +22,7 @@ import c from './Team.module.css';
 // The list has a role and a name, no lifecycle flag. Fold only numbered helpers
 // with no external reach. A new request, work or a lock always takes precedence.
 export function idleHelper(r: BotRow): boolean {
-  return !r.locked && !r.report && r.status === 'idle' && !rowActiveTasks(r) && !r.chatsWaiting && !r.queued && !r.chatApps.length &&
+  return !r.locked && !r.report && !r.wrote && r.status === 'idle' && !rowActiveTasks(r) && !r.chatsWaiting && !r.queued && !r.chatApps.length &&
     r.link === 'none' && /\bhelper\b/i.test(r.role) && /\d+$/.test(r.name);
 }
 
@@ -189,7 +189,7 @@ export function renderTeamCard(t: Translate<typeof strings>, { bot, host, menu, 
               <StatusPill tone={locked ? 'neutral' : STATUS_TONE[status]} dot={!locked} icon={locked ? 'lock' : undefined} live={working} wrap>
                 {state}
               </StatusPill>
-              {bot.report && <ReportMark report={bot.report} />}
+              {(bot.report ?? bot.wrote) && <ReportMark report={(bot.report ?? bot.wrote)!} />}
             </Row>
             {job && <bdi className={c.role} title={job}>{job}</bdi>}
           </Stack>

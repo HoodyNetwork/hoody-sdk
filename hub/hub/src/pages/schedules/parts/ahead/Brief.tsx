@@ -19,6 +19,10 @@ export interface BriefProps {
   rows: readonly Listed[];
   /** How many there are: under the head of What's next. */
   counted: ReactNode;
+  /** Every computer, source and Bot list has answered: only then it can be said that nothing went wrong. Null: still being read. */
+  heard: boolean | null;
+  /** What stands under "What went wrong" while it is still being read. */
+  waits: ReactNode;
   now: number;
   mine: string;
   /** More than one computer is listed: each sentence names its own. */
@@ -173,8 +177,9 @@ function Ran({ r, p }: { r: Listed; p: BriefProps }) {
   );
 }
 
-const Halves = ({ children }: { children: ReactNode }) => <Areas split="1-1">{children}</Areas>;
-const Stack = ({ children }: { children: ReactNode }) => <div className={s.stack}>{children}</div>;
+/** `one`: only one of the two areas is there, in the same element. */
+const Halves = ({ one, children }: { one: boolean; children: ReactNode }) => <Areas split={one ? '1' : '1-1'}>{children}</Areas>;
+const Stack = ({ children }: { one: boolean; children: ReactNode }) => <div className={s.stack}>{children}</div>;
 
 export function Brief(p: BriefProps) {
   const { t, when } = useSays(p);
@@ -190,6 +195,11 @@ export function Brief(p: BriefProps) {
   const after = p.narrow ? 0 : 4;
   const others = (p.narrow ? 2 : 4) - reports.length;
   const who = KINDS.map((kind) => ({ kind, all: rows.filter((r) => r.kind === kind), next: coming.find((r) => r.kind === kind) })).filter((x) => x.all.length);
+  const none = !wrong.length && !reports.length;
+  // What worked stands under these words only: without them it would read as what went wrong.
+  const fine = none && p.heard === true;
+  // Not all is known (the page's notices name each computer whose schedules are missing): the area is left out. What's next takes its place and stays the same element.
+  const alone = none && p.heard === false;
   const Pair = p.beside ? Stack : Halves;
   const next = (
         <Area key="next" sign="clock" title={t('ah.next')} note={p.counted} tools={<IconButton icon="reload" size="toolbar" label={t('ah.reload')} onPress={p.onReload} />} {...(coming.length > after + 1 ? { foot: <TextButton onPress={() => p.onAll()}>{t('bf.more', { count: coming.length - after - 1 })}</TextButton> } : {})}>
@@ -198,12 +208,13 @@ export function Brief(p: BriefProps) {
             : <p className={s.calm}>{t('ah.none')}</p>}
         </Area>
   );
-  const failed = (
+  const failed = !alone && (
         <Area key="wrong" sign="pulse" title={t('bf.wrong')} {...(wrong.length ? { count: wrong.length } : {})} {...(wrong.length > others + 1 ? { foot: <TextButton onPress={() => p.onAll({ status: 'attention' })}>{t('bf.moreWrong', { count: wrong.length - others - 1 })}</TextButton> } : {})}>
-          {!wrong.length && <p className={s.calm} data-good=""><Icon name="check" />{t('ah.fine')}</p>}
+          {fine && <p className={s.calm} data-good=""><Icon name="check" />{t('ah.fine')}</p>}
+          {none && p.heard === null && p.waits}
           <ul className={s.list}>
             {wrong.slice(0, others + 1).map((r, i) => <Wrong key={r.key} r={r} big={i === 0} p={p} />)}
-            {!wrong.length && ran.slice(0, others + 1).map((r) => <Ran key={r.key} r={r} p={p} />)}
+            {fine && ran.slice(0, others + 1).map((r) => <Ran key={r.key} r={r} p={p} />)}
             {reports.map((x) => <Report key={x.key} x={x} p={p} />)}
           </ul>
         </Area>
@@ -211,7 +222,7 @@ export function Brief(p: BriefProps) {
   return (
     <>
       {/* One under the other, what failed comes first: it is what somebody has to act on. */}
-      <Pair>{p.narrow && wrong.length ? [failed, next] : [next, failed]}</Pair>
+      <Pair one={alone}>{p.narrow && wrong.length ? [failed, next] : [next, failed]}</Pair>
       <Area
         sign="list"
         title={t('bf.who')}

@@ -8,8 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import shellSource from './AppShell.tsx?raw';
-import { SOFT_LAUNCH_NOTICE } from './softLaunch';
-import { SOFT_LAUNCH_SEEN_KEY } from './SoftLaunchNotice';
+import { NOTICE_ROOM_KEY } from './notices';
 
 const root = document.documentElement;
 const run = () => { new Function(firstSource as string)(); };
@@ -17,7 +16,7 @@ afterEach(() => {
   window.location.hash = '';
   localStorage.clear();
   root.removeAttribute('data-hub-first');
-  root.removeAttribute('data-hub-first-band');
+  root.style.removeProperty('--first-room');
   // Every run waits for the program's file: let the ones of this test see it, with no page map, so none is left.
   document.head.querySelectorAll('link,#hub-page-chunks').forEach((e) => e.remove());
   const big = document.createElement('link');
@@ -108,17 +107,27 @@ describe('a program file that cannot be loaded', () => {
   });
 });
 
-describe('the welcome', () => {
-  it('has no room of its own in the first look: it lies over the page, so nothing stands lower while it is still to come', () => {
-    expect(readFileSync(join(import.meta.dirname, 'firstLook.css'), 'utf8')).not.toMatch(/\[data-hub-first-band\]|--first-band/);
+describe('the room of the notice row', () => {
+  const room = (kept: string | null) => {
+    root.style.removeProperty('--first-room');
+    localStorage.clear();
+    if (kept !== null) localStorage.setItem(NOTICE_ROOM_KEY, kept);
+    run();
+    return root.style.getPropertyValue('--first-room');
+  };
+  it('is left as high as the row stood last at this width, and not at another width, without a row or for anything else kept', () => {
+    const w = window.innerWidth;
+    expect(room(JSON.stringify({ w, h: 50 }))).toBe('50px');
+    expect(room(null)).toBe('');
+    expect(room(JSON.stringify({ w: w + 1, h: 88 }))).toBe('');
+    for (const h of [0, -5, 4000, '50', null]) expect(room(JSON.stringify({ w, h })), String(h)).toBe('');
+    expect(room('not json')).toBe('');
   });
-  it('is still marked on the page while this browser has not shown it since the sign-in, and not after', () => {
+  it('moves the whole picture down, and the welcome asks for none', () => {
+    const css = readFileSync(join(import.meta.dirname, 'firstLook.css'), 'utf8');
+    expect(css).toMatch(/\[data-first-look\] \{[^}]*inset: var\(--first-room\) var\(--hub-side\) 0;/);
     run();
-    expect(root.hasAttribute('data-hub-first-band')).toBe(SOFT_LAUNCH_NOTICE);
-    root.removeAttribute('data-hub-first-band');
-    localStorage.setItem(SOFT_LAUNCH_SEEN_KEY, '1');
-    run();
-    expect(root.hasAttribute('data-hub-first-band')).toBe(false);
+    expect(root.style.getPropertyValue('--first-room')).toBe('');
   });
 });
 

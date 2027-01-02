@@ -28,3 +28,12 @@ it('a list of such rows is reckoned with 40 px each', () => {
   const rows = (flat: boolean) => Array.from({ length: 8 }, (_, i) => ({ id: String(i), name: 'atlas', bits: [PLACE], ...(flat ? { flat } : {}) }));
   expect(splitHeight(rows(false)) - splitHeight(rows(true))).toBe(8 * 8);
 });
+
+it('a figure that is kept stands outside the part that gives way, so a long name is never under it', () => {
+  const { container } = render(<OneLine name="customer-database-replica-two" bits={[{ text: 'Running', tone: 'ok' }, { text: '190 ms', keep: true }, PLACE]} />);
+  const ends = container.querySelector(`.${css.ends}`)!;
+  expect(ends).not.toHaveTextContent('190 ms');
+  expect(ends).toHaveTextContent('Singapore');
+  expect(screen.getByText('190 ms').parentElement).toHaveClass(css.keep!, css.kept!);
+  expect(container.textContent?.replace(/\s+/g, ' ').trim()).toMatch(/^customer-database-replica-two Running 190 ms .*Singapore$/u);
+});

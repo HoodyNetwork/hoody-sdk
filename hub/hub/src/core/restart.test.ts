@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { answers, api, knownVersion, bootFixtureCore, computerLifecycle, computerLifecycleRoute, computerReadRoute, computerStatsRoute, noteComputerRows, queryClient, reply, versionRoute, type FixtureAnswer, type FixtureRule } from './index';
 import { restartGroup, beginRestart, cancelRestart, checkRestart, followRestart, offerRestart, resetRestarts, restartHeld, restartTaken, restartTaking, restartView, RESTART_ASK_MS, RESTART_COUNTS_MS, RESTART_DOWN, RESTART_FIRST_MS, RESTART_HELD_MS, RESTART_LOOK_MS, RESTART_OLD, RESTART_REALM_MS, RESTART_STEADY, subscribeRestart } from './restart';
 import { REMEMBERED_WAIT_MS, restartOff, restartSilent, watchRestart, RESTART_ENDS_MS, RESTART_OFF_MS } from './restart';
-import { versionRemembered } from './newVersion';
+import { askVersions, versionRemembered } from './newVersion';
 import { bump, snapshot, type Target } from './ctx';
 import { CHANGE_STORE_KEY } from './change-store';
 
@@ -106,6 +106,85 @@ describe('a new version that only an earlier visit knows of', () => {
     void beginRestart(target, 'restart', null, { update: true });
     await vi.advanceTimersByTimeAsync(5_000);
     await vi.waitFor(() => expect(sent).toEqual(['restart']));
+  });
+
+  /** The question before the press has asked the computer already; each read answers as `reads` says, in turn. */
+  const askedBefore = async (reads: readonly { ready: boolean | null; delayMs: number }[]) => {
+    await api(computerStatsRoute, { params: { id } });
+    let asked = 0;
+    await bootFixtureCore({ keepStorage: true, rules: [reply(computerStatsRoute, () => {
+      const { ready, delayMs } = reads[Math.min(asked++, reads.length - 1)]!;
+      return { ...(ready === null ? answers.refused(500, 'SERVER_ERROR') : answers.ok({ data: {
+        hoody_programs: { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: ready },
+      } })), delayMs };
+    }), ...rules()] });
+    askVersions([id]);
+    await vi.advanceTimersByTimeAsync(500);
+    return () => asked;
+  };
+
+  it('the answer that the question before the press asked for counts: no second read takes its place', async () => {
+    const asked = await askedBefore([{ ready: true, delayMs: 3_000 }, { ready: null, delayMs: 100 }]);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(4_000);
+    await vi.waitFor(() => expect(sent).toEqual(['restart']));
+    expect(asked()).toBe(1);
+  });
+
+  it('that read fails: the computer is asked once more, and its answer decides', async () => {
+    const asked = await askedBefore([{ ready: null, delayMs: 3_000 }, { ready: false, delayMs: 100 }]);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(4_000);
+    await vi.waitFor(() => expect(restartView(id)).toMatchObject({ at: 'ready', current: true }));
+    expect(asked()).toBe(2);
+    expect(sent).toEqual([]);
+  });
+
+  it('that read hangs: after four seconds the computer itself is asked, and its answer decides', async () => {
+    const asked = await askedBefore([{ ready: true, delayMs: 60 * 60_000 }, { ready: false, delayMs: 100 }]);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(asked()).toBe(1);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await vi.waitFor(() => expect(restartView(id)).toMatchObject({ at: 'ready', current: true }));
+    expect(asked()).toBe(2);
+    expect(sent).toEqual([]);
+  });
+
+  it('every read hangs: nothing goes out, and the next press asks anew and goes by the answer', async () => {
+    const asked = await askedBefore([{ ready: true, delayMs: 60 * 60_000 }, { ready: true, delayMs: 60 * 60_000 }, { ready: false, delayMs: 100 }]);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(REMEMBERED_WAIT_MS + 500);
+    expect(restartView(id)).toEqual({ at: 'notSent' });
+    const before = asked();
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.waitFor(() => expect(restartView(id)).toMatchObject({ at: 'ready', current: true }));
+    expect(asked()).toBe(before + 1);
+    expect(sent).toEqual([]);
+  });
+
+  it('the place is left while the press waits for that read: nobody asks again when it ends', async () => {
+    const asked = await askedBefore([{ ready: null, delayMs: 3_000 }, { ready: true, delayMs: 100 }]);
+    const owner = new AbortController();
+    void beginRestart(target, 'restart', null, { update: true, signal: owner.signal });
+    await vi.advanceTimersByTimeAsync(1_000);
+    owner.abort();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(asked()).toBe(1);
+    expect(sent).toEqual([]);
+  });
+
+  it('what was remembered ended while the question stood open (another tab took it out): the computer is asked all the same', async () => {
+    await nextVisit(false, 100);
+    const at = Object.keys(localStorage).find((k) => k.includes('versionsReady'))!;
+    localStorage.setItem(at, '{}');
+    window.dispatchEvent(new StorageEvent('storage', { key: at, storageArea: localStorage }));
+    expect(versionRemembered(id)).toBe(false);
+    void beginRestart(target, 'restart', null, { update: true });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await vi.waitFor(() => expect(restartView(id)).toMatchObject({ at: 'ready', current: true }));
+    expect(sent).toEqual([]);
   });
 
   it.each([['says that it is up to date', 100], ['says nothing', 60 * 60_000]] as const)('a Restart for another reason (a computer that failed) goes out at once, also when the computer %s', async (_what, delayMs) => {
@@ -864,6 +943,34 @@ describe('restarted elsewhere while a place calls it too old', () => {
     expect(sent).toEqual(['restart']);
     expect(restartView(id)).toMatchObject({ at: 'working', doing: 'restarting', elsewhere: false });
   });
+  it.each(['failed', 'running', 'restarting', 'no answer'] as const)('it is down and the account says "%s": only one that failed is restarted at the first press', async (status) => {
+    await bootFixtureCore({ rules: [
+      reply(computerReadRoute, () => (status === 'no answer' ? answers.refused(500, 'SERVER_ERROR') : answers.ok({ data: { id, status } }))),
+      ...rules(),
+    ] });
+    agent = 'down';
+    await beginRestart(target, 'restart', null);
+    if (status === 'failed') {
+      expect(sent).toEqual(['restart']);
+      expect(restartView(id)).toMatchObject({ at: 'working', doing: 'restarting', elsewhere: false });
+      return;
+    }
+    expect(restartView(id)).toMatchObject({ at: 'working', doing: 'waiting' });
+    await later(60_000);
+    expect(sent).toEqual([]);
+  });
+  it('it failed, and the place is left while the account is asked: nothing is sent', async () => {
+    await bootFixtureCore({ rules: [reply(computerReadRoute, () => ({ ...answers.ok({ data: { id, status: 'failed' } }), delayMs: 1_000 })), ...rules()] });
+    agent = 'down';
+    const owner = new AbortController();
+    const pressed = beginRestart(target, 'restart', null, { signal: owner.signal });
+    await later(500);
+    owner.abort();
+    await later(2_000);
+    await pressed;
+    expect(sent).toEqual([]);
+    expect(restartView(id)).toEqual({ at: 'idle' });
+  });
   // The proxy in front of a starting agent holds a request for seconds before it says "down": the look of the press runs out of time.
   const press = async (needs: string | null = 'feeds'): Promise<void> => { const p = beginRestart(target, 'restart', needs); await later(4_100); await p; };
   it.each([['names what it waits for', 'feeds'], ['judges for itself', null]] as const)('it hangs at the press, then it is down, then new: nothing is sent, and the place that %s goes on', async (_what, needs) => {
@@ -1188,6 +1295,8 @@ describe('confirmed group restart', () => {
       reply(computerLifecycleRoute, (r) => { started.push(r.path.split('/').at(-2)!); return answer(); }),
       // The first one is up at the press and never comes back from its restart.
       reply(versionRoute, (r) => r.target?.container.id === a.container.id && started.includes(a.container.id) ? answers.pending5xx() : version(true)),
+      // Each of them says that a new version waits there.
+      ...rules(),
     ] });
     const show = vi.fn<Parameters<typeof restartGroup>[2]>((computer, step) => { states.set(computer, step); });
     const group = restartGroup([a, b, c, d], () => true, show);
@@ -1212,7 +1321,8 @@ describe('confirmed group restart', () => {
     const steps: string[] = [];
     let down = true;
     bootFixtureCore({ rules: [
-      current,
+      // Up to date by now is only the one that was down.
+      reply(computerStatsRoute, (r) => answers.ok({ data: { hoody_programs: { running_version: '20261224-101112', available_version: '20261228-124500', update_ready: !r.path.includes(a.container.id) } } })),
       reply(computerLifecycleRoute, (r) => { started.push(r.path.split('/').at(-2)!); return answer(); }),
       reply(versionRoute, (r) => down && r.target?.container.id === a.container.id ? answers.pending5xx() : version(true)),
     ] });

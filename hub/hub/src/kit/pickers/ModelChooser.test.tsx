@@ -14,7 +14,9 @@ import type { CatalogueReader } from '@core/providers/read';
 import type { Outcome, Settled } from '@core/providers/types';
 import { ModelChooser, type ChooserLeave, type ModelChooserProps } from './ModelChooser';
 import { useModelCatalogue, type CatalogueReads, type ModelCatalogue } from './useModelCatalogue';
+import { RowSetup } from './RowSetup';
 import strings from './ModelChooser.strings.en.json';
+import setup from './ProviderSetup.strings.en.json';
 
 const ERR: Outcome = { kind: 'failed', code: 'unavailable', status: 503, retryAfter: null, details: {} };
 const ok = (body: unknown): Settled<unknown> => ({ ok: true, body });
@@ -41,6 +43,10 @@ interface Answer {
   hoody?: 'ready' | 'needs_key';
   hoodyNoCap?: boolean;
   hidden?: boolean;
+  /** OpenCode needs its key, which is OpenCode Go's, too. */
+  goKey?: boolean;
+  /** CoralBricks and its subscription entry, both without a key. */
+  coral?: boolean;
 }
 function bodies(a: Answer) {
   const s = (x: string) => (a.legacy ? {} : { status: st(x) });
@@ -52,8 +58,10 @@ function bodies(a: Answer) {
       { id: 'groq', prefix: 'groq/', display_name: 'Groq', model_count: 1, ...s('needs_key') },
       { id: 'mistral', prefix: 'mistral/', display_name: 'Mistral', model_count: 1, ...s('needs_key') },
       ...(a.endpoint ? [{ id: 'my-ep', prefix: 'my-ep/', display_name: 'My endpoint', model_count: 1, custom: true, ...s('needs_key') }] : []),
+      ...(a.goKey ? [{ id: 'opencode', prefix: 'opencode/', display_name: 'OpenCode', model_count: 1, status: { ...st('needs_key'), shares_with: ['opencode-go'] } }] : []),
+      ...(a.coral ? [['coralbricks', 'CoralBricks'], ['coralbricks-subscription', 'CoralBricks Subscription']].map(([id, display_name]) => ({ id, prefix: `${id}/`, display_name, model_count: 1, ...s('needs_key') })) : []),
     ] },
-    models: { models: [{ spec: FREE }, ...(a.hidden ? [{ spec: HIDDEN }] : []), { spec: 'openai/gpt-5' }, { spec: 'openai/gpt-4o' }, { spec: 'groq/some-model' }, { spec: 'mistral/some-model' }, ...(a.endpoint ? [{ spec: 'my-ep/large' }] : [])] },
+    models: { models: [{ spec: FREE }, ...(a.hidden ? [{ spec: HIDDEN }] : []), { spec: 'openai/gpt-5' }, { spec: 'openai/gpt-4o' }, { spec: 'groq/some-model' }, { spec: 'mistral/some-model' }, ...(a.endpoint ? [{ spec: 'my-ep/large' }] : []), ...(a.goKey ? [{ spec: 'opencode/some-model' }] : []), ...(a.coral ? [{ spec: 'coralbricks/some-model' }, { spec: 'coralbricks-subscription/some-model' }] : [])] },
     ready: { models: (a.ready ?? [FREE]).map((spec) => ({ spec })) },
   };
 }
@@ -190,6 +198,52 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe('what a key field says about the key: OpenCode and CoralBricks', () => {
+  const said = () => screen.queryByText(setup['key.goShared'], { exact: false });
+
+  it("the model picker's step says it for OpenCode and not for OpenAI", async () => {
+    const { unmount } = await mount({ goKey: true }, { value: 'opencode/some-model' });
+    expect(screen.getByLabelText(/OpenCode API key/)).toBeInTheDocument();
+    expect(said()).toBeInTheDocument();
+    unmount();
+    await mount({ goKey: true }, { value: 'openai/gpt-5' });
+    expect(screen.getByLabelText(/OpenAI API key/)).toBeInTheDocument();
+    expect(said()).toBeNull();
+  });
+
+  it("which CoralBricks entry a key belongs to, in the picker's step", async () => {
+    const note = (key: 'key.coralPlan' | 'key.coralUse') => screen.queryByText(setup[key], { exact: false });
+    const { unmount } = await mount({ coral: true }, { value: 'coralbricks-subscription/some-model' });
+    expect(screen.getByLabelText(/CoralBricks Subscription API key/)).toBeInTheDocument();
+    expect(note('key.coralPlan')).toBeInTheDocument();
+    expect(note('key.coralUse')).toBeNull();
+    unmount();
+    await mount({ coral: true }, { value: 'coralbricks/some-model' });
+    expect(screen.getByLabelText(/CoralBricks API key/)).toBeInTheDocument();
+    expect(note('key.coralUse')).toBeInTheDocument();
+    expect(note('key.coralPlan')).toBeNull();
+  });
+
+  it("so does the field under a form's row", async () => {
+    const w = world();
+    function Form({ provider }: { provider: string }) {
+      const catalogue = useModelCatalogue(A, { reads: w.reads });
+      return <RowSetup key={provider} connect={{ provider, how: 'key' }} spec={`${provider}/some-model`} catalogue={catalogue} target={A} computer="atlas" started={false} onReady={() => undefined} />;
+    }
+    const { rerender } = render(<Form provider="opencode" />);
+    await w.next({ goKey: true, coral: true });
+    expect(screen.getByLabelText(/OpenCode API key/)).toBeInTheDocument();
+    expect(said()).toBeInTheDocument();
+    for (const [id, key] of [['coralbricks-subscription', 'key.coralPlan'], ['coralbricks', 'key.coralUse']] as const) {
+      rerender(<Form provider={id} />);
+      expect(screen.getByText(setup[key], { exact: false })).toBeInTheDocument();
+    }
+    rerender(<Form provider="groq" />);
+    expect(screen.getByLabelText(/Groq API key/)).toBeInTheDocument();
+    expect(said()).toBeNull();
+  });
 });
 
 describe('ModelChooser: the settlement table, end to end', () => {

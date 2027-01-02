@@ -185,7 +185,8 @@ describe('the Inbox', () => {
     w.late = w.unread[0]!;
     await renderPage(page, { state: 'many', path: '/notifications', rules: server });
     await waitFor(() => expect(rowIds()).toHaveLength(3), T);
-    await userEvent.click(screen.getByText(`n ${w.late}`));
+    // Its row: the reading pane shows the newest notice by itself, which is this one.
+    await userEvent.click(within(screen.getByRole('table')).getByText(`n ${w.late}`));
     await pressAll(markAllName());
     await waitFor(() => expect(w.ones).toBe(2), T);
     // The run has recorded both of its marks, so it is over; the first mark still has no answer.

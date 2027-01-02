@@ -369,6 +369,8 @@
   "hint.dismiss": "Dismiss this tip",
   "alert.botTitle": "A Bot is waiting for you",
   "alert.botBody": "Open Bots to answer it.",
+  "alert.newTitle": "New message from your Bots",
+  "alert.newBody": "Open Bots to read it.",
   "alert.body": "Open the Hub to read it.",
   "alert.many": "{{n}} new notices",
   "alert.manyMore": "{{n}}+ new notices",

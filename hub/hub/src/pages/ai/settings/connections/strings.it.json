@@ -76,6 +76,8 @@
   "add.done": "Account collegato come {{login}}",
   "add.doneUnnamed": "Account collegato",
   "add.held": "GitHub potrebbe aver collegato l'account. “Ricontrolla” legge l'elenco degli account senza inviare nulla.",
+  "add.maybe": "Non è arrivata risposta. Nuovo nell'elenco da allora: {{logins}}. C'è l'account che hai aggiunto?",
+  "add.maybeYes": "Sì, c'è",
   "add.heldElsewhere": "Un'altra pagina sta aggiungendo un account GitHub su questo computer. Controlla da quella pagina.",
   "add.expired": "Il codice è scaduto prima dell'approvazione. Non è stato collegato nulla. Ricomincia.",
   "add.denied": "L'accesso è stato rifiutato su GitHub. Non è stato collegato nulla.",

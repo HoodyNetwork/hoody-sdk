@@ -5,6 +5,7 @@ import { bootFixtureCore } from '@core';
 import { renderPage, screen, waitFor } from '@app/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetFixtureServer } from './fixtures';
+import { onAPhone } from './inbox.testkit';
 import page from './page';
 import strings from './strings.en.json';
 
@@ -29,6 +30,20 @@ describe('notification hints', () => {
     await renderPage(page, { path: '/notifications?sel=4e0000000000000000000000' });
     await screen.findByRole('table', {}, { timeout: 8000 });
     await waitFor(() => expect(hints()).toEqual(['inbox']), { timeout: 8000 });
+  });
+
+  it.each(['a wide screen', 'a phone'])('on %s the inbox hint stands once, at the foot: after the rows and outside the box they scroll in', async (at) => {
+    const restore = at === 'a phone' ? onAPhone() : () => undefined;
+    try {
+      await renderPage(page, { state: 'many' });
+      await waitFor(() => expect(hints()).toEqual(['inbox']), { timeout: 8000 });
+      const foot = screen.getByTestId('notify-hint').parentElement!;
+      const rows = screen.getByRole('table');
+      expect(foot.contains(rows)).toBe(false);
+      expect(foot.previousElementSibling?.contains(rows)).toBe(true);
+    } finally {
+      restore();
+    }
   });
 
   it('the Home widget, all read, shows the bell hint with its empty line', async () => {

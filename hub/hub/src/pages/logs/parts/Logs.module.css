@@ -7,7 +7,7 @@
 .page > .lineArea { container: lines / inline-size; flex: none; }
 .streamArea > :last-child { min-block-size: 0; }
 .whole { --pad-page: 24px; }
-.whole section:has(> [data-detail-scroll]) { padding-block: var(--sp-4) var(--sp-6); padding-inline-end: var(--sp-6); }
+.whole section:has(> [data-detail-scroll]) { padding-block: var(--sp-4) var(--sp-6); padding-inline-end: calc(var(--sp-6) + var(--shell-inner-bar, 0px)); }
 
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-inline-size: 0; }
 .source { flex: 0 1 220px; min-inline-size: 160px; }
@@ -96,7 +96,7 @@
   min-block-size: 0;
   overflow-y: auto;
   overflow-anchor: none;
-  scrollbar-gutter: stable;
+  scrollbar-gutter: stable; /* the bar stands at the card's line, and the rows end 7px before the card's inset (data-bar-in, kit/base.css) */
 }
 
 .row {

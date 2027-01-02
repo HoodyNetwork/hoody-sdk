@@ -294,9 +294,11 @@ samp {
    from its box in this browser, measured (kit/barRoom.ts): the bar's own width, or nothing where the bar lies over the page.
    No layout rule guesses it from the pointer or from --scrollbar-size. --bar-gap is the padding beside that gutter: together
    they are always --sp-4, so a bar that lies over the page has room too, and never less than --sp-2 stands between what the
-   box holds and its bar, however wide the system draws it. */
+   box holds and its bar, however wide the system draws it. --bar-own is what a bar takes while it stands there, also in Safari,
+   which keeps nothing free for it before: for rows that end where a head over them ends by itself. */
 :root {
   --bar-room: 0px;
+  --bar-own: 0px;
   --bar-gap: max(var(--sp-2), calc(var(--sp-4) - var(--bar-room)));
 }
 
@@ -310,6 +312,10 @@ samp {
   scrollbar-gutter: stable;
   visibility: hidden;
   pointer-events: none;
+}
+
+[data-bar-probe='own'] {
+  overflow-y: scroll;
 }
 
 [data-bar-probe] > div {
@@ -328,6 +334,65 @@ iframe[data-late-press] {
   margin-inline-end: calc(-1 * var(--sp-4));
   padding-inline-end: var(--bar-gap);
   scrollbar-gutter: stable;
+}
+
+/* A box that scrolls with its bar on its own end edge. What it holds ends where it ends without a bar: the bar's room is taken out
+   of the end padding, and is kept always, so nothing moves when the bar comes. The value names that padding: "sm" --sp-2,
+   "area" the way out to an area's line (--area-reach, kit/look) and the 7px a list's head keeps too. Also on what fills such a
+   box, when the box has no padding itself. :root, so that it holds against the padding of the box's own class. */
+:root [data-bar-in='sm'] {
+  padding-inline-end: max(0px, calc(var(--sp-2) - var(--bar-room)));
+  scrollbar-gutter: stable;
+}
+
+/* "pane": a page's detail that fills the window's height beside its list. --sp-6 and the window's bar room (--shell-inner-bar), not
+   on a phone, where the page scrolls as one. */
+@container content (width >= 600px) {
+  :root [data-bar-in='pane'] {
+    padding-inline-end: max(0px, calc(var(--sp-6) + var(--shell-inner-bar, 0px) - var(--bar-room)));
+    scrollbar-gutter: stable;
+  }
+}
+
+:root [data-bar-in='area'] {
+  box-sizing: border-box;
+  margin-inline-end: calc(-1 * var(--area-reach, 0px));
+  padding-inline-end: max(0px, calc(var(--area-reach, 0px) + var(--sp-2) - var(--sp-px) - var(--bar-own)));
+  scrollbar-gutter: stable;
+}
+
+/* The same in a place of tiles (data-bar-host) that gives its own end padding to the one box it shows: the box holds the page's
+   inset inside. "out" is for the tile around the box: it goes over the --sp-1 the place keeps around its tiles, to the edge. In a
+   place that is no such host nothing is set off. */
+[data-bar-host] {
+  --bar-host-in: var(--pad-page);
+  --bar-host-gutter: stable;
+}
+
+:root [data-bar-in='host'] {
+  padding-inline-end: var(--bar-host-in, 0);
+  scrollbar-gutter: var(--bar-host-gutter, auto);
+}
+
+:root [data-bar-out='host'] {
+  margin-inline-end: calc(-1 * min(var(--bar-host-in, 0px), var(--sp-1)));
+}
+
+/* A page that scrolls inside itself (shell/AppShell.module.css --shell-inner-bar): what stands still keeps the window's bar room
+   free, and the box that scrolls reaches out over it, to the window's edge. A page in a tile has no window's edge. */
+[data-page-tile] {
+  --shell-inner-bar: 0px;
+  --shell-inner-gutter: auto;
+}
+
+:root [data-bar-still='window'] {
+  box-sizing: border-box;
+  padding-inline-end: var(--shell-inner-bar, 0);
+}
+
+:root [data-bar-out='window'] {
+  margin-inline-end: calc(-1 * var(--shell-inner-bar, 0px));
+  scrollbar-gutter: var(--shell-inner-gutter, auto);
 }
 
 [hidden] {

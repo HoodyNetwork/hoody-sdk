@@ -14,7 +14,8 @@ import strings from './strings.en.json';
 const store = vi.hoisted(() => ({ now: undefined as unknown, all: new Set<() => void>() }));
 const late: Versions = { waits: [], heard: { reading: true, unread: [] } };
 const tell = (v: Versions) => act(() => { store.now = v; store.all.forEach((f) => f()); });
-vi.mock('../parts/useVersions', () => ({
+vi.mock('../parts/useVersions', async (load) => ({
+  ...(await load<object>()),
   useVersions: () => useSyncExternalStore((f) => { store.all.add(f); return () => { store.all.delete(f); }; }, () => store.now),
 }));
 beforeEach(() => { store.now = late; });

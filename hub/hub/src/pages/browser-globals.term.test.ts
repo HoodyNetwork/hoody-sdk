@@ -88,6 +88,8 @@ const KNOWN: Readonly<Record<string, number>> = {
   'feed/useHeld.ts': 4,
   'feed/useStops.ts': 8,
   'feed/useTheme.ts': 1,
+  // keepLooking's press listeners: its only caller, useFolderShown, returns in a terminal first.
+  'files/data.ts': 2,
   // Web Files only: places/work.ts alone imports it, for PlacesPage.tsx, and a terminal loads PlacesPage.term.tsx.
   'files/places/removal.ts': 3,
   'files/rowdrag.ts': 5,

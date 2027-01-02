@@ -1,6 +1,6 @@
 // "This computer is too old for this": the question before anything is sent, how it goes, and every honest end.
 import { act, cleanup, render, screen, userEvent, within } from '@app/testing';
-import { api, computerStatsRoute, useKnownVersion, knownVersion, queryClient, capture, answers, beginRestart, bootFixtureCore, computerLifecycleRoute, fixtureSession, followRestart, reply, resetRestarts, RESTART_ASK_MS, RESTART_DOWN, RESTART_LOOK_MS, versionRoute, type FixtureAnswer, type FixtureRule, type Target } from '@core';
+import { api, computerStatsRoute, projectStatsRoute, useNewVersions, useKnownVersion, knownVersion, queryClient, capture, answers, beginRestart, bootFixtureCore, computerLifecycleRoute, fixtureSession, followRestart, reply, resetRestarts, restartView, RESTART_ASK_MS, RESTART_DOWN, RESTART_LOOK_MS, versionRoute, type FixtureAnswer, type FixtureRule, type Target } from '@core';
 import { useState, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ShellDataProvider, type ShellData } from '../../shell/context';
@@ -132,9 +132,11 @@ describe('the version line', () => {
   it('put away, asked from the menu, and the computer does not answer: the band says that it waits, and takes the press back', async () => {
     agent = 'down';
     await putAway();
-    expect(await screen.findByText(/The restart goes out as soon as it answers\./)).toBeVisible();
+    expect(await screen.findByRole('group', { name: 'Waiting for atlas' })).toHaveTextContent('It restarts as soon as it answers.');
+    // No end glyph on Cancel: its label comes in a variable here, which the scan in Button.glyph.css.test.ts cannot read.
+    expect(screen.getByRole('button', { name: 'Cancel' }).querySelector('[data-glyph-mark]')).toBeNull();
     await press('Cancel');
-    expect(screen.queryByText(/The restart goes out as soon as it answers\./)).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Waiting for atlas' })).toBeNull();
     agent = 'old';
     await asks(3);
     expect(sent).toEqual([]);
@@ -143,13 +145,65 @@ describe('the version line', () => {
   it('put away, asked from the menu, and refused: the band says so with the way on, and the row asks again after it', async () => {
     answer = () => answers.refused(409, 'CONFLICT');
     await putAway();
-    expect(await screen.findByText('atlas was not restarted. Nothing changed.')).toBeVisible();
+    expect(await screen.findByRole('group', { name: 'atlas was not restarted' })).toHaveTextContent('Nothing changed.');
     expect(screen.queryByRole('button', { name: 'Later' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Check again' }).querySelector('[data-glyph-mark]')).not.toBeNull();
     await press('Check again');
-    await vi.waitFor(() => expect(screen.queryByText('atlas was not restarted. Nothing changed.')).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByRole('group', { name: 'atlas was not restarted' })).toBeNull());
     await asks(2);
     await press('menu row');
     expect(await screen.findByRole('alertdialog')).toBeVisible();
+  });
+
+  it('put away and only remembered, nothing was sent: Try again still asks the computer first, and one that is up to date is not restarted', async () => {
+    await boot([reply(computerStatsRoute, answers.ok({ data: { hoody_programs: programs } }))]);
+    await read();
+    let delayMs = 60 * 60_000, reads = 0;
+    await bootFixtureCore({ keepStorage: true, rules: [reply(computerStatsRoute, () => { reads++; return { ...answers.ok({ data: { hoody_programs: { ...programs, update_ready: false } } }), delayMs }; }), ...rules()] });
+    const fact = { id: ID, at: Date.now(), started: null, programs: { running: programs.running_version, newest: programs.available_version, ready: true }, later: true, kept: true } as const;
+    function Remembered() {
+      const [asked, setAsked] = useState(0);
+      return <><button type="button" onClick={() => setAsked((n) => n + 1)}>menu row</button><NewVersionLine band asked={asked} computer={computer} target={target} fact={fact} /></>;
+    }
+    show(<Remembered />);
+    await press('menu row');
+    await confirm();
+    await later(11_000);
+    expect(sent).toEqual([]);
+    // The first read hangs still: the press asks anew.
+    delayMs = 100;
+    const before = reads;
+    await press('Try again');
+    await later(1_000);
+    await vi.waitFor(() => expect(knownVersion(ID)?.programs?.ready).toBe(false));
+    expect(reads).toBe(before + 1);
+    expect(restartView(ID)).toMatchObject({ at: 'ready', current: true });
+    expect(sent).toEqual([]);
+  });
+
+  it('only remembered, while the read of its whole project hangs: the press asks the computer itself at once', async () => {
+    await boot([reply(computerStatsRoute, answers.ok({ data: { hoody_programs: programs } }))]);
+    await read();
+    let projects = 0, reads = 0;
+    await bootFixtureCore({ keepStorage: true, rules: [
+      reply(projectStatsRoute, () => { projects++; return { ...answers.ok({ data: { stats: [] } }), delayMs: 60 * 60_000 }; }),
+      reply(computerStatsRoute, () => { reads++; return { ...answers.ok({ data: { hoody_programs: programs } }), delayMs: 100 }; }),
+      ...rules(),
+    ] });
+    const rows = [{ id: ID, project_id: target.project.id, status: 'running' }];
+    function Listed() {
+      const fact = useNewVersions(rows, 'ready').get(ID);
+      return fact ? <NewVersionLine computer={computer} target={target} fact={fact} /> : null;
+    }
+    show(<Listed />);
+    await later(2_000);
+    expect(projects).toBe(1);
+    await press('Restart atlas');
+    await confirm();
+    // Long before the press would stop waiting for a read.
+    await later(1_000);
+    expect(reads).toBe(1);
+    await vi.waitFor(() => expect(sent).toEqual(['restart']));
   });
 
   it('shows no words or actions for stats from an older API', async () => {

@@ -165,6 +165,7 @@
   "pick.open": "浏览文件夹",
   "snap.partialOld": "此处显示的列表原本就缺少无法读取的快照。",
   "err.SNAPSHOT_REPLACED": "此名称现在对应另一个快照（你选择的快照已被替换），因此未执行任何操作。从列表中重新选择。",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "快照已恢复，但电脑已停止。请启动电脑，不要再次恢复。",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "准备请求期间，这台电脑已移到另一台服务器，因此未执行任何操作。重试。",
   "held.restoreOvertaken": "这台电脑最后记录的恢复是另一次恢复。如果后来的恢复覆盖了这次恢复的记录，就无法在此确认这次恢复：先查看电脑，然后停止跟踪。",
   "glance.kept.room_other": "还可创建 {{count}} 份",

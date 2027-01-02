@@ -202,10 +202,10 @@ describe('kit/layouts/anatomy registries', () => {
     expect(loaded.slotTypes['card-tag']).toEqual(['StatusPill', 'ComputerStatePill']);
     expect(loaded.slotTypes['card-text']).toEqual(['StatusPill', 'Monogram', 'ComputerMark', 'Icon', 'Kbd', 'Spinner']);
     expect(loaded.slotTypes['pick-card']).toEqual(['PickCard']);
-    // A hover card: its one body, and in it a state. It holds nothing pressable.
+    // A hover card: its one body or the one about a figure, and in the first a state. It has no slot for a control.
     expect(loaded.slots.HoverCard).toEqual({ card: 'hover-card' });
     expect(loaded.slots.HoverCardBody).toEqual({ status: 'card-tag', sign: 'hover-card-sign' });
-    expect(loaded.slotTypes['hover-card']).toEqual(['HoverCardBody']);
+    expect(loaded.slotTypes['hover-card']).toEqual(['HoverCardBody', 'HoverFigure']);
     expect(loaded.slotTypes['hover-card-sign']).toEqual(['Face', 'ComputerMark', 'Icon']);
     // A TextField's prefix and suffix sit inside the field's border: words, a small mark, or one compact control.
     expect(loaded.slots.TextField).toEqual({ prefix: 'field-affix', suffix: 'field-affix' });

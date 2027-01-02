@@ -9,12 +9,12 @@
 // access rules, a refused or missing folder, no answer, an empty folder, a listing too big, a path too long or a
 // name the Hub does not send.
 import {
-  ActionMenu, AgentHint, Band, Beside, Button, ComputerRequired, DataTable, Drawing, DropArea, EmptyState, ErrorState, Faq, Icon, IconButton, MarkCell, PageLoading, useCellPlace, RowNote, SegmentedControl, ShutOutState, Skeleton, Stack, StatusPill, TextButton, ToolbarScope, UnreachableState, useShutErrors,
-  Tabs, Breadcrumbs, Link, artComputerOff, artComputerStarting, artFolder, compareNatural, copyKeyName, createColumnHelper, followPageLink, formatBytes, formatDate, formatDateTime, formatNumber, lazyPanel, useComputerChoice, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useSearchParam, useShellData, useSignInAction, useStrings,
+  ActionMenu, AgentHint, Band, Beside, Button, ComputerRequired, DataTable, Drawing, DropArea, EmptyState, ErrorState, Faq, Icon, IconButton, MarkCell, PageLoading, PinnedBar, pinScope, useCellPlace, RowNote, SegmentedControl, ShutOutState, Skeleton, Stack, StatusPill, TextButton, ToolbarScope, UnreachableState, useShutErrors,
+  Tabs, Breadcrumbs, Link, When, artComputerOff, artComputerStarting, artFolder, compareNatural, copyKeyName, createColumnHelper, followPageLink, formatBytes, formatDate, formatDateTime, formatNumber, lazyPanel, useComputerChoice, useContainerNarrow, useDataView, useMedia, useGo, useIsPhone, useLiveRoute, usePageLink, usePresentation, useRefuseStrayFiles, usePathname, useSearch, useSearchParam, useShellData, useSignInAction, useStrings,
   type ComputerChoice, type DataViewOptions, type DropTarget, type IconName, type Presentation, type RowAction, type RowActionEntry, type RowDrag, type ShellRealm,
 } from '@kit';
 import { artComputerPaused } from '@kit/drawings/art/computerPaused';
-import { ALL_PAGES_MAX, computerHandle, computerSel, computersMore, errorInfo, hostEnv, namesOneComputer, useAgentScopeFacts, useCurrentComputer } from '@core';
+import { ALL_PAGES_MAX, computerHandle, computerSel, computersMore, errorInfo, hostEnv, namesOneComputer, useAgentScopeFacts, useCore, useCurrentComputer } from '@core';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { EmptyScene } from '@kit/look';
 import { NamedMenu } from '@kit/overlays/NameMenu';
@@ -30,7 +30,7 @@ import { useFolderKeys } from './folderKeys';
 import { useBoardAddEntry } from '../board/links';
 import { useShareEntry } from './shares/entry';
 import { WakeUp, links as computersLinks, useNewComputer } from '../computers/links';
-import { hasAddress, isPaused, stateOf, useCanChange, useCanSeeShares, useFilesComputers, useFolder, useHeldOn, useKnownMounts, type ChangeIdentity, type FilesComputer, type FilesComputers } from './data';
+import { hasAddress, isPaused, stateOf, useCanChange, useCanSeeShares, useFilesComputers, useFolder, useFolderShown, useHeldOn, useKnownMounts, useListHolds, type ChangeIdentity, type FilesComputer, type FilesComputers } from './data';
 import { HeldBand, HeldUnnamed } from './changes';
 import { usePathAsk, type PathMenus } from './pathAsk';
 import { PathMenu } from './PathMenu';
@@ -98,6 +98,8 @@ const SHOW: readonly Presentation[] = ['list', 'icons'];
 // "cards" is the kit's word for the third one.
 const SHOW_COLUMNS: readonly Presentation[] = [...SHOW, 'cards'];
 const rowIdOf = (e: Entry) => e.name;
+/** A row whose menu is open (kit/data/DataTable.tsx). */
+const MENU_OPEN = '[data-row-menu] [aria-expanded="true"]';
 const rowSearchOf = (e: Entry) => [e.name];
 
 /** When a file changed, for a row's short line: the day, and the time with it only for today. */
@@ -174,11 +176,17 @@ function FilesBody({ frame }: { frame?: FilesFrame }) {
   // was picked in it is kept here meanwhile, so picking in From, looking at To and coming back loses nothing. Only for
   // that layout: any other (side by side, one pane, another tab) keeps both tables or ends the task, and empties this.
   // Beside the places list nothing of it is needed: the pane off screen stays as it is there (TwoPanes `show`).
-  const [picks] = useState(() => ({ a: picksStore(), b: picksStore() }));
+  const [picks] = useState(bothPicks);
   // A page of one place (the frame's own) stands where the panes would.
   const placed = !!frame && search.place !== undefined;
   const sided = !frame && mode === 'two' && phone && search.tab !== 'storage' && search.tab !== 'transfers' && search.tab !== 'pc';
   useEffect(() => { if (!sided) { picks.a.clear(); picks.b.clear(); } }, [sided, picks]);
+  // The pane off screen still has its picks, for as long as its table would take them back (the same key: kit/data/DataTableView.ts).
+  const { account, realm, gen, target: aim } = useCore();
+  const before = `${account ?? '-'}|${realm}|${gen}|${aim ? `${aim.project.id}/${aim.container.id}` : '-'}|`;
+  // Another computer chosen in the shell, or another sign-in: they are over, and must not come back with the old key.
+  useEffect(() => () => { picks.a.clear(); picks.b.clear(); }, [before, picks]);
+  useListHolds((at) => picks.a.holds(before + at) || picks.b.holds(before + at));
   // Storage names the computer it shows (pane A's) in the page subtitle, not in a caption under the tab strip.
   const storageOf = search.tab === 'storage' ? paneNamed(computers, panesOf(search).a) : undefined;
   // The agent's prompts name the computer pane A shows (the first pane, the one a link opens): its listed row, or the id a
@@ -394,14 +402,24 @@ function sideHref(search: Readonly<Record<string, string>>, side: PaneKey): stri
 }
 
 /** A page's store for one pane's picks (kit DataViewOptions.picks): kept for the one folder they were made in. */
-type Picks = NonNullable<DataViewOptions<Entry>['picks']> & { clear: () => void };
+type Picks = NonNullable<DataViewOptions<Entry>['picks']> & { clear: () => void; holds: (context: string) => boolean; lost: (at: string) => void };
+/** The folder (`computer|path`) a view's key of picks ends with: account, realm, core generation and target come first. */
+const folderIn = (context: string) => context.split('|').slice(4).join('|');
 function picksStore(): Picks {
   let kept: { context: string; ids: ReadonlySet<string> } | null = null;
   return {
     get: (context) => (kept && kept.context === context ? kept.ids : undefined),
     set: (context, ids) => { kept = ids.size > 0 ? { context, ids } : null; },
     clear: () => { kept = null; },
+    holds: (context) => kept?.context === context,
+    lost: (at) => { if (kept !== null && folderIn(kept.context) === at) kept = null; },
   };
+}
+/** The stores of both panes. A list that could not be read anew lets go of its picks in both, also in the one off screen. */
+function bothPicks(): Record<PaneKey, Picks> {
+  const a = picksStore(), b = picksStore();
+  const lost = (at: string) => { a.lost(at); b.lost(at); };
+  return { a: { ...a, lost }, b: { ...b, lost } };
 }
 
 /** Told when a dialog of a pane opens and when it is gone: the page keeps its layout meanwhile. */
@@ -597,6 +615,9 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
   const blocked = blockedPath(path);
   const running = state === 'running';
   const folder = useFolder(computer, path, running && address && !blocked && !kept);
+  // What a person picked, drags or has the menu open on is what they see: no look puts another file of that name in its place.
+  const picking = useRef(false);
+  useFolderShown(computer, path, running && address && !blocked && !kept && !away, () => picking.current || draggingRows() !== null || (hostEnv().browserPage === true && box.current?.querySelector(MENU_OPEN) != null));
   // Just started, and its programs don't answer yet.
   const comesUp = useStartWait(computer.id, running && address && !blocked, folder);
   const starting = state === 'starting' || comesUp;
@@ -738,6 +759,8 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
   const shareMounts = useKnownMounts(computer, false);
   // Folders in columns, or the folder panel: for the only folder of the page, not on a phone.
   const alone = framed && !isPhone && other.hidden === true;
+  // The path, the search line and the column heading stay at the top while the rows scroll. On a phone they go along.
+  const stays = framed && !isPhone;
   // Columns only where one fits beside the list. Where none does the choice is not offered; kept, it is there again with the room.
   const tight = useContainerNarrow(COLUMNS_ROOM, box);
   const mayColumns = alone && !tight;
@@ -804,7 +827,7 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
       col.display({ id: 'when', header: t('col.modified'), enableSorting: false, enableHiding: false, cell: (x) => { const e = x.row.original; return e.modified === null || oddIn(e) ? '' : dayWords(e.modified); }, meta: { list: 'meta' as const, table: false as const } }),
       col.display({ id: 'much', header: t('col.size'), enableSorting: false, enableHiding: false, cell: (x) => { const e = x.row.original; return e.size === null || oddIn(e) ? '' : formatBytes(e.size); }, meta: { list: 'meta' as const, table: false as const } }),
     ] : []),
-    col.accessor((e) => e.modified ?? 0, { id: 'modified', header: t('col.modified'), cell: (x) => { const at = x.row.original.modified; return at === null ? '' : framed ? <span title={formatDateTime(at)}>{dayWords(at)}</span> : formatDateTime(at); }, meta: { width: framed ? '112px' : '180px', size: 'fit', fitText: (e) => (e.modified === null ? '' : framed ? dayWords(e.modified) : formatDateTime(e.modified)), priority: framed ? 3 : 2 } }),
+    col.accessor((e) => e.modified ?? 0, { id: 'modified', header: t('col.modified'), cell: (x) => { const at = x.row.original.modified; return at === null ? '' : framed ? <When at={at} text={dayWords(at)} /> : formatDateTime(at); }, meta: { width: framed ? '112px' : '180px', size: 'fit', fitText: (e) => (e.modified === null ? '' : framed ? dayWords(e.modified) : formatDateTime(e.modified)), priority: framed ? 3 : 2 } }),
     // Folders first: the kind column is the default sort, over rows already in name order.
     col.accessor((e) => (e.dir ? 0 : 1), { id: 'kind', header: t('col.kind'), cell: (x) => kindName(x.row.original), meta: { width: framed ? '128px' : '96px', size: 'fit', fitText: kindName, priority: 4 } }),
     // Last: numbers end at the right, beside nothing they could run into.
@@ -850,6 +873,20 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
     ...(picks ? { picks } : {}),
     isLoading: folder.isPending && folder.fetchStatus !== 'idle',
   });
+  useEffect(() => { picking.current = view.selected.size > 0; }, [view.selected]);
+  // A picked item that is no longer there is not picked: what takes its name later was never chosen.
+  const { selected: pickedNames, setSelected } = view, unread = folder.isError;
+  useEffect(() => {
+    // A list that could not be read anew is not drawn, and what is picked in it can't be let go.
+    if (unread) {
+      picks?.lost(`${computer.id}|${path}`);
+      if (pickedNames.size > 0) setSelected(new Set());
+      return;
+    }
+    if (!sorted || pickedNames.size === 0) return;
+    const there = new Set(sorted.map(rowIdOf)), left = [...pickedNames].filter((name) => there.has(name));
+    if (left.length < pickedNames.size) setSelected(new Set(left));
+  }, [sorted, unread, pickedNames, setSelected, picks, computer.id, path]);
   // Beside the places list, a link to one file of a long folder (a download that ended) opens the page of the list the file is
   // on, once: which page the person turns to after that is theirs.
   const [pageAt, setPageAt] = useSearchParam(`${pane}page`);
@@ -1267,6 +1304,7 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
         // Every row has a ⋯; a button stands only beside what can't be opened here (rowMenu.tsx oddWay).
         actionsAlike={(e) => { const way = framed ? oddIn(e)?.way : null; return way === 'outside' ? `${way} ${e.name}` : way ?? 'menu'; }}
         fill={false}
+        pinned={stays}
         // Picks are for Copy, Move and Delete: a session that cannot change files has nothing to do with one.
         selectable={canCopy}
         bulkActions={(rows) => {
@@ -1323,17 +1361,19 @@ function Folder({ pane, turns, away, onDialog, proof, chosen, held: kept, comput
   const fileHref = (folder: string, name: string) => `${hrefOf(folder)}&${new URLSearchParams({ [`${pane}sel`]: name, win: `files-${pane}-preview` }).toString()}`;
 
   return (
-    <div ref={box} className={s.folder} data-unread={folder.isError ? '' : undefined}>
+    <div ref={box} className={stays ? `${s.folder} ${pinScope}` : s.folder} data-pin-scope={stays ? '' : undefined} data-unread={folder.isError ? '' : undefined}>
       {/* The whole folder view takes a drop as the folder shown, where the table leaves it (its rows judge first). */}
       <DropArea drop={drop}>
       {/* The folder bar, its bands and the listing: one step of the kit scale apart, so the bar reads as its own row. */}
       <Stack gap={3}>
         {framed ? unfound ? barPicker && <div className={s.paneHead}>{barPicker}</div> : (
-          <FolderPath
-            c={computer} computers={computers} pane={pane} path={path} active={inUse} onMove={onMove} hrefOf={hrefOf}
-            picker={barPicker} {...(running && address ? { menu: besideMenu } : {})}
-            onFile={(folder, name) => go(fileHref(folder, name))}
-          />
+          <PinnedBar on={stays}>
+            <FolderPath
+              c={computer} computers={computers} pane={pane} path={path} active={inUse} onMove={onMove} hrefOf={hrefOf}
+              picker={barPicker} {...(running && address ? { menu: besideMenu } : {})}
+              onFile={(folder, name) => go(fileHref(folder, name))}
+            />
+          </PinnedBar>
         ) : <ToolbarScope size="32">{bar}</ToolbarScope>}
         {readOnlyInPane && readOnlySign ? <div>{readOnlySign}</div> : null}
         {inHead && listed ? <FolderPanel c={computer} path={path} items={moreItems} onDisk={!root || ['disk', 'homefolder'].includes(signOf(root))} /> : null}

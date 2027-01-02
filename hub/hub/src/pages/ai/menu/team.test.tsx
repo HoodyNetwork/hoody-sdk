@@ -160,11 +160,11 @@ describe('the menu', () => {
     expect(document.querySelectorAll('[aria-current]')).toHaveLength(1);
   });
 
-  it('under the pointer the figures say a new state at once and keep their places; why it needs the person comes when it leaves', async () => {
+  it('under the pointer the figures say a new state and its reason at once, and keep their places until it leaves', async () => {
     await show([bot('One', { running: true }), bot('Two')]);
     fireEvent.pointerEnter(team().parentElement!, { pointerType: 'mouse' });
     act(() => later([bot('One'), bot('Two', { waiting: true, why: 'answer' })]));
-    expect(names().slice(0, 2)).toEqual(['One', `Two, ${strings.needs}`]);
+    expect(names().slice(0, 2)).toEqual(['One', `Two, ${strings.needs}, ${strings['short.answer']}`]);
     fireEvent.pointerLeave(team().parentElement!, { pointerType: 'mouse' });
     expect(names().slice(0, 2)).toEqual([`Two, ${strings.needs}, ${strings['short.answer']}`, 'One']);
   });
@@ -188,5 +188,36 @@ describe('the menu', () => {
     await show([bot('Rest')], { show: 'bots' });
     expect(screen.queryByRole('region', { name: strings.team })).toBeNull();
     expect(screen.getByText('Rest')).toBeInTheDocument();
+  });
+});
+
+describe('a Bot has written something nobody has seen', () => {
+  const bots = () => [bot('Ada'), bot('Helper', { news: 'The app answers again.', role: 'Watches the app' }), bot('Nora', { news: 'Done.', waiting: true, why: 'answer', ask: 'May I?' })];
+
+  it('its figure says so, with the first words where nothing waits; the order stays', async () => {
+    await show(bots());
+    expect(within(team()).getByRole('link', { name: /^Helper.*New message/ })).toHaveTextContent('The app answers again.');
+    expect(within(team()).getByRole('link', { name: /^Nora/ })).not.toHaveTextContent('Done.');
+    expect(within(team()).getByRole('link', { name: /^Ada/ })).not.toHaveAccessibleName(/New message/);
+    const before = names().map((x) => x?.slice(0, 3));
+    act(() => later(bots().map(({ news: _, ...b }) => b)));
+    expect(names().map((x) => x?.slice(0, 3))).toEqual(before);
+  });
+
+  it('the first words come and go in a place that is always there, so no row below moves', async () => {
+    const places = () => within(team()).getAllByRole('link').map((x) => x.querySelectorAll('[class*="short"]').length);
+    await show([bot('Ada'), bot('Helper')]);
+    const before = places();
+    expect(before).toEqual([1, 1, 1, 1]);
+    act(() => later([bot('Ada'), bot('Helper', { news: 'Done.' })]));
+    expect(within(team()).getByRole('link', { name: /^Helper/ })).toHaveTextContent('Done.');
+    expect(places()).toEqual(before);
+  });
+
+  it('its row under Bots says it too, before its role', async () => {
+    await show(bots(), { show: 'bots' });
+    const row = screen.getByRole('link', { name: /^Helper.*New message/ });
+    expect(row).toHaveTextContent('The app answers again.');
+    expect(row).not.toHaveTextContent('Watches the app');
   });
 });

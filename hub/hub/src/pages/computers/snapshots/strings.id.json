@@ -165,6 +165,7 @@
   "pick.open": "Telusuri folder",
   "snap.partialOld": "Daftar yang ditampilkan sebelumnya sudah tidak lengkap karena sejumlah snapshot tidak dapat dibaca.",
   "err.SNAPSHOT_REPLACED": "Nama ini sekarang dipakai snapshot lain (snapshot yang Anda pilih sudah diganti), jadi tidak ada yang dilakukan. Pilih lagi dari daftar.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "Snapshot sudah dipulihkan, tetapi komputernya mati. Nyalakan komputernya, dan jangan pulihkan lagi.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Komputer ini pindah ke server lain saat permintaan sedang disiapkan, jadi tidak ada yang dilakukan. Coba lagi.",
   "held.restoreOvertaken": "Pemulihan terakhir yang tercatat untuk komputer ini adalah pemulihan lain. Jika pemulihan yang lebih baru menggantikan catatan pemulihan ini, pemulihan ini tidak dapat dikonfirmasi di sini: periksa komputer, lalu hentikan pelacakannya.",
   "glance.kept.room_other": "Tersedia ruang untuk {{count}} lagi",

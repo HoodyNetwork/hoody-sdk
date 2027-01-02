@@ -153,11 +153,14 @@ test('the render boots the case\'s world: Home\'s invite state draws the invite 
   here.close();
   const s = await renderPage({ page: 'home', fx: c.fx, cols: 120, rows: 40, ...worldBoot(c) });
   try {
-    expect(s.frame).toContain('All realms');
+    expect(s.frame).toContain('All realms ▾');
     // The panel's first step; its code field stands further down, below the plans.
     expect(s.frame).toContain('Claim your server');
-    // Without the world the same state is the realm the fixtures boot: no setup panel.
-    expect(plain).not.toContain('Claim your server');
+    // Without the world the same state is the realm the fixtures boot. The account has no computer in any realm, so the
+    // panel stands there too.
+    expect(plain).toContain('Personal');
+    expect(plain).not.toContain('All realms ▾');
+    expect(plain).toContain('Claim your server');
   } finally { s.close(); }
   // The next render is the fixtures' own world again (a boot never inherits the last case's).
   const next = await renderPage({ page: 'home', fx: null, cols: 120, rows: 40 });

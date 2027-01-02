@@ -27,6 +27,8 @@ export interface FilterOption {
   flag?: string;
   /** Short facts under the name (the city, the plan). They stand apart by room, never by dots. */
   facts?: readonly string[];
+  /** Other words people search it by (a country's English name), never shown. */
+  says?: string;
 }
 
 /** The states a choice can carry a sign for. */

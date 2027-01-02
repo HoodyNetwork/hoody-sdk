@@ -1,10 +1,14 @@
 // The terminal sidebar paints a page's count muted, as the web draws it neutral; only the Bots waiting (the web's
 // accent) keep the warn colour, so Email's unread count never reads as a waiting Bot.
+// A Bot's message nobody has seen is the web's dot with its number there; what waits goes before it.
 import { afterEach, expect, test } from 'bun:test';
 import { useEffect, useState, type ReactNode } from 'react';
-import { bootFixtureCore } from '@core';
+import { bootFixtureCore, queryClient, type UnseenReport } from '@core';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { definePage, type PageManifest } from '../../kit/page';
 import { ShellDataProvider, type ShellData } from '../../shell/context';
+import { NewsWatch } from '../../shell/news';
 import { PagesProvider } from '../../shell/pageLinks';
 import { FocusRoot } from '../prim';
 import { drawTest, type TestTerm } from '../prim/testing';
@@ -30,6 +34,13 @@ function Later({ children }: { children: ReactNode }) {
   return on ? children : null;
 }
 
+/** Draws until the frame has it, or about a second is over. */
+async function drawnWith(has: (frame: string) => boolean): Promise<string> {
+  let f = await t!.settle();
+  for (let i = 0; i < 20 && !has(f); i++) { await new Promise((r) => setTimeout(r, 50)); f = await t!.settle(); }
+  return f;
+}
+
 type Ints = { toInts(): number[] };
 type Span = { text: string; fg: Ints };
 const hexOf = (c: Ints): string => '#' + c.toInts().slice(0, 3).map((n) => n.toString(16).padStart(2, '0')).join('');
@@ -50,8 +61,7 @@ test('Email\'s count is muted, the Bots waiting are warn', async () => {
     </FocusRoot>,
     { width: 40, height: 16 },
   );
-  let f = await t.settle();
-  for (let i = 0; i < 10 && !/Email\s+3/.test(f); i++) { await new Promise((r) => setTimeout(r, 50)); f = await t.settle(); }
+  const f = await drawnWith((x) => /Email\s+3/.test(x));
   expect(f, f).toMatch(/Email\s+3/);
   const lines = (t.captureSpans().lines as unknown as { spans: Span[] }[]).map((l) => l.spans);
   const countOn = (name: string, n: string): string => {
@@ -63,4 +73,36 @@ test('Email\'s count is muted, the Bots waiting are warn', async () => {
   };
   expect(countOn('Email', '3')).toBe(colourHex('muted'));
   expect(countOn('Bots', '5')).toBe(colourHex('warn'));
+});
+
+const wrote = (name: string): UnseenReport => ({ key: `c1~global~${name.toLowerCase()}`, name, report: { seq: 5, at: 1, title: 'Check', firstLine: 'Done.', failed: false } });
+const reports = { rows: [wrote('Helper'), wrote('Ada')], atLeast: false };
+
+/** The Bots row, once it holds `want`. */
+async function botsRow(data: Partial<ShellData>, want: RegExp): Promise<string> {
+  session = beginTermSession();
+  bootFixtureCore();
+  const pages = [page('home', 'Home', 1), page('bots', 'Bots', 2)];
+  const Menu = () => (
+    <FocusRoot>
+      <ShellDataProvider value={{ realms: [], realmId: 'all', computers: [], ...data }}>
+        <PagesProvider pages={pages}><NewsWatch /><Sidebar pages={pages} current="home" go={() => {}} /></PagesProvider>
+      </ShellDataProvider>
+    </FocusRoot>
+  );
+  const router = createRouter({ routeTree: createRootRoute({ component: Menu }), history: createMemoryHistory({ initialEntries: ['/'] }) });
+  await router.load();
+  t = await drawTest(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>, { width: 40, height: 16 });
+  const row = (f: string) => f.split('\n').find((l) => /^[ ▌]+Bots\b/.test(l)) ?? '';
+  return row(await drawnWith((f) => want.test(row(f))));
+}
+
+test('the dot and how many Bots have written', async () => {
+  expect(await botsRow({ reports }, /•/)).toMatch(/Bots +• 2\b/);
+});
+
+test('a Bot that waits for the person goes before it', async () => {
+  const row = await botsRow({ reports, botsWaiting: 1 }, /1/);
+  expect(row).toMatch(/Bots +1\b/);
+  expect(row).not.toContain('•');
 });

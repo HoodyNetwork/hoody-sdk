@@ -145,6 +145,15 @@
   scrollbar-gutter: var(--shell-scrollbar-room, stable);
 }
 
+/* An empty Board's start scrolls (ready.module.css .surface): no room at the end, so its bar stands at the window's edge. The
+   start keeps the page's inset and the bar's room inside itself, and ends where it ended. */
+.tabsPanel.underStrip[data-with-welcome] {
+  --shell-scrollbar-room: auto;
+  --board-view-room: auto;
+
+  padding-inline-end: 0;
+}
+
 /* ---- area ---- */
 .area {
   position: relative;

@@ -230,8 +230,8 @@ export function AskBox({ quiet = false }: { quiet?: boolean }) {
       : waitsFor ? <>{why}{!starts && <> <StartIt c={waitsFor} /></>}</>
         : gone ? <>{t('to.gone', { name })}{first ? <> <TextButton onPress={() => choose(first.id)}>{t('to.instead', { name: first.name })}</TextButton></> : <> <TextButton onPress={makeBot}>{t('to.goneMake')}</TextButton></>}</>
           : null;
-  // (Not every list was read: a Bot may be there after all, and then it gets the words.)
-  const hint = none ? t(partial || asleep ? 'to.hintAny' : 'to.hintNone') : fresh ? t('to.hintNew') : name && !mutely ? t('to.hint', { name }) : t('to.hintAny');
+  // (Not every list was read, or a computer is off or restarts and has no list to read: a Bot may be there after all.)
+  const hint = none ? t(partial || data.computers.some((c) => c.running === false) ? 'to.hintAny' : 'to.hintNone') : fresh ? t('to.hintNew') : name && !mutely ? t('to.hint', { name }) : t('to.hintAny');
   const goes = t(none ? 'to.goNone' : fresh ? 'to.goNew' : 'to.send');
   const at = bot?.computer ?? chat?.computer ?? data.computerId ?? '';
   const place = data.chatHosts?.find((c) => c.id === at);

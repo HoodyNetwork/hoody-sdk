@@ -42,6 +42,21 @@ describe('the Board strip\'s room', () => {
     expect(rule('.tabsPanel.underStrip')).not.toMatch(/scrollbar-gutter/);
   });
 
+  it('an empty Board keeps the room in its start alone: neither the panel nor a view in Scroll keeps it as well', () => {
+    const start = rule('.tabsPanel.underStrip[data-with-welcome]');
+    expect(start).toMatch(/--shell-scrollbar-room:\s*auto;/);
+    expect(start).toMatch(/--board-view-room:\s*auto;/);
+    const scroll = readFileSync(join(import.meta.dirname, '../scroll/scroll.module.css'), 'utf8');
+    expect(scroll).toMatch(/\.gutter \{\s*scrollbar-gutter:\s*var\(--board-view-room, stable\);/);
+    // The start says that it is there, and keeps the room itself.
+    const slot = readFileSync(join(import.meta.dirname, 'EmptySlot.tsx'), 'utf8');
+    expect(slot).toMatch(/ref=\{only \? tellsWelcome : undefined\}[^>]*data-bar-out=\{only \? 'host' : undefined\}/);
+    expect(slot).toMatch(/className=\{first\.surface\} data-bar-in="host"/);
+    const base = readFileSync(join(import.meta.dirname, '../../../kit/base.css'), 'utf8');
+    expect(base).toMatch(/\[data-bar-host\] \{[^}]*--bar-host-gutter:\s*stable;/);
+    expect(base).toMatch(/\[data-bar-in='host'\] \{[^}]*scrollbar-gutter:\s*var\(--bar-host-gutter, auto\);/);
+  });
+
   it('where the shell is a phone\'s and the top bar keeps no such room, neither do strip and tiles', () => {
     // The shell says it (shell/AppShell.gutter.test.ts has the two values); the Board has no value of its own by window width.
     expect(css.match(/scrollbar-gutter:/g)).toHaveLength(2);
@@ -70,7 +85,7 @@ describe('the Board strip\'s room', () => {
   });
 
   it('the inset comes and goes with the strip, and the tile area keeps its one place in the tree', () => {
-    expect(view).toContain("<div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip, !(phone || focus) && board.mode !== 'scroll' && s.endRoom)}>{area}</div>");
+    expect(view).toContain("<div className={cx(s.tabsPanel, !(phone || focus) && s.underStrip, !(phone || focus) && board.mode !== 'scroll' && s.endRoom)} data-bar-host={phone || focus ? undefined : ''}>{area}</div>");
     expect(view.match(/\{area\}/g)).toHaveLength(1);
   });
 });

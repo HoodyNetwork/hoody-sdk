@@ -13,6 +13,8 @@ export interface BotReport {
   readonly title: string;
   readonly firstLine: string;
   readonly failed: boolean;
+  /** Not a report of finished work but the Bot's own words (`unseen_messages`): an answer, or why none came. It has no title. */
+  readonly message?: true;
 }
 
 const line = (v: unknown): string | undefined => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : undefined);
@@ -25,6 +27,16 @@ export function botReportOf(raw: unknown): BotReport | undefined {
   if (typeof r.seq !== 'number' || !Number.isSafeInteger(r.seq) || r.seq < 0) return undefined;
   if (typeof at !== 'number' || title === undefined || firstLine === undefined || typeof r.failed !== 'boolean') return undefined;
   return { seq: r.seq, at, title, firstLine, failed: r.failed };
+}
+
+/** What the Bot has written and its owner has not seen (`unseen_messages`, agent capability bot_unseen_messages; an older agent never
+ *  sends it). A question of the Bot is none here: it waits for the person, and that is said by its own sign. An unknown kind is an answer. */
+export function botMessageOf(raw: unknown): BotReport | undefined {
+  const m = (raw as { unseen_messages?: unknown } | null | undefined)?.unseen_messages as Record<string, unknown> | null | undefined;
+  if (!m || typeof m !== 'object' || Array.isArray(m) || m.kind === 'question') return undefined;
+  const at = isoTime(m.at);
+  if (typeof m.seq !== 'number' || !Number.isSafeInteger(m.seq) || m.seq < 0 || typeof at !== 'number') return undefined;
+  return { seq: m.seq, at, title: '', firstLine: line(m.first_line) ?? '', failed: m.kind === 'error', message: true };
 }
 
 // What this window has shown already. A list that was on its way while the chat was opened still carries the report: without this the
@@ -86,8 +98,21 @@ export function resetReportsSeen(): void {
 /** One Bot with a report nobody has looked at. */
 export interface UnseenReport { readonly key: string; readonly name: string; readonly report: BotReport }
 /** `atLeast`: a running computer did not answer, or lists more Bots than were read, so there may be more. */
-export interface UnseenReports { readonly rows: readonly UnseenReport[]; readonly atLeast: boolean }
+export interface UnseenReports {
+  readonly rows: readonly UnseenReport[];
+  /** The other Bots that have written something (`botMessageOf`), the newest first; left out when there is none. A Bot with a report is
+   *  not here too: no place counts it twice. */
+  readonly wrote?: readonly UnseenReport[];
+  readonly atLeast: boolean;
+}
 
-/** The order they stand in everywhere: failed runs first, then the newest. */
+/** Every Bot with something new, each once. */
+export const unseenBots = (u: UnseenReports | undefined): readonly UnseenReport[] => (u?.wrote ? [...u.rows, ...u.wrote] : u?.rows ?? []);
+
+/** The same, the newest first whatever it is: the order of a list of what is new (the bell's window, the Notifications page). */
+export const newestUnseen = (u: UnseenReports | undefined): readonly UnseenReport[] => newestFirst(unseenBots(u));
+export const newestFirst = (rows: readonly UnseenReport[]): readonly UnseenReport[] => [...rows].sort((a, b) => b.report.at - a.report.at || (a.key < b.key ? -1 : 1));
+
+/** The order they stand in where one is picked or counted: failed runs first, then the newest. */
 export const byReport = (a: UnseenReport, b: UnseenReport): number =>
   Number(b.report.failed) - Number(a.report.failed) || b.report.at - a.report.at || (a.key < b.key ? -1 : 1);

@@ -92,7 +92,6 @@
 .stageWords p { margin: 0; text-wrap: pretty; }
 .say { margin: 0; color: var(--hx-title); font: 600 20px/28px var(--font-text); letter-spacing: -.025em; text-wrap: balance; }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-block-start: var(--sp-2); }
-.stageWords .care { padding-inline-start: var(--sp-3); border-inline-start: 4px solid var(--hx-warn-fill); color: var(--hx-ink); }
 .address { padding-block: var(--sp-1); color: var(--hx-ink); }
 .about { margin: 0; font: 400 14px/20px var(--font-text); }
 .about > div { display: flex; justify-content: space-between; gap: var(--sp-6); padding-block: var(--sp-3); border-block-start: 1px solid var(--hx-line); }

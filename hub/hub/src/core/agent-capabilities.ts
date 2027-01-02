@@ -21,6 +21,13 @@ const capabilities = coreSource('agent', { reads: {
   },
 } });
 
+/** Whether the agent of one computer can do something: its answer, never a guess. 'unread': it did not answer, which is no "no"; `again` asks once more. */
+export function useAgentCan(target: Target | null, name: string): { can: 'reading' | 'yes' | 'no' | 'unread'; again: () => void } {
+  const q = capabilities.useQuery<string[], Target>('capabilities', target ?? undefined, { enabled: target !== null });
+  const can = q.isError ? 'unread' : q.data === undefined ? 'reading' : q.data.includes(name) ? 'yes' : 'no';
+  return { can, again: () => void q.refetch() };
+}
+
 /** Share one version read per target. Missing, duplicate and unreadable capabilities stay off. */
 export function useCapableComputers(targets: readonly Target[], name: string, enabled = true): Set<string> {
   const caps = capabilities.useQueries<string[], Target>('capabilities', targets, { enabled });

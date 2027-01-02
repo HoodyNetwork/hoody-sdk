@@ -305,6 +305,11 @@ export interface CoreSource {
   /** The hash of the query key useQuery(key, params) reads now: account, realm, generation, the computer a kit or
    *  agent read asks, and the params. One read's identity, for state a page keeps per read (not per params). */
   useQueryHash<P = void>(key: string, params?: P): string;
+  /** Asks this read once more behind an answer or a refusal it has: nothing shows that it is on its way, its answer takes the
+   *  place of the old one, and a refusal changes nothing. Not sent when the read has never answered, is being read, or
+   *  was read in the last `least` ms; its answer is dropped when the read was asked or changed meanwhile, and it ends one
+   *  that is still on its way. With `ready`, a good answer waits for it before it is shown. Resolves whether its answer was taken. */
+  lookAgain<P = void>(key: string, params: P | undefined, least: number, ready?: () => Promise<void>): Promise<boolean>;
   /** Re-read these keys now (all params). */
   invalidate(keys?: readonly string[]): Promise<void>;
   /** The query-key predicate of these read keys (all when omitted), as a locked change's reads take it:
@@ -510,6 +515,35 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     if (snapshot().gen !== s.gen) return { state: 'failed', answers: [] };
     if (!got) return { state: 'none', answers: [] };
     return { state: 'fresh', answers: [{ key: opts.queryKey, data: got.v }] };
+  }
+
+  /** The newest look at each read: only its answer is shown. */
+  const looks = new WeakMap<object, object>();
+  async function lookAgain<P>(key: string, params: P | undefined, least: number, ready?: () => Promise<void>): Promise<boolean> {
+    if (fixtures()) return false;
+    const s = snapshot(), opts = optionsFor(s, key, params), cache = queryClient.getQueryCache();
+    const shown = cache.find({ queryKey: opts.queryKey, exact: true }), before = shown?.state;
+    if (!shown || !before || before.status === 'pending' || before.fetchStatus !== 'idle') return false;
+    // Read at a time ahead of now: the clock was set back, and that read is no new one.
+    const age = Date.now() - Math.max(before.dataUpdatedAt, before.errorUpdatedAt);
+    if (age >= 0 && age < least) return false;
+    const queryKey = [...prefix(s), 'again', ...opts.queryKey.slice(prefix(s).length)];
+    // Whatever happens to the read from here on is newer than this answer, a read that began and was cancelled too.
+    let overtaken = false;
+    const mine = {};
+    looks.set(shown, mine);
+    const off = cache.subscribe((e) => {
+      if (e.query === shown && (e.type === 'removed' || (e.type === 'updated' && ['fetch', 'success', 'error', 'invalidate', 'setState'].includes(e.action.type)))) overtaken = true;
+    });
+    try {
+      // One still on its way may be from before a change: it is ended, never joined.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      const data: unknown = await queryClient.fetchQuery({ queryKey, queryFn: opts.queryFn, staleTime: 0, gcTime: 0, retry: false, networkMode: 'always' });
+      await ready?.();
+      if (overtaken || looks.get(shown) !== mine || snapshot().gen !== s.gen) return false;
+      queryClient.setQueryData(opts.queryKey, data);
+      return true;
+    } catch { return false; } finally { off(); }
   }
 
   type QueryOpts = { enabled?: boolean; refetchInterval?: number | false; away?: boolean; quiet?: boolean };
@@ -1066,6 +1100,7 @@ export function coreSource(pageId: string, table: SourceTable, fallback?: Fallba
     useQueryHash<P = void>(key: string, params?: P): string {
       return hashKey(optionsFor(useCore(), key, params).queryKey);
     },
+    lookAgain,
     invalidate,
     readTarget: (keys?: string | readonly string[], o?: { computer?: string }) => sourceReads(pageId, keys, o),
   });

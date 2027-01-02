@@ -110,3 +110,8 @@ export function StepWait({ children }: { children: string }) {
 export function StepWay({ title, say, children }: { title: string; say: ReactNode; children?: ReactNode }) {
   return <div className={s.way}><h4>{title}</h4><p>{say}</p>{children}</div>;
 }
+
+/** Ways that weigh the same, as cards side by side: StepWay inside. */
+export function StepWays({ children }: { children: ReactNode }) {
+  return <div className={s.ways}>{children}</div>;
+}

@@ -53,6 +53,9 @@ describe('no word about key rights where the API knows none', () => {
     const drawer = await screen.findByRole('dialog', { name: strings['keyForm.newTitle'] });
     await within(drawer).findByRole('button', { name: strings['keyForm.create'] });
     expect(besides(document.body)).toEqual({ opens: 1, more: [] });
+    // Every key opens the same conversation: said once, and nothing beside it that sounds like a chat of one's own.
+    expect((drawer.textContent ?? '').split('Everyone with a key shares one conversation with this Bot, yours included')).toHaveLength(2);
+    expect(within(drawer).queryByText(strings['keyForm.desc'])).toBeNull();
     expect(within(drawer).queryAllByRole('radio')).toEqual([]);
     // No section is left without a title or without anything in it.
     for (const s of drawer.querySelectorAll('section')) expect((s.textContent ?? '').trim()).not.toBe('');

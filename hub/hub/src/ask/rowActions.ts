@@ -10,6 +10,8 @@
 // under a new one, which is only legal because the old one was refused).
 import { agent } from '@core';
 import type { PendingRef, RowAction } from '@kit/agent/source';
+// Not through refusal.ts: the engine reads this file, and refusal.ts brings the pages' links, which lead back to the engine.
+import { grokRefusal } from '@kit/pickers/grok';
 import type * as C from './conv';
 import { failureKey } from './logic';
 
@@ -39,10 +41,15 @@ const CLEAR = /^\/clear[ \t]*$/u;
  *  through Edit). */
 const NO_RESEND: ReadonlySet<string> = new Set(['ask.attRefused', 'ask.autoTurnStrict', 'ask.withdrawn', 'ask.queuedNext.pageEnded']);
 
-/** Edit (take back): a Not sent message whose text can come back to the composer, when it carries files, was handed off or taken by
- *  another tab, went with a page that is no more, or was taken back from the agent's queue (a plain refusal is fixed by Send again). */
+/** A message of this page (`key`) the agent turned away with its turn, its words not back at the box yet. It stays in the transcript: the
+ *  turn's end, which says why, belongs to it. */
+export const canComeBack = (u: C.UserMsg): boolean => u.over === 'away' && !!u.key && !u.back && !!u.text;
+
+/** Edit (take back): a message the agent turned away, or a Not sent message whose text can come back to the composer, when it carries files,
+ *  was handed off or taken by another tab, went with a page that is no more, or was taken back from the agent's queue (a plain refusal is
+ *  fixed by Send again). */
 export const canEdit = (u: C.UserMsg): boolean =>
-  u.state === 'notSent' && !!u.text && (fileCount(u) > 0 || u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.withdrawn' || u.reason === 'ask.queuedNext.pageEnded');
+  canComeBack(u) || u.state === 'notSent' && !!u.text && (fileCount(u) > 0 || u.reason === 'ask.handedOff' || u.reason === 'ask.takenElsewhere' || u.reason === 'ask.withdrawn' || u.reason === 'ask.queuedNext.pageEnded');
 
 /** A failure after which the same prompt must not go again (it runs out of room, has no model, or the policy changed). */
 export const RETRY_NEVER: ReadonlySet<string> = new Set(['ask.noModel', 'ask.policyChanged', 'ask.tooLong', 'ask.creditNeeded']);
@@ -53,7 +60,9 @@ type Outcome = Extract<C.Block, { k: 'outcome' }>;
  *  not a failure Retry cannot help. Time is not judged here (see `retryWaits`). */
 export function retryFor(b: Outcome, last: boolean): string | null {
   if (!last || b.state !== 'failed' || !b.retry) return null;
-  return RETRY_NEVER.has(failureKey(b.code)) ? null : b.retry;
+  // xAI would refuse the same message again.
+  const stays = grokRefusal(b.code)?.again === false;
+  return RETRY_NEVER.has(failureKey(b.code)) || stays ? null : b.retry;
 }
 
 /** Finds the outcome that can supply a retry action. */

@@ -17,6 +17,8 @@
 
 .ready {
   display: grid;
+
+  /* auto-fill: where all discs fit in one row with room to spare, they stay side by side and do not spread over it. */
   grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
   gap: var(--sp-1) 0;
 }
@@ -56,6 +58,7 @@
 
 @media (pointer: coarse) {
   .ready {
+    /* auto-fill: as above, with room for a finger. */
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   }
 

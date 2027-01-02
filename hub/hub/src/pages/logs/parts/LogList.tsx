@@ -319,7 +319,7 @@ export function LogList({ t, snap: given, selected, onSelect, onOlder, onNewer, 
     <div className={s.heads} aria-hidden="true">
       <span>{t('col.time')}</span><span /><span>{t('col.what')}</span>{visitor && <span className={s.cFrom}>{t('col.visitor')}</span>}<span className={s.cTook}>{t('col.duration')}</span><span className={s.cOut}>{t('col.outcome')}</span>
     </div>
-    <div className={s.list} data-list-fade="" ref={box} onScroll={(e) => onScroll(e.currentTarget.scrollTop)} data-rows={snap.items.filter(isData).length} data-visitor={visitor ? 'on' : 'off'} role="region" aria-label={t('list')}>
+    <div className={s.list} data-bar-in="area" data-list-fade="" ref={box} onScroll={(e) => onScroll(e.currentTarget.scrollTop)} data-rows={snap.items.filter(isData).length} data-visitor={visitor ? 'on' : 'off'} role="region" aria-label={t('list')}>
       {snap.newCount > 0 && (
         <div className={s.pill}>
           <Button size="sm" variant="primary" icon="arrow-up" onPress={onJump}>

@@ -37,8 +37,10 @@ export interface ProvidersApi {
   models?(query?: { ready?: boolean; provider?: string }, fresh?: boolean): Promise<Settled<unknown>>;
   /** Providers, models, the ready set and (older agents) the credential probes, as the projections read them. */
   catalogue(wanted?: readonly string[], fresh?: boolean): Promise<Settled<Catalogue>>;
-  oauthPoll(job: string): Promise<Settled<unknown>>;
-  /** A provider's own sign-in job (OpenRouter). */
+  /** The job of a sign-in by device code (ChatGPT: pid 'openai'). In this and the oauth and default calls below the
+   *  provider comes last. */
+  oauthPoll(job: string, pid: string): Promise<Settled<unknown>>;
+  /** A provider's own sign-in job by a pasted code (OpenRouter). */
   pkcePoll(pid: string, job: string): Promise<Settled<unknown>>;
 
   // ── changes (never retried by the api; a flow replays only with the same key and body) ──
@@ -46,9 +48,9 @@ export interface ProvidersApi {
   keyPut(pid: string, body: { api_key: string; check: true; if_definition_rev?: string }): Promise<Settled<unknown>>;
   keyDelete(pid: string): Promise<Settled<unknown>>;
   authTest(pid: string): Promise<Settled<unknown>>;
-  authDefault(which: 'api_key' | 'oauth'): Promise<Settled<unknown>>;
-  oauthStart(another: boolean, idem: string): Promise<Settled<unknown>>;
-  oauthCancel(job: string): Promise<Settled<unknown>>;
+  authDefault(which: 'api_key' | 'oauth', pid: string): Promise<Settled<unknown>>;
+  oauthStart(another: boolean, idem: string, pid: string): Promise<Settled<unknown>>;
+  oauthCancel(job: string, pid: string): Promise<Settled<unknown>>;
   /** Removes the sign-in of the provider named (ChatGPT: 'openai'; OpenRouter), never its key. */
   signOut(pid: string): Promise<Settled<unknown>>;
   /** Starts a provider's own sign-in (no body field); one Idempotency-Key per click. */

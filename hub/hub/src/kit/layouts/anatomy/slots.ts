@@ -643,15 +643,15 @@ export const SLOT_TYPES = {
   'field-help': ['RealmHelp', 'ProjectHelp'] as const,
   /** What a PickField names: one picker of the kit. */
   picked: ['Pick', 'PickerPanel', 'PickTiles', 'PlainPick', 'ComputerPick', 'ComputersPick', 'RealmPick', 'ServerPick', 'FolderPick', 'BotPick', 'DomainPick', 'MailboxPick', 'PlacePick', 'ProgramPick', 'ProjectPick',
-    'ModelPick', 'DatePick', 'DateTimePick', 'TimePick', 'ColorPick', 'FilterChips', 'SegmentedControl'] as const,
+    'ModelPick', 'DatePick', 'DateTimePick', 'TimePick', 'ZonePick', 'ColorPick', 'FilterChips', 'SegmentedControl'] as const,
   /** A list's last line: the way to a new one, and the realm help. */
   'list-create': ['Row', 'Button', 'RealmHelp'] as const,
   /** What that Row holds (anatomy.cjs ROW_SLOT). */
   'list-create-row': ['Button', 'RealmHelp'] as const,
   /** A CardGrid's card: one PickCard. */
   'pick-card': ['PickCard'] as const,
-  /** What a HoverCard opens: its one body. */
-  'hover-card': ['HoverCardBody'] as const,
+  /** What a HoverCard opens: its one body, or the one about a figure (it takes plain data alone). */
+  'hover-card': ['HoverCardBody', 'HoverFigure'] as const,
   /** The picture in its head: a Bot's face, a computer's mark or a plain icon (the title names the thing). */
   'hover-card-sign': ['Face', 'ComputerMark', 'Icon'] as const,
   /** Inside a field's border: words ("https://", a unit; plain text is allowed, anatomy.cjs TEXT_SLOT_TYPES), a small mark

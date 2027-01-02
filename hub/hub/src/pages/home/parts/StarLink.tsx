@@ -6,7 +6,7 @@ import strings from './starLink.strings.en.json';
 import s from './starLink.module.css';
 
 /** The room of a usual number is kept while none is there, so that nothing beside the link moves when it comes. */
-const USUAL = 941;
+const USUAL = 1000;
 
 export function StarLink() {
   const t = useStrings(strings);

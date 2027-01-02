@@ -75,6 +75,8 @@
   "add.done": "{{login}} hesabı bağlandı",
   "add.doneUnnamed": "Bağlandı",
   "add.held": "GitHub hesabı bağlamış olabilir. “Tekrar kontrol et” hesapları okur. Hiçbir şey gönderilmez.",
+  "add.maybe": "Yanıt gelmedi. O zamandan beri listede yeni: {{logins}}. Eklediğiniz hesap burada mı?",
+  "add.maybeYes": "Evet, burada",
   "add.heldElsewhere": "Bu bilgisayarda başka bir sayfa GitHub hesabı ekliyor. Durumu o sayfadan kontrol edin.",
   "add.expired": "Kod onaylanmadan süresi doldu. Hiçbir hesap bağlanmadı. Yeniden başlayın.",
   "add.denied": "GitHub'da oturum açma isteği reddedildi. Hiçbir hesap bağlanmadı.",

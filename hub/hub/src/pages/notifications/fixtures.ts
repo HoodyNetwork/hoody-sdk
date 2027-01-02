@@ -128,9 +128,13 @@ function feedRows(seeds: readonly FeedSeed[], offset: number, read: boolean): No
     return { id, title: x.title, message: x.message, severity: x.severity, type: x.type, at: feedAgo(x.min), read };
   });
 }
+/** The names of the three key notices, newest first. */
+export const KEY_NAMES = ['ci-deploy', 'home-server', 'old-backup-script'] as const;
+/** How the platform ends a notice about a key, a sign-in or the account: where the request came from. */
+const FROM = ' Request came from 192.0.2.x.';
 const tokenCreated = (alias: string, min: number): FeedSeed => ({
   title: 'API token created',
-  message: `A new API token "${alias}" was created on your account. If you didn't make this change, revoke it right away under Keys and tokens in the Hub.`,
+  message: `A new API token "${alias}" was created on your account. If you didn't make this change, revoke it right away under Keys and tokens in the Hub.${FROM}`,
   severity: 'INFO',
   type: 'ANNOUNCEMENT',
   min,
@@ -157,7 +161,7 @@ const feedUnread = feedRows(
       min: 22,
       extra: { is_global: true, display: 'inbox', link_url: 'https://github.com/HoodyNetwork/hoody-sdk/releases', link_label: 'Release notes' },
     },
-    ...fixtureWorld.keys.slice(0, 3).map((k, i) => tokenCreated(k.alias, 26 + i * 2)),
+    ...KEY_NAMES.map((name, i) => tokenCreated(name, 26 + i * 2)),
     { title: 'Two-factor authentication enabled', message: 'Two-factor authentication is now active on your account.', severity: 'SUCCESS', type: 'ANNOUNCEMENT', min: 41 },
     {
       title: 'Payment received',
@@ -333,12 +337,96 @@ const feedArchive = feedRows(
       min: 24 * DAY,
       extra: { is_global: true, display: 'inbox', link_url: 'https://github.com/HoodyNetwork/hoody-sdk' },
     },
-    { title: 'Password changed', message: "Your account password was just changed. If you didn't make this change, sign in and revoke active sessions immediately.", severity: 'WARNING', type: 'ANNOUNCEMENT', min: 26 * DAY },
+    { title: 'Password changed', message: `Your account password was just changed. If you didn't make this change, sign in and revoke active sessions immediately.${FROM}`, severity: 'WARNING', type: 'ANNOUNCEMENT', min: 26 * DAY },
     { title: 'Computer failed', message: `${FAILED?.name} on ${FAILED?.server_name} entered FAILED state (host reported error). Try restarting it from Computers in the Hub.`, severity: 'ERROR', type: 'STATUS_UPDATE', min: 31 * DAY },
   ],
   40,
   true,
 );
+
+// ---- what an Inbox can hold, for looking at it: one notice, sixty, long names, everything read, several that wait ----
+const security = (title: string, message: string, min: number, severity: Severity = 'WARNING', from = FROM): FeedSeed => ({ title, message: message + from, severity, type: 'ANNOUNCEMENT', min });
+const paid = (usd: string, left: string, min: number): FeedSeed => ({ title: 'Payment received', message: `Your payment of ${usd} was added to your wallet. Your balance is now ${left}.`, severity: 'SUCCESS', type: 'BILLING', min });
+const renewed = (server: string, usd: string, min: number): FeedSeed => ({ title: 'Paid server renewed', message: `Your paid server on ${server} was renewed for 1 month. ${usd} was charged to your wallet.`, severity: 'SUCCESS', type: 'BILLING', min });
+const runs = (name: string, project: string, min: number): FeedSeed => ({ title: `Computer '${name}' is now running`, message: `Your computer '${name}' in project '${project}' has successfully started and is now running.`, severity: 'SUCCESS', type: 'STATUS_UPDATE', min });
+const failed = (name: string, server: string, min: number): FeedSeed => ({ title: 'Computer failed', message: `${name} on ${server} entered FAILED state (host reported error). Try restarting it from Computers in the Hub.`, severity: 'ERROR', type: 'STATUS_UPDATE', min });
+const joined = (project: string, role: string, min: number): FeedSeed => ({ title: 'Added to project', message: `You've been added to project "${project}" with ${role} access.`, severity: 'INFO', type: 'ANNOUNCEMENT', min });
+const answered = (min: number): FeedSeed => ({ title: 'Support reply', message: 'You have a new reply in a support ticket. Sign in to read it.', severity: 'INFO', type: 'STATUS_UPDATE', min });
+
+const oneUnread = feedRows([tokenCreated('deploy-from-ci', 18)], 0x500, false);
+
+/** Sixty of every kind over two months: half of them unread, days of one notice and days of many. */
+const SIXTY_NAMES = manyNames(60, 11);
+const sixty = (i: number): FeedSeed => {
+  const name = SIXTY_NAMES[i] as string, server = SERVERS[i % SERVERS.length] as string;
+  const min = i < 7 ? 6 + i * 13 : i < 22 ? 1 * DAY + i * 290 : 8 * DAY + i * 1210;
+  const kinds: readonly FeedSeed[] = [
+    tokenCreated(name, min),
+    runs(name, 'Night build', min),
+    paid(`$${20 + i}.00`, `$${84 + i}.50`, min),
+    { title: 'API token settings changed', message: `The settings of API token "${name}" were changed: it now expires on 3 Mar 2027.${FROM}`, severity: 'INFO', type: 'ANNOUNCEMENT', min },
+    renewed(server, '$12.00', min),
+    joined(`Team ${name}`, 'viewer', min),
+    answered(min),
+    security('New sign-in method linked', "A Google login was just linked to your account. If you didn't link this, contact Support.", min),
+    runs(`${name}-worker`, 'Model training', min),
+    tokenCreated(`${name}-read-only`, min),
+  ];
+  return kinds[i % kinds.length] as FeedSeed;
+};
+const sixtyUnread = feedRows(Array.from({ length: 30 }, (_, i) => sixty(i)), 0x540, false);
+const sixtyArchive = feedRows(Array.from({ length: 30 }, (_, i) => sixty(i + 30)), 0x580, true);
+
+const LONG = 'nightly-integration-runner-for-the-very-long-branch-name-release-2027-01-hotfix';
+const longUnread = feedRows(
+  [
+    failed(LONG, 'Bright Lynx of the North Atlantic Ridge', 7),
+    tokenCreated(`hoody-agent realm 4f9d2c7ab1e0 supervisor 77c1e0ab42d9 ${LONG}`, 12),
+    runs(`${LONG}-2`, 'Research and development of long project names, second half', 25),
+    security('Email change requested', "A change of your account's email address to a-very-long-address-nobody-types-by-hand@department.research.example.com was requested. It takes effect only once it is confirmed.", 44, 'WARNING', ' Request came from 2001:0db8:1c1b:77e0::/64.'),
+    renewed('Bright Lynx of the North Atlantic Ridge, second rack', '$1,284.00', 1 * DAY + 200),
+    joined('Research and development of long project names, second half', 'administrator', 2 * DAY),
+    { title: 'The Hub now shows every notice in one list with a reading pane beside it, and the same signs as the bell', message: 'Every notice stands in one list now. The one you choose is read beside it.', severity: 'INFO', type: 'ANNOUNCEMENT', min: 3 * DAY, extra: { is_global: true, display: 'inbox' } },
+  ],
+  0x5c0,
+  false,
+);
+
+const allRead = feedRows(
+  [
+    tokenCreated('deploy-from-ci', 35),
+    paid('$50.00', '$84.50', 80),
+    { title: 'Two-factor authentication enabled', message: 'Two-factor authentication is now active on your account.', severity: 'SUCCESS', type: 'ANNOUNCEMENT', min: 1 * DAY + 90 },
+    runs('atlas', 'Night build', 2 * DAY),
+    renewed(SERVERS[0] as string, '$12.00', 3 * DAY),
+    { title: 'Hoody SDK and CLI 1.0.2', message: NEWS_MESSAGE, severity: 'INFO', type: 'ANNOUNCEMENT', min: 5 * DAY, extra: { is_global: true, display: 'inbox', link_url: 'https://github.com/HoodyNetwork/hoody-sdk/releases', link_label: 'Release notes' } },
+    answered(9 * DAY),
+    security('Password changed', "Your account password was just changed. If you didn't make this change, sign in and revoke active sessions immediately.", 14 * DAY),
+    failed('borealis', SERVERS[1] as string, 20 * DAY),
+    joined('Night build', 'editor', 26 * DAY),
+  ],
+  0x600,
+  true,
+);
+
+const waitUnread = feedRows(
+  [
+    { title: 'Paid subserver "Plus": renewal needs attention', message: 'Your paid subserver "Plus" (Bright Lynx) renews on 3 Jan 2027, 10:00 UTC, and your wallet does not cover the $12.00 renewal. Add funds to keep it.', severity: 'WARNING', type: 'BILLING', min: 11 },
+    failed('atlas', SERVERS[0] as string, 32),
+    { title: 'Notice about one of your servers', message: 'You received a notice about one of your servers. Open Notifications in your Hub to read it and reply.', severity: 'WARNING', type: 'ANNOUNCEMENT', min: 64 },
+    { title: 'Server rental expiring soon', message: `Your rental of ${SERVERS[1]} ends on 4 Jan 2027, 09:00 UTC. Extend it to keep your computers running.`, severity: 'WARNING', type: 'BILLING', min: 1 * DAY + 60 },
+    { title: 'Server hold period ending: data will be deleted', message: `The hold period on ${SERVERS[2] ?? SERVERS[0]} ends on 2 Jan 2027, 09:00 UTC. After that its computers and their files are deleted.`, severity: 'ERROR', type: 'BILLING', min: 1 * DAY + 400 },
+    tokenCreated('deploy-from-ci', 21),
+    tokenCreated('grafana-read-only', 23),
+    paid('$50.00', '$84.50', 90),
+    runs('borealis', 'Night build', 2 * DAY),
+    answered(3 * DAY),
+  ],
+  0x640,
+  false,
+);
+/** The notices of these states by what they show (shots.ts addresses them). */
+export const HOLDS = { one: oneUnread[0]?.id ?? '', long: longUnread[1]?.id ?? '', waits: waitUnread[5]?.id ?? '' } as const;
 
 // The fake server's memory of acknowledgements for this session (tests reset it with resetFixtureServer).
 const acked = new Set<string>();
@@ -664,6 +752,12 @@ export default defineFixtures({
     // One open and one resolved: a person seldom has more. The forty stand in the other states.
     feed: state([...list(feedUnread, feedArchive), ...acks('done')], browser({}), [...abuseReads(() => abuseStore.slice(1, 3)), abuseReply('done')]),
     empty: state([...list([], []), ...acks('done')]),
+    // One notice alone; sixty; very long names of a key, a computer, a project and an address; everything read; several that wait.
+    one: state([...list(oneUnread, []), ...acks('done'), reply(computerNoticeRoutes.list, answers.ok({ success: true, data: { displays: 'all', notifications: [], count: 0, next_cursor: null, has_more: false } }))]),
+    sixty: state([...list(sixtyUnread, sixtyArchive), ...acks('done')]),
+    'long-names': state([...list(longUnread, feedArchive), ...acks('done')]),
+    'all-read': state([...list([], allRead), ...acks('done')]),
+    'many-wait': state([...list(waitUnread, feedArchive), ...acks('done')]),
     // Three Bots whose scheduled runs ended while nobody looked, one of them failed, above the notices.
     'bot-reports': state([...list(feedUnread, feedArchive), ...acks('done'), reportBots, reply(versionRoute, answers.ok({ capabilities: [{ name: 'bot_unseen_report', supported: true, available: true }] }))]),
     'caught-up': state([...list([], archive), ...acks('done')]),
@@ -671,7 +765,7 @@ export default defineFixtures({
     'no-archive': state([...list(feedUnread.slice(0, 2), []), ...acks('done')]),
     // One notice for every account, marked an error.
     incident: state([...list(incidentUnread, []), ...acks('done')]),
-    // Every notice is unread and needs the person: nothing is left for the list.
+    // Every notice is unread and needs the person: the list has that one group.
     needsOnly: state([...list(needsUnread, []), ...acks('done')]),
     // A sentence address and the notice's own link, both on hoody.com.
     'two-links': state([...list(twoLinksUnread, []), ...acks('done')]),

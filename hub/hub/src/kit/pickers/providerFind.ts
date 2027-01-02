@@ -6,8 +6,8 @@ export type Provider = providers.DirProvider;
 
 /** The well-known ones first, in this order: the agent marks none. One it doesn't list, or that is connected, makes room for the next. */
 const KNOWN: readonly string[] = ['deepseek', 'mistral', 'groq', 'xai', 'togetherai', 'fireworks-ai', 'cerebras', 'moonshotai', 'zai', 'nvidia', 'huggingface', 'cohere'];
-/** Names people look for that the agent's own name and id do not hold: it calls xAI, the maker of Grok, "SpaceXSI". */
-const ALSO: Readonly<Record<string, readonly string[]>> = { xai: ['xAI', 'Grok'], anthropic: ['Claude'], openai: ['ChatGPT'], google: ['Gemini'] };
+/** Names people look for that the shown name and id do not hold: xAI is shown as Grok, and the agent calls it "SpaceXSI". */
+const ALSO: Readonly<Record<string, readonly string[]>> = { xai: ['xAI', 'Grok', 'SpaceXSI'], anthropic: ['Claude'], openai: ['ChatGPT'], google: ['Gemini'] };
 
 export interface ProviderList {
   cat: providers.Catalogue;

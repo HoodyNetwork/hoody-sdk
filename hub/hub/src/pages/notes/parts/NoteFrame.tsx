@@ -188,7 +188,7 @@ export function NoteFrame({ src: wanted, title, tabUrl, focus = false, own = fal
         </div>
       )}
       {own === null ? null : (
-        <ProgramDoor href={src} onAsks={setAsks}>
+        <ProgramDoor href={src} tabHref={tabUrl} onAsks={setAsks}>
           <iframe ref={frame} key={`${src}#${own ? 'own' : 'other'}#${load}`} className={s.frame} {...(sample === null ? { src: address } : { srcDoc: sample.page(title) })} title={t('note.frame', { title })} allow={noteFrameAllow(own)} sandbox={SANDBOX} referrerPolicy="origin" onPointerEnter={letGo} onLoad={(e) => { setLoaded(true); sample?.dress(e.currentTarget, dark); takeFocus(e.currentTarget); }} />
         </ProgramDoor>
       )}

@@ -1,6 +1,6 @@
 // The server list and the dates on the wallet use the same billing facts. An order
 // describes delivery. Only the account's current rental can price an extension.
-import { savedServerName, serverDisplay, serverDisplays, rentalPresentation, type ServerPresentation, stringOrEmpty } from '@core';
+import { listingRules, savedServerName, serverDisplay, serverDisplays, rentalPresentation, type ServerPresentation, stringOrEmpty } from '@core';
 import type { KindsRead, ServerKinds } from './data';
 import { blockOf, choicesOf, rentalOf, serverDisplayName, shortBy, type ExtendRental } from './extend-logic';
 import type { MetalRenew } from './renew-logic';
@@ -68,7 +68,7 @@ export function rentalServers(raw: unknown): KindsRead {
       presentation: { ...rentalPresentation(item), kind: isFree ? 'free' : metal ? 'dedicated' : rentalPresentation(item).kind },
       name: serverDisplayName(item),
       country: /^[a-z]{2}$/i.test(country) ? country : null,
-      place: stringOrEmpty(s.city).slice(0, 200) || null,
+      place: listingRules.cityHere(s.city, s.country).slice(0, 200) || null,
       kind: isFree ? 'free' : metal ? 'metal' : 'unpriced',
       rental,
       ...(isFree && x.status === 'hold' ? { held: true } : {}),

@@ -27,7 +27,8 @@ describe('custody', () => {
     expect(count(/\bcus\.abandon\(/g, text('kit/agent/approver.ts'))).toBe(2);
     expect(files(/\.abandon\(/, 'kit/agent/')).toEqual(['kit/agent/approver.ts']);
     expect(files(/\.accountChanged\(\)/)).toEqual(['kit/agent/approver-live.ts']);
-    expect(text('kit/agent/approver-live.ts')).toMatch(/onBump\(\(reason\) => \{ if \(reason === 'account' \|\| reason === 'signout' \|\| reason === 'logout'\) m\.accountChanged\(\); \}\)/);
+    // Any end of the session and the three reasons that name one abandon the lease; after an end of the session the listener goes too.
+    expect(text('kit/agent/approver-live.ts')).toMatch(/onBump\(\(reason\) => \{\s*const over = endsSession\(reason\);\s*if \(over \|\| reason === 'account' \|\| reason === 'signout' \|\| reason === 'logout'\) m\.accountChanged\(\);\s*if \(!over\) return;\s*off\(\);/);
   });
 });
 

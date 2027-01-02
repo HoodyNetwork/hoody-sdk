@@ -4,9 +4,10 @@
 import { computerHandle, stringOrEmpty as str } from '@core';
 import { hash53 } from '@core/pure';
 import { cleanAgentText, shownText } from '@kit';
-import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, formatDay, hubLocale, onceTimer, type CronKit as Kit, type CronPreset as Preset, type OnceState } from '@kit/pure';
+import { cronNextRuns, cronRecognise as recognise, cronToExpr as toExpr, formatDay, hubLocale, onceByClock, onceTimer, unsureTimer, type CronKit as Kit, type CronPreset as Preset, type OnceState, type TimerSays } from '@kit/pure';
 import { chatLink, links as aiLinks, loopLink } from '../ai/links';
 import { routeName, toHandoff } from '../scripts/links';
+import { withTimerSays } from './timerSays';
 
 // ── Raw shapes (what the kits answer; only the fields read here) ─────────────────────────────
 
@@ -30,6 +31,8 @@ export interface RawCronEntry {
   last_run?: RawCronRun | null;
   /** How a one-time timer stands, by its own file (live.ts onceStates); null when it could not be read, absent while it has not answered. */
   once?: OnceState | null;
+  /** What is said of a timer whose line can name more times than it has (kit/repeatTimer.ts); null or absent: nobody told. */
+  timer?: TimerSays | null;
 }
 export interface RawCronRun {
   run_id: string;
@@ -266,6 +269,10 @@ export interface SchedRow {
   /** Expression kept for the tooltip and Advanced; words come from preset. */
   sched: {
     expr?: string; human?: string; preset?: Preset; every?: number; once?: number;
+    /** What the words say instead of `expr`, on the same clock: the one hour and the days of a timer whose line names more (timerSays.ts). */
+    rule?: string;
+    /** `expr` can name more times than it has, and nobody told which are its own: no words are made of it. */
+    unsure?: true;
     zone?: 'system' | 'utc' | 'mine';
     /** A line above the entry may give its hour another time zone. The computer does not say which. */
     own?: true;
@@ -333,7 +340,7 @@ export function needsSignIn(row: Pick<SchedRow, 'ref'>, exit: unknown): boolean 
  *  Its exit code 0 ('chat') says only that it ran: a check that found nothing new, a skipped or ended timer and, depending
  *  on the agent's version, one that could not reach the agent (it leaves a notification) end with 0 too, and a run report carries
  *  nothing else. So the words never say that a result is in the chat, nor that there was nothing to tell. */
-function cronRow(e: RawCronEntry, c: CronCtx, now: number): SchedRow {
+function cronRow(e: RawCronEntry, c: CronCtx, now: number, offset: number | null): SchedRow {
   const timer = timerName(e.name) !== null;
   const runs = e.last_run && !c.runs.some((x) => x.run_id === e.last_run?.run_id) ? [...c.runs, e.last_run] : c.runs;
   const caps = c.caps;
@@ -370,7 +377,19 @@ function cronRow(e: RawCronEntry, c: CronCtx, now: number): SchedRow {
   r.can = { pause: true, del: true, history: true, edit: !timer, run: !timer && !!caps.run_now && e.enabled !== false && !e.expired };
   if (!timer && !caps.run_now) r.runWhy = 'needs_cron';
   const once = onceTimer(e);
-  return once ? onceRow(r, once.due, e, now) : r;
+  if (once) return onceRow(r, once.due, e, now);
+  // As timers are made today: one line for its one time. Only the words of its schedule differ, as it reads like one of every year.
+  const due = e.tz_override ? null : onceByClock(e, offset, first);
+  if (due !== null) {
+    r.sched = { once: due, zone: 'mine' };
+    r.upcoming = r.upcoming.slice(0, 1);
+    // A line for every hour of its day (the second of two equal hours in autumn): it rings each hour and runs only at its time.
+    if (/^\S+\s+\*\s/.test(str(e.schedule).trim()) && 'at' in r.next) {
+      r.next = due > now ? { at: due } : { k: 'none' };
+      r.upcoming = due > now ? [due] : [];
+    }
+  }
+  return unsureTimer(e) && !e.tz_override ? withTimerSays(r, e.timer, offset, now) : r;
 }
 
 /** How long after its time a one-time timer can still be "due now": timer.sh makes a run up for up to an hour (LATE), at its next ring. */
@@ -574,7 +593,7 @@ export interface Model {
 export function model(raw: RawSchedules, mine = 'utc'): Model {
   const { now } = raw;
   const rows: SchedRow[] = [];
-  const cronRows = raw.cron.items.map((e) => cronRow(e, { runs: [], caps: raw.cron.caps }, now));
+  const cronRows = raw.cron.items.map((e) => cronRow(e, { runs: [], caps: raw.cron.caps }, now, raw.utcOffset));
   rows.push(...cronRows, ...raw.cron.hand.map(rawRow));
   rows.push(...raw.exec.items.map(execRow));
   rows.push(...raw.curl.items.map(curlRow));

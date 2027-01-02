@@ -1,6 +1,6 @@
 // The agent's GitHub status → rows and health, the device start → code and link, and what a fresh status read proves.
 import { describe, expect, it } from 'vitest';
-import { activeProved, deviceOf, githubLink, loginProved, logoutProved, statusOf, tokenOf, type GhStatus } from './logic';
+import { activeProved, deviceOf, githubLink, logoutProved, newAccounts, statusOf, tokenOf, type GhStatus } from './logic';
 
 const at = { computer: 'c1', realm: 'global' };
 const a = (login: string, active = false) => ({ key: `github.com/${login}`, host: 'github.com', login, active });
@@ -46,15 +46,16 @@ describe('device start', () => {
 
 describe('proofs (only "applied", only from the same computer and realm)', () => {
   const st = (accounts: unknown[], where = at): GhStatus => statusOf({ accounts }, where);
-  it('a lost login is proved by a new account of that host, not by one that was there before', () => {
+  it('after a lost login the new accounts of that host and place are named, never one that was there before', () => {
     const id = { computer: 'c1', realm: 'global', host: 'github.com', before: ['github.com/ada'] };
-    expect(loginProved(id, [[st([a('ada', true), a('ada-lab')])]])).toBe('applied');
-    expect(loginProved(id, [[st([a('ada', true)])]])).toBeUndefined();
-    expect(loginProved(id, [[st([a('ada', true), a('ada-lab')], { computer: 'c2', realm: 'global' })]])).toBeUndefined();
-    expect(loginProved(id, [[st([a('ada', true), a('ada-lab')], { computer: 'c1', realm: 'b'.repeat(24) })]])).toBeUndefined();
-    expect(loginProved(id, [[statusOf({ accounts: null }, at)]])).toBeUndefined();
+    const names = (s: GhStatus, i: unknown = id) => newAccounts(i, s).map((x) => x.login);
+    expect(names(st([a('ada', true), a('ada-lab'), a('bob')]))).toEqual(['ada-lab', 'bob']);
+    expect(names(st([a('ada', true)]))).toEqual([]);
+    expect(names(st([a('ada', true), a('ada-lab')], { computer: 'c2', realm: 'global' }))).toEqual([]);
+    expect(names(st([a('ada', true), a('ada-lab')], { computer: 'c1', realm: 'b'.repeat(24) }))).toEqual([]);
+    expect(names(statusOf({ accounts: null }, at))).toEqual([]);
+    expect(names(st([a('bob')]), null)).toEqual([]);
   });
-
   it('a lost switch is proved when that account is in use; a lost log-out when it is gone from a readable list', () => {
     const id = { computer: 'c1', realm: 'global', key: 'github.com/ada-work', login: 'ada-work' };
     expect(activeProved(id, [[st([a('ada'), a('ada-work', true)])]])).toBe('applied');

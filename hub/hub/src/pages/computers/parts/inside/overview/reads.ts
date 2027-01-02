@@ -1,6 +1,8 @@
 // What the Overview reads besides the page's own reads (data.ts): what is open on a computer, its chats and what runs next.
-import { chatListReads, chatListRealm, chatPlace, coreSource, stringOrEmpty as str, subjectOf, targetOf, useShownRealm, type ChatListIn, type ChatSession, type ChatSessionPage, type Subject, type Target } from '@core';
-import { useMemo } from 'react';
+import { chatListReads, chatListRealm, chatPlace, coreSource, stringOrEmpty as str, subjectOf, targetOf, timerFileRoute, timerRoute, useShownRealm, type ChatListIn, type ChatSession, type ChatSessionPage, type Subject, type Target } from '@core';
+import { useNow } from '@kit';
+import { lineHolds, timerConfOf, timerFileAsk, timerSaysOf, unsureTimer } from '@kit/pure';
+import { useEffect, useMemo, useState } from 'react';
 import { displaysOf, listsDisplays } from '../../../../../kit/agent/displayShot';
 import { DESKTOP_OFFSET, isDesktopNumber } from '../../../desktop';
 import { routes } from '../../../routes';
@@ -11,7 +13,14 @@ const obj = (v: unknown): Raw => (v && typeof v === 'object' ? (v as Record<stri
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-export interface NextRun { id: string; name: string; at: number }
+/** `timer`: an agent's timer whose line can name more times than it has: `at` is then no more than the earliest it can be (kit/repeatTimer.ts). */
+export interface NextRun { id: string; name: string; at: number; timer?: { id: string; dir: string; line: string } }
+/** A schedule as it is listed: its next runs, soonest first. */
+type Listed = Omit<NextRun, 'at'> & { runs: number[] };
+/** Such timers are asked about a few at a time, until the one next run shown is sure, and never more than MOST. */
+const ASKED = 4, MOST = 20;
+/** What the agent told of one: its next run, null when it has none to come. null: not an answer about it. */
+type Told = { at: number | null } | null;
 
 const source = coreSource('computers', {
   reads: {
@@ -27,13 +36,28 @@ const source = coreSource('computers', {
       input: (p: Subject) => (p.id && p.project && p.server ? { target: targetOf(p), query: { page: 1, limit: 50 } } : {}),
       select: (raw, p: { id: string }) => {
         const x = obj(raw);
-        const rows = arr(x?.entries ?? obj(x?.data)?.entries).flatMap((e): NextRun[] => {
+        return { [p.id]: arr(x?.entries ?? obj(x?.data)?.entries).flatMap((e): Listed[] => {
           const r = obj(e);
-          const at = Date.parse(str(arr(r?.next_runs)[0]));
-          return r && r.enabled !== false && r.expired !== true && Number.isFinite(at) ? [{ id: `${str(r.user)}/${str(r.id)}`, name: str(r.name), at }] : [];
-        });
-        return { [p.id]: rows.sort((m, n) => m.at - n.at) };
+          const timer = r ? unsureTimer(r) : null;
+          const runs = arr(r?.next_runs).map((v) => Date.parse(str(v))).filter(Number.isFinite);
+          return r && r.enabled !== false && r.expired !== true ? [{ id: `${str(r.user)}/${str(r.id)}`, name: str(r.name), runs, ...(timer ? { timer: { ...timer, line: str(r.schedule) } } : {}) }] : [];
+        }) };
       },
+      // The listed runs pass while the page stays open.
+      refetchMs: 60_000,
+    },
+    timerNext: {
+      route: timerRoute,
+      input: (p: { on: Subject; timer: string }) => ({ target: targetOf(p.on), params: { timer: p.timer } }),
+      select: (raw, p: { timer: string }): Told => { const says = timerSaysOf(raw, p.timer); return says && { at: says.next }; },
+      refetchMs: 60_000,
+    },
+    // Without the agent's answer: whether its line names its own times alone, by its own file (the rule of the Schedules page).
+    timerRight: {
+      route: timerFileRoute,
+      input: (p: { on: Subject; dir: string }) => ({ target: targetOf(p.on), ...timerFileAsk(p.dir) }),
+      select: (raw, p: { line: string }) => { const says = timerConfOf(raw); return says !== null && lineHolds(says, p.line); },
+      refetchMs: 300_000,
     },
   },
 });
@@ -42,8 +66,38 @@ const chats = coreSource('ai', { reads: chatListReads });
 /** The schedules that will run next, soonest first. undefined: not known (never "none"). */
 export function useNextRuns(c: Computer, on: boolean): NextRun[] | undefined {
   const subject = subjectOf(c);
-  const q = source.useQuery<Record<string, NextRun[]>, Subject>('cronNext', subject, { enabled: on && !!subject.id && !!subject.project && !!subject.server });
-  return on && !q.isError ? q.data?.[subject.id] : undefined;
+  const q = source.useQuery<Record<string, Listed[]>, Subject>('cronNext', subject, { enabled: on && !!subject.id && !!subject.project && !!subject.server });
+  const listed = on && !q.isError ? q.data?.[subject.id] : undefined;
+  const now = useNow(!!listed?.length, 60_000, true);
+  // The first listed run that has not passed. A timer without one is still asked about, first of all (0), and counts only with a run told of.
+  const rows = listed?.flatMap(({ runs, ...r }): NextRun[] => {
+    const at = runs.find((x) => x >= now) ?? (r.timer ? 0 : null);
+    return at === null ? [] : [{ ...r, at }];
+  }).sort((m, n) => m.at - n.at);
+  // Only those before the first run that is sure can be the next one. One nobody tells of is left out: its line may name a run that never comes.
+  const sure = rows?.findIndex((r) => r.timer === undefined) ?? -1;
+  const [room, setRoom] = useState({ id: subject.id, most: ASKED });
+  const most = room.id === subject.id ? room.most : ASKED;
+  const unsure = (rows ?? []).slice(0, sure < 0 ? undefined : sure).slice(0, MOST).flatMap((r) => (r.timer ? [{ ...r, timer: r.timer }] : []));
+  const asked = unsure.slice(0, most);
+  const says = source.useQueries<Told, { on: Subject; timer: string }>('timerNext', asked.map((r) => ({ on: subject, timer: r.timer.id })), { enabled: on });
+  const untold = asked.filter((_, i) => says[i]?.isError || says[i]?.data === null);
+  const right = source.useQueries<boolean, { on: Subject; dir: string; line: string }>('timerRight', untold.map((r) => ({ on: subject, dir: r.timer.dir, line: r.timer.line })), { enabled: on });
+  const next = rows && [
+    ...rows.filter((r) => r.timer === undefined),
+    ...asked.flatMap((r, i): NextRun[] => {
+      const file = untold.indexOf(r);
+      const at = file < 0 ? says[i]?.data?.at ?? null : !right[file]?.isError && right[file]?.data ? r.at : null;
+      // A run that has passed is no next run; the next answer names the one after it.
+      return at === null || at < now ? [] : [{ ...r, at }];
+    }),
+  ].sort((m, n) => m.at - n.at);
+  // One not asked about yet can run no earlier than its line says: the next ones are asked only while that could come first.
+  const open = unsure[asked.length];
+  const answered = right.every((x) => x.isError || x.data !== undefined) && asked.every((_, i) => says[i]?.isError || says[i]?.data !== undefined);
+  const more = open !== undefined && answered && !(next?.[0] && next[0].at <= open.at);
+  useEffect(() => { if (more) setRoom({ id: subject.id, most: most + ASKED }); }, [more, subject.id, most]);
+  return next;
 }
 
 /** The chats of a computer, the last used first: the AI page's own list read, so both share one answer. */

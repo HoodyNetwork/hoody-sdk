@@ -1,7 +1,7 @@
 // crypto.ts: the vault's client-side envelope (AES-256-GCM, key from PBKDF2-SHA-512), WebCrypto only.
 //
 // A pinned port of the SDK's lib/vault-crypto.ts (file sha256
-// e680f56240392c742531de6b33c718eeb31eee217964f0566e8f369320e90390), so values interoperate with the SDK,
+// 860d4edc0f386993b2ea1a31f9c412119a3b08c4eeb822de5b6acd21d21f3389), so values interoperate with the SDK,
 // the CLI and the agent in both directions. Kept out of the port on purpose: the
 // pure-JS backend, Node loading and the SDK's pseudo-random fallback. The only randomness is crypto.getRandomValues,
 // in a secure context as the host answers it (hostEnv().secureContext: the browser's isSecureContext on the web, true
@@ -20,8 +20,8 @@
 //     object; _enc, salt, iv and ct present; _enc 1; base64 that decodes; salt >= 16 bytes, iv exactly 12,
 //     ct not empty; iter defaults to 600000 when missing or null and must be an integer in
 //     [100000, 10000000]. alg, kdf, hash, impl and rng are labels only and never change what is computed.
-//     The plaintext is returned byte for byte, a leading U+FEFF included (the agent's Go decrypt keeps it; the SDK's
-//     default TextDecoder drops it, a known SDK difference). Only a failed tag check is 'decrypt-failed'; a
+//     The plaintext is returned byte for byte, a leading U+FEFF included (the agent's Go decrypt and the SDK's
+//     decrypt keep it too). Only a failed tag check is 'decrypt-failed'; a
 //     WebCrypto that cannot run the operation is 'unavailable'.
 //   - Errors are VaultCryptoError with a fixed kind and a fixed message; no value, password or envelope is
 //     ever put in an error, a log or a string this file builds.

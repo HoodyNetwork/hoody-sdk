@@ -19,7 +19,8 @@ describe('notifications in a shared-access session', () => {
 
   it('an account session still lists its notices', async () => {
     await renderPage(page, { state: 'many', path: '/notifications' });
-    expect(await screen.findByText('Computer atlas stopped', { exact: false })).toBeInTheDocument();
+    // Its row under "Needs you"; the reading pane shows the same notice.
+    expect(await screen.findByRole('link', { name: 'Computer atlas stopped' })).toBeInTheDocument();
     expect(screen.queryByText(strings['token.title'])).toBeNull();
   });
 });

@@ -4,9 +4,14 @@
    says anything or can be pressed.
    Which frame: data-hub-first on <html> (public/auth/hub-first.js), 'home' the strip of signs alone, 'area' the strip
    and the open menu. Without it (no script, a page that is leaving) the strip alone.
-   data-hub-first-band, which that script still sets, asks for nothing: the welcome lies over the page (SoftLaunchNotice.tsx).
+   --first-room on <html>, from the same script: the height of the notice row that the app will draw above its top bar, as
+   it was when this browser showed it last at this width (shell/notices.tsx). The welcome lies over the page and has none.
    The parts, in their order in the page (a later one covers an earlier one): menu, top bar, strip, phone bar, the mark,
    the page's title. */
+:root {
+  --first-room: 0px; /* the script's own value, on the same element, wins */
+}
+
 [data-first-look] {
   --first-main: 96px; /* where the page starts: after the strip (areas.ts STRIP_W), or after the open menu */
   --first-step: 68px; /* from one sign of the strip to the next: an entry and the space under it (AreasMenu.module.css .stripTop) */
@@ -15,7 +20,7 @@
   --first-plate: var(--hx-fill);
 
   position: fixed;
-  inset: 0 var(--hub-side);
+  inset: var(--first-room) var(--hub-side) 0;
   overflow: hidden;
   background: var(--hx-bg);
 }

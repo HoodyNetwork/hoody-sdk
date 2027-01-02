@@ -467,6 +467,8 @@
   "dis.confirm.signin": "Keluar",
   "dis.confirm.endpoint": "Hapus endpoint",
   "dis.stops": "Semua yang memakai akun ini berhenti berfungsi.",
+  "dis.accounts": "Semua akun {{provider}} yang masuk di komputer ini akan dikeluarkan ({{n}}).",
+  "dis.accountsAll": "Semua akun {{provider}} yang masuk di komputer ini akan dikeluarkan.",
   "dis.helper": "Asisten AI Anda memakai akun ini.",
   "dis.bots_other": "{{count}} Bot memakai akun ini.",
   "dis.botsUnknown": "Daftar Bot tidak dapat dibaca, jadi belum diketahui apa saja yang memakai akun ini.",

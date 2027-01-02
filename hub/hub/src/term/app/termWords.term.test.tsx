@@ -56,4 +56,5 @@ test('only the terminal app applies it, and no web file reaches the terminal app
   }
   expect(applies).toEqual(['term/app/App.tsx']);
   expect(reachesApp).toEqual([]);
-});
+  // It has to read every source file, nearly 14,000: about 1 s once they are in memory, 9 to 17 s when they come from disk.
+}, 60_000);

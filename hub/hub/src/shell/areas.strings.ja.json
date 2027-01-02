@@ -103,6 +103,8 @@
   "made.payments_other": "{{count}}件の支払いが期限を迎えています",
   "made.notices_other": "確認が必要なお知らせ{{count}}件",
   "unread": "{{name}}（未読{{count}}件）",
+  "freshIn": "{{name}}、新着あり",
+  "fresh": "新着メッセージ",
   "pinIt": "メニューにピン留め",
   "pinNamed": "{{name}}をピン留め",
   "unpin": "ピン留めを解除",

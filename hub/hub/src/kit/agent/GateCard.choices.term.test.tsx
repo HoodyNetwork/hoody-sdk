@@ -74,7 +74,10 @@ test('Modify shows a field, and its words go with it', async () => {
   await t.mockInput.typeText('Use Postgres');
   f = await t.settle();
   expect(f).toContain('Use Postgres');
-  act(getByRole(semanticsOf(t.renderer as never), 'button', { name: strings['agent.sendAnswer'] }), 'press');
+  act(getByRole(semanticsOf(t.renderer as never), 'button', { name: strings['agent.sendAnswer'] }), 'focus');
+  // A button takes Enter once it was drawn with the keyboard on it.
+  await t.settle();
+  t.mockInput.pressEnter();
   await t.settle();
   expect(got).toEqual([{ choice: 'Modify', text: 'Use Postgres' }]);
   t.renderer.destroy();

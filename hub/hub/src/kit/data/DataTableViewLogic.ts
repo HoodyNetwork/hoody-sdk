@@ -3,6 +3,7 @@
 // (DataTableViewLogic.test.ts). Pages never call these directly; useDataView does.
 
 import { compareNatural } from '../lang';
+import { foundByBoth } from '../placeNames';
 
 // ── Text ──────────────────────────────────────────────────────────────────────────────
 
@@ -11,11 +12,12 @@ export function fold(text: string): string {
   return text.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase();
 }
 
-/** Every word of the query appears somewhere in the row's fields (AND, any order). */
+/** Every word of the query appears somewhere in the row's fields (AND, any order). A server's place is found by its English
+ *  name and by the one in the Hub's language ("Singapore", "Singapur"). */
 export function matchesSearch(fields: readonly (string | number | null | undefined)[], query: string): boolean {
   const words = fold(query).trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const hay = fold(fields.filter((f) => f !== null && f !== undefined && f !== '').join(' \u0000 '));
+  const hay = fold(foundByBoth(fields.filter((f) => f !== null && f !== undefined && f !== '').join(' \u0000 ')));
   return words.every((w) => hay.includes(w));
 }
 

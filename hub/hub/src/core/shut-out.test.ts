@@ -383,6 +383,35 @@ describe('a Hub opened from disk: a computer was silent before the list said whe
     rows(id, 'project');
     expect(says()).toEqual({ 'notes-1': 'rules', 'files-1': 'silent' });
   });
+  it('an answer that decides nothing leaves it waiting', () => {
+    const { id, t, at, says } = place();
+    noteShutSilence(t, at('agent'));
+    noteShutSilence(t, at('notes'));
+    noteShutAnswer(t, at('agent'), 429, null);
+    noteShutAnswer(t, at('notes'), 503, 'COMPUTER_STARTING');
+    rows(id, 'project');
+    expect(says()).toEqual({ 'agent-1': 'silent', 'notes-1': 'silent' });
+  });
+  it.each(['computer', 'project'] as const)('rules saved for the %s: a silence from before counts no more, one from after waits for the next list', (of) => {
+    const { id, t, at, says } = place();
+    const saved = (): void => rulesChanged(of === 'computer' ? { computer: id } : { project: world.project });
+    noteShutSilence(t, at('agent'));
+    saved();
+    rows(id, 'project');
+    expect(says()).toBeUndefined();
+    saved();
+    if (of === 'project') resetShutOut();
+    noteShutSilence(t, at('notes'));
+    rows(id, 'project');
+    expect(says()).toEqual({ 'notes-1': 'silent' });
+  });
+  it('rules saved for another project leave it waiting', () => {
+    const { id, t, at, says } = place();
+    noteShutSilence(t, at('agent'));
+    rulesChanged({ project: 'e'.repeat(24) });
+    rows(id, 'project');
+    expect(says()).toEqual({ 'agent-1': 'silent' });
+  });
   it('a computer that let the Hub in since, and another account: nothing is left of it', () => {
     const { id, t, at, says } = place();
     noteShutSilence(t, at('agent'));

@@ -132,6 +132,7 @@ export function attemptQuote(kind: CheckoutKind, q: commerce.AttemptQuote, env: 
     // The quote's own place: the chosen location, or where Automatic would place the server right now.
     ...(kind === 'buy' ? { place } : {}),
     ...(toPlan ? { toPlan } : {}),
+    ...(up ? { renews: { termMonths: up.renewalTermMonths, chargeCents: up.renewalChargeCents } } : {}),
   };
 }
 

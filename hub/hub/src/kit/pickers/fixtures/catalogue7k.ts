@@ -1,4 +1,4 @@
-// The real chat catalogue as a fixture: 206 providers and 7,078 chat models, the agent's own provider list read the
+// The real chat catalogue as a fixture: 206 providers and 7,042 chat models, the agent's own provider list read the
 // way GET /providers and GET /models answer. catalogue7k-chat.json is the compact form
 // [id, name, prefix, methods, [[suffix] | [suffix, label]…]] (a label equal to its suffix is left out). Every other
 // field the agent sends is the same on every row; a provider is ready (included) when its methods say so, else it
@@ -64,7 +64,7 @@ export const SCENARIOS = [
 export type Scenario = (typeof SCENARIOS)[number];
 
 /** The size of the real catalogue: chat providers and chat models. */
-export const CATALOGUE7K = { providers: 206, models: 7078 } as const;
+export const CATALOGUE7K = { providers: 206, models: 7042 } as const;
 
 /** An answer's body when it is a 200, else null (a refusal). */
 export const okBody = <T>(a: Answer<T>): T | null => (a.status === 200 ? (a.body as T) : null);
@@ -88,7 +88,15 @@ interface Base {
 
 /** The compact rows, parsed once per file: base() only reads them (and copies what it hands out). */
 let parsed: readonly CompactRow[] | undefined;
-const compactRows = (): readonly CompactRow[] => (parsed ??= JSON.parse(compact) as CompactRow[]);
+const compactRows = (): readonly CompactRow[] => (parsed ??= (JSON.parse(compact) as CompactRow[]).map(withoutOpenCodeFree));
+
+/** OpenCode's free models work only in OpenCode's own app, so the agent leaves them out of its list. The compact file
+ *  was read before that and still has them. OpenCode Go keeps all of its models. */
+function withoutOpenCodeFree(row: CompactRow): CompactRow {
+  const [id, name, prefix, methods, models] = row;
+  if (id !== 'opencode') return row;
+  return [id, name, prefix, methods, models.filter(([m]) => !m.endsWith('-free') && m !== 'big-pickle' && m !== 'grok-code')];
+}
 
 /** The real catalogue as the agent sends it today (only Hoody AI ready). A fresh copy on each call. */
 function base(): Base {
@@ -194,7 +202,7 @@ export function catalogue7k(scenario: Scenario = 'freeOnly'): AgentReads {
   const b = base();
   switch (scenario) {
     case 'freeOnly':
-      // Only Hoody Free is ready, 7,077 models need setup.
+      // Only Hoody Free is ready, 7,041 models need setup.
       return reads(b, ['hoody-ai/hoody-free']);
     case 'threeReady':
       return reads(b, threeReady(b));

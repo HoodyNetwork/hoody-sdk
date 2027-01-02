@@ -41,8 +41,8 @@ export const BRANDS: readonly string[] = ['anthropic', 'bedrock', 'cohere', 'goo
 /** Punctuated provider ids refused as their parts in sequence or their joined form. */
 export const REFUSED_PUNCTUATED: readonly string[] = [
   'abliteration-ai', 'aki-io', 'alibaba-cn', 'alibaba-coding-plan', 'alibaba-coding-plan-cn', 'alibaba-token-plan',
-  'alibaba-token-plan-cn', 'amd-tokenlab', 'cheapest-token', 'cloudferro-sherlock', 'fireworks-ai', 'hostinger-router',
-  'hpc-ai', 'huawei-maas', 'io-net', 'kimi-code-plan-cn', 'kimi-code-plan-global', 'kuae-cloud-coding-plan',
+  'alibaba-token-plan-cn', 'amd-tokenlab', 'cheapest-token', 'cloudferro-sherlock', 'coralbricks-subscription', 'fireworks-ai',
+  'hostinger-router', 'hpc-ai', 'huawei-maas', 'io-net', 'kimi-code-plan-cn', 'kimi-code-plan-global', 'kuae-cloud-coding-plan',
   'llmgateway-providers', 'minimax-cn', 'minimax-cn-coding-plan', 'minimax-coding-plan', 'moonshotai-cn', 'munito-eu',
   'nano-gpt', 'novita-ai', 'ollama-cloud', 'opencode-go', 'qihang-ai', 'qiniu-ai', 'regolo-ai', 'routing-run',
   'scnet-token-plan', 'scx-ai', 'siliconflow-cn', 'stepfun-ai', 'stepfun-ai-step-plan', 'stepfun-step-plan', 'superbot-gg',

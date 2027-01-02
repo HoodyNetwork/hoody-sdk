@@ -97,6 +97,7 @@
 }
 
 .sect .rows > .row:first-child,
+.sect .rows > .waiting:first-child,
 .sect > .none {
   border-block-start: 0;
 }
@@ -123,8 +124,13 @@
   min-inline-size: 0;
   min-block-size: 56px;
   padding-block: var(--sp-2);
-  border-block-start: var(--bw) solid var(--rule);
 }
+
+/* A computer somebody waits for, in the line's place (kit ComputerWait). */
+.waiting { min-inline-size: 0; }
+
+.row,
+.waiting { border-block-start: var(--bw) solid var(--rule); }
 
 .mark {
   display: flex;

@@ -43,15 +43,15 @@ describe('the provider reads in fixture mode', () => {
     expect(v.ok).toBe(true);
   });
 
-  it('the real chat catalogue reads (7,078 models), only Hoody Free ready', async () => {
+  it('the real chat catalogue reads (7,042 models), only Hoody Free ready', async () => {
     bootFixtureCore({ rules: rulesOf('models7k') });
     const r = await whole();
     expect(r.state).toBe('ok');
     if (r.state !== 'ok') return;
     const rows = providers.list(r.value.cat, 'bot', null, NAMES);
-    expect(rows).toHaveLength(7078);
+    expect(rows).toHaveLength(7042);
     expect(rows.filter((m) => m.ready === 'ready').map((m) => m.spec)).toEqual(['hoody-ai/hoody-free']);
-    expect(rows.filter((m) => m.ready === 'needs_key')).toHaveLength(7077);
+    expect(rows.filter((m) => m.ready === 'needs_key')).toHaveLength(7041);
   });
 
   it('noModels: the catalogue reads and lists no model', async () => {

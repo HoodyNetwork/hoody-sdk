@@ -21,6 +21,10 @@
 .ends:has(.place) { min-inline-size: 20px; }
 .fact { flex: 0 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
 .keep { flex: none; }
+.kept { margin-inline-start: auto; color: var(--hx-muted); font: var(--t-small); }
+.kept ~ .kept, .kept ~ .ends { margin-inline-start: 0; }
+.marked { line-height: var(--lh-box-body); } /* on the line of the place beside it */
+.drawn { display: inline-block; margin-inline-end: var(--gap-dot); }
 
 /* A city that has no room beside its flag falls on to a second line, which is not seen: it goes whole, never in pieces. */
 .place { display: flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 0 var(--gap-dot); min-inline-size: 20px; block-size: var(--lh-box-body); overflow: hidden; line-height: var(--lh-box-body); }

@@ -359,6 +359,8 @@
   "hint.dismiss": "Tutup kiat ini",
   "alert.botTitle": "Ada Bot yang menunggu Anda",
   "alert.botBody": "Buka Bots untuk membalas.",
+  "alert.newTitle": "Pesan baru dari Bot Anda",
+  "alert.newBody": "Buka Bots untuk membacanya.",
   "alert.body": "Buka Hub untuk membacanya.",
   "alert.many": "{{n}} notifikasi baru",
   "alert.manyMore": "{{n}}+ notifikasi baru",

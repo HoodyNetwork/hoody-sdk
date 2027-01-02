@@ -4,7 +4,7 @@
 // back to the picker; a list that cannot be read leaves Automatic and never blocks the purchase. The Plans view names
 // only locations the read lists with room; a subscription shows its server's own location; an upgrade keeps it.
 import { describe, expect, it } from 'vitest';
-import { renderPage, screen, userEvent, waitFor, within } from '@app/testing';
+import { act, cleanup, renderPage, screen, userEvent, waitFor, within } from '@app/testing';
 import { resetUnknownCheckouts } from './data';
 import lineup from './lineup/strings.en.json';
 import { PAY, choosePlace as choose, placeField, placeLine, placeNow, places, pressPlace } from './order/order.testing';
@@ -61,6 +61,43 @@ describe('Buy a plan: the Location choice', () => {
     await choose(dialog, /^Automatic/);
     await waitFor(() => expect(placeNow(dialog)).toBe(autoNow('Frankfurt')));
   });
+
+  it('the address follows the choice, so a reload opens the same place; Automatic leaves none in it', async () => {
+    resetUnknownCheckouts();
+    const { router } = await renderPage(page, { state: 'many', path: `${BUY}&region=sg-sin` });
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+    await waitFor(() => expect(placeNow(dialog)).toBe('Singapore'), { timeout: 20000 });
+    await choose(dialog, /Helsinki/);
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'buy', region: 'fi-hel' }));
+    const { href } = router.state.location;
+    await choose(dialog, /^Automatic/);
+    await waitFor(() => expect(router.state.location.search).not.toHaveProperty('region'));
+    cleanup();
+    await renderPage(page, { state: 'many', path: href });
+    const again = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+    await waitFor(() => expect(placeNow(again)).toBe('Helsinki'), { timeout: 20000 });
+  }, 60_000);
+
+  it("a machine's days: the address follows the choice in the window that stands, and a reload opens those days", async () => {
+    const { router } = await renderPage(page, { path: '/billing?checkout=rent&item=l01&days=90' });
+    const days = (dialog: HTMLElement, n: number) => within(dialog).findByRole('radio', { name: new RegExp(`^${n} days`) }, { timeout: 20000 });
+    const dialog = await screen.findByRole('dialog', undefined, { timeout: 20000 });
+    expect(await days(dialog, 90)).toBeChecked();
+    await userEvent.click(await days(dialog, 30));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ checkout: 'rent', item: 'l01', days: '30' }));
+    // The same window, with the focus where it was.
+    expect(screen.getByRole('dialog')).toBe(dialog);
+    expect(await days(dialog, 30)).toBeChecked();
+    // Another link to the same machine counts over the choice.
+    await act(async () => { router.history.push('/billing?checkout=rent&item=l01&days=365'); });
+    await waitFor(async () => expect(await days(screen.getByRole('dialog'), 365)).toBeChecked(), { timeout: 20000 });
+    await userEvent.click(await days(screen.getByRole('dialog'), 30));
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ days: '30' }));
+    const { href } = router.state.location;
+    cleanup();
+    await renderPage(page, { path: href });
+    expect(await days(await screen.findByRole('dialog', undefined, { timeout: 20000 }), 30)).toBeChecked();
+  }, 60_000);
 
   it('a purchase with a choice lands there: the receipt names the location', async () => {
     const dialog = await openBuy();

@@ -23,8 +23,8 @@
 //     reconfirm) only annotate; they never change the state.
 //   - Ambiguity classifier: isAmbiguous (no numeric status, or status 0 = no verdict arrived) and
 //     postEventFor (a rejection -> a table event; ban first, then deadline, then transport, then status).
-//   - Resume markers: the Market top-up marker (sessionStorage hub_market_resume, 24 h TTL, shape kind/id/
-//     days/at only) and the buy panel's top-up continuation (hub_buy_resume, 24 h, owned by one user, no key
+//   - Resume markers: the Market top-up marker (sessionStorage hub_market_resume, 24 h TTL, shape user/kind/
+//     id/days/at only) and the buy panel's top-up continuation (hub_buy_resume, 24 h, owned by one user, no key
 //     and no ceiling) and plan intent (hub_buy_intent in both sessionStorage and localStorage, 1 h, clock
 //     skew into the future refused). Storage reads and writes never throw out of this module.
 //   - Idempotency-key pending store (localStorage hub_money_pending): one entry per user + target
@@ -772,13 +772,15 @@ export function advisoryMatch(list: unknown, offerId: unknown, days: unknown, at
 
 const MARKET_RESUME_TTL_MS = 24 * 60 * 60 * 1000;
 
-export interface ResumeMarker { kind: 'stock' | 'offer'; id: string; days: string; at: number }
+/** `user`: whose purchase waits. commerce.ts marketResume shows it to nobody else. */
+export interface ResumeMarker { user: string; kind: 'stock' | 'offer'; id: string; days: string; at: number }
 
 /** Checks the fields of a marketplace resume marker. */
 export function validResumeMarker(m: unknown, now: number): m is ResumeMarker {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return false;
   const r = m as Rec;
   if (r.kind !== 'stock' && r.kind !== 'offer') return false;
+  if (typeof r.user !== 'string' || !r.user) return false; // no owner: never shown to anyone
   if (typeof r.id !== 'string' || !r.id) return false;
   if (typeof r.days !== 'string' || !canonicalDayKey(r.days)) return false;
   if (typeof r.at !== 'number' || !isFinite(r.at)) return false;
@@ -810,11 +812,12 @@ export function lruPollPick(trackedMap: unknown, exclude: unknown, cap: unknown)
 
 const MARKET_RESUME_KEY = 'hub_market_resume';
 
-/** Stores the listing and duration to resume. */
-export function writeResumeMarker(kind: string, id: string, days: string): void {
+/** Stores the listing and duration to resume. -> written or not. */
+export function writeResumeMarker(user: string, kind: string, id: string, days: string): boolean {
   try {
-    sessionStore().setItem(MARKET_RESUME_KEY, JSON.stringify({ kind, id, days, at: Date.now() }));
-  } catch { /* continuation lost, handoff proceeds */ }
+    sessionStore().setItem(MARKET_RESUME_KEY, JSON.stringify({ user, kind, id, days, at: Date.now() }));
+    return true;
+  } catch { return false; /* continuation lost, handoff proceeds */ }
 }
 
 /** Reads the saved marketplace selection. */
@@ -907,9 +910,15 @@ const BUY_RESUME_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface BuyResume {
   user: string; plan: string; title: string; region?: string;
+  /** The very version of the plan that was chosen: a family can have two on sale. */
+  version?: string;
   /** The billing term chosen before Add funds (months, above 1 only: monthly is the default and is never stored). Offered
    *  again on return only while the plan still sells it. */
   term_months?: number;
+  /** The checkout took that term back already: the notice still names it, no other checkout of the plan opens on it. */
+  term_taken?: true;
+  /** The same for the location. */
+  region_taken?: true;
 }
 /** Add funds left from a domain's checkout or renewal (Domains): back to that drawer, with its choices in the path. */
 export interface DomainResume {
@@ -927,9 +936,18 @@ export interface PayResume {
   paid_through: string | null;
   holdDays: number | null;
 }
+/** Add funds left from an upgrade: the subscription it changes (its whole id) and the plan it moves to. */
+export interface UpgradeResume {
+  user: string;
+  upgrade: string;
+  to: string;
+  /** The very version of that plan. */
+  version?: string;
+  title: string;
+}
 
 /** Validates a serialized resume marker. */
-export function parseResume(raw: string, now: number): BuyResume | PayResume | DomainResume | null {
+export function parseResume(raw: string, now: number): BuyResume | PayResume | UpgradeResume | DomainResume | null {
   let m: Rec | null;
   try { m = JSON.parse(raw) as Rec | null; } catch { return null; }
   if (!m || typeof m.at !== 'number' || !(now - m.at >= 0) || now - m.at > BUY_RESUME_TTL_MS) return null;
@@ -947,8 +965,17 @@ export function parseResume(raw: string, now: number): BuyResume | PayResume | D
       holdDays: isCount(m.hold_days) ? m.hold_days : null,
     };
   }
+  // A version id of another form is left out: the family alone still leads back to the plan.
+  const version = typeof m.version === 'string' && SUB_ID_RE.test(m.version) ? { version: m.version } : {};
+  if (m.kind === 'subserver-upgrade') {             // an upgrade → Add funds: back to that upgrade
+    if (typeof m.sub !== 'string' || !SUB_ID_RE.test(m.sub) || typeof m.to !== 'string' || !FAMILY_RE.test(m.to)) return null;
+    return { user: m.user, upgrade: m.sub, to: m.to, ...version, title };
+  }
   if (m.kind !== 'subserver' || typeof m.plan !== 'string' || !FAMILY_RE.test(m.plan)) return null;
-  return { user: m.user, plan: m.plan, title, ...(regionCode(m.region) ? { region: m.region } : {}), ...(termMonths(m.term_months) && m.term_months > 1 ? { term_months: m.term_months } : {}) };
+  return {
+    user: m.user, plan: m.plan, ...version, title, ...(regionCode(m.region) ? { region: m.region, ...(m.region_taken === true ? { region_taken: true as const } : {}) } : {}),
+    ...(termMonths(m.term_months) && m.term_months > 1 ? { term_months: m.term_months, ...(m.term_taken === true ? { term_taken: true as const } : {}) } : {}),
+  };
 }
 
 /** Validates a serialized purchase intent. */

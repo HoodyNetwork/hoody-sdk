@@ -72,6 +72,16 @@ describe('the upgrade is for the server it names', () => {
     expect(String((router.state.location.search as Record<string, unknown>).sub)).toMatch(/^[0-9a-f]{24}$/);
   }, T);
 
+  it.each([
+    ['the permanent discount, which counts on an upgrade: its price', 'member-upgrade', /^Upgrade .+ to Pro for \$22\.50 a month$/, null],
+    ['a code, which does not count and may hide that discount: no price', 'codes', /^Upgrade .+ to Pro$/, words['upgrade.noCode']],
+  ])('the card says %s', async (_, state, link, note) => {
+    await open(state);
+    const pro = await card('Pro');
+    expect(plain(await within(pro).findByRole('link', { name: /^Upgrade / }, WAIT))).toMatch(link);
+    for (const k of ['upgrade.noCode', 'upgrade.price'] as const) expect(plain(pro).includes(words[k])).toBe(words[k] === note);
+  }, T);
+
   it('of two servers with one id ending the window names the one asked for', async () => {
     await renderPage(page, { state: 'plans-sub-twins', path: link });
     const win = await order();

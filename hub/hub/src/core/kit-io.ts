@@ -629,6 +629,11 @@ export function streamCount(): number { return streams.size; }
 // ---- version ----
 
 export const versionRoute = defineRoute<unknown>({ method: 'GET', path: '/version', scope: 'agent', realm: 'none', maxBytes: 262144 });
+/** One timer of the agent, by the name of its folder (ability timer_look): when it really rings (kit/repeatTimer.ts). A list waits for it, so not for long. */
+export const timerRoute = defineRoute<unknown>({ method: 'GET', path: '/timers/:timer', scope: 'agent', realm: 'none', timeoutMs: 5000 });
+/** Lines of the same timer's own file `conf`, by its path: what is known of it without the agent. Only those the pattern names leave the
+ *  computer (kit/repeatTimer.ts TIMER_LINES), as the file also holds addresses. */
+export const timerFileRoute = defineRoute<unknown>({ method: 'GET', path: '/api/v1/files/grep/*parts', scope: 'kit', kit: 'files', index: 1, query: ['pattern'], maxBytes: 16384, timeoutMs: 5000 });
 
 export interface AgentVersion {
   readonly api_version: string;

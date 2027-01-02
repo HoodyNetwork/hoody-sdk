@@ -547,7 +547,7 @@
   "sshd.turnOff": "移除密钥并关闭 SSH",
   "sshd.turnOffBody": "连接到 {{name}} 的 SSH 会在大约一分钟内停止，当前打开的连接会断开。“权限”下无需密钥的方式仍可继续使用。",
   "sshd.remove": "移除密钥…",
-  "sshd.removeBody": "添加密钥前，你将无法通过 SSH 连接 {{name}}。",
+  "sshd.removeBody": "添加密钥前，你将无法通过 SSH 连接 {{name}}。旧密钥大约一分钟后失效，有时需要更久。",
   "sshd.removeGo": "移除密钥",
   "sshd.removeHelp": "添加其他密钥前，无法通过 SSH 登录。",
   "sshd.removeTitle": "移除 SSH 密钥？",

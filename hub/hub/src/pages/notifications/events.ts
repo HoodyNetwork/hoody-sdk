@@ -197,7 +197,7 @@ export const ACTION_PAGE: Readonly<Record<ActionId, string | null>> = {
 /** The token's name as a token notice writes it (`API token "ci-deploy" ...`, `... a new token "ci-deploy"`), or null.
  *  The newest name in the sentence: a copy notice names the new token last. */
 export function tokenNameOf(message: string): string | null {
-  const all = [...message.matchAll(/\btoken "([^"\n]{1,120})"/gi)];
+  const all = [...message.matchAll(/\btoken "([^"\n]{1,254})"/gi)];
   const last = all[all.length - 1]?.[1];
   return last === undefined || last.trim() === '' ? null : last;
 }

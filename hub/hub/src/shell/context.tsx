@@ -228,7 +228,9 @@ export function countText(n: number, capped = false): string {
  *  undefined while none is known, or while a part of it is still being counted. */
 export function bellCount(d: ShellData): number | undefined {
   if (d.counting || d.bellCounting) return undefined;
-  const extra = (d.reports?.rows.length ?? 0) + (d.waitingChats?.length ?? 0) + (d.botsWaiting ?? 0) + (d.needsBeside ?? 0);
+  // As core's unseenBots counts: a Bot stands in one of the two lists.
+  const fresh = (d.reports?.rows.length ?? 0) + (d.reports?.wrote?.length ?? 0);
+  const extra = fresh + (d.waitingChats?.length ?? 0) + (d.botsWaiting ?? 0) + (d.needsBeside ?? 0);
   return d.unread === undefined && extra === 0 ? undefined : (d.unread ?? 0) + extra;
 }
 

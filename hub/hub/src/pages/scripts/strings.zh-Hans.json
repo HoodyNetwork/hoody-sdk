@@ -17,6 +17,8 @@
   "move.unsaved": "请先保存或放弃更改。",
   "move.action": "重命名",
   "move.left": "仍在原位置：{{files}}",
+  "move.nowAt": "此脚本现在位于 {{route}}。",
+  "move.asked": "你向智能体提出的问题仍在这里等待处理。请先阅读回答，再到新位置打开脚本。",
   "title": "脚本",
   "nav": "脚本",
   "cmd.open": "打开脚本页",

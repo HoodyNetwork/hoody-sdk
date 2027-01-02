@@ -1149,9 +1149,12 @@ export const CLAUDE_SHARED_CODES: ReadonlySet<ClaudeFailCode> = new Set(['auth',
 
 /** The same three on a turn of an ordinary model: a cause this page knows, with its own sentence and what to do (log.cause.*).
  *  quota_wait_too_long is a limit too: the provider named a wait longer than the agent waits by itself (Hoody Free at its limit).
+ *  model_unavailable: the model is not offered any more, or its provider does not serve it, so only another model helps. `delegated`:
+ *  the turn is known to have run on Claude Code or Antigravity, and its row stays as it was.
  *  null: the cause is not known, and only then the row says that the Bot stopped before it could answer. */
-export const knownCauseOf = (code: string | undefined): 'auth' | 'context_overflow' | 'rate_limit' | null =>
-  code === 'quota_wait_too_long' ? 'rate_limit' : code === 'auth' || code === 'context_overflow' || code === 'rate_limit' ? code : null;
+export const knownCauseOf = (code: string | undefined, delegated = false): 'auth' | 'context_overflow' | 'rate_limit' | 'model' | null =>
+  code === 'quota_wait_too_long' ? 'rate_limit' : code === 'model_unavailable' ? (delegated ? null : 'model')
+    : code === 'auth' || code === 'context_overflow' || code === 'rate_limit' ? code : null;
 
 /** What the owner does next, by code: log in, update, send again, wait, or switch to Hoody AI models. */
 export type ClaudeNextStep = 'login' | 'update' | 'updateClaude' | 'changed' | 'checkRuns' | 'wait' | 'again' | 'checkFirst';

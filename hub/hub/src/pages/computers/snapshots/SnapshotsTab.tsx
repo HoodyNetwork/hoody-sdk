@@ -59,7 +59,7 @@ import strings from './strings.en.json';
 const CODES = [
   'COMPUTER_SNAPSHOT_LIMIT', 'SNAPSHOT_OPERATION_IN_PROGRESS', 'SNAPSHOT_INVENTORY_UNAVAILABLE', 'COMPUTER_NAME_IN_USE',
   'COMPUTER_NETWORK_POLICY_MISSING', 'COMPUTER_OPERATION_IN_PROGRESS', 'COMPUTER_QUARANTINED', 'SNAPSHOT_REPLACED',
-  'COMPUTER_CHANGED_DURING_REQUEST',
+  'COMPUTER_CHANGED_DURING_REQUEST', 'SNAPSHOT_RESTORED_NOT_STARTED',
 ] as const;
 type Code = (typeof CODES)[number];
 const isCode = (c: unknown): c is Code => (CODES as readonly unknown[]).includes(c);
@@ -390,7 +390,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects, draw }: { c
       if (cur.createdAt !== snap.createdAt) return setStopped({ kind: 'changed', name: snap.name });
       setTried(cur);
       void restore.run({ id, name: cur.name, requestId: newRequestId(), createdAt: cur.createdAt }).then((r) => {
-        if (r.outcome === 'done') {
+        // Restored but off: the computer and its list have changed as after any restore.
+        if (r.outcome === 'done' || r.code === 'SNAPSHOT_RESTORED_NOT_STARTED') {
           done();
           void list.refetch();
         } else if (replaced(r)) void list.refetch();
@@ -545,6 +546,8 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects, draw }: { c
   const home = (shownProjects ?? projects.data)?.find((p) => p.id === c.project_id);
   const owns = home !== undefined && !sharedWithMe(home, account);
   const sharesRefused = restore.outcome?.kind === 'failed' && restore.outcome.code === 'COMPUTER_SHARES_FOLDERS';
+  // The restore is done and only the start failed: the line is headed as done, never "didn't go through".
+  const restoredOff = restore.outcome?.kind === 'failed' && restore.outcome.code === 'SNAPSHOT_RESTORED_NOT_STARTED';
 
   // Every notice of the card, in one place: held changes first, then what a restore's check found, then outcomes.
   const notices = !canSnap ? (
@@ -562,7 +565,7 @@ export function SnapshotsTab({ computer: c, canWrite, shownProjects, draw }: { c
       {list.data?.listed && !list.data.complete && list.isError ? <Band tone="warn" size="table" /* noDetails: rows the older read could not take, not a rejection; the stale state shows the newest read's error */>{t('snap.partialOld')}</Band> : null}
       {full && !take.held ? <Band tone="warn" size="table" /* noDetails: a count the list read, not a rejection */>{t('snap.full', { max: list.data?.max ?? 0 })}</Band> : null}
       {!taking && !take.held ? <Outcome outcome={shown(take.outcome)} doneText={t('take.done')} detail={said(take.outcome)} error={errorOf(take.outcome)} /> : null}
-      {restore.held ? null : sharesRefused ? <SharesRefused error={errorOf(restore.outcome)} ways={canWrite && owns} busy={rowsBusy} onNew={canCopy && tried ? () => pickFrom(tried) : null} onShares={out.has.files ? () => out.sharedFolders(selOf(c), id) : null} /> : <Outcome outcome={shown(restore.outcome)} doneText={t('restore.done')} detail={said(restore.outcome)} error={errorOf(restore.outcome)} />}
+      {restore.held ? null : sharesRefused ? <SharesRefused error={errorOf(restore.outcome)} ways={canWrite && owns} busy={rowsBusy} onNew={canCopy && tried ? () => pickFrom(tried) : null} onShares={out.has.files ? () => out.sharedFolders(selOf(c), id) : null} /> : <Outcome outcome={shown(restore.outcome)} {...(restoredOff ? { title: t('restore.done') } : {})} doneText={t('restore.done')} detail={said(restore.outcome)} error={errorOf(restore.outcome)} />}
       {drop.held ? null : gone ? <Band size="table" onDismiss={() => setGone(null)}>{t('drop.gone', { name: gone })}</Band> : dropStop ? <Band size="table" onDismiss={() => setDropStop(null)}>{t(`drop.${dropStop.kind}`, { name: dropStop.name })}</Band> : <Outcome outcome={shown(drop.outcome)} doneText={t('drop.done')} detail={said(drop.outcome)} error={errorOf(drop.outcome)} />}
       {rename.held || renaming !== null ? null : <Outcome outcome={shown(rename.outcome)} doneText={t('rename.done')} detail={said(rename.outcome)} error={errorOf(rename.outcome)} />}
     </>

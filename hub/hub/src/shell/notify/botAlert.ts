@@ -12,8 +12,9 @@
 //   - One alert per thing that waits, whichever tab finds it: every tab writes down what it found (said or seen), and what
 //     is written down is never said again. An approval keeps its line; a line with a number (tasks, a chat app) follows it down
 //     when fewer ask, so the next one alerts. At most SAID_RING lines per account, ids only, removed at sign-out.
-//   - Things found together make one alert, with fixed words (never a Bot's name or question). notifyAlert does nothing
-//     unless alerts are on and the tab is away; a hidden tab also says nothing while another Hub tab is shown, and finds
+//   - A message of a Bot that nobody has seen is such a thing too, by its place in the Bot's log: only a later one alerts again.
+//   - Things found together make one alert, with fixed words (never a Bot's name, question or message): that a Bot waits, where
+//     one does. notifyAlert does nothing unless alerts are on and the tab is away; a hidden tab also says nothing while another Hub tab is shown, and finds
 //     the thing again at its next look, in case that tab closed before it saw it.
 import { useEffect, useRef, useState } from 'react';
 import { useCore } from '@core';
@@ -65,6 +66,11 @@ export function writeDown(said: readonly string[], now: BotWaits, found: readonl
   return { said: [...lines].map(([id, l]) => `${l.at} ${id}=${l.n}`).slice(-SAID_RING), unsaid };
 }
 
+const isNews = (thing: string): boolean => (thing.split('~')[3] ?? '').startsWith('new:');
+
+/** One for whatever the Bots have written: that of another computer takes the place of the one that stands. */
+const NEWS_TAG = 'new';
+
 /** Short and stable, so two tabs that say the same thing at the same moment replace each other's alert. */
 function tagOf(thing: string): string {
   let h = 5381;
@@ -87,12 +93,13 @@ async function claim(uid: string, now: BotWaits, found: readonly string[]): Prom
 
 /** One computer's answer: writes down what it found and, unless `quiet`, says what no tab has said. False when it left that
  *  to another Hub tab, or `still` (alerts on, the same account and realm) ended meanwhile. */
-async function tell(uid: string, watch: string, now: BotWaits, found: readonly string[], quiet: boolean, still: () => boolean, words: { title: string; body: string }): Promise<boolean> {
+async function tell(uid: string, watch: string, now: BotWaits, found: readonly string[], quiet: boolean, still: () => boolean, words: Record<'waits' | 'wrote', { title: string; body: string }>): Promise<boolean> {
   // Another Hub tab is shown: it reads by itself and says it, or shows it, there. Not written down here, so it still can.
   if (!quiet && found.length > 0 && !hostEnv().visible() && (await otherHubShown(watch))) return false;
   if (!still()) return false;
   const unsaid = await claim(uid, now, found);
-  if (!quiet && unsaid[0] !== undefined && still()) await notifyAlert('bot', { ...words, tag: tagOf(unsaid[0]), to: '/bots' });
+  const waits = unsaid.find((x) => !isNews(x)), first = waits ?? unsaid[0];
+  if (!quiet && first !== undefined && still()) await notifyAlert('bot', { ...(waits === undefined ? words.wrote : words.waits), tag: waits === undefined ? NEWS_TAG : tagOf(first), to: '/bots' });
   return true;
 }
 
@@ -133,7 +140,8 @@ export function useBotWaitingAlert(waits: readonly BotWaits[] | undefined, scope
       // In front when the answer came, or by now: the page shows it. After a first look, only to a person who is at it: come
       // back for a moment and gone on to another window, they have not seen what this first answer since then finds.
       const quiet = was ? was.at < shownAt.current && (front || !isAway()) : visible || hostEnv().visible();
-      if (await tell(uid, watch, now, newWaits(was, now), quiet, still, { title: t('alert.botTitle'), body: t('alert.botBody') })) mine.by.set(now.computer, now);
+      if (await tell(uid, watch, now, newWaits(was, now), quiet, still,
+        { waits: { title: t('alert.botTitle'), body: t('alert.botBody') }, wrote: { title: t('alert.newTitle'), body: t('alert.newBody') } })) mine.by.set(now.computer, now);
     };
     for (const now of waits) if (!settled(now)) line.current = line.current.then(() => step(now)).catch(() => undefined);
   }, [waits, scope, uid, watch, t]);

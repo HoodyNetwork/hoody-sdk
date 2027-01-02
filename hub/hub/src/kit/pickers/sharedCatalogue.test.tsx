@@ -18,12 +18,12 @@ vi.mock('./ProviderSetup', () => ({
     <button onClick={() => onConnected()}>Key for {providerId}</button>,
   ChatGptSetup: ({ providerId, onConnected }: { providerId: string; onConnected(result: { how: 'signin' }): void }) =>
     <button onClick={async () => {
-      await api().oauthPoll('job');
+      await api().oauthPoll('job', 'openai');
       onConnected({ how: 'signin' });
     }}>Sign in to {providerId}</button>,
   ProviderSetup: ({ providerId, onConnected }: { providerId: string; onConnected(): void }) =>
     <button onClick={async () => {
-      await api().oauthPoll('job');
+      await api().oauthPoll('job', 'openai');
       onConnected();
     }}>Sign in to {providerId}</button>,
 }));
@@ -67,7 +67,7 @@ beforeEach(() => {
         status: { state: id === 'hoody-ai' || id === connected ? 'ready' : 'needs_key', methods: id === 'openai' ? ['signin', 'api_key'] : ['api_key'] },
       })) };
     }
-    if (name === '/providers/openai/auth/oauth/:job') {
+    if (name === '/providers/:pid/auth/oauth/:job') {
       connected = 'openai';
       return { state: 'complete' };
     }
@@ -212,7 +212,7 @@ it('shares discovery from a finished sign-in with every reader while the full li
   const otherReader = renderHook(() => useModelCatalogue(target));
   await settle();
   calls.length = 0;
-  await act(async () => { await api().oauthPoll('job'); });
+  await act(async () => { await api().oauthPoll('job', 'openai'); });
   expect(providers.heldCatalogue(capture(target))).toBeUndefined();
   const first = api().catalogue();
   const settings = api().catalogue([], true);
@@ -228,7 +228,7 @@ it('shares discovery from a finished sign-in with every reader while the full li
 
 it('checks the first OpenAI pair again only on an opening at least thirty seconds later', async () => {
   const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
-  await api().oauthPoll('job');
+  await api().oauthPoll('job', 'openai');
   await api().catalogue();
   clock.mockReturnValue(30_999);
   const first = renderHook(() => useModelCatalogue(target));

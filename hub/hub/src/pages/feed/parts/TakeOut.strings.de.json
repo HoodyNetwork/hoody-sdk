@@ -1,0 +1,5 @@
+{
+  "title": "{{bot}} aus dem Feed {{feed}} nehmen?",
+  "body": "Dort stellt er keine Fragen mehr. Der Feed und seine anderen Bots bleiben. In den Einstellungen des Feeds kannst du ihn wieder aufnehmen.",
+  "do": "Herausnehmen"
+}

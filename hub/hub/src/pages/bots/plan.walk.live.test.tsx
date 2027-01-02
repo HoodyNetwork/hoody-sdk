@@ -1302,6 +1302,20 @@ describe('a Bot that was made before and cannot answer', () => {
     expect(screen.queryByRole('button', { name: signStrings['sign.claude'] })).toBeNull();
   }, 60_000);
 
+  // The row as the agent writes it for a Bot on a model that it no longer offers.
+  const GONE = { role: 'system', kind: 'error', fail_kind: 'model', error_code: 'model_unavailable', text: "[error] The Bot's turn stopped on an error (Hoody no longer offers opencode/big-pickle, because OpenCode's free models work only in OpenCode's own app), so what you asked was not carried out; anything it did earlier in this turn may have gone through: check before repeating it. Choose another model in the Hub, in the Bot's settings under Model, and restart the conversation (PATCH /api/v1/agent/bots/ops, then POST /api/v1/agent/bots/ops/reset, since a new model runs from the Bot's next session), then send it again." };
+  it.each([['its own model', null, 'log.cause.model'], ['Claude Code', 'acp', 'log.stopped']] as const)('a Bot on a model that is gone, running on %s: what the chat says of the agent\'s own row', async (_n, backend, said) => {
+    boot({ realm: R1 });
+    const w = world({ login: 'in', on: { [R1]: true } });
+    w.bot = { realm: R1, body: { id: 'ops', name: 'ops', model: 'opencode/big-pickle', backend: backend ?? 'llm', ...(backend ? { delegated_model: 'claude-opus-5-6' } : {}) } };
+    w.session = { session_id: 'sess-1', ...(backend ? { session_backend: backend } : { session_model: 'opencode/big-pickle' }) };
+    const at = '2026-12-20T10:00:00Z';
+    w.log = [{ seq: 1, role: 'user', text: 'hello', at, session_id: 'sess-1' }, { seq: 2, at, session_id: 'sess-1', ...GONE }];
+    await open(w, `c1~${R1}~ops`);
+    expect(await screen.findByText(strings[said], undefined, SLOW)).toBeInTheDocument();
+    expect(screen.queryByText(strings[said === 'log.stopped' ? 'log.cause.model' : 'log.stopped'])).toBeNull();
+  }, 60_000);
+
   it('signed out: known before anything is written, the sign-in stands in the chat; opening it changed nothing', async () => {
     boot({ realm: R1 });
     const w = world({ on: { [R1]: true } });

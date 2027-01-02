@@ -66,7 +66,7 @@ export function BotSide({ update, bot, computer, computers, tasks, stale, failed
     <aside className={cx(s.side, update && s.updates)} aria-label={t('place.beside')}>
       {update && <UpdateSide update={update} />}
       {!nothing && <Area
-        title={t(reachOnly ? 'place.reach' : inMenu ? 'place.waits' : 'place.now')} sign={reachOnly ? 'plug' : 'list'} count={listed.length > 0 ? listed.length : undefined}
+        yields title={t(reachOnly ? 'place.reach' : inMenu ? 'place.waits' : 'place.now')} sign={reachOnly ? 'plug' : 'list'} count={listed.length > 0 ? listed.length : undefined}
         action={action}
       >
         {listed.length > 0 ? (
@@ -109,7 +109,8 @@ export function BotSide({ update, bot, computer, computers, tasks, stale, failed
           </div>
         )}
       </Area>}
-      {computer && <Area title={t('place.lives')} sign="home"><ComputerSide id={computer.id} name={computer.name} color={computer.color} state={computer.state} /></Area>}
+      {/* Alone in the column it is the part that gives way when the window is low */}
+      {computer && <Area yields={nothing} title={t('place.lives')} sign="home"><ComputerSide id={computer.id} name={computer.name} color={computer.color} state={computer.state} /></Area>}
     </aside>
   );
 }

@@ -12,7 +12,7 @@ import { deliveryOf, factsOf, fromTerm, money, splitTerm, type Listing } from '.
 import strings from '../strings.en.json';
 import { nameCell } from './NameCell';
 import { placeCell } from './PlaceCell';
-import { countryName, cpuTip, deliveryCell, localCountryName, placeTip, type T } from './words';
+import { cpuTip, deliveryCell, localCountryName, placeTip, type T } from './words';
 import s from './Catalogue.module.css';
 
 interface IntroProps {
@@ -156,7 +156,7 @@ export function listingTags(t: T, l: Listing) {
 }
 
 export function listingPlace(t: T, l: Listing) {
-  return placeCell({ code: l.country ?? '', country: localCountryName(l.country), text: l.city || countryName(l.country), tip: placeTip(t, l) });
+  return placeCell({ code: l.country ?? '', country: localCountryName(l.country), text: l.city || localCountryName(l.country), tip: placeTip(t, l) });
 }
 
 /** Emphasize the quantity in each drive group or spec. Keep the formatted units,

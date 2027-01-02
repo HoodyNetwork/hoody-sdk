@@ -158,6 +158,15 @@ describe('the log rows of a Bot on Claude Code', () => {
     expect(claudeFailOf(e?.errorCode, true)).toBeNull();
   });
 
+  it('xAI\'s refusal of a Grok sign-in names the cause; another provider\'s reason leaves the error_code', () => {
+    const [grok, other] = logOf({ items: [
+      { seq: 1, role: 'system', kind: 'error', text: sentence, at, error_code: 'auth', error_provider: 'xai', error_reason: 'signed_out' },
+      { seq: 2, role: 'system', kind: 'error', text: sentence, at, error_code: 'auth', error_provider: 'openai', error_reason: 'signed_out' },
+    ] }).rows;
+    expect(grok?.errorCode).toBe('grok_signed_out');
+    expect(other?.errorCode).toBe('auth');
+  });
+
   it('error_code is read only on [error] rows and only as a code', () => {
     const rows = logOf({ items: [
       { seq: 1, role: 'system', kind: 'note', text: 'x', at, error_code: 'auth' },

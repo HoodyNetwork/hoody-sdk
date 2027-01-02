@@ -36,6 +36,16 @@ describe('ownModelLinks', () => {
     expect(out[2]).not.toHaveProperty('credit');
     expect(out[3]).toEqual({ ...saved, explanation: { text: 'Too long for its model.' } });
   });
+  it('a refusal\'s ways: another model on this chat and the provider\'s own page; nothing that sets up the top bar\'s computer', () => {
+    const usage = { label: 'See usage', href: 'https://grok.com/?_s=usage' };
+    const refused: ConvBlock = { k: 'line', key: 'g', text: 'Used up.', tone: 'bad', ways: [usage, { label: 'Pick a model', href: links.list, model: true }, { label: 'Sign in', href: links.connect('xai') }] };
+    expect(ownModelLinks([refused], OWN, SWITCH)[0]).toEqual({ ...refused, ways: [usage, { label: 'Pick a model', href: OWN, model: true }] });
+    expect(ownModelLinks([refused], '', SWITCH)[0]).toEqual({ ...refused, ways: [usage] });
+  });
+  it('a sign-in that names the chat\'s own computer stays: its press shows that one first', () => {
+    const refused: ConvBlock = { k: 'line', key: 'g', text: 'Signed out.', tone: 'bad', ways: [{ label: 'Sign in', href: links.connect('xai'), on: { id: 'c2', project_id: 'p1' } }] };
+    expect(ownModelLinks([refused], OWN, SWITCH)[0]).toEqual(refused);
+  });
   it('blocks with no such link: the same array', () => {
     const bs = [other];
     expect(ownModelLinks(bs, OWN, SWITCH)).toBe(bs);

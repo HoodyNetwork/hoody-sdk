@@ -152,12 +152,13 @@ describe('the cards', () => {
     expect(await within(d).findByRole('table', { name: /Chats of/ })).toBeInTheDocument();
   });
 
-  it('a card with nothing to fix has Open, opening its settings: five pages in the menu, the first one open', async () => {
+  it('a card with nothing to fix has Open, opening its window: every page in the menu, its chats first and open', async () => {
     await apps();
     await userEvent.click((await cardOf('Community server')).getByRole('button', { name: new RegExp(`^${cardWords.open}`) }));
     const d = await screen.findByRole('dialog', { name: fill(strings['chan.manageTitle'], { name: 'Community server' }) });
     for (const place of APP_PLACES) expect(within(d).getByRole('button', { name: pages[place] })).toBeInTheDocument();
-    for (const row of ['row.people', 'row.chats', 'row.reads'] as const) expect(within(d).getByRole('button', { name: guide[row] })).toBeInTheDocument();
+    expect(within(d).getByRole('heading', { name: pages.chats })).toBeInTheDocument();
+    for (const name of [guide['row.reads'], guide['add.discord']]) expect(within(d).getByRole('button', { name })).toBeInTheDocument();
   });
 
   it('the menu: Manage first, Remove last and danger; Remove asks first and sends only on the confirmation', async () => {

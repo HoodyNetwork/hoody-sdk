@@ -11,7 +11,8 @@ import type strings from '../strings.en.json';
 
 export type T = Translate<typeof strings>;
 
-/** A country's name in English, falling back to its code (core's, shared with the listing facts). */
+/** A country's name in English, falling back to its code (core's, shared with the listing facts): for the search only, a
+ *  person reads localCountryName. */
 export const countryName = listingRules.countryName;
 
 /** A list row's Delivery cell: "Instant" for the stock rail (no asterisk: the row says what the delivery is; the full
@@ -31,12 +32,12 @@ export function localCountryName(code: string): string {
   }
 }
 
-/** The Location cell's tip: the city and the country ("Beauharnois, Canada"); '' when the row lacks either (the cell
- *  then already says all it knows). */
+/** The Location cell's tip: the city and the country ("Beauharnois, Canada"); '' when the row lacks either or the city is
+ *  the country ("Singapore"): the cell then already says all it knows. */
 export function placeTip(t: T, l: { city: string; country: string }): string {
   const city = l.city.trim();
   const country = localCountryName(l.country);
-  return city && country ? fits(t('tip.place', { city, country })) : '';
+  return city && country && city !== country ? fits(t('tip.place', { city, country })) : '';
 }
 
 /** The Processor cell's tip: the CPU benchmark score when the listing has one ("Geekbench multi-core: 46,000"), then

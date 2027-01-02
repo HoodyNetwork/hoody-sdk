@@ -5,6 +5,7 @@ import { useCan } from '@core';
 import { Lamp } from '@kit/chat/Lamp';
 import { askOn, useAskDock } from '@kit/ask';
 import { PixelSign } from '@kit';
+import { NewDot } from '@kit/data/Marks';
 import { PointSign } from '@kit/PointSign';
 import { cx } from '@kit/controls/Button';
 import { Tooltip } from '@kit/overlays/Popover';
@@ -24,6 +25,7 @@ import { countText, useShellData } from './context';
 import type { HomeNeeds } from './homeNeeds';
 import { usePanelWaiting } from './menuWork';
 import { useSharedNavTotals } from './navCount';
+import { useNewsCount } from './news';
 import { preloadPage } from './preload';
 import { usePressedLink } from './pressedLink';
 import { useWayBack } from './way/way';
@@ -40,6 +42,10 @@ export interface Mark {
   readonly capped?: boolean;
   /** A plain number, no lamp: the same things light up at their own area. */
   readonly quiet?: boolean;
+  /** A Bot or a chat in this area has something new: the dot, beside what waits or alone (`n` 0 and `none`). */
+  readonly fresh?: boolean;
+  /** Nothing waits: the dot is all there is. */
+  readonly none?: boolean;
   /** What the number is made of, for the tip. */
   readonly made?: Partial<HomeNeeds>;
 }
@@ -50,6 +56,7 @@ export function useAreaMarks(pages: readonly PageManifest[]) {
   const askWaiting = useAskWaiting();
   const panel = usePanelWaiting(askWaiting);
   const { totals, notes, probes } = useSharedNavTotals(pages);
+  const news = useNewsCount() > 0;
   const chats = (data.waitingChats?.length ?? 0) + Number(askOn() && panel);
   const bots = data.botsWaiting ?? 0;
   const failed = data.computers.filter(isFailed).length;
@@ -66,7 +73,8 @@ export function useAreaMarks(pages: readonly PageManifest[]) {
   // menu is the same on every page.
   const workCapped = data.botsWaitingAtLeast || data.chatsAtLeast;
   const asks = said(chats + bots);
-  if (page.ai || page.bots) area.work = { n: asks, tone: 'waits', capped: workCapped, ...(workCapped || !asks ? {} : { made: { chats: asks } }) };
+  if (page.ai || page.bots) area.work = { n: asks, tone: 'waits', capped: workCapped, ...(workCapped || !asks ? {} : { made: { chats: asks } }), ...(news ? { fresh: true } : {}) };
+  else if (news) area.work = { n: 0, tone: 'unread', fresh: true, none: true };
   if (page.computers) area.computers = page.computers;
   if (page.mail) area.mail = page.mail;
   if (page.support) area.account = page.support;
@@ -76,8 +84,8 @@ export function useAreaMarks(pages: readonly PageManifest[]) {
 export function useAreaName() {
   const t = useStrings(strings);
   return (id: AreaId, mark?: Mark) => {
-    const name = t(id);
-    if (!mark) return name;
+    const name = mark?.fresh ? t('freshIn', { name: t(id) }) : t(id);
+    if (!mark || mark.none) return name;
     if (mark.tone === 'unread') return t('unread', { name, count: mark.n });
     if (!mark.n) return t('waitsSome', { name });
     if (mark.capped && mark.tone === 'waits') return t('waitsAtLeast', { name, n: mark.n });
@@ -88,6 +96,7 @@ export function useAreaName() {
 /** What waits in an area, at the corner of its sign. */
 function Badge({ mark }: { mark: Mark | undefined }) {
   if (!mark) return null;
+  if (mark.fresh) return <><NewDot at="sign" /><Badge mark={mark.none ? undefined : { ...mark, fresh: false }} /></>;
   const n = mark.n ? countText(mark.n, mark.capped) : undefined;
   if (mark.tone === 'unread' || mark.quiet) return n ? <span className={s.unread} aria-hidden="true">{n}</span> : null;
   return <Lamp soft size={12} className={s.lamp} state="needs" count={n} />;
@@ -219,7 +228,7 @@ export function AreasBar({ pages, open, onOpen, inert, className }: {
         const runs = x.id === 'work' ? working : 0;
         const says = name(x.id, marks[x.id]);
         const inside = <><span className={bar.icon}><PixelSign name={x.sign} size={24} /><Badge mark={marks[x.id]} />
-          {runs > 0 && !marks.work && <Lamp soft size={12} className={s.lamp} state="working" count={countText(runs, worksCapped)} />}</span><span className={bar.label}>{a(x.id)}</span></>;
+          {runs > 0 && (!marks.work || marks.work.none) && <Lamp soft size={12} className={s.lamp} state="working" count={countText(runs, worksCapped)} />}</span><span className={bar.label}>{a(x.id)}</span></>;
         const href = hrefOf(x.id);
         return href && <Link key={x.id} className={cx(bar.tab, isHere(x.id) && bar.current)} href={href} aria-label={runs ? a(worksCapped ? 'worksAtLeast' : 'works', { name: says, n: runs }) : says} data-area={x.id}
           aria-current={isHere(x.id) ? 'page' : undefined} onPress={(event) => { pressedIn(x.id); press(href, event); }} onClick={x.id === 'work' && chatOpen ? staysHere : undefined}>{inside}</Link>;

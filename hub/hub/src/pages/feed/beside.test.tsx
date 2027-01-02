@@ -7,15 +7,16 @@ import { answers, botsListRoute, reply } from '@core';
 import { transport } from '@core/transport';
 import { Drawer } from '@kit';
 import Beside from './beside';
-import { dropDecks, refreshFeeds } from './data';
+import { dropDecks, feedsNow, refreshFeeds } from './data';
 import { engineOf, resetFixtureServer } from './fixtures';
-import { byNeed } from './links';
+import { TakeOut, byNeed } from './links';
 import page from './page';
 import { routes } from './routes';
 import pageStrings from './strings.en.json';
 import strings from './parts/Beside.strings.en.json';
 import first from './parts/First.strings.en.json';
 import run from './parts/Run.strings.en.json';
+import takeOut from './parts/TakeOut.strings.en.json';
 import { SAMPLE_MODELS } from './sampleEngine';
 import { cardStands, moreButton, onScreen } from './testRig';
 
@@ -457,3 +458,17 @@ describe('a Bot that is in none', () => {
     expect(screen.queryByRole('button', { name: /Front desk/ })).toBeNull();
   }, 30000);
 });
+
+// Taking a Bot out of a Feed from the Bot's own page: the other Bots of the Feed stay, and nothing is sent before the press.
+it('sends the Feed without this Bot and with every other one, then closes', async () => {
+  const closed = vi.fn();
+  const Ask = () => <TakeOut feed="feed_0001" feedName="CLI launch" bot="support-desk" botName="Support desk" onClose={closed} />;
+  await renderPage({ ...page, load: () => Promise.resolve({ default: Ask }) }, { state: 'beside', path: '/feed?host=bots' });
+  const button = await screen.findByRole('button', { name: takeOut.do }, { timeout: 8000 });
+  const before = (await feedsNow())?.find((f) => f.id === 'feed_0001')?.bots ?? [];
+  expect(before).toContain('support-desk');
+  expect(closed).not.toHaveBeenCalled();
+  await userEvent.click(button);
+  await waitFor(() => expect(closed).toHaveBeenCalledTimes(1), { timeout: 8000 });
+  expect((await feedsNow())?.find((f) => f.id === 'feed_0001')?.bots).toEqual(before.filter((b) => b !== 'support-desk'));
+}, 30_000);

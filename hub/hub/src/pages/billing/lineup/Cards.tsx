@@ -10,6 +10,7 @@ import { openHref } from '../getserver/offers.pure';
 import { useOpensWindow } from '../late';
 import { links as billing } from '../links';
 import { hostLabel, isSuggested, plansForSubs, upgradeCandidates, upgradeState } from '../logic';
+import { upgradeMonth } from '../order/upgrade.pure';
 import { factsOf, money, saleEnds } from '../servers/logic';
 import { BareIncluded, PlanIncluded } from './Included';
 import { Machine, type MachineKind } from './Machine';
@@ -98,6 +99,10 @@ function PlanCard({ w, offer: o, banned, from, brief, row, months, want = null }
   const own = mine && (raw.data ?? []).find((p) => p.family_id === mine.plan?.family_id);
   const paid = mine?.plan?.price_cents_per_month;
   const normal = !!own && paid !== undefined && paid >= (own.sale?.listCentsPerMonth ?? own.price_cents_per_month);
+  const uncoded = normal && !!c.sale?.code;
+  // The account's permanent discount is no code: it counts on an upgrade too. A code hides it, and then no price is said here.
+  const to = mine && c.sale ? (raw.data ?? []).find((p) => p.id === c.id) : undefined;
+  const upMonth = mine && to ? upgradeMonth(mine, to, null, raw.data ?? []) : null;
   const ahead = (o.months ?? 1) > 1;
   // With a code the struck price is the same term's without it; what the term saves on top stands in the switch.
   const list = c.sale && (c.sale.listTerms.find((x) => x.termMonths === o.months)?.effectiveCentsPerMonth ?? c.sale.listCentsPerMonth);
@@ -120,7 +125,7 @@ function PlanCard({ w, offer: o, banned, from, brief, row, months, want = null }
         <>
           {must.map((x) => <InfoTip key={x.id} text={`${x.text} ${x.tip}`} subject={x.name}>{c.holdDays ? w('foot.days', { count: c.holdDays }) : w('foot.end')}</InfoTip>)}
           {mine && o.onSale && back && (
-            <span><Link variant="nav" href={openHref({ kind: 'up', sub: mine.id, plan: c.id }, { from })}>{c.sale && normal ? w('upgrade.list', { server: hostLabel(mine), plan: o.name, price: money(c.sale.listCentsPerMonth) }) : w('upgrade', { server: hostLabel(mine), plan: o.name })}</Link>, {c.sale && <>{w(normal ? 'upgrade.noCode' : 'upgrade.price')}, </>}<InfoTip text={`${back.text} ${back.tip}`} subject={back.name}>{w('foot.back')}</InfoTip></span>
+            <span><Link variant="nav" href={openHref({ kind: 'up', sub: mine.id, plan: c.id }, { from })}>{upMonth !== null ? w('upgrade.list', { server: hostLabel(mine), plan: o.name, price: money(upMonth) }) : w('upgrade', { server: hostLabel(mine), plan: o.name })}</Link>, {c.sale && upMonth === null && <>{w(uncoded ? 'upgrade.noCode' : 'upgrade.price')}, </>}<InfoTip text={`${back.text} ${back.tip}`} subject={back.name}>{w('foot.back')}</InfoTip></span>
           )}
         </>
       )} />

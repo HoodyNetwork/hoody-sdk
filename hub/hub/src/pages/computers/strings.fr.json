@@ -575,7 +575,7 @@
   "sshd.turnOff": "Retirer la clé et désactiver SSH",
   "sshd.turnOffBody": "L’accès SSH à {{name}} s’arrête en une minute environ, et les connexions actuellement ouvertes se ferment. Les accès sans clé, sous « Accès », continuent de fonctionner.",
   "sshd.remove": "Retirer la clé…",
-  "sshd.removeBody": "Vous ne pourrez plus vous connecter à {{name}} en SSH tant que vous n’aurez pas ajouté de clé.",
+  "sshd.removeBody": "Vous ne pourrez plus vous connecter à {{name}} en SSH tant que vous n’aurez pas ajouté de clé. L’ancienne clé cesse de fonctionner au bout d’une minute environ, parfois plus.",
   "sshd.removeGo": "Retirer la clé",
   "sshd.removeHelp": "La connexion SSH s’arrête jusqu’à ce que vous ajoutiez une autre clé.",
   "sshd.removeTitle": "Retirer la clé SSH ?",

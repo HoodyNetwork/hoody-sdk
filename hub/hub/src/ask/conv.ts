@@ -47,6 +47,11 @@ export interface UserMsg {
   replaces?: string;
   turnEnd?: true;
   state: SendState;
+  /** Only on a row as it is drawn (blocks): the turn this sent message began has ended. `away`: the agent never took it in
+   *  (L.turnedAway), so its words stand nowhere else. `ended`: the row has no words, and no read of the record brings them. */
+  over?: 'away' | 'ended';
+  /** Turned away, and its words and files are back at the message box: offered once. In memory only. */
+  back?: true;
   turnId: string | null;
   commandId: string | null;
   /** A strings key: why it was not sent (refused/notSent). */
@@ -151,6 +156,9 @@ export interface Conv {
   saved?: Saved;
   /** The reports of turns' own reviews as the agent keeps them, by turn id: the record itself has no word of a review. */
   savedReviews?: ReadonlyMap<string, L.AskState['review'] & object>;
+  /** xAI's refusals of the person's Grok sign-in by turn id, as one code each (core's grokCode), from the session's list of turns: the
+   *  record itself holds only a general code. */
+  refusals?: ReadonlyMap<string, string>;
   observed?: boolean;
   unnamedBusy?: boolean;
   rewritePending?: boolean;
@@ -522,6 +530,8 @@ export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: strin
       /** Under a workflow run's line, no tool step in it: only what the run wrote. */
       output?: true }
   | { k: 'reply'; key: string; text: string; streaming: boolean; cut: boolean; cost: number | null; at: number | null; final: boolean; turn?: number;
+      /** A saved turn that xAI refused (Conv.refusals): its code, in place of the general one the text ends with. */
+      refused?: string;
       /** The final chunk of a finished turn only: how many files the turn's edit tools changed (or may have), a count, never the list. */
       files?: number;
       /** The turn's own automatic review runs: this answer may still be replaced (event.auto_review `answer: provisional`). */
@@ -532,8 +542,10 @@ export type Block = { area?: 'current' | 'recent' | 'pending'; operation?: strin
       unfinished?: true }
   | { k: 'decided'; key: string; d: Decided }
   /** `unstarted`: an interrupted turn whose message the agent never began to work on (L.Terminal), and nothing here says otherwise. */
-  | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null; creditProvider?: L.AskState['creditFailure']; unstarted?: true; turn?: number }
-  | { k: 'error'; key: string; code: string; retryAt: string | null }
+  | { k: 'outcome'; key: string; state: L.Terminal['state']; code: string; retryAt: string | null; effects: boolean; retry: string | null; creditProvider?: L.AskState['creditFailure']; unstarted?: true; turn?: number;
+      /** The agent's own sentence for this failure (AskState.error `said`). */
+      said?: string }
+  | { k: 'error'; key: string; code: string; retryAt: string | null; said?: string }
   | { k: 'unsure'; key: string }
   /** The running turn's Stop got no answer and the turn never showed it ended (AskState.stopUnsure): may have gone through, Check again. */
   | { k: 'stopUnsure'; key: string }
@@ -562,6 +574,15 @@ export function retryText(c: Conv, turn: TurnBlock): string | undefined {
   const text = rows.map(u => u!.text).join('\n\n');
   return L.checkText(text) ? undefined : text;
 }
+
+/** A /compact is an order, not a message: nothing of it is ever saved, and its summary may have been asked for when it failed. */
+const isAway = (c: Conv, t: TurnBlock): boolean => !t.history && !t.blind && L.turnedAway(t.s) && !t.users.some((id) => /^\s*\/compact\b/.test(c.users[id]?.text ?? ''));
+/** Whether the agent turned this message away with its turn (UserMsg `over`). */
+export const wentAway = (c: Conv, u: UserMsg): boolean => u.state === 'sent' && c.turns.some((t) => t.users.includes(u.id) && isAway(c, t));
+/** Whether a message the agent turned away is over: a later turn of this visit is answered. Saved history never holds it, so it would stand
+ *  below that answer for good. It stays while its words or files are only here. */
+const pastAway = (c: Conv, ti: number): boolean => isAway(c, c.turns[ti]!) && c.turns.slice(ti + 1).some((t) => t.s.terminal?.state === 'completed') &&
+  c.turns[ti]!.users.every((id) => { const u = c.users[id]; return !u || u.back || !(u.text || u.files?.length || u.imgs?.length); });
 
 /** Checks whether the conversation allows a retry. */
 export function retryable(user: UserMsg, turn: TurnBlock): boolean {
@@ -1062,10 +1083,11 @@ export function blocks(c: Conv, now: number): Block[] {
   let again = false;
   if (c.saved) {
     for (const b of c.saved.closed) {
-      if (b.k !== 'hooks' || !c.turns.some(t => t.s.steps.some(s => s.held))) out.push(b);
+      const id = b.k === 'reply' && b.turn !== undefined ? c.saved.ids?.[b.turn] : undefined;
+      const refused = id ? c.refusals?.get(id) : undefined;
+      if (b.k !== 'hooks' || !c.turns.some(t => t.s.steps.some(s => s.held))) out.push(refused && b.k === 'reply' ? { ...b, refused } : b);
       // The review of a saved turn, under its answer. Never beside the one this visit draws of the same turn itself, and
       // once: an id that names two saved turns stands for the last of them.
-      const id = b.k === 'reply' && b.turn !== undefined ? c.saved.ids?.[b.turn] : undefined;
       const review = id && b.k === 'reply' && c.saved.ids?.lastIndexOf(id) === b.turn ?c.savedReviews?.get(id) : undefined;
       if (b.k === 'reply' && review && !c.turns.some(t => t.s.turnId === id && t.s.review)) out.push({ k: 'review', key: 'saved-rv' + b.turn, review, since: null });
     }
@@ -1123,8 +1145,8 @@ export function blocks(c: Conv, now: number): Block[] {
   const made = new Map<Block, { t: TurnBlock; all: Block[] }>();
   c.turns.forEach((kept, ti) => {
     const offset = out.length;
-    // Saved history already draws this turn: only what followed it here is drawn.
-    if (folded.has(kept)) { follow(kept, offset); return; }
+    // Saved history already draws this turn, or it is over (pastAway): only what followed it here is drawn.
+    if (folded.has(kept) || pastAway(c, ti)) { follow(kept, offset); return; }
     const isCurrent = kept === active && running(kept);
     const t = fromRecord(kept, c.saved);
     if (t.summary) out.push({ k: 'summary', key: 'c' + ti, text: t.summary });
@@ -1176,6 +1198,9 @@ export function blocks(c: Conv, now: number): Block[] {
     let held: boolean | null = null;
     const emptyHeld = (u: UserMsg): boolean => ended && u.state === 'sent' && !u.text && !u.pics?.length && !u.files?.length && !u.imgs?.length &&
       (held ??= heldInto(c, t));
+    const away = ended && isAway(c, t);
+    const asDrawn = (u: UserMsg): UserMsg => (u.state !== 'sent' || !ended || t.history ? u : away ? { ...u, over: 'away' } : !u.text && !u.pics?.length && t.s.terminal?.unsaved ? { ...u, over: 'ended' } : u);
+    const said = (code: string): { said?: string } => (t.s.error?.said && t.s.error.code === code ? { said: t.s.error.said } : {});
     cuts.forEach((m, ci) => {
       const next = cuts[ci + 1];
       const lastChunk = !next;
@@ -1190,7 +1215,7 @@ export function blocks(c: Conv, now: number): Block[] {
       for (const msg of members) {
         if (drawn.has(msg.id)) continue;
         drawn.add(msg.id);
-        if (!emptyHeld(msg)) out.push({ k: 'user', key: 'u' + msg.id, msg });
+        if (!emptyHeld(msg)) out.push({ k: 'user', key: 'u' + msg.id, msg: asDrawn(msg) });
       }
       const stepEnd = next ? next.step : Number.MAX_SAFE_INTEGER;
       const segEnd = next ? next.seg : t.s.segs.length;
@@ -1289,7 +1314,7 @@ export function blocks(c: Conv, now: number): Block[] {
       // (follow-ups committed after the turn ended: before its final answer, their place among its steps not known)
       if (lastChunk) for (const lm of t.marks) {
         const msg = lm.late ? c.users[lm.user] : undefined;
-        if (msg && !drawn.has(msg.id)) { drawn.add(msg.id); if (!emptyHeld(msg)) out.push({ k: 'user', key: 'u' + msg.id, msg }); }
+        if (msg && !drawn.has(msg.id)) { drawn.add(msg.id); if (!emptyHeld(msg)) out.push({ k: 'user', key: 'u' + msg.id, msg: asDrawn(msg) }); }
       }
       if (text || streaming) {
         out.push({ k: 'reply', ...(provisional && lastChunk ? { underReview: true as const } : {}), ...(unfinished ? { unfinished: true as const } : {}), key: 'r' + ti + ':' + ci, text, streaming, cut: lastChunk && t.s.cut && !replacedBySaved && segs[replyAt] === t.s.segs[replyAt], cost: lastChunk ? t.s.cost : null, at: lastChunk ? t.endedAt : null, final: lastChunk && !live && !t.open && ended, ...(lastChunk && !live && t.history && t.idx !== undefined ? { turn: t.idx } : {}), ...(lastChunk && !live && turnFiles(t.s) > 0 ? { files: turnFiles(t.s) } : {}) });
@@ -1302,8 +1327,8 @@ export function blocks(c: Conv, now: number): Block[] {
     if (!sleeping && !t.s.terminal && (t.s.done || t.s.discarded)) {
       const outcome = t.s.done?.outcome;
       if (outcome === 'failed' || outcome === 'cancelled' || outcome === 'interrupted') {
-        out.push({ k: 'outcome', key: 'end' + ti, state: outcome, code: t.s.creditFailure && outcome === 'failed' ? 'hoody_budget_exceeded' : t.s.done?.code || t.s.error?.code || '',
-          retryAt: t.s.error?.retryAt ?? null, effects: false, retry: null, creditProvider: t.s.creditFailure });
+        const code = outcome === 'failed' ? L.failedCode(t.s, t.s.done?.code || t.s.error?.code || '') : t.s.done?.code || t.s.error?.code || '';
+        out.push({ k: 'outcome', key: 'end' + ti, state: outcome, code, retryAt: t.s.error?.retryAt ?? null, effects: false, retry: null, creditProvider: t.s.creditFailure, ...said(code) });
       } else if (outcome !== 'completed') out.push({ k: 'unsure', key: 'pending' + ti });
     }
     if (t.s.terminal && (!t.history || t.s.terminal.state === 'failed')) {
@@ -1311,11 +1336,14 @@ export function blocks(c: Conv, now: number): Block[] {
       if (!sleeping && tm.state !== 'completed') {
         const first = t.users[0] ? c.users[t.users[0]] : undefined;
         if (tm.effects && tm.state === 'failed') out.push({ k: 'notice', key: 'effects' + ti, label: 'ask.effects' });
-        out.push({ k: 'outcome', key: 'o' + ti, state: tm.state, code: t.s.creditFailure && tm.state === 'failed' ? 'hoody_budget_exceeded' : tm.code, retryAt: tm.retryAt ?? t.s.error?.retryAt ?? null, effects: tm.effects, creditProvider: t.s.creditFailure, retry: tm.state === 'failed' && first && !t.history && (!c.memory || t === newest && canRetry && !t.superseded && retryable(first, t) && retryText(c, t)) ? first.id : null,
+        const code = tm.state === 'failed' ? L.failedCode(t.s, tm.code) : tm.code;
+        // (a message that was turned away goes back to the box: a Retry beside it would send it a second time)
+        out.push({ k: 'outcome', key: 'o' + ti, state: tm.state, code, ...said(code), retryAt: tm.retryAt ?? t.s.error?.retryAt ?? null, effects: tm.effects, creditProvider: t.s.creditFailure, retry: tm.state === 'failed' && first && !away && !t.history && (!c.memory || t === newest && canRetry && !t.superseded && retryable(first, t) && retryText(c, t)) ? first.id : null,
           ...(tm.unstarted && !tm.effects && first && !L.sawWork(t.s) ? { unstarted: true as const } : {}) });
       }
-    } else if (live && t.s.error && t.s.error.code) {
-      out.push({ k: 'error', key: 'e' + ti, code: t.s.error.code, retryAt: t.s.error.retryAt });
+    } else if (live && t.s.error && (t.s.refusal || t.s.error.code)) {
+      const code = t.s.refusal ?? t.s.error.code;
+      out.push({ k: 'error', key: 'e' + ti, code, retryAt: t.s.error.retryAt, ...said(code) });
     }
     if (t.retryNote) out.push({ k: 'notice', key: 'retry-note-' + ti, label: t.retryNote });
     if (t.history && t.unsure) out.push({ k: 'unsure', key: 'q' + ti });

@@ -47,7 +47,10 @@ vi.mock('@core/shell', async (orig) => {
   };
 });
 
-import { ARRIVAL_GRACE_MS, NoticeRow, SUMMARY_GRACE_MS, resetAnnouncementTimersForTests } from './notices';
+import { Toaster } from '@kit/states/Toast';
+import kitStrings from '@kit/strings.en.json';
+import { NOTE_MS } from './lateNotes';
+import { ARRIVAL_GRACE_MS, NOTICE_ROOM_KEY, NoticeRow, ROOM_SETTLE_MS, SUMMARY_GRACE_MS, resetAnnouncementTimersForTests } from './notices';
 import { toastQueue } from '@kit/states/Toast.store';
 import { SOFT_LAUNCH_SEEN_KEY, __softLaunchSeams } from './SoftLaunchNotice';
 
@@ -143,7 +146,7 @@ describe('the stack', () => {
     expect(screen.getByRole('button', { name: '+2 more' })).toBeInTheDocument();
   });
   it('one bar: no toggle; the label pill names its kind; seen is reported only for bars drawn', () => {
-    const [g, x] = [mk({ bar_kind: 'good_news' }), mk()];
+    const [g, x] = [mk({ bar_kind: 'good_news' }), mk({ bar_kind: 'maintenance' })];
     store.bars = [g];
     shell();
     expect(screen.queryByRole('button', { name: /more/ })).toBeNull();
@@ -456,6 +459,7 @@ describe('words and links', () => {
     // A spelling that is not the page as listed is no link; the words stay.
     const b = mk({ bar_kind: 'good_news', link_url: 'https://twitter.com/Hoody_AI', link_label: 'Follow' });
     cleanup();
+    resetAnnouncementTimersForTests();
     store.bars = [b];
     shell();
     expect(within(row(b.id)!).queryByRole('link')).toBeNull();
@@ -504,14 +508,15 @@ describe('where it is not drawn', () => {
     set([]);
     expect(welcome()).toBe(true);
   });
-  it('before the first summary: a summary with a bar shows the bar, the band stays unspent', () => {
+  it('before the first summary: a summary with a notice brings its note, the welcome stays unspent', () => {
     __softLaunchSeams.pretendLive(true);
     store.settled = false;
     shell();
     const a = mk();
     store.settled = true;
     set([a]);
-    expect(rows().map((r) => r.dataset.hubAnnounceId)).toEqual([a.id]);
+    expect(rows()).toHaveLength(0);
+    expect(toastQueue().visibleToasts.map((x) => x.content.body)).toEqual([`\u2068${a.text}\u2069`]);
     expect(welcome()).toBe(false);
     expect(window.localStorage.getItem(SOFT_LAUNCH_SEEN_KEY)).toBeNull();
   });
@@ -561,5 +566,109 @@ describe('the row height', () => {
     expect(document.documentElement.style.getPropertyValue('--shell-notice-h')).toMatch(/px$/);
     r.unmount();
     expect(document.documentElement.style.getPropertyValue('--shell-notice-h')).toBe('');
+  });
+});
+
+describe('a bar that comes once the page stands', () => {
+  const notes = () => [...document.querySelectorAll<HTMLElement>('[data-hub-toasts] [role="alertdialog"]')];
+  const show = () => render(<><NoticeRow /><Toaster /><main id="hub-main" tabIndex={-1} /></>);
+  const press = (name: string) => fireEvent.click(within(notes()[0]!).getByRole('button', { name }));
+
+  it('good news and a notice come as a note with the row\'s words, one after the other, and move nothing', () => {
+    show();
+    const [g, x] = [mk({ bar_kind: 'good_news', bar_text: 'New regions' }), mk()];
+    set([g, x]);
+    expect(rows()).toHaveLength(0);
+    expect(notes()).toHaveLength(1);
+    expect(notes()[0]).toHaveTextContent('Good news');
+    expect(notes()[0]).toHaveTextContent('New regions');
+    expect(store.shown).toEqual([g.id]);
+    tick(NOTE_MS + 100);
+    expect(notes()).toHaveLength(1);
+    expect(notes()[0]).toHaveTextContent(x.text);
+    tick(NOTE_MS + 100);
+    expect(notes()).toHaveLength(0);
+    // Nobody closed them: nothing is recorded, a poll does not bring them again, and the next load has their rows.
+    set([again(g), again(x)]);
+    expect(notes()).toHaveLength(0);
+    expect(store.closed).toEqual([]);
+    cleanup();
+    resetAnnouncementTimersForTests();
+    show();
+    expect(rows().map((r) => r.dataset.hubAnnounceId)).toEqual([g.id]);
+    expect(notes()).toHaveLength(0);
+  });
+  it('an incident and a maintenance take their row at once', () => {
+    show();
+    const [i, m] = [mk({ bar_kind: 'incident' }), mk({ bar_kind: 'maintenance' })];
+    set([i, m]);
+    expect(rows().map((r) => r.dataset.hubAnnounceId)).toEqual([i.id]);
+    expect(screen.getByRole('button', { name: '+1 more' })).toBeInTheDocument();
+    expect(notes()).toHaveLength(0);
+  });
+  it('the × closes the bar for good; a button pressed or a time that ran out does not', () => {
+    show();
+    const a = mk({ link_url: 'https://docs.hoody.com/x', link_label: 'Read more' });
+    set([a]);
+    tick(NOTE_MS * 10); // with a button it waits
+    expect(notes()).toHaveLength(1);
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    press('Read more');
+    expect(opened.mock.calls[0]?.[0]).toBe('https://docs.hoody.com/x');
+    expect(notes()).toHaveLength(0);
+    expect(store.closed).toEqual([]);
+    const b = mk();
+    set([a, b]);
+    press(kitStrings['toast.dismiss']);
+    expect(notes()).toHaveLength(0);
+    expect(store.closed).toEqual([[b.id, 'manual']]);
+  });
+  it('closed in another tab it goes; a new wording of a bar in the row stays in the row', () => {
+    const a = mk();
+    store.bars = [a];
+    show();
+    const edited = parseBar({ ...barWire(a), bar_rev: 2, bar_text: 'Other words' })!;
+    set([edited]);
+    expect(row(a.id)).toHaveTextContent('Other words');
+    expect(notes()).toHaveLength(0);
+    const b = mk();
+    set([edited, b]);
+    expect(notes()).toHaveLength(1);
+    set([edited]);
+    expect(notes()).toHaveLength(0);
+    expect(store.closed).toEqual([]);
+  });
+  it('behind another tab and under maintenance it waits', () => {
+    show();
+    setVisibility('hidden');
+    const a = mk();
+    set([a]);
+    expect(notes()).toHaveLength(0);
+    expect(store.shown).toEqual([]);
+    setVisibility('visible');
+    expect(notes()).toHaveLength(1);
+    act(() => setMaintenanceForTests({ on: true }));
+    expect(notes()).toHaveLength(0);
+    act(() => setMaintenanceForTests({ on: false }));
+    expect(notes()).toHaveLength(1);
+  });
+});
+
+describe('the room kept for the first look', () => {
+  it('the height of the row with the width of the window, once it stands; nothing when the row is empty', () => {
+    const high = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return { height: this.matches('[data-hub-notice-row]') && this.querySelector('[data-hub-announce]') ? 50 : 0 } as DOMRect;
+    });
+    store.bars = [mk()];
+    shell();
+    expect(window.localStorage.getItem(NOTICE_ROOM_KEY)).toBeNull();
+    tick(ROOM_SETTLE_MS);
+    expect(JSON.parse(window.localStorage.getItem(NOTICE_ROOM_KEY)!)).toEqual({ w: window.innerWidth, h: 50 });
+    cleanup();
+    store.bars = [];
+    shell();
+    tick(ROOM_SETTLE_MS);
+    expect(window.localStorage.getItem(NOTICE_ROOM_KEY)).toBeNull();
+    high.mockRestore();
   });
 });

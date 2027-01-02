@@ -947,7 +947,9 @@ function scenarios(): Record<string, Partial<FakeOptions>> {
   signInUnsure: { signedOut: Infinity, signs: [{ kind: 'signedIn' }], signMs: 3000 },
   hoodyAway: { signedOut: 1, signedOutCause: 'platform_unavailable' },
   rate: { script: [[{ k: 'fail', code: 'rate_limit', retryAt: new Date(Date.now() + 4 * 60000).toISOString() }]] },
-  noModel: { script: [[{ k: 'fail', code: 'no_credentials' }]] },
+  // The agent turns the message away: no key for the chat's model, or a model that is no longer there.
+  noModel: { script: [scripts.noModel] },
+  modelGone: { script: [scripts.modelGone] },
   failed: { script: [scripts.failed] },
   // A message with a screenshot and a log; the reply names both (the fake does not read them).
   attach: { script: [scripts.attach] },

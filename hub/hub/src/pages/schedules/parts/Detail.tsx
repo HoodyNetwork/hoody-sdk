@@ -37,6 +37,8 @@ export interface DetailProps {
   /** The chat a loop runs in, else its computer's Bots (RowActions Handlers): one of the two, or neither. */
   onChat?: () => void;
   onBots?: () => void;
+  /** Opens the computer's time zone, where it can be changed. */
+  onZone?: () => void;
   /** Its entry "Logs" (RowActions Handlers). */
   logs?: Handlers['logs'];
   /** The page's Refresh count: a new value reads the history again. */
@@ -199,7 +201,9 @@ function Advanced({ row, on }: { row: SchedRow; on: string }) {
   };
   const what = row.src === 'loop' ? t('a.showPrompt') : row.src === 'curl' ? t('a.showRequest') : t('a.show');
   const kit = row.src === 'curl' ? 'curl' : 'cron';
-  const exprMeaning = row.sched.expr ? exprText(t, kit, row.sched.expr, on) : null;
+  // A timer whose line names more than its one time: the line is said as it stands, its meaning by the timer's own.
+  const meant = row.sched.every === undefined && !row.sched.unsure ? row.sched.rule ?? row.sched.expr : undefined;
+  const exprMeaning = meant ? exprText(t, kit, meant, on) : null;
   return (
     <Stack gap={2}>
       <Facts
@@ -256,7 +260,7 @@ function Advanced({ row, on }: { row: SchedRow; on: string }) {
 }
 
 /** Inspector for a single schedule: facts, upcoming runs, history, and masked command/prompt reveal. */
-export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck, onDismiss, onAgain, onScripts, onChat, onBots, logs, historyTick = 0 }: DetailProps) {
+export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck, onDismiss, onAgain, onScripts, onChat, onBots, onZone, logs, historyTick = 0 }: DetailProps) {
   const t = useStrings(strings);
   const phone = useIsPhone();
   const held = isHeld(op);
@@ -297,7 +301,9 @@ export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck
   const history = useHistory(row, historyTick);
   // What stands under the runs comes with them, or they push it away as they arrive. A slow answer keeps nothing back: after a
   // second it is there without them. Once there it stays, also while runs that could not be read are asked for again.
-  const runsAwaited = row.sched.once === undefined && !!row.can.history && history.isPending;
+  const runsAwaited = !!row.can.history && history.isPending;
+  // A one-time timer whose entry rings on after its time (kit/onceTimer.ts): those runs are not its history.
+  const ringsOn = row.sched.once !== undefined && !row.can.history;
   const [underRuns, setUnderRuns] = useState('');
   useEffect(() => {
     if (!runsAwaited) { setUnderRuns(row.key); return undefined; }
@@ -314,10 +320,14 @@ export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck
   const onOpened = useCallback((seq: number) => setOpenAsk((o) => (o && o.seq === seq ? undefined : o)), []);
   const askSeq = useRef(0);
   const lastWhen = (at: number) => whenText(t, at, now, zone, row.sched.zone);
-  // A one-time timer has no History to say when: its time stands beside its result.
-  const lastWord = row.sched.once !== undefined && row.last.at != null ? `${lastText(t, row.last, lastWhen)} · ${lastWhen(row.last.at)}` : lastText(t, row.last, lastWhen);
+  // Without a History to say when, its time stands beside its result.
+  const lastWord = ringsOn && row.last.at != null ? `${lastText(t, row.last, lastWhen)} · ${lastWhen(row.last.at)}` : lastText(t, row.last, lastWhen);
   // A one-time timer's time is on the reader's own clock: nothing to say of it.
   const zoneWords = row.sched.zone === 'mine' ? '' : row.sched.zone === 'utc' ? t('tip.zoneUtc') : zone.offset !== null ? t('tip.zoneSystem') : t('d.zoneUnknown');
+  // Only beside times that move with the computer's zone: a command on its clock, not one with a zone of its own, nor a timer of an
+  // agent, which keeps the moment it was set for.
+  const zoneActions = onZone && row.sched.zone === 'system' && zone.offset !== null && !row.sched.own && row.src !== 'timer'
+    ? { actions: { secondary: [{ id: 'zone', label: t('d.zoneChange'), name: t('d.zoneChangeName'), onPress: onZone }] as const } } : {};
   // Header and History say of a timer only that it ran; that it may not have reached the chat is said over those runs, also
   // when the newest one failed, was lost or is still running.
   const saysRan = row.last.k === 'chat' || (row.can.history && !history.isPending && !history.error && !!history.data?.runs.some((r) => onlyRan(r, row.src)));
@@ -387,7 +397,7 @@ export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck
           </Stack>
           {/* What comes next stands before what was. */}
           {row.upcoming.length > 1 && (
-            <SubSection title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={zoneWords}>
+            <SubSection title={t('detail.nextRuns', { count: Math.min(5, row.upcoming.length) })} description={zoneWords} {...zoneActions}>
               {termNameCell ? (
                 <Facts
                   layout="spec"
@@ -407,9 +417,8 @@ export function Detail({ row, now, zone, op, askStop, onPause, onDelete, onCheck
               )}
             </SubSection>
           )}
-          {/* A one-time timer's entry rings on after its time (kit/onceTimer.ts): those runs are not its history. */}
-          {row.sched.once === undefined && (
-            <SubSection title={t('detail.history')} {...(historyHelp ? { description: historyHelp } : {})}>
+          {!ringsOn && (
+            <SubSection title={t('detail.history')} {...(historyHelp ? { description: historyHelp } : {})} {...(row.can.history && row.upcoming.length <= 1 ? zoneActions : {})}>
               {row.src === 'curl'
                 ? <Answers key={row.key} row={row} now={now} zone={zone} tick={historyTick} />
                 : <History key={row.key} row={row} now={now} zone={zone} history={history} onOpened={onOpened} {...(openRun ? { open: openRun } : {})} />}

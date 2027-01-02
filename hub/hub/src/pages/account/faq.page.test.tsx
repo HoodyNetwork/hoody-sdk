@@ -1,4 +1,4 @@
-// Vitest: where the account questions show up. The page holds all six behind the "?" of its head, under two headings (a suspended account sees only its
+// Vitest: where the account questions show up. The page holds all twelve behind the "?" of its head, under three headings (a suspended account sees only its
 // sessions, so no list); what two-step sign-in changes is answered in that list only; the email sheet's and the Remove all local
 // data dialog's links open single answers over the overlay (they peek); the email sheet's is the end of its Why. The passcode links are in passcode.test.tsx.
 import { bootFixtureCore } from '@core';
@@ -10,7 +10,7 @@ import { locks } from './parts/locks';
 import page from './page';
 import strings from './strings.en.json';
 
-const IDS = ['twoStep', 'endSession', 'emailChange', 'lockProtects', 'lockScope', 'removeLocal'] as const;
+const IDS = ['twoStep', 'endSession', 'emailChange', 'lockProtects', 'lockScope', 'removeLocal', 'close', 'newPassword', 'lostPhone', 'lostLaptop', 'stranger', 'backupCodes'] as const;
 const q = (id: (typeof IDS)[number]) => strings[`faq.${id}.q` as const];
 const a = (id: (typeof IDS)[number]) => strings[`faq.${id}.a` as const];
 
@@ -47,12 +47,11 @@ const overlay = () =>
   });
 
 describe('account questions', () => {
-  it('the "?" of the head lists the six questions in one list, no answer open', async () => {
+  it('the "?" of the head lists the twelve questions under their headings, the first answer open', async () => {
     await renderPage(page);
     await openPageQuestions();
     for (const id of IDS) expect(await screen.findByRole('button', { name: q(id) })).toHaveAttribute('aria-expanded', String(id === IDS[0]));
-    // So few questions stand without the headings of their groups.
-    for (const g of ['faq.group.signin', 'faq.group.local'] as const) expect(screen.queryByRole('heading', { name: strings[g] })).toBeNull();
+    for (const g of ['faq.group.signin', 'faq.group.local', 'faq.group.trouble'] as const) expect(screen.getByRole('heading', { name: strings[g] })).toBeVisible();
   });
 
   it('a suspended account lists no questions', async () => {

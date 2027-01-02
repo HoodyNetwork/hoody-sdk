@@ -108,6 +108,8 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
     names: [
       // A page of the Hub in a tile of another page.
       'tilePageAt',
+      'useGoodEnd',
+      'useGoodEnds',
       'useInPageBox',
       'usePageFocus',
       'usePagePart',
@@ -282,11 +284,19 @@ export const NO_SPECIMEN: readonly { readonly why: string; readonly names: reado
     ],
   },
   {
+    why: "the words and ways on of a Grok sign-in: data and functions that draw nothing; the sign-in step, the AI page and a Bot's page call them, and kit/pickers/grok.test.tsx exercises them",
+    names: ['GROK_USAGE', 'grokEnd', 'grokRefusal', 'grokStep', 'grokUnused', 'grokWords'],
+  },
+  {
     why: 'a plain function or factory (formatter, parser, reducer, store maker): it draws nothing; what it returns shows in the parts and tests that call it',
     names: [
       'chatRows',
       'byLocale',
       'hourDigits',
+      'clockText',
+      'offsetText',
+      'zoneOffset',
+      'zoneToday',
       'catalogueLevels',
       'levelFor',
       'levelPressed',

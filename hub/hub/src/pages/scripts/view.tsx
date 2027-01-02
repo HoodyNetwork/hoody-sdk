@@ -2,7 +2,7 @@
 // selection (computer handle ~ path) and the tab live in the URL, so Back and deep links work. New script is a
 // wizard of steps, one URL per draft (new/Flow.tsx).
 import { AgentHint, Band, ComputerLink, ComputerRequired, ComputerReads, EmptyState, ErrorState, Faq, LeaveGuard, LinkedComputerPage, ListDetailPage, ShutOutOr, StateBody, TextButton, useGo, useLinkedComputer, usePageShortcuts, useSearchParam, useStrings, useSubPath, useWindow, type PageHeaderProps } from '@kit';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { EXEC_DEFAULT, handleOfSel, hostEnv, namesOneComputer, useAgentScopeFacts } from '@core';
 import { ExecFolderProvider, useExclusive, useExec, useHeldDeletes, useHeldWrites, useOverview, useScriptsTarget } from './data';
 import { Building, openBuild, openChange, useBuildSource, useBuilds } from './parts/Building';
@@ -11,8 +11,8 @@ import { useScriptVerb } from './entries';
 import { DeletedDrawer } from './parts/DeletedDrawer';
 import { pageFaq } from './faq';
 import { Detail, DetailActions, Gone, detailOwnsFooter, useDetailAsks } from './parts/Detail';
-import type { TestForms } from './parts/TestTab';
-import { draftKey, typedAt,useUnsavedCode, type DraftStore, type UnsavedCode } from './parts/useEditor';
+import { moveForm, type TestForms } from './parts/TestTab';
+import { draftKey, moveDraft, typedAt, useUnsavedCode, type DraftStore, type UnsavedCode } from './parts/useEditor';
 import { HeldDeletes } from './parts/HeldDeletes';
 import { HeldWrites } from './parts/HeldWrites';
 import { FolderContext, FolderWindow } from './parts/Folder';
@@ -92,36 +92,48 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
   const sel = view.activeId;
   const select = (id: string | undefined) => view.open(id);
   const onVerb = useScriptVerb(exec, select);
-  // The last move sent from here. Its answer can be lost: the list then says where the script is.
-  const sentMove = useRef<{ from: string; to: string } | null>(null);
-  const [win, setWin] = useSearchParam('win');
-  const followed = movedAway(items, sel, sentMove.current);
-  const found = items?.find((i) => i.id === sel) ?? followed ?? itemAfterRename(items, sel);
+  // The last move sent from here. Its answer can be lost: the list then says where the script is, and the page never turns to it by
+  // itself (`moved`). `key`: its computer, project and place, as its draft is filed; an id says neither the project nor the folder.
+  const sentMove = useRef<{ from: string; to: string; key: string; exec: number; item: ScriptItem } | null>(null);
+  const sent = sentMove.current;
+  const sentHere = sent && sent.exec === exec && sent.key === draftKey(target, sent.item) && (!target || target.container.id === sent.item.compId) ? sent : null;
+  // Another computer can have the same name and the same end of its id: only the one it was sent to says where the script is.
+  const movedItem = sentHere ? movedAway(items?.filter((i) => i.compId === sentHere.item.compId), sentHere.from, sentHere) : undefined;
+  const moved = movedItem && sentHere?.from === sel ? { path: movedItem.path, open: () => view.open(movedItem.id, { replace: true }) } : undefined;
+  const found = items?.find((i) => i.id === sel) ?? itemAfterRename(items, sel);
   // A script is read and changed on the computer the shell shows. One of another computer turns the shell to it first; when the
   // person picks another computer with a script open, that pick counts and the script closes (its typed code is kept in drafts).
   const selComp = sel === undefined ? undefined : computers.find((c) => c.id === found?.compId || sel.startsWith(`${c.handle}~`));
   const away = selComp?.brief ? selComp.id : undefined;
   const shownSel = useRef<string | undefined>(undefined);
   const { turnTo } = overview;
-  const listed = away ? undefined : found;
+  // Opened at its new place, by that line or from the list: what the page kept under the old one is filed there first, and its
+  // editor and Test request read it as they open.
+  const filing = !!movedItem && movedItem.id === sel;
+  const [, drawAgain] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!filing || !movedItem || !sentHere) return;
+    sentMove.current = null;
+    moveDraft(drafts, onUnsaved, sentHere.key, draftKey(target, movedItem));
+    moveForm(forms, sentHere.item, movedItem.path);
+    drawAgain();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per new place opened
+  }, [filing]);
+  const listed = away || filing ? undefined : found;
   // The open script stays open while its computer's list can't be read (one failed read, or the computer went off): only a list that
   // was read says that a script is gone. Closing it would take a new key shown once and unsaved settings with it.
   const lastOpen = useRef<{ item: ScriptItem; comp: CompScripts; exec: number } | null>(null);
   const was = lastOpen.current;
   const unread = !!was && (overview.data ? own.some((c) => c.id === was.comp.id && (c.state !== 'on' || !!c.err)) : target?.container.id === was.comp.id);
-  const kept = !listed && was && was.item.id === sel && was.exec === exec && unread ? was : null;
+  const kept = !listed && was && was.item.id === sel && was.exec === exec && (unread || moved) ? was : null;
   const selected = listed ?? kept?.item;
   // The address holds the computer's name: after a rename it takes the new one, so the list marks the open script too. The
   // same script stays open with its unsaved settings, so nobody is asked about them (`gone`).
   const openView = view.open;
   const renamedTo = selected && selected.id !== sel ? selected.id : undefined;
-  const closeWin = !!followed && win === 'rename';
   useEffect(() => {
     if (!renamedTo) return;
-    // Its window goes first: it would open again on the script at its new place.
-    if (closeWin) setWin(undefined, { replace: true, keepScroll: true, gone: true });
     openView(renamedTo, { replace: true, gone: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per new place
   }, [renamedTo, openView]);
   const selHere = !!selComp && !selComp.brief;
   useEffect(() => {
@@ -133,7 +145,7 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
   // Its computer is being turned to, or its scripts are still being read: neither there nor gone.
   // So is one just renamed here, until the list has been read again.
   const [movedTo, setMovedTo] = useState<string>();
-  const waits = sel !== undefined && !selected && (!!away || !!selComp?.reading || sel === movedTo);
+  const waits = sel !== undefined && !selected && (!!away || !!selComp?.reading || sel === movedTo || filing);
   // The script open NOW, for an answer that comes late (a delete's end, a Check in a toast): undefined on the list, in New
   // script and once the page is left. With its folder: the id leaves it out, so health.ts of folder 1 and of folder 3 share one.
   const openId = sub[0] === 'new' ? undefined : (selected?.id ?? sel);
@@ -143,7 +155,8 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
     openNow.current = openKey;
     return () => { openNow.current = undefined; };
   }, [openKey]);
-  const comp = kept ? kept.comp : selected ? computers.find((c) => c.id === selected.compId) : undefined;
+  // A moved script's computer is read as ever: only one that can't be read is shown as it last was.
+  const comp = kept && !moved ? kept.comp : selected ? computers.find((c) => c.id === selected.compId) : undefined;
   useEffect(() => {
     if (listed && comp) lastOpen.current = { item: listed, comp, exec };
     else if (!kept) lastOpen.current = null;
@@ -219,10 +232,11 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
   // cannot be opened, so its Check and Stop tracking are here. Last, the open script whose computer can't be read right now.
   const retry = () => overview.refetch();
   const isHeld = heldWrites.rows.length + heldWrites.unnamed.length + heldDeletes.rows.length > 0;
-  const banner = isHeld || kept ? (
+  const notRead = kept && !moved;
+  const banner = isHeld || notRead ? (
     <>
       {isHeld ? <><HeldWrites held={heldWrites} computers={computers} /><HeldDeletes held={heldDeletes} computers={computers} /></> : null}
-      {kept ? <Band tone="warn" size="table" actions={<TextButton onPress={() => void retry()}>{t('owner.tryAgain')}</TextButton>} /* noDetails: the list beside it shows the read's own failure */>{t('detail.unread', { computer: kept.comp.name })}</Band> : null}
+      {notRead ? <Band tone="warn" size="table" actions={<TextButton onPress={() => void retry()}>{t('owner.tryAgain')}</TextButton>} /* noDetails: the list beside it shows the read's own failure */>{t('detail.unread', { computer: kept.comp.name })}</Band> : null}
     </>
   ) : undefined;
 
@@ -344,10 +358,12 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
                 if (openNow.current === `${exec}|${selected.id}`) view.open(undefined, { gone: true });
                 reload();
               }}
-              onMoving={(to) => { sentMove.current = to === null ? null : { from: selected.id, to: itemId(comp.handle, to) }; }}
+              moved={moved}
+              onMoving={(to) => { sentMove.current = to === null ? null : { from: selected.id, to: itemId(comp.handle, to), key: detailKey, exec, item: selected }; }}
               onMoved={(to) => {
                 const next = itemId(comp.handle, to);
-                forms.delete(itemKey(selected));
+                sentMove.current = null;
+                moveForm(forms, selected, to);
                 // Only the script that was moved is followed, never one opened since.
                 if (openNow.current === `${exec}|${selected.id}`) { setMovedTo(next); view.open(next, { replace: true, gone: true }); }
                 void Promise.resolve(reload()).finally(() => setMovedTo(undefined));
@@ -360,7 +376,7 @@ function ScriptsPageIn({ drafts, forms, onUnsaved }: { drafts: DraftStore; forms
           ) : selComp?.err && !silent.length ? (
             <ComputerReads failures={[{ id: selComp.id, name: selComp.name, error: selComp.readError, retry, reason: selComp.readError ? undefined : selComp.err === 'private' ? 'access' as const : 'unreachable' as const }]} />
           ) : sel !== undefined && !silent.length && items ? (
-            <Gone key={sel} onBack={() => select(undefined)} typed={() => typedAt(drafts, parseItemId(sel, exec))} />
+            <Gone key={sel} onBack={() => select(undefined)} typed={() => typedAt(drafts, parseItemId(sel, exec))} moved={moved} />
           ) : null
         }
         detailFooter={!web && selected && comp && !detailOwnsFooter(selected, comp, tabParam) ? <DetailActions item={selected} comp={comp} asks={asks} /> : undefined}

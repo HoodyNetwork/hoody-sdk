@@ -48,7 +48,7 @@ describe('plan sizes', () => {
     // The values the other rows do show (a row with a size-like value still carries no GB number).
     const rows = planRows(full({ r: 400, w: 400 }));
     expect(rows.find((r) => r.id === 'io')?.value).toBe('400 MiB/s');
-    expect(rows.find((r) => r.id === 'net')?.value).toBe('500 Mbps');
+    expect(rows.find((r) => r.id === 'net')?.value).toBe('500 Mbit/s');
     expect(rows.find((r) => r.id === 'cores')?.value).toBe('2');
     expect(rows.find((r) => r.id === 'ai')?.value).toEqual({ k: 'plans.aiMultStandard', v: { n: 4 } });
   });

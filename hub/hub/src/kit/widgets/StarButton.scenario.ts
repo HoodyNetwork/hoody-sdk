@@ -10,8 +10,8 @@ export default scenarios('StarButton', StarButton, {
   cases: [
     {
       name: 'with a number it is one link that names the number, and a press runs onPress once',
-      props: (s) => ({ href, label: 'Give a star', count: '941', name: 'Give a star on GitHub, 941 stars', onPress: s.fn('onPress') }),
-      steps: [{ press: { role: 'link', name: /^Give a star.*941/ } }],
+      props: (s) => ({ href, label: 'Give a star', count: '1,000', name: 'Give a star on GitHub, 1,000 stars', onPress: s.fn('onPress') }),
+      steps: [{ press: { role: 'link', name: /^Give a star.*1,000/ } }],
       expect: { calls: { onPress: 1 } },
     },
     {

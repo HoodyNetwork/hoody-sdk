@@ -15,7 +15,7 @@
 //     looks by itself, and once more when the question is answered (offerRestart, beginRestart). The place then goes on as after its
 //     own restart, and nothing is restarted a second time. After a wait without `needs`, core asks the server for the version.
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { askVersions, useVersionsAtOnce, CoreQueryProvider, useKnownVersion, knownVersion, noteBotTarget, useWorkAtRestart, laterVersion, type VersionFact, beginRestart, cancelRestart, checkRestart, followRestart, offerRestart, restartedSince, restartHeld, restartListed, restartTaken, restartTaking, restartView, subscribeRestart, useCan, useCurrentComputer, type RestartOp, type Target } from '@core';
+import { askVersions, useVersionsAtOnce, CoreQueryProvider, useKnownVersion, knownVersion, noteBotTarget, useWorkAtRestart, laterVersion, type VersionFact, beginRestart, cancelRestart, checkRestart, followRestart, offerRestart, restartedSince, restartHeld, restartListed, restartNotNeeded, restartPressedAt, restartSentAt, restartServed, restartStarts, restartTaken, restartTaking, restartView, subscribeRestart, useCan, useCurrentComputer, type RestartOp, type Target } from '@core';
 import { useShellData } from '../../shell/context';
 import { followPageLink, usePageLink } from '../../shell/pageLinks';
 import trackStrings from '../data/Track.strings.en.json';
@@ -35,9 +35,11 @@ import { ConfirmDialog } from '../overlays/Dialog';
 import { Popover } from '../overlays/Popover';
 import { useStrings } from '../strings';
 import hintStrings from '../widgets/AgentHint.strings.en.json';
-import { Band } from './Band';
 import { EmptyState } from './States';
 import { stopOf, UpdateBand } from './UpdateBand';
+import { ComputerWait } from './ComputerWait';
+import { useGoodEnd } from './useGoodEnd';
+import { waitGoesOn, waitingOf, type Waiting } from './waiting.pure';
 import strings from './RestartComputer.strings.en.json';
 
 /** How long a place has to open after the computer is back, before it counts as still too old. */
@@ -92,6 +94,10 @@ export interface RestartSays {
   open?: () => void;
   /** The question is open. */
   asking?: boolean;
+  /** How far it is, for a place that draws the computer at work (ComputerWait), with `wayOut` as its button. Null: nothing was pressed. */
+  wait: Waiting | null;
+  /** The button while there is something to press: Cancel before it is sent, Try again or Check again after it ended. */
+  wayOut: ReactNode;
 }
 
 /** A short text of a page may have no full stop: it gets one before a second sentence. */
@@ -189,7 +195,18 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
   const held = useSyncExternalStore(subscribeRestart, useCallback(() => restartHeld(id), [id]), () => restartHeld(id));
   const listed = useShellData().computers.find((c) => c.id === id);
   const standing = listed?.lifecycle;
-  const programs = useKnownVersion(id)?.programs;
+  const version = useKnownVersion(id), programs = version?.programs;
+  const since = useSyncExternalStore(subscribeRestart, () => restartPressedAt(id), () => restartPressedAt(id));
+  const sentAt = useSyncExternalStore(subscribeRestart, () => restartSentAt(id), () => restartSentAt(id));
+  const served = useSyncExternalStore(subscribeRestart, () => restartServed(id), () => restartServed(id));
+  const starts = useSyncExternalStore(subscribeRestart, () => restartStarts(id), () => restartStarts(id));
+  // The server names the new version while the agent still starts; what is known of it is asked anew when it is back. What was known
+  // before the restart says nothing about the one after it.
+  const lastReady = useRef<boolean | undefined>(undefined);
+  if (view.at !== 'ready' && !(view.at === 'working' && served)) lastReady.current = undefined;
+  // `at` 0: still the answer from before, until the one that was asked for comes (core recheckVersion).
+  else if (programs && version.at > 0) lastReady.current = programs.ready;
+  const steps = waitingOf(view, { since, sentAt, served, starts, current: lastReady.current === false });
   // Said unless the server itself says that nothing newer is waiting there.
   const brings = programs?.ready === false ? null : t('brings');
   const op: RestartOp = standing === 'stopped' ? 'start' : 'restart';
@@ -204,6 +221,9 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
   // While it stands open it goes by every answer, not by the round of all computers.
   useVersionsAtOnce(askingFor ? [askingFor] : []);
   const who = { name: computer?.name || listed?.name || ts('top.computerUnnamed') };
+  // A start that came to nothing, or a restart that ended with the computer off: the place's own words say what is, with Start.
+  const far = steps && !((op === 'start' || steps.starts) && !waitGoesOn(steps.step) && steps.step !== 'done')
+    ? { ...steps, of: id, ...(steps.queued ? { queue: t('busy', who) } : {}), lines: [t('busy', who), t('noRight', who)] } : null;
   const wants = needs ?? null;
   const reachable = target !== null;
   const place = useRef<{ owner: AbortController; pressed: boolean } | null>(null);
@@ -250,6 +270,9 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
     const at = latest.current.target;
     return looks && at && wants !== null ? offerRestart(at, wants) : undefined;
   }, [looks, id, wants]);
+  // Nothing reached the computer, and nothing newer waits there: there is nothing to try again.
+  const noNeed = view.at === 'notSent' && newest !== undefined && programs?.ready === false;
+  useEffect(() => { if (noNeed) restartNotNeeded(id); }, [noNeed, id]);
   // It is back. A place that still stands here after a while is still too old. Nothing goes on by itself when it is not.
   const back = view.at === 'ready' ? view.n : null;
   useEffect(() => {
@@ -263,7 +286,7 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
   // `paired`: another button stands beside it.
   const button = (label: string, onPress: () => void, busy = false, quiet = false, paired = false): ReactNode => (look === 'text' || look === 'sentence'
     ? <TextButton literal busy={busy} onPress={onPress} look={look === 'sentence' && !paired ? 'sentence' : 'text'}>{label}</TextButton>
-    : <Button literal variant={quiet || look === 'row' || look === 'line' ? 'secondary' : 'primary'} {...(look === 'line' ? { size: 'xs' as const, 'aria-label': label } : look === 'sm' || look === 'row' ? { size: 'sm' as const } : {})} busy={busy} onPress={onPress}>{look === 'line' && label === t('restart', who) ? t('ask.go') : label}</Button>);
+    : <Button literal variant={quiet || look === 'row' || look === 'line' ? 'secondary' : 'primary'} chip={label !== wait.cancel} {...(look === 'line' ? { size: 'xs' as const, 'aria-label': label } : look === 'sm' || look === 'row' ? { size: 'sm' as const } : {})} busy={busy} onPress={onPress}>{look === 'line' && label === t('restart', who) ? t('ask.go') : label}</Button>);
   const ask = (
     <ConfirmDialog
       overlayId="kit-restart-computer"
@@ -282,9 +305,11 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
       {askingFor === id && <RestartWork id={id} works={works} target={target} name={who.name} />}
     </ConfirmDialog>
   );
-  const check = (): void => { if (target) void checkRestart(target, wants); };
+  // Without a way to the computer (its server is not known right now) there is nothing to press.
+  const again = (paired = false): ReactNode => target && button(t('again'), () => void checkRestart(target, wants), false, false, paired);
   const says = (at: RestartSays['at'], line: string | null, shown: ReactNode = null, title: string | null = null, question: ReactNode = null): RestartSays => ({
     at, title, line, button: shown, question, action: question === null ? shown : <>{shown}{question}</>,
+    wait: at === 'ask' ? null : far, wayOut: at === 'ended' ? shown : null,
     words: (own) => (at === 'working' || !own ? line ?? (shown === null ? null : brings) : line === null && (shown === null || brings === null) ? own : <>{stopped(own)} {line ?? brings}</>),
   });
 
@@ -294,9 +319,12 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
       const down = doing === 'waiting';
       const label = down || doing === 'busy' ? wait.waiting : t('step.checking');
       // Nothing went out yet: the person can take the press back.
-      if (down) return { ...says('working', wait.why, button(wait.cancel, () => cancelRestart(id), false, true), t('title.waiting', who)), before: wait.down, cancels: true };
+      if (down) {
+        const back = button(wait.cancel, () => cancelRestart(id), false, true);
+        return { ...says('working', wait.why, back, t('title.waiting', who)), before: wait.down, cancels: true, wayOut: back };
+      }
       // One word is no title: a frame keeps the page's own. Something else goes on at the computer: that is said.
-      return { ...says('working', doing === 'busy' ? t('busy', who) : label, button(label, () => undefined, true)), before: label };
+      return { ...says('working', doing === 'busy' ? t('busy', who) : label, button(label, () => undefined, true)), before: label, ...(far && doing === 'busy' ? { wait: { ...far, line: t('busy', who) } } : {}) };
     }
     if (view.restarted) return { ...says('working', t('already', who), button(t('step.checking'), () => undefined, true)), before: t('already', who) };
     const elsewhere = view.at === 'working' && view.elsewhere && doing === 'restarting';
@@ -310,11 +338,15 @@ export function useRestartComputer({ computer, target: given, needs, newest, onR
   if (stillOld && !newest) return says('ended', t('old', who), support ? button(t('support'), () => followPageLink(support, go)) : null);
   // Its answer got lost: the Computers page is where it can be checked and dismissed, and only then is there a Restart again.
   if (view.at === 'slow') {
-    if (held === null || !computersPage) return says('ended', t('slow', who), button(t('again'), check));
-    return { ...says('ended', t('slow', who), <>{button(t('again'), check, false, false, true)} {button(th('hint.pick.link'), () => followPageLink(computersPage, go), false, true, true)}</>), opens: true };
+    if (held === null || !computersPage) return says('ended', t('slow', who), again());
+    return { ...says('ended', t('slow', who), <>{again(true)} {button(th('hint.pick.link'), () => followPageLink(computersPage, go), false, true, true)}</>), opens: true };
   }
-  if (view.at === 'notSent' && op === 'restart') return says('ended', stopped(wait.notSent) as string, target && mayRestart ? button(wait.retry, restart) : null);
-  if (view.at === 'refused') return says('ended', t(view.error?.status === 403 ? 'noRight' : 'refused', who), button(t('again'), check));
+  // Somebody else's change came first, and nobody knows what became of it: "Nothing was sent" would say too much.
+  if (view.at === 'notSent' && op === 'restart') return says('ended', view.other ? t('slow', who) : stopped(wait.notSent) as string,target && mayRestart ? button(wait.retry, restart) : null);
+  if (view.at === 'refused') {
+    const noRight = view.error?.status === 403;
+    return { ...says('ended', t(noRight ? 'noRight' : 'refused', who), again()), ...(far && noRight ? { wait: { ...far, line: t('noRight', who) } } : {}) };
+  }
   if (!(op === 'start' ? mayStart : mayRestart)) return says('ended', t('noRight', who));
   if (!target) return says('ask', null);
   if (op === 'start') return says('ask', t('stopped', who), button(t('start', who), () => void beginRestart(target, 'start', wants)));
@@ -340,8 +372,9 @@ interface VersionLineProps {
   fact: VersionFact | undefined;
   computer: { id: string; name: string };
   target: Target | null;
-  /** Said while the restart goes on, in place of "Restarting <name>": for a place that already shows this state. */
-  meanwhile?: string;
+  /** Said while the restart goes on, in place of "Restarting <name>": for a place that already shows this state. The first is said; the
+   *  others are what it or `ended` can say later, and a band holds the room for the longest of them from the start. */
+  meanwhile?: readonly string[];
   /** Said when it did not come back in time, in place of the general sentence: for a place that knows more about it. */
   ended?: string;
   /** A band under a page's head, with what the restart brings and a real button, in place of the grey line. */
@@ -368,16 +401,26 @@ export function NewVersionLine(props: VersionLineProps) {
   const quiet = props.asked !== undefined && waits ? <VersionActions {...props} newest={waits.programs?.newest} quiet /> : null;
   if (covered) return quiet;
   if (goesOn) return <VersionActions {...props} />;
+  // Pressed here and still waiting for the computer to answer: Cancel stays, whatever the list calls it meanwhile.
+  if (outcome && restartView(props.computer.id).at === 'working') return <VersionActions {...props} newest={waits?.programs?.newest} />;
+  // How it ended too, unless the computer is off now: then there is a Start, and the page says so itself. "Try again" only of one that
+  // runs: one that is coming up would be stopped again.
+  const ended = restartView(props.computer.id).at;
+  if (outcome && props.band && listed?.lifecycle !== 'stopped' && ended !== 'notSent') return <VersionActions {...props} newest={waits?.programs?.newest} />;
   if ( (listed?.lifecycle && listed.lifecycle !== 'running') || listed?.running === false) return null;
   if (outcome && (!waits || waits.later)) return <VersionActions {...props} />;
   if (!waits) return null;
   return waits.later ? quiet : <VersionActions {...props} newest={waits.programs?.newest} />;
 }
 
-function VersionActions({ fact, computer, target, meanwhile, ended, newest, band = false, asked = 0, onAsking, quiet = false }: VersionLineProps & { newest?: string | undefined; quiet?: boolean }) {
+function VersionActions({ fact, computer, target, meanwhile: room = [], ended, newest, band = false, asked = 0, onAsking, quiet = false }: VersionLineProps & { newest?: string | undefined; quiet?: boolean }) {
   const t = useStrings(strings);
   const allowed = useCan('computers.actions.restart');
-  const says = useRestartComputer({ computer, target, look: band ? 'row' : 'text', ...(newest ? { newest } : {}) });
+  // Retry brings the same version as the press before it, also when its words were put away meanwhile.
+  const brings = newest ?? (fact?.id === computer.id && fact.programs?.ready ? fact.programs.newest : undefined);
+  const says = useRestartComputer({ computer, target, look: band ? 'row' : 'text', ...(brings ? { newest: brings } : {}) });
+  const good = useGoodEnd(computer.id);
+  const meanwhile: string | undefined = room[0];
   const mine = allowed && target !== null;
   const open = useRef(says.open);
   useEffect(() => { open.current = says.open; });
@@ -400,7 +443,15 @@ function VersionActions({ fact, computer, target, meanwhile, ended, newest, band
   if (words === null) return null;
   if (band) {
     // While it goes on nothing waits for the person: a calm band says how far it is.
-    if (says.at === 'working') return <Band live="off" {...(says.cancels ? { actions: says.action } : {})}><span role="status">{words}</span></Band>;
+    // What the place knows about these seconds (what opens, or that the terminal is worth a try) is the sentence; before the send and at
+    // a good end there is nothing of the kind to say.
+    if (says.wait) {
+      if (good.over) return null;
+      const { step } = says.wait;
+      const own = step === 'restart' || step === 'programs' ? meanwhile : step === 'slow' ? ended : undefined;
+      const lines = [...(says.wait.lines ?? []), ...room];
+      return <ComputerWait form="row" name={computer.name} wait={{ ...says.wait, lines, ...(own ? { line: own } : {}) }} action={says.wayOut} leaving={good.leaving} onLeft={good.onLeft} />;
+    }
     const asks = says.at === 'ask' && mine && newest;
     // What came of a press stands until it is checked: "Later" would not put that away.
     const puts = fact && newest && (says.at === 'ask' || !allowed);

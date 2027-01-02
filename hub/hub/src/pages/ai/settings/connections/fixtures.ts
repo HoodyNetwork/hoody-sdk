@@ -26,6 +26,8 @@ export interface GitHubOpts {
   noList?: boolean | (() => boolean);
   /** The login the device flow links. */
   newLogin?: string;
+  /** Tests only: an account somebody else links at the same moment. */
+  meanwhile?: string;
   login?: Mode | 'expired' | 'denied';
   startLost?: boolean;
   /** The agent has no GitHub app: it gets no code (today's agents). */
@@ -85,6 +87,7 @@ export function githubRules(opts: GitHubOpts = {}): FixtureRule[] {
     const login = o.newLogin ?? 'ada-lab';
     const a = acct(login, false);
     if (!st.some((x) => x.key === a.key)) st.push(a);
+    if (o.meanwhile) st.push(acct(o.meanwhile, false));
     if (rec(r.body).activate === true || !st.some((x) => x.active)) for (const x of st) x.active = x.key === a.key;
     return lost ? answers.pending5xx() : answers.ok({ status: 'ok', key: a.key, login, host: 'github.com' });
   };

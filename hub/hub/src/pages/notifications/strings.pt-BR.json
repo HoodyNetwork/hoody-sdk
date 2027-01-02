@@ -334,6 +334,7 @@
   "state.read": "Lido",
   "fold.count": "{{n}} iguais",
   "fold.read": "Marcar os {{n}} como lidos",
+  "read.which": "{{act}}: {{title}}",
   "fold.more": "Esta linha representa {{n}} avisos que dizem a mesma coisa. Este é o mais recente.",
   "fold.showAll": "Mostrar cada um",
   "fold.showOne": "Mostrar em uma só linha",

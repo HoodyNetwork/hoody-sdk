@@ -11,7 +11,7 @@ import { buyerFixtures, lifecycleFixtures } from '@core';
 //   claude (Claude Code states), echo (the agent already shows what a read-back looks for), external (a key set
 //   outside Hoody), endpointKey / endpointReading / endpointReadFailed / endpointChanged (a custom endpoint's key step:
 //   its definition revision read, still reading, read without a revision, and a save answered definition_changed),
-//   catalogue7k (the real chat catalogue's size: 206 providers, 7,078 models, only Hoody Free ready), readyLost (the
+//   catalogue7k (the real chat catalogue's size: 206 providers, 7,042 models, only Hoody Free ready), readyLost (the
 //   ready list fails: nothing can be proven ready; switched to mid-flow, it makes a pick unknown before Confirm).
 import { agent, answers, approverFixtures, fileStatRoute, fixtureAgentApprovalsTaken, fixtureAgentKnows, fixtureAgentYolo, fixtureWorld, manyNames, plan, providers, reply, type FixtureRequest } from '@core';
 import { defineFixtures, type FixtureState, type MutationAnswer, type QueryAnswer, type StateOpen } from '@app/fixtures';
@@ -36,7 +36,7 @@ import { attachRules } from './parts/fixtures.attach';
 import { urlRules } from './parts/fixtures.url';
 import { shotRules } from './parts/fixtures.shot';
 import { folderRoute, linesRoute, rootRoute } from '../files/fixtures.links';
-import { allComputersWorld, chatRules, chatWorld, crowdWorld, crowdedRules, crowdedWorld, manyAgentsWorld, offRules, otherRealmWorld, resetChatDoings, wholeWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
+import { allComputersWorld, chatRules, chatWorld, crowdWorld, crowdedRules, crowdedWorld, manyAgentsWorld, offRules, otherRealmWorld, resetChatDoings, unseenChats, wholeWorld, type ChatRuleOpts, type ChatWorld } from './parts/fixtures.chats';
 import { routes } from './routes';
 import { githubRoutes } from './settings/connections/routes';
 
@@ -349,6 +349,40 @@ const base = {
   rules: tabRules(),
 } satisfies FixtureState;
 
+/** Grok (xAI): offered for a sign-in (null), or signed in with one account, which still holds or has ended. */
+/** `more`: as many other providers with a key, so that the accounts stand in a table. */
+function withGrok(account: 'ok' | 'ended' | null, more = 0): FixtureState {
+  const code = { user_code: 'ABCD-1234', verification_uri: 'https://accounts.x.ai/oauth2/device' };
+  const row = prov('xai', 'SpaceXSI', account ? 'ready' : 'needs_key', account ? 'signin' : undefined, { status: { state: account ? 'ready' : 'needs_key', ...(account ? { via: 'signin' } : {}), methods: ['api_key', 'signin'] } });
+  const models = [mod('xai/grok-4.6', 'Grok 4.6'), mod('xai/grok-4.6-fast', 'Grok 4.6 Fast')];
+  const list = [...providersBase, row, ...listed.slice(0, more).map(([id, name, count]) => prov(id, name, 'ready', 'stored_key', { model_count: count }))];
+  return {
+    ...base,
+    providers: ok({ providers: list }),
+    provider: ok({ ...providerBase, xai: { provider: row } }),
+    models: ok({ models: [...modelsBase, ...models] }),
+    ready: ok({ models: [...readyBase, ...(account ? models : [])] }),
+    auth: ok({ ...authBase, xai: { auth: { ready: !!account, api_key_stored: false, oauth_stored: !!account, ...(account ? { default: 'oauth' } : {}), accounts: account ? [{ key: 'a1', id: 'a1', label: 'ada@example.com', active: true, state: account }] : [] } } }),
+    ...(account ? { agents: ok({ agents: [{ name: 'general', model: 'xai/grok-4.6', is_configured_default: true }, { name: 'bot', model: '' }] }) } : {}),
+    oauthStart: done({ job_id: 'job-x1', ...code }),
+    oauthPoll: ok({ state: 'pending', ...code }),
+  };
+}
+
+/** OpenCode and OpenCode Go under one saved key, as the agent reports it. `more`: as in withGrok. */
+function withGoKey(more = 0): FixtureState {
+  const row = (id: string, name: string, other: string) => prov(id, name, 'ready', 'stored_key', { status: { state: 'ready', via: 'stored_key', methods: ['api_key'], shares_with: [other] } });
+  const pair = [row('opencode', 'OpenCode', 'opencode-go'), row('opencode-go', 'OpenCode Go', 'opencode')];
+  const rest = listed.filter(([id]) => !id.startsWith('opencode')).slice(0, more).map(([id, name, count]) => prov(id, name, 'ready', 'stored_key', { model_count: count }));
+  return { ...base, providers: ok({ providers: [...providersBase, ...pair, ...rest] }) };
+}
+
+/** CoralBricks with a saved key, and its subscription entry beside it; `older`: an agent that does not list that entry yet. */
+function withCoral(older = false): FixtureState {
+  const row = (id: string, name: string, count: number) => prov(id, name, 'ready', 'stored_key', { model_count: count });
+  return { ...base, providers: ok({ providers: [...providersBase, row('coralbricks', 'CoralBricks', 14), ...(older ? [] : [row('coralbricks-subscription', 'CoralBricks Subscription', 4)])] }) };
+}
+
 /** getSessionUsage's body for any chat: three calls over two models, totals that add up, no further page. */
 function usageAnswer() {
   // Unix seconds; attempt -1 = the call's outcome row (0 and up would be failed attempts: "Not finished · 1 retry").
@@ -597,6 +631,15 @@ export default defineFixtures({
     emptyAgents: { ...base, rules: [...agentRules({ empty: true }), ...tabRules()] },
     agentCreateUnavailable: { ...base, rules: [...agentRules({ empty: true, createUnavailable: true }), ...tabRules()] },
     default: { ...base, ...signedInPlans, ...allProviders(), rules: [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })] },
+    // What nobody has looked at yet: a chat here, the Bots in the Bots page's state of this name.
+    newMessages: { ...base, ...signedInPlans, ...allProviders(), rules: unseenChats((world) => [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world } })]) },
+    // Three ChatGPT accounts are signed in on the computer.
+    severalAccounts: {
+      ...base, ...signedInPlans, ...allProviders(),
+      providers: ok({ providers: [providersBase[0], prov('openai', 'OpenAI', 'ready', 'signin'), ...providersBase.slice(2)] }),
+      auth: ok({ ...authBase, openai: { auth: { ready: true, api_key_stored: false, oauth_stored: true, default: 'oauth', accounts: [{ id: 'a1' }, { id: 'a2' }, { id: 'a3' }] } } }),
+      rules: [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: wholeWorld() } })],
+    },
     // Several Bots with many agents at once: 30, 12 and 200 (the Bots page has the same sample).
     manyAgents: { ...base, ...signedInPlans, ...allProviders(), rules: [...lifecycleFixtures.atlas, plansWithLimits, ...agentCatalogue, ...tabRules({ chats: { world: manyAgentsWorld() } })] },
     // Models & keys with other providers connected, and an endpoint of the person's own that has no key yet.
@@ -741,6 +784,17 @@ export default defineFixtures({
       ...base,
       providers: ok({ providers: providersBase.map((p) => (p.id === 'anthropic' ? prov('anthropic', 'Anthropic', 'ready', 'external_key') : p)) }),
     },
+    // Grok: its sign-in offered, signed in (the default model is one of its), and signed in with an account that has ended.
+    grok: withGrok(null),
+    grokIn: withGrok('ok'),
+    grokEnded: withGrok('ended'),
+    grokEndedMany: withGrok('ended', 9),
+    // OpenCode and OpenCode Go under one saved key, as tiles and in the table.
+    goKey: withGoKey(),
+    goKeyMany: withGoKey(9),
+    // CoralBricks and its subscription, each with a key of its own; and an agent that does not list the subscription yet.
+    coral: withCoral(),
+    coralOlder: withCoral(true),
     endpointKey: { ...base, ...withEndpoint('rev-fixture-1') },
     // The revision read never answers while the shot is taken (an hour).
     endpointReading: { ...base, ...withEndpoint('rev-fixture-1', 3_600_000) },

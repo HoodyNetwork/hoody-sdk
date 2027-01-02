@@ -10,7 +10,7 @@ export function failedAsk(snap: ConvSnapshot): string | null {
     const b = blocks[i];
     if (!b) continue;
     if (b.k === 'user') return failed && !b.actions?.length && b.text.trim() ? timerAgain(b.text, b.sender) : null;
-    if (b.k === 'line' && (b.limit || b.signIn || b.credit || b.link)) return null;
+    if (b.k === 'line' && (b.limit || b.signIn || b.credit || b.link || b.ways)) return null;
     // A saved answer that failed says so only by its tone; a workflow run's failure is its own.
     if (b.k === 'line' && (b.end?.state === 'failed' || (b.tone === 'bad' && !b.end && !b.run))) failed = true;
     if (b.k === 'reply' && !failed) return null;

@@ -65,6 +65,17 @@ export const onceEntries: RawCronEntry[] = [
   onceEntry('o5', 'review-the-pull-request', -2 * MIN, { k: 'waiting' }),
   onceEntry('o6', 'renew-the-domain', -9 * HOUR, null),
 ];
+/** Daily timers of the agent whose line names two hours: one the agent told of, and one nobody told of. */
+const dailyTimer = (id: string, name: string, dueIn: number, told: boolean): RawCronEntry => {
+  const due = Math.floor((NOW + dueIn) / MIN) * MIN;
+  const d = new Date(due), h = d.getUTCHours();
+  return {
+    user: 'user', id, name: `hoody-timer-${name}`, command: `sh /home/user/.hoody/timers/${name}-0a1b2c3d4e5f/timer.sh run`, schedule: `${d.getUTCMinutes()} ${[(h + 23) % 24, h].sort((a, b) => a - b).join(',')} * * *`,
+    enabled: true, run_reports: true, last_run: run(`p${id}`, 5 * MIN, 0, 300), next_runs: [iso(due - HOUR), iso(due), iso(due + 23 * HOUR), iso(due + 24 * HOUR)],
+    timer: told ? { next: due, over: false, last: due - 24 * HOUR, daily: { at: iso(due).slice(11, 16), zone: 'UTC', days: [0, 1, 2, 3, 4, 5, 6] } } : null,
+  };
+};
+export const dailyTimers: RawCronEntry[] = [dailyTimer('p1', 'release-check', 20 * HOUR, true), dailyTimer('p2', 'morning-summary', 15 * HOUR, false)];
 // More commands than one page (50) holds, for the pager and reload tests.
 const manyEntries: RawCronEntry[] = Array.from({ length: 60 }, (_, i) => ({ user: 'user', id: `m${String(i + 1).padStart(2, '0')}`, name: `Nightly backup ${i + 2}`, command: `restic backup /srv/data-${i + 2}`, schedule: '0 2 * * *', schedule_human: 'At 02:00', enabled: true, run_reports: true, next_runs: [0, 1, 2, 3, 4].map((d) => iso(daily(2, 0) + d * 24 * HOUR)) }));
 const hand = [{ user: 'user', line: 12, schedule: '*/7 * * * *', schedule_human: 'Every 7 minutes', command: '/opt/legacy/poll.sh' }];
@@ -152,7 +163,7 @@ const elsewhere = [
     }), computer: granite.id } },
 ];
 const report = (seq: number, minutes: number, title: string, firstLine: string, failed: boolean) => ({ seq, at: NOW - minutes * MIN, title, firstLine, failed });
-const NO_OTHERS = { data: { list: [], colours: worldColours } };
+const NO_OTHERS = { data: { list: [], colours: worldColours, reports: { atLeast: false, rows: [] } } };
 const OTHERS = { data: { list: elsewhere, colours: worldColours, reports: { atLeast: false, rows: [
   { key: botKeyOf(fixtureWorld.current.id, fixtureWorld.realms[0]!.id, 'release-notes'), name: 'release-notes', report: report(4, 95, 'Release notes', 'Three changes went out yesterday. The draft is ready to read.', false) },
 ] } } };
@@ -171,6 +182,8 @@ export default defineFixtures({
   states: {
     many: { computer: { data: computer }, schedules: { data: base() }, ...same, others: OTHERS },
     small: { computer: { data: computer }, schedules: { data: small }, ...same },
+    // This computer answered in full, another one only in part.
+    'elsewhere-partial': { computer: { data: computer }, schedules: { data: small }, ...same, others: { data: { ...OTHERS.data, list: elsewhere.map((c, i) => (i ? c : { ...c, raw: { ...c.raw, exec: { ...c.raw.exec, complete: false } } })) } } },
     // A current agent says in which realm a loop's chat is, so the loop leads to that chat.
     'loop-chat': { computer: { data: computer }, schedules: { data: base({ loop: { ...complete(loops.map((l) => ({ ...l, realm: fixtureWorld.realms[0]!.id }))), caps } }) }, ...same },
     attention: {
@@ -179,6 +192,7 @@ export default defineFixtures({
       ...same,
     },
     'once-timers': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete(onceEntries), hand: [], caps }, exec: complete([]), curl: complete([]), loop: { ...complete([]), caps } }) }, ...same },
+    'daily-timers': { computer: { data: computer }, schedules: { data: base({ cron: { ...complete(dailyTimers), hand: [], caps }, exec: complete([]), curl: complete([]), loop: { ...complete([]), caps } }) }, ...same },
     empty: { computer: { data: computer }, schedules: { data: base({ cron: { ...complete([]), hand: [], caps }, exec: complete([]), curl: complete([]), loop: { ...complete([]), caps } }) }, ...same },
     loading: { computer: { data: computer }, schedules: { pending: true }, ...same },
     error: { computer: { data: computer }, schedules: { error: 'server' }, ...same },

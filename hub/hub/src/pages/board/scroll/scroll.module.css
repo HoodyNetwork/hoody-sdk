@@ -11,8 +11,9 @@
   overflow: hidden;
 }
 
+/* --board-view-room: an empty Board's start has the bar itself and keeps the room there (parts/board.module.css). */
 .gutter {
-  scrollbar-gutter: stable;
+  scrollbar-gutter: var(--board-view-room, stable);
 }
 
 .scroll {

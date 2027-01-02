@@ -467,6 +467,8 @@
   "dis.confirm.signin": "로그아웃",
   "dis.confirm.endpoint": "엔드포인트 삭제",
   "dis.stops": "이 계정을 사용하는 모든 항목의 작동이 중지돼요.",
+  "dis.accounts": "이 컴퓨터에 로그인된 {{provider}} 계정이 모두 로그아웃돼요({{n}}).",
+  "dis.accountsAll": "이 컴퓨터에 로그인된 {{provider}} 계정이 모두 로그아웃돼요.",
   "dis.helper": "내 AI 도우미가 이 계정을 사용해요.",
   "dis.bots_other": "Bot {{count}}개가 이 계정을 사용해요.",
   "dis.botsUnknown": "Bot 목록을 읽지 못해 이 계정을 사용하는 항목을 알 수 없어요.",

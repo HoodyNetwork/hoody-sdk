@@ -575,7 +575,7 @@
   "sshd.turnOff": "Rimuovi chiave e disattiva SSH",
   "sshd.turnOffBody": "L'accesso SSH a {{name}} smette di funzionare entro circa un minuto e le connessioni ora aperte si chiudono. I modi che non richiedono una chiave, in “Accesso”, continuano a funzionare.",
   "sshd.remove": "Rimuovi chiave…",
-  "sshd.removeBody": "Non potrai connetterti a {{name}} via SSH finché non aggiungerai una chiave.",
+  "sshd.removeBody": "Non potrai connetterti a {{name}} via SSH finché non aggiungerai una chiave. La vecchia chiave smette di funzionare dopo circa un minuto, a volte di più.",
   "sshd.removeGo": "Rimuovi chiave",
   "sshd.removeHelp": "L’accesso SSH si interrompe finché non aggiungi un’altra chiave.",
   "sshd.removeTitle": "Rimuovere la chiave SSH?",

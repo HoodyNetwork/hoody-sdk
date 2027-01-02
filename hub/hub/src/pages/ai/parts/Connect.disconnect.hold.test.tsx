@@ -3,7 +3,7 @@
 // nothing; Check again only reads back what was removed; Stop tracking (after its warning, once no request of it is out) is
 // the only other way out. A removal that landed takes the account off the page's list, and with it the dialog: the page
 // (which draws this dialog all the time) then reads the hold back itself.
-import { cleanup, render, screen, waitFor, within } from '@app/testing';
+import { act, cleanup, render, screen, waitFor, within } from '@app/testing';
 import userEvent from '@testing-library/user-event';
 import { heldAttempts } from '@core';
 import { resetAttempts } from '@core/attempts';
@@ -161,6 +161,47 @@ describe('disconnect: an unknown outcome is held by core', () => {
   });
 });
 
+// Signing out of a provider takes every account of it on the computer: the question says how many, and only when there is
+// more than one. Where the count can't be read, it says so without a number.
+describe('sign out: how many accounts go', () => {
+  const GPT: Account = { id: 'openai', prefix: 'openai', label: 'ChatGPT', ready: true, pay: 'plan', custom: false, via: 'signin', status: 'ready' };
+  const ALL = /accounts signed in on this computer are signed out/;
+  const open = (a: Account, auth: () => Promise<unknown>) => {
+    const read = vi.fn(auth);
+    api.auth = read as unknown as Api['auth'];
+    render(draw(a, [a]));
+    return read;
+  };
+  const withAccounts = (k: number) => async () => ({ ok: true, body: { auth: { oauth_stored: true, accounts: Array.from({ length: k }, (_, i) => ({ id: `a${i}` })) } } });
+
+  it('three accounts: said, with the number', async () => {
+    open(GPT, withAccounts(3));
+    const d = await dialog();
+    await waitFor(() => expect(d).toHaveTextContent('All ChatGPT accounts signed in on this computer are signed out (3).'));
+  });
+
+  it.each([['an answer without them', async () => ({ ok: true, body: { auth: { oauth_stored: true } } })], ['a failed read', async () => ({ ok: false, err: { kind: 'server' } })]])('%s: said without a number', async (_name, auth) => {
+    open(GPT, auth);
+    const d = await dialog();
+    await waitFor(() => expect(d).toHaveTextContent('Every ChatGPT account signed in on this computer is signed out.'));
+    expect(d.textContent).not.toMatch(ALL);
+  });
+
+  it('one account: no such line once the answer is there', async () => {
+    const read = open(GPT, withAccounts(1));
+    const d = await dialog();
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    await act(async () => { await read.mock.results[0]!.value; });
+    expect(d.textContent).not.toMatch(/signed in on this computer/);
+  });
+
+  it('removing a key signs nobody out, and nothing is read for it', async () => {
+    const read = open({ ...GPT, pay: 'own_key', via: 'stored_key' }, withAccounts(3));
+    expect((await dialog()).textContent).not.toMatch(ALL);
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
 describe('disconnect: a hold whose account the list no longer shows', () => {
   it('the removal landed: the next list read no longer shows the account, and the page reads the hold back and lets it go', async () => {
     const view = render(draw(KEYACC));
@@ -182,12 +223,13 @@ describe('disconnect: a hold whose account the list no longer shows', () => {
     await within(await dialog()).findByRole('button', { name: strings['dis.stop'] });
     const signLock = disconnectLock(AT, SIGNACC.id, 'signin')!;
     expect(heldAttempts(signLock)).toHaveLength(1);
-    expect(reads).toBe(1);
+    // One for the number of accounts when the question opened, one after the lost answer.
+    expect(reads).toBe(2);
     // The sign-out landed: the row now shows the key the provider also holds, whose dialog reads the credential lock.
     signedIn = false;
     view.rerender(draw(null, [KEYACC]));
     await waitFor(() => expect(heldAttempts(signLock)).toHaveLength(0));
-    expect(reads).toBe(2);
+    expect(reads).toBe(3);
     expect(deletes).toBe(1);
   });
 

@@ -165,6 +165,7 @@
   "pick.open": "Klasörlere göz at",
   "snap.partialOld": "Gösterilen listede, daha önce okunamayan anlık görüntüler zaten eksikti.",
   "err.SNAPSHOT_REPLACED": "Bu ad artık başka bir anlık görüntüye ait (seçtiğiniz anlık görüntünün yerine başkası kondu), bu yüzden hiçbir şey yapılmadı. Listeden yeniden seçin.",
+  "err.SNAPSHOT_RESTORED_NOT_STARTED": "Anlık görüntü geri yüklendi, ancak bilgisayar kapalı. Bilgisayarı başlatın ve yeniden geri yüklemeyin.",
   "err.COMPUTER_CHANGED_DURING_REQUEST": "Bu bilgisayar, istek hazırlanırken başka bir sunucuya taşındı, bu yüzden hiçbir şey yapılmadı. Tekrar deneyin.",
   "held.restoreOvertaken": "Bilgisayarın kayıtlı son geri yüklemesi başka bir geri yükleme. Daha sonraki bir geri yükleme bunun kaydının yerini aldıysa bu geri yükleme burada doğrulanamaz: bilgisayara bakın, sonra bunun takibini bırakın.",
   "glance.kept.room_one": "{{count}} tane daha için yer var",

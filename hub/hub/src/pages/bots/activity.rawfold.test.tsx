@@ -61,6 +61,23 @@ describe('the raw line of a runtime row', () => {
     expect(container.querySelector('.runtimeText')).toHaveTextContent(strings['log.cause.rate_limit']);
   });
 
+  it('a model that can\'t be used is said as that only on the Bot\'s own model: not on Claude Code or Antigravity, nor for a provider that could not be set up', () => {
+    const said = (errorCode: string, more = {}) => render(<ol><LogItem row={{ ...row, errorCode, sessionId: 's1', text: '[error] It stopped.', raw: null } as never} {...more} /></ol>).container.querySelector('.runtimeText');
+    expect(said('model_unavailable', { claudeSession: 's0' })).toHaveTextContent(strings['log.cause.model']);
+    expect(said('model_unavailable', { claudeSession: 's1' })).toHaveTextContent(strings['log.stopped']);
+    expect(said('model_unavailable', { claudeSession: 's1', agyLead: true })).toHaveTextContent(strings['log.stopped']);
+    expect(said('session_unconfigured')).toHaveTextContent(strings['log.stopped']);
+  });
+
+  it('it says where to choose another one and to look first at what was done; the agent\'s reason stays under Advanced', async () => {
+    const why = 'Hoody no longer offers opencode/big-pickle.';
+    const { container } = render(<ol><LogItem row={{ ...row, errorCode: 'model_unavailable', text: `[error] The turn stopped on an error (${why})`, raw: null } as never} /></ol>);
+    expect(container.querySelector('.runtimeText')).toHaveTextContent(strings['log.cause.model']);
+    expect(container.querySelector('.runtimeText')?.textContent).not.toMatch(/before it could answer/);
+    await userEvent.click(screen.getByRole('button', { name: strings['ui.advanced'] }));
+    await waitFor(() => expect(container.querySelector('.runtimeRaw bdi')).toHaveTextContent(why));
+  });
+
   // A row's help is often its last words: cut at 300 characters it loses them, so they stand whole under Advanced.
   const HELP = 'Turn the setting on, then send the message again.';
   const long = `[note] ${'The agent could not start the session on this computer. '.repeat(9)}${HELP}`;

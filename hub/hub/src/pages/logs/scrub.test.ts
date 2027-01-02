@@ -10,6 +10,7 @@
  *     vectors, and it only ever adds redaction.
  *   - Scrub whole, then cut.
  */
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it as test } from 'vitest';
 import { siblingPath } from '@core/test/monorepo';
@@ -852,13 +853,13 @@ describe('a credential inside a word is redacted in everything the Logs show', (
     expect(S.strip(`x_${AKIA_Z}`)).toBe(R);
   });
 
-  test('the hostile golden inputs grow linearly through the display strip', () => {
-    const g = existsSync(GOLDEN) ? JSON.parse(readFileSync(GOLDEN, 'utf8')) : { hostile: [] };
-    for (const h of g.hostile || []) {
-      if (h.repeat < 8000) continue;
+  // One test each: together they come near the time limit on a busy computer.
+  for (const h of existsSync(GOLDEN) ? JSON.parse(readFileSync(GOLDEN, 'utf8')).hostile : []) {
+    if (h.repeat < 8000) continue;
+    test('the hostile golden input grows linearly through the display strip: ' + h.name, () => {
       expect(linear(h.name, growth((n) => h.prefix + h.unit.repeat(n) + h.suffix, (s) => S.strip(s), h.repeat))).toEqual(linear(h.name, 1));
-    }
-  });
+    });
+  }
 });
 
 // ── the JWT rule in linear time ────────────────────────────────────────────────
@@ -988,7 +989,117 @@ describe('the JWT rule is one linear scanner with the RegExp\'s matches', () => 
   });
 });
 
-// A sweep of every rule as the module runs it, the 52 of the
+// A new rule may only hide more: a rule that takes a key away, or keeps a line as an explanation, in front of a rule
+// that needs it shows again what the former rules hid, and no single example tells. hides-before.json of the agent holds
+// the former rules, never to be changed, and the grammar of the texts; the agent's TestStrip_ShowsNothingTheFormerRulesHid
+// makes the same texts.
+describe.skipIf(AGENT === null)('shows nothing that the former rules hid', () => {
+  interface Before { seed: number; languages: string[]; grammar: Record<string, string[]>; rules: [string, string][] }
+  const read = (): Before => JSON.parse(readFileSync(GOLDEN.replace(/[^/]+$/, 'hides-before.json'), 'utf8')) as Before;
+  /** n texts: {u} is a word no other value has, {ent} a random run; one in four has Windows line ends, one in eight is cut off. */
+  function texts(d: Before, n: number): string[] {
+    const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    let x = d.seed, words = 0;
+    const random = (k: number) => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return Math.floor((x / 4294967296) * k); };
+    const word = () => {
+      let w = '', k = 308915776 + 7919 * words++;
+      for (let i = 0; i < 6; i++) { w = String.fromCharCode(97 + (k % 26)) + w; k = Math.floor(k / 26); }
+      return w;
+    };
+    const run = () => Array.from({ length: 24 + random(24) }, () => LETTERS[random(62)]).join('');
+    const build = (part: string): string => {
+      if (part === 'u') return word();
+      if (part === 'ent') return run();
+      const all = d.grammar[part]!;
+      return all[random(all.length)]!.replace(/\{([a-z]+)\}/g, (_all, name: string) => build(name));
+    };
+    return Array.from({ length: n }, () => {
+      const s = build('text'), how = random(8);
+      return how < 2 ? s.replaceAll('\n', '\r\n') : how === 2 ? s.slice(0, random(s.length)) : s;
+    });
+  }
+  const tokens = (s: string) => s.replaceAll(R, ' ').match(/[\p{L}\p{N}\p{M}]+|[^\s\p{L}\p{N}\p{M}]/gu) ?? [];
+  /** Without the marks that close the bold or the code of a key: behind its colon, and the same run stands (or stood,
+   *  before a rule hid it) in front on that line. */
+  const dropClosingMarks = (s: string): string => s.replace(/([:=][\t\f\r ]*)([*`]+)/g, (all, head: string, marks: string, at: number) => {
+    if (head.length > 1 && /^[^\s]/.test(s.slice(at + all.length))) return all; // between a blank and a letter it closes nothing
+    const line = s.slice(s.lastIndexOf('\n', at) + 1, at), front: string[] = line.replace(/^.*[:=,;|]/s, '').replace(/\([^()]*\)/g, ' ').match(/\*+|`+/g) ?? [], runs: string[] = marks.match(/\*+|`+/g) ?? [];
+    while (runs.length && (line.includes(R) || front.includes(runs[0]!))) runs.shift();
+    return head + runs.join('');
+  });
+  /** The words and signs `now` has more often than `then`. Two things may show: a code fence, with a language name of the
+   *  list, and marks that stand alone: those that close a key's bold or code, and a > or | of the quote or table its line begins with. */
+  function shownAgain(fence: RegExp, then: string, now: string): string[] {
+    const left = new Map<string, number>();
+    for (const t of tokens(then)) left.set(t, (left.get(t) ?? 0) + 1);
+    return tokens(dropClosingMarks(now.replace(/(?<=^[\t ]*(?:>[\t ]*)*)>(?=[\t ]+[^\s])|(?<=^[\t ]*(?:>[\t ]*)*(?:\|[^\n]*)?)(?<![^\s])\|(?=[\t ]+[^\s])/gm, ' ').replace(fence, ' ').replace(/(?<!`)`{3,8}(?!`)/g, ' '))).filter((t) => {
+      left.set(t, (left.get(t) ?? 0) - 1);
+      return left.get(t)! < 0;
+    });
+  }
+  const fenceOf = (d: Before) => new RegExp('(?:`{3,8}|\\[REDACTED\\])[\\t ]*(?:' + d.languages.join('|') + ')(?=[\\t ]*\\r?(?:\\n|$))', 'gi');
+
+  test('the comparison sees a word and a sign', () => {
+    expect(shownAgain(fenceOf(read()), 'a: [REDACTED]\n[REDACTED]', '**a:** $ b=*\n```hunter2')).toEqual(['*', '*', '$', 'b', '=', '*', 'hunter2']);
+  });
+  test('6,000 texts from the grammar', () => {
+    const d = read(), fence = fenceOf(d), rules = d.rules.map(([src, repl]) => [S.re2(src), repl.replace(/\$\{(\d+)\}/g, '$$$1')] as const);
+    const PEM = S.re2('(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\\z)');
+    const before = (s: string) => S.entropy(rules.reduce((t, [re, repl]) => t.replace(re, repl), S.privateTags(s).replace(PEM, R)));
+    const wrong: unknown[] = [];
+    let hides = 0, more = 0;
+    for (const s of texts(d, 6000)) {
+      const then = before(s), now = S.go.strip(s), again = then === now ? [] : shownAgain(fence, then, now);
+      if (then !== s) hides++;
+      if (now !== then) more++;
+      if (again.length) wrong.push({ again, s, then, now });
+    }
+    expect(wrong.slice(0, 3)).toEqual([]);
+    expect(hides).toBeGreaterThan(3000); // else the texts prove little
+    expect(more).toBeGreaterThan(2000);
+  }, 60000);
+});
+
+describe('a later rule takes no key from the value below', () => {
+  for (const s of ['1. `api_key`:\ncredential = \n- hoody hunter2', '> - password: >-\n  one\n  Use this passwd:\nhunter2', 'login password :|2\n\n  $ one']) {
+    test(JSON.stringify(s), () => { expect(S.go.strip(s)).not.toMatch(/hunter2|\|2/); });
+  }
+  for (const [s, want] of [
+    ['x password=*rose', 'x password=' + R],
+    ['My password= > next', 'My password= ' + R + ' next'],
+    ['x Password= > ```sh\nabc', 'x Password= ' + R + ' ```sh\nabc'],
+    ['My password= | next', 'My password= ' + R + ' next'],
+    ['> My password: > next', '> My password: ' + R + ' next'],
+    ['Required (*optional) password= *rose', 'Required (*optional) password= ' + R],
+    ['Required (*optional) password:* rose', 'Required (*optional) password:' + R + ' rose'],
+    ['Required (*optional) (local password:* rose)', 'Required (*optional) (local password:' + R + ' rose)'],
+    ['Use *my* own *password: *rose', 'Use *my* own *password: ' + R],
+    ['- - ' + '\u212a'.repeat(64) + 'password: |2\n  plum7', '- - ' + '\u212a'.repeat(64) + 'password: ' + R + '\n  plum7'],
+    ['x password: `rose` x', 'x password: ' + R + ' x'],
+    ['* list password=*rose', '* list password=' + R],
+    ['*note* password=*rose', '*note* password=' + R],
+    ['x **password:** rose', 'x **password:** ' + R],
+    ['x **`password:`** rose', 'x **`password:`** ' + R],
+    ['*note: password=*rose', '*note: password=' + R],
+    ['Old password:**maple new password:**rose', 'Old password:' + R + ' new password:' + R],
+    ['**password:\n**rose', '**password:\n' + R],
+    ['name: ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef_TOKEN\nvalue: |2\n  rose', 'name: ' + R + '\nvalue: ' + R],
+    ['*' + '😀'.repeat(60) + ' password=*rose', '*' + '😀'.repeat(60) + ' password=' + R],
+    ['**Token:**\nname: X_TOKEN\nvalue: |2\n  ++rose', '**Token:**\n' + R + '\nvalue: ' + R],
+    ['Use the token:\n```plum7\ncurl a b\n```', 'Use the token:\n```' + R + '\ncurl a b\n```'],
+  ] as const) test('what is held is no part of the value: ' + JSON.stringify(s), () => { expect(S.go.strip(s)).toBe(want); });
+  test('an emoji is a value like any other, also as the word behind a fence', () => {
+    expect(S.go.strip('x api_key : 😀 K')).toBe('x api_key : ' + R + ' K');
+    expect(S.go.strip('**Token:**\n```😀\ncurl a b\n```')).not.toContain('😀');
+  });
+  test('a text with a placeholder of its own is masked without them, and keeps it', () => {
+    expect(S.go.strip('[ZQBBBBBB] and a b')).toBe('[ZQBBBBBB] and a b');
+    expect(S.go.strip('[ZQBBBBBB]\n**password:** hunter2')).toBe('[ZQBBBBBB]\n**password:' + R);
+    expect(S.go.strip('[ZQBBBBBB]\npassword: ```hunter2\nx\n```')).toBe('[ZQBBBBBB]\npassword: ' + R + '\nx\n```');
+  });
+});
+
+// A sweep of every rule as the module runs it, the 61 of the
 // Go-parity port and the 24 embedded forms, on 30 credential prefixes (as written and upper case) times 5 fillers,
 // repeated 8000 times. Every one must stay under 100 ms (best of 3 once a first try passes 30 ms); the quadratic
 // RegExp took over a second here. A rule the module runs as a scanner (the JWT rule) is timed as that scanner.
@@ -1014,10 +1125,14 @@ describe('guard: no rule is superlinear on repeated credential prefixes', () => 
     }
     return out;
   }
-  test('the sweep covers 52 port rules and 24 embedded forms', () => {
-    expect([S.sources.length, S.whole.length]).toEqual([52, 24]);
+  // kit/agent/code.families.test.ts reads each rule up to its first joined piece; here it is the finished pattern.
+  test('the 61 port rules are pinned whole: a change inside one is a decision', () => {
+    expect(createHash('sha256').update(S.sources.join('\n')).digest('hex')).toBe('bc17d9ba5393fa26ba47d9a5f3885e9a16a68898e0d3dbef08df629678cb495a');
   });
-  test('the 52 rules of the Go-parity port', () => {
+  test('the sweep covers 61 port rules and 24 embedded forms', () => {
+    expect([S.sources.length, S.whole.length]).toEqual([61, 24]);
+  });
+  test('the 61 rules of the Go-parity port', () => {
     const bad: string[] = [];
     for (const src of S.sources) {
       const re = S.re2(src);

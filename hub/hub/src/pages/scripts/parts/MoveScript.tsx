@@ -1,7 +1,7 @@
 // Rename or move one script: its place in its folder in one field, and the address it answers from then on before anything is
 // sent. The file moves with its secret values, documents and saved tests (logic.ts MOVES_WHOLE); nothing is overwritten.
 import { Dialog, RowNote, Stack, TextField, showToast, useStrings } from '@kit';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMove } from '../data';
 import { aliasesFor, inFolder, movePlan, placeOf } from '../logic';
 import strings from '../strings.en.json';
@@ -19,16 +19,20 @@ export function leftBehind(data: unknown): string[] {
 export interface MoveScriptProps {
   item: ScriptItem;
   comp: CompScripts;
-  /** Code typed and not saved: it belongs to the file at its old place, so it is saved or discarded first. */
+  /** Something is typed and not saved, or a question to the agent is out: it belongs to the old place and is ended first. */
   unsaved: boolean;
   onClose: () => void;
   /** The move to `to` (its path from the scripts root) is sent now; null: it was refused, nothing moved. */
   onSend?: (to: string | null) => void;
-  /** The script is at `to` now. */
+  /** The move's own answer: the script is at `to`. */
   onMoved: (to: string) => void;
+  /** Found later, by Check again after a lost answer: something may have been typed since, so nobody is taken there. */
+  onFound: (to: string) => void;
+  /** The list has the script at its new place, and the page says so. */
+  moved?: boolean;
 }
 
-export function MoveScript({ item, comp, unsaved, onClose, onSend, onMoved }: MoveScriptProps) {
+export function MoveScript({ item, comp, unsaved, moved, onClose, onSend, onMoved, onFound }: MoveScriptProps) {
   const t = useStrings(strings);
   const move = useMove();
   const moveH = forScript(move, ofPath(item.path, comp.id));
@@ -37,7 +41,8 @@ export function MoveScript({ item, comp, unsaved, onClose, onSend, onMoved }: Mo
   const [typed, setTyped] = useState(old);
   const [taken, setTaken] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
-  const plan = movePlan(item.path, typed, comp.rows);
+  // Sent: the script found at the new place is this one, never another that took the address.
+  const plan = movePlan(item.path, typed, change.locked ? [] : comp.rows);
   const ready = 'to' in plan;
   const problem = ready ? (taken === plan.to ? t('flow.where.taken', { route: plan.route }) : undefined)
     : plan.problem === 'chars' ? t('new.addressBad')
@@ -67,13 +72,19 @@ export function MoveScript({ item, comp, unsaved, onClose, onSend, onMoved }: Mo
       if (status === 409) { setTaken(to); change.settle(); }
     }
   };
+  // The answer is lost and the page names the new place by itself: the window ends, and the held request is asked about once
+  // more, or it would lock a later script at the old place.
+  const over = !!moved && change.out?.kind === 'pending';
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page names the new place
+  useEffect(() => { if (over) { void moveH.readBack().catch(() => false); onClose(); } }, [over]);
   /** Check again reads the list: the script stands at its new place, or nothing is said. */
   const check = async () => {
     const to = moveH.held().map((h) => (h.identity as { to?: unknown }).to).find((x): x is string => typeof x === 'string');
-    let moved = false;
+    let ended = false;
     setChecking(true);
-    try { await readBackOf(() => { moved = true; change.settle(); }, moveH); } finally { setChecking(false); }
-    if (moved && to) onMoved(to);
+    try { await readBackOf(() => { ended = true; change.settle(); }, moveH); } finally { setChecking(false); }
+    // No place known: the held request was freed elsewhere. The page's own list says where the script is.
+    if (ended) { if (to) onFound(to); else onClose(); }
   };
 
   return (

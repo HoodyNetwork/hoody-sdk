@@ -53,6 +53,10 @@ export function str(s: unknown): s is string {
 /** Hoody AI's shown name (strings.en.json name.hoody): the Hub's own words, whatever name the agent sends for it. */
 export const HOODY_NAME = words['name.hoody'];
 
+/** xAI on the agent, and the name its models are known by: the agent calls the maker by another one. A brand, never translated. */
+export const XAI = 'xai';
+export const GROK_NAME = 'Grok';
+
 /** The words Hoody names its own models with (hoody-free, hoody-decide, ...): a closed list, so no other word is ever shown. */
 const OWN_WORDS = ['free', 'decide', 'tts', 'stt', 'fast', 'plus', 'pro', 'max', 'mini', 'lite', 'auto', 'voice', 'vision', 'code', 'search'];
 /** A Hoody AI model id in Hoody's own form: "hoody-" and one of Hoody's own model words (hoody-ai/hoody-free). */
@@ -164,7 +168,7 @@ export function catalogue(raw: CatalogueInput): Catalogue {
       id: p.id,
       prefix: pre,
       ...(typeof p.model_count === 'number' && Number.isSafeInteger(p.model_count) && p.model_count >= 0 ? { count: p.model_count } : {}),
-      label: p.id === HOODY || pre === HOODY ? HOODY_NAME : str(p.display_name) ? p.display_name : p.id,
+      label: p.id === HOODY || pre === HOODY ? HOODY_NAME : p.id === XAI && p.custom !== true ? GROK_NAME : str(p.display_name) ? p.display_name : p.id,
       custom: p.custom === true,
       status: null,
     };
@@ -191,7 +195,7 @@ export function catalogue(raw: CatalogueInput): Catalogue {
 
 /**
  * One provider's state. pay: included | own_key | plan | unknown ('ai_credit' needs the agent to say so
- * and is never produced here). completion: the provider accepts an output cap (false on the ChatGPT
+ * and is never produced here). On the Grok sign-in it is unknown: xAI decides whether a plan or its credit pays. completion: the provider accepts an output cap (false on the ChatGPT
  * sign-in wire).
  */
 export function providerState(cat: Catalogue, p: CatProvider | undefined): ProviderState {
@@ -201,7 +205,7 @@ export function providerState(cat: Catalogue, p: CatProvider | undefined): Provi
     const via = s.via;
     return {
       state: s.state === 'ready' || s.state === 'needs_key' ? s.state : UNKNOWN,
-      pay: via === 'included' ? 'included' : via === 'stored_key' || via === 'external_key' ? 'own_key' : via === 'signin' ? 'plan' : UNKNOWN,
+      pay: via === 'included' ? 'included' : via === 'stored_key' || via === 'external_key' ? 'own_key' : via === 'signin' && p.id !== XAI ? 'plan' : UNKNOWN,
       completion: s.output_cap !== false,
     };
   }
@@ -210,8 +214,30 @@ export function providerState(cat: Catalogue, p: CatProvider | undefined): Provi
   const a = obj(probe) && obj(probe.auth) ? probe.auth : null;
   if (!a || a.ready !== true) return { state: UNKNOWN, pay: UNKNOWN, completion: true };
   const plan = a.default === 'oauth' && a.oauth_stored === true;
-  const pay: Pay = a.no_auth_ready === true ? 'included' : plan ? 'plan' : a.api_key_stored === true ? 'own_key' : UNKNOWN;
+  const pay: Pay = a.no_auth_ready === true ? 'included' : plan ? (p.id === XAI ? UNKNOWN : 'plan') : a.api_key_stored === true ? 'own_key' : UNKNOWN;
   return { state: 'ready', pay, completion: !(plan && p.id === 'openai') };
+}
+
+/** OpenCode and OpenCode Go under one saved key, as the computer's agent reports it (`shares_with`). Many other providers share a key too; the
+ *  sentence about a subscription and credit was checked for these two only (OpenCode's own pages), hence their names. */
+const GO_PAIR = ['opencode', 'opencode-go'];
+export function sharesGoKey(p: CatProvider | undefined): boolean {
+  const other = p && !p.custom && GO_PAIR.includes(p.id) ? GO_PAIR.find((id) => id !== p.id) : undefined;
+  const shared: unknown = p?.status?.shares_with;
+  return other !== undefined && Array.isArray(shared) && shared.includes(other);
+}
+
+/** The sentence a provider's key field needs: OpenCode's shared key (`go`), or which of CoralBricks' two entries a key belongs to. Its subscription
+ *  has a key of its own (`coralPlan`); every other key is paid by use (`coralUse`). An agent that lists no subscription entry gets neither. */
+export type KeyNote = 'go' | 'coralPlan' | 'coralUse';
+const CORAL_PLAN = 'coralbricks-subscription';
+export function keyNote(cat: Catalogue | null | undefined, id: string): KeyNote | undefined {
+  const p = cat?.byId[id];
+  if (!p || p.custom) return undefined;
+  if (sharesGoKey(p)) return 'go';
+  if (id === CORAL_PLAN) return 'coralPlan';
+  const sub = cat?.byId[CORAL_PLAN];
+  return id === 'coralbricks' && sub && !sub.custom ? 'coralUse' : undefined;
 }
 
 const isFusion = (spec: string): boolean => prefixOf(spec) === 'fusion';

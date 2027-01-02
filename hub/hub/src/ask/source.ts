@@ -9,7 +9,7 @@ import { deliveries, endedBy, replyBody } from '@kit/agent/messageText';
 import { chatTitle } from '@kit/ask';
 import { can, gateBlockOf, type CapFacts } from '@kit/agent/capability';
 import type { ConversationProvider, ConvListAnswer, ConvListRow } from '@kit/agent/conversations';
-import type { ConvActivity, ConvBlock, ConvComputer, ConvMeta, ConvRef, ConvSnapshot, ConversationSource, EditView, FileView, GateEntry, PendingRef, RowAction, Watch, WatchRank } from '@kit/agent/source';
+import type { ConvActivity, ConvBlock, ConvComputer, ConvMeta, ConvRef, ConvSnapshot, ConversationSource, EditView, FileView, GateEntry, LineWay, PendingRef, RowAction, Watch, WatchRank } from '@kit/agent/source';
 // The pure hrefs, not ../pages/files/links: that re-exports Files components that load '@kit' (app/kitGraph.test.ts).
 import { chatLink, links as aiLinks, type ChatRef } from '../pages/ai/links';
 import { links as billingLinks } from '../pages/billing/links';
@@ -22,6 +22,7 @@ import { editRows } from './edits';
 import { loadPhase } from './loadPhase';
 import type { AskEngine, CardView, Snapshot } from './engine';
 import { failureKey } from './logic';
+import { refusalWays, refusalWords } from './refusal';
 import { forgetConversation, openRef, sessionsFor } from './registry';
 import { actionsOf, queuedWords, requestOf, retryFor, retryOutcome, retryWaits } from './rowActions';
 import { flowLine, runLine, runningWords, runsElsewhere } from './runLine';
@@ -57,8 +58,8 @@ function userBlock(key: string, m: C.UserMsg, id?: { req?: PendingRef; actions: 
   ];
   // A refused message says why when the engine knows (a strings key), as the dock does.
   // A queued row says what taking it back came to (queuedWords); a message taken back says so, never "Not sent" as a failure.
-  // A sent row with no text waits for it ("Reached the agent"), unless the agent's record shows it was pictures only.
-  const n = (m.state === 'refused' || (m.state === 'notSent' && (m.reason === 'ask.questionChanged' || m.reason === 'ask.attImgLater' || m.reason === 'ask.otherChat'))) && m.reason ? { key: m.reason as Key, bad: true as const }
+  // A sent row with no text waits for it ("Reached the agent") while its turn goes on, unless the agent's record shows it was pictures only.
+  const n = m.over === 'away' ? NOTE.refused : (m.state === 'refused' || (m.state === 'notSent' && (m.reason === 'ask.questionChanged' || m.reason === 'ask.attImgLater' || m.reason === 'ask.otherChat'))) && m.reason ? { key: m.reason as Key, bad: true as const }
     : m.state === 'queued' ? { key: queuedWords(m, gate) as Key }
       : m.state === 'notSent' && m.reason === 'ask.withdrawn' ? { key: 'ask.withdrawn' as Key }
         // A message no client tagged, right after a requested review sent its findings: it may be those findings.
@@ -66,25 +67,36 @@ function userBlock(key: string, m: C.UserMsg, id?: { req?: PendingRef; actions: 
           : NOTE[m.state];
   // Any other message that was not sent: "Not sent", and why, as the dock's column says it.
   const why = n === NOTE.notSent && m.reason && m.reason !== 'ask.failed' && m.reason in strings ? ` · ${t(m.reason as Key)}` : '';
-  const note = n ? { text: t(n.key) + why,...(n.bad ? { bad: true } : {}) } : m.state === 'sent' && !m.text && !m.pics?.length ? { text: t('ask.reachedAgent') } : undefined;
+  const note = n ? { text: t(n.key) + why,...(n.bad ? { bad: true } : {}) } : m.state === 'sent' && !m.text && !m.pics?.length ? { text: t(m.over ? 'ask.textNotKept' : 'ask.reachedAgent') } : undefined;
   return {
     k: 'user', key, text: clean(m.text, 8000).text, at: m.at, ...(files.length ? { files } : {}), ...(note ? { note } : {}),
     ...(id?.req ? { req: id.req } : {}), ...(id?.actions.length ? { actions: id.actions } : {}), ...(m.state === 'queued' ? { queued: true as const } : {}),
-    ...(m.via === 'command' ? { followUp: true as const } : {}), ...(m.state === 'sending' ? { sending: true as const } : {}),
+    ...(m.via === 'command' ? { followUp: true as const } : {}), ...(m.state === 'sending' ? { sending: true as const } : {}), ...(m.over === 'away' ? { turnedAway: true as const } : {}),
   };
 }
 
-function failureWords(code: string, retryAt: string | null = null): string {
+/** `said`: the agent's own words, where they say more than the code (logic.ts ownWords). A sentence that names an address for programs is
+ *  left out: the line's buttons are the way a person takes. */
+function failureWords(code: string, retryAt: string | null = null, said = ''): string {
+  const refused = refusalWords(code);
+  if (refused) return refused;
+  const own = clean(said, 400).text.split(/(?<=\.)\s+(?=[A-Z])/).filter((x) => !x.includes('/api/')).join(' ').trim();
+  if (own) return own;
   const key = failureKey(code);
   // A rate limit names the time the agent said to try again, as the dock's column does.
   if (key === 'ask.rateLimited' && retryAt && clock(retryAt)) return t('ask.rateLimitedAt', { time: clock(retryAt) });
   return t((key === 'ask.failed' ? 'ask.o.failed' : key) as Key);
 }
 
-/** Where the next step is taken after a failure no Retry helps (no usable model, a conversation too long for its model): the
- *  models page, as the dock's Open AI models. */
-function failureLink(code: string): { link?: { label: string; href: string } } {
+/** Where the next step is taken after a failure no Retry helps. This chat's model cannot be used: its own model switch, and the models
+ *  page where a key or a sign-in would help as well. Else (a conversation too long for its model, or a chat with no address) the models
+ *  page alone. A refusal by xAI has its own ways. */
+function failureLink(code: string, switchHref?: string, on?: LineWay['on']): Pick<Extract<ConvBlock, { k: 'line' }>, 'link' | 'ways'> {
+  const ways = refusalWays(code, switchHref, on);
+  if (ways.length) return { ways };
   const key = failureKey(code);
+  if (key === 'ask.noModel' && switchHref) return { ways: [{ label: t('ask.switchModel'), href: switchHref, model: true },
+    ...(code === 'model_unavailable' ? [] : [{ label: t('ask.openModels'), href: aiLinks.list, ...(on ? { on } : {}) }])] };
   return key === 'ask.noModel' || key === 'ask.tooLong' ? { link: { label: t('ask.openModels'), href: aiLinks.list } } : {};
 }
 
@@ -122,7 +134,7 @@ function diagnosticLine(key: string, code: string, turn?: number): ConvBlock {
 }
 
 /** The engine's column as kit blocks. */
-export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; gates?: readonly CardView[]; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean } = {}): ConvBlock[] {
+export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?: number; gate?: boolean; gates?: readonly CardView[]; switchHref?: string; retryChecking?: string; visitRunning?: boolean; realm?: string; away?: boolean; on?: LineWay['on'] } = {}): ConvBlock[] {
   const out: ConvBlock[] = [];
   // The prompt a failed turn's Retry belongs to: the newest block's failure, as the dock's column judges it (rowActions.ts), unless the
   // failure says to wait (a rate limit).
@@ -177,15 +189,15 @@ export function blocksOf(bs: readonly C.Block[], ctx: { createKey?: string; now?
         if (b.state === 'failed') {
           const credit = failureKey(b.code) === 'ask.creditNeeded';
           const hoody = b.creditProvider === 'hoody';
-          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt), tone: credit ? 'info' : 'bad', end, ...(b.turn !== undefined ? { turn: b.turn } : {}), ...limitOf(b.code), ...signInOf(b.code),
+          out.push({ k: 'line', key: b.key, text: credit && !hoody ? t('ask.providerCreditNeeded') : failureWords(b.code, b.retryAt, b.said), tone: credit ? 'info' : 'bad', end, ...(b.turn !== undefined ? { turn: b.turn } : {}), ...limitOf(b.code), ...signInOf(b.code),
             ...(credit ? { credit: { switchHref: ctx.switchHref || aiLinks.list,
-              ...(hoody ? { upgradeHref: billingLinks.plans } : { modelsHref: aiLinks.list }) } } : failureLink(b.code)) });
+              ...(hoody ? { upgradeHref: billingLinks.plans } : { modelsHref: aiLinks.list }) } } : failureLink(b.code, ctx.switchHref, ctx.on)) });
         }
         else out.push({ k: 'line', key: b.key, text: t(b.state === 'cancelled' ? 'ask.o.cancelled' : b.unstarted ? 'ask.o.unstarted' : 'ask.o.interrupted'), tone: 'muted', end, ...(b.turn !== undefined ? { turn: b.turn } : {}) });
         break;
       }
       case 'error': out.push(b.diagnostic ? diagnosticLine(b.key, b.code, b.turn)
-        : { k: 'line', key: b.key, text: failureWords(b.code, b.retryAt), tone: 'bad', ...(b.turn !== undefined ? { turn: b.turn } : {}), ...limitOf(b.code), ...failureLink(b.code) }); break;
+        : { k: 'line', key: b.key, text: failureWords(b.code, b.retryAt, b.said), tone: 'bad', ...(b.turn !== undefined ? { turn: b.turn } : {}), ...limitOf(b.code), ...failureLink(b.code, ctx.switchHref, ctx.on) }); break;
       // Not known how the turn ended: the line offers Check again (recheck), which reads the conversation again and sends nothing.
       case 'unsure': out.push({ k: 'line', key: b.key, text: t('ask.o.unsure'), tone: 'info', recheck: true }); break;
       // A Stop whose answer was lost: the same Check again, which reads the turn's receipt (engine checkOutcome). Marked `stop`: the
@@ -373,6 +385,12 @@ function endedTurnOf(c: C.Conv): { endedTurnId?: string } {
   return {};
 }
 
+/** The newest turn of the saved record the conversation shows, where the agent named it. */
+function savedTurnOf(c: C.Conv): { savedTurnId?: string } {
+  const id = c.saved?.ids?.at(-1);
+  return id ? { savedTurnId: id } : {};
+}
+
 /** The agent's last state read (since this engine opened) names the turn shown running, or none while none runs. */
 function turnConfirmed(s: Snapshot): boolean {
   return s.stateTurn !== undefined && (runningTurnOf(s.conv).turnId ?? null) === s.stateTurn;
@@ -429,10 +447,10 @@ function failedAtOf(t: C.TurnBlock | undefined): { failedAt?: number } {
 }
 
 /** Project a single engine snapshot into the conversation view. */
-export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string | ChatRef, away = false): ConvSnapshot {
+export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string | ChatRef, away = false, on?: LineWay['on']): ConvSnapshot {
   const handle = typeof at === 'string' ? at : at?.computer;
   const switchHref = at && typeof at !== 'string' ? chatLink(at, 'model') : undefined;
-  const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, gates: s.gates, switchHref, away, ...(at && typeof at !== 'string' ? { realm: at.realm } : {}),
+  const blocks = blocksOf(C.blocks(s.conv, now), { createKey: s.createKey, now, gate: !!s.gate, gates: s.gates, switchHref, away, ...(on ? { on } : {}), ...(at && typeof at !== 'string' ? { realm: at.realm } : {}),
     retryChecking: s.retryChecking, visitRunning: s.status !== null || s.gates.length > 0 });
   for (const b of blocks) if (b.k === 'line' && b.signIn && b.operation) Object.assign(b, failedAtOf(s.conv.turns.find((x) => x.s.turnId === b.operation)));
   if (s.conv.memory && !s.savedCuts) for (const block of blocks) if (block.k === 'reply' || block.k === 'line') delete block.turn;
@@ -461,6 +479,7 @@ export function convSnapshot(s: Snapshot, host: Host, now: number, at?: string |
     ...runningTurnOf(s.conv),
     ...(turnConfirmed(s) ? { turnConfirmed: true as const } : {}),
     ...endedTurnOf(s.conv),
+    ...savedTurnOf(s.conv),
     meta: { computer: host.computer, realm: host.realm, ...(host.folder ? { folder: host.folder } : {}), status: metaStatus(s) },
     ...computerOf(s),
     ...editsOf(s, host, handle),
@@ -491,7 +510,7 @@ export function engineSource(handle: { current(): AskEngine; release(): void; ag
     const away = runsElsewhere(eng.slot?.computer);
     if (cache && !stale && cache.eng === eng && cache.snap === s && cache.away === away) return cache.view;
     const h = host();
-    let view = convSnapshot(s, h, Date.now(), { ...ref, id: eng.slot.computer }, away);
+    let view = convSnapshot(s, h, Date.now(), { ...ref, id: eng.slot.computer }, away, { id: eng.slot.computer, project_id: eng.slot.project, ...(eng.slot.server ? { server_name: eng.slot.server } : {}) });
     // A reachability failure is not an answer. A fresh empty record is. What is said on this visit is one too, unless the copy stands in.
     if (s.conv.observed || s.conv.saved || s.conv.rewritePending || s.phase === 'ended' ||
         (!s.conv.memory && s.phase === 'ready') || (!standsIn && (s.conv.turns.length || s.conv.loose.length || s.gates.length))) {

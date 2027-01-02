@@ -14,7 +14,7 @@
 //     panel's stylesheet entries: class names and cell styles, no code, no text; every *.module.css is packed.)
 // The terminal loader and the ship build set the flag themselves; their source is checked here.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -50,8 +50,9 @@ const TERM_SHARED: readonly string[] = ['src/kit/theme/v3/tilesRead.ts', 'src/ki
 /** What draws and feeds a dashboard: a web build holds it (the hidden Dashboards page), its start never. One export of a
  *  value of it from core/index.live.ts would bring it there. */
 const DASHBOARDS_OWN = /^src\/(kit\/tiles\/|core\/(dashboardSources|dashboardActions|ownData|ownChoices)\.ts$|pages\/dashboards\/(host|view|Choose|HomeTiles)\.tsx$)/;
-/** The pieces of the start that have no source map: the bundler's own, and the engine's boot. */
-const UNMAPPED_START = /^(rolldown-runtime|engineBoot)\b/;
+/** The pieces of the start that have no source map: the bundler's own, and two that only pass on other pieces: the engine's boot and
+ *  the wait for the other pages' texts (app/lang-later.ts). */
+const UNMAPPED_START = /^(rolldown-runtime|engineBoot|lang-later)\b/;
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const HUB = path.resolve(HERE, '../../../..');
@@ -127,10 +128,17 @@ function expectNoDesignerModules(sources: readonly string[]): void {
   expect(sources.filter((s) => DESIGNER_ONLY.test(s) && !BUILT_UNLOADED.includes(s))).toEqual([]);
 }
 
-/** The one-file Hub's vite stage alone (vite.single.config.mts), with source maps: its module graph. */
+/** The one-file Hub's vite stage alone (vite.single.config.mts), with source maps: its module graph. As scripts/build-single.ts
+ *  does, the served Hub's plan is made first: the stage refuses to build without the order of its styles. */
 function buildSingleStageWithMaps(stage: string): { status: number | null; log: string } {
   rmSync(stage, { recursive: true, force: true });
-  const env = childEnv({ NODE_ENV: 'production', HUB_SINGLE_STAGE: stage, HUB_CACHE_DIR: path.join(path.dirname(stage), 'maps-cache') });
+  const beside = path.dirname(stage);
+  mkdirSync(beside, { recursive: true });
+  const order = path.join(beside, 'maps-styles.json');
+  const own = { NODE_ENV: 'production', HUB_CACHE_DIR: path.join(beside, 'maps-cache') };
+  const plan = run(process.execPath, ['--max-old-space-size=8192', VITE, 'build', '--config', path.join(HUB, 'vite.config.mts'), '--outDir', path.join(beside, 'maps-plan'), '--logLevel', 'warn'], path.join(HUB, '..'), childEnv({ ...own, HUB_STYLE_ORDER: order }));
+  if (plan.status !== 0) return plan;
+  const env = childEnv({ ...own, HUB_SINGLE_STAGE: stage, HUB_STYLE_ORDER_FROM: order });
   return run(process.execPath, ['--max-old-space-size=8192', VITE, 'build', '--config', path.join(HUB, 'vite.single.config.mts'), '--logLevel', 'warn', '--sourcemap'], path.join(HUB, '..'), env);
 }
 

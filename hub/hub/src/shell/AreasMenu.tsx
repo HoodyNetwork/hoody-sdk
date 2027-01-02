@@ -54,6 +54,7 @@ import { pageSign } from './nav';
 import { labelText, type DrawnGroup } from './navDoc';
 import { usePageLink } from './pageLinks';
 import { useShellPrefs } from './prefs';
+import { useClosedWithPanel, useRailPeek } from './railPeek';
 import { openShortcutsSheet } from './shortcutsOpen';
 import type { SidebarProps } from './Sidebar';
 import { PersonMenu } from './account/PersonMenu';
@@ -355,11 +356,8 @@ export function AreasMenu({ pages, groups, probes, owner, serverHref, isPage, pr
   const aimed = (pressed && (aim.current?.href === pressed ? aim.current.area : areaOfAddress(pages, pressed))) || open1;
   const here = open1;
   // Folded, the menu of an area comes over the page while the pointer rests on its sign.
-  const [peek, setPeek] = useState<AreaId | null>(null);
-  const later = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const soon = (id: AreaId | null, ms: number) => { clearTimeout(later.current); later.current = setTimeout(() => setPeek(id), ms); };
-  const unpeek = () => { clearTimeout(later.current); setPeek(null); };
-  useEffect(() => () => clearTimeout(later.current), []);
+  const nav = useRef<HTMLElement>(null);
+  const { peek, reach, show } = useRailPeek(nav, rail, path);
   const picked = usePickedArea();
   // The Board's area has no list of its own. Until its page is there the last one stays; a phone's menu opens at AI & Bots then.
   const alone = standsAlone(open1);
@@ -373,7 +371,7 @@ export function AreasMenu({ pages, groups, probes, owner, serverHref, isPage, pr
     : path === page.path || path.startsWith(`${page.path}/`) || (page.id === 'home' && (path === '' || path === '/')));
   const area = AREAS.find((x) => x.id === shown) as Area;
   const panel = !rail || peek !== null;
-  const nav = useRef<HTMLElement>(null);
+  useClosedWithPanel(nav, panel ? shown : null);
   const edges = useEdges();
   const [toolsAt, setToolsAt] = useState<HTMLElement | null>(null);
   const [rowAt, setRow] = useState<HTMLElement | null>(null);
@@ -394,7 +392,6 @@ export function AreasMenu({ pages, groups, probes, owner, serverHref, isPage, pr
     document.addEventListener('keydown', keys);
     return () => document.removeEventListener('keydown', keys);
   }, []);
-  useEffect(() => { clearTimeout(later.current); setPeek(null); }, [path, rail]);
   // On a phone an entry of a row's three dots that leads to a page puts the menu away, as the row itself does. Only right after
   // such a press: a page that changes its own address closes nothing.
   const chose = useRef(0);
@@ -415,34 +412,16 @@ export function AreasMenu({ pages, groups, probes, owner, serverHref, isPage, pr
     chose.current = 0;
     onNavigate();
   }, [where]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the address changes
-  // Folded, the panel lies over the page: a press outside, Escape or the pointer leaving puts it away.
+  // Folded, the panel lies over the page (railPeek.ts says when it goes).
   const over = rail && panel;
-  useEffect(() => {
-    if (!over) return;
-    const outside = (e: PointerEvent) => {
-      if (e.target instanceof Element && !nav.current?.contains(e.target) && !e.target.closest('[role="menu"], [role="dialog"], [data-hub-overlay], [data-hover-card]')) setPeek(null);
-    };
-    const escape = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="menu"], [aria-modal="true"]')) return;
-      const back = nav.current?.querySelector<HTMLElement>('[data-column="strip"] [data-shown]');
-      setPeek(null);
-      back?.focus();
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('keydown', escape);
-    };
-  }, [over]);
 
-  const follow = () => { pressedIn(shown); unpeek(); onNavigate(); };
+  const follow = () => { pressedIn(shown); show(null); onNavigate(); };
   const goTo = (area: AreaId): AreasMenuProps['press'] => (href, event) => {
     // Another tab or window: nothing changes here.
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     aim.current = { href, area };
     pressedIn(area);
-    unpeek();
+    show(null);
     press(href, event);
   };
   const go = goTo(shown);
@@ -564,7 +543,7 @@ export function AreasMenu({ pages, groups, probes, owner, serverHref, isPage, pr
     const href = hrefOf(x.id);
     const at = href?.split(/[?#]/)[0];
     return href && <AreaLink key={x.id} area={x} page={pages.find((p) => p.path === at)} href={href} mark={areaMarks[x.id]} tip={!drawer && !rail} here={aimed === x.id && !(rail && boardOpen)} shown={panel && shown === x.id}
-      onPress={goTo(x.id)} onPick={drawer ? () => pickArea(x.id) : undefined} onPeek={rail ? () => soon(peeks(x.id) ? x.id : null, peek ? 80 : 250) : undefined} />;
+      onPress={goTo(x.id)} onPick={drawer ? () => pickArea(x.id) : undefined} onPeek={rail ? () => reach(peeks(x.id) ? x.id : null) : undefined} />;
   };
   const tile = (p: PinFace, href: string) => <Link className={s.pinTile} href={href} onPress={(event) => go(href, event)} data-row="">
     <PointSign ownColors={p.ownColors}>{p.face}</PointSign><span className={s.pinName}>{p.name}</span></Link>;
@@ -575,9 +554,8 @@ export function AreasMenu({ pages, groups, probes, owner, serverHref, isPage, pr
 
   return (
     <nav ref={nav} className={cx(s.menu, rail && s.rail, over && s.over, drawer && s.sheet, className)} data-hub-sidebar="" data-areas="" data-over={over ? '' : undefined}
-      data-cols={drawer ? 1 : undefined} aria-label={t('nav.label')} onKeyDown={(event) => onKeys(event.currentTarget, event, rail ? (id) => { if (peeks(id)) setPeek(id); } : undefined)}
-      onContextMenu={(event) => { /* a link keeps the browser's own menu */ if (event.target instanceof Element && !event.target.closest('a') && openMore(event.target)) event.preventDefault(); }}
-      onPointerEnter={() => { if (peek) clearTimeout(later.current); }} onPointerLeave={rail ? () => soon(null, 300) : undefined}>
+      data-cols={drawer ? 1 : undefined} aria-label={t('nav.label')} onKeyDown={(event) => onKeys(event.currentTarget, event, rail ? (id) => { if (peeks(id)) show(id); } : undefined)}
+      onContextMenu={(event) => { /* a link keeps the browser's own menu */ if (event.target instanceof Element && !event.target.closest('a') && openMore(event.target)) event.preventDefault(); }}>
       {probes}{ownProbes}
       {plansHref && <PaysReader />}
       {footed && panel && ai && TODOS_COUNTED && <NavCountProbe page={TODOS_COUNTED} onTotal={setTodosWait} />}

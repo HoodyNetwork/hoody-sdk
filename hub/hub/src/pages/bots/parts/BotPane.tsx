@@ -147,6 +147,7 @@ import { HeldDangerConfirm, useBotLogs, useComputerGoes } from './Bits';
 import { useFoldedList } from './foldList';
 import { FACTS_IN_CELL } from './RowFacts';
 import { waitingOf } from '../chatFlow';
+import { withFeedAsks } from '../chatStatus';
 import { Decision, focusGate, GateCard, KeptAnswer } from './GateCard';
 import { notesInDock } from './paneLayout';
 import { detailsPanel, detailsToggle, focusLost, foldedInto, hiddenByPage, holdsFocus, keyboardHeld, onDocumentFocus, openerNow, overlayOpen, tabNow, takesKeyboard } from './paneFocus';
@@ -248,6 +249,8 @@ interface Props {
   agentHint?: ReactNode;
   /** The Bot opened by itself: called at the first press or key in it. */
   onTouched?: () => void;
+  /** A drawer or a question stands over the page: what is under it is not being read. */
+  covered?: boolean;
 }
 
 type Confirm = 'stop' | 'reset' | 'forget' | 'purge' | 'delete';
@@ -341,7 +344,7 @@ function NoBot({ away, onBack }: { away: Away | undefined; onBack: () => void })
  *  of it before it can show anything else, and the pane stood empty until then. */
 const SHAPES_AFTER_MS = 100;
 
-export function BotPane({ row: listed, botKey, computers, realms, models, listLoaded: listRead, instead, cardDrafts, unusedAnswers, onAloneLine, focused = false, onFocused, needing = [], onAll, agentHint, onTouched }: Props) {
+export function BotPane({ row: listed, botKey, computers, realms, models, listLoaded: listRead, instead, cardDrafts, unusedAnswers, onAloneLine, focused = false, onFocused, needing = [], onAll, agentHint, onTouched, covered = false }: Props) {
   const pagesOf = usePagesOf();
   const leftOut = useLeftOut(listed, botKey, computers);
   const resting = leftOut === 'rests';
@@ -470,7 +473,10 @@ export function BotPane({ row: listed, botKey, computers, realms, models, listLo
   const olderKey = `${botKey}|${bv?.uid ?? ''}|${bv?.sessionId ?? ''}`;
   const olderNow = older && older.key === olderKey ? older : null;
   const logPage = logQ.page ? withOlder(logQ.page, olderNow) : undefined;
-  const chanQ = useChannels(botKey);
+  const chanRead = useChannels(botKey);
+  const chanList = chanRead.chat?.channels;
+  const chanAsked = useMemo(() => withFeedAsks(chanList ?? [], bv?.closed, bv?.shut), [chanList, bv?.closed, bv?.shut]);
+  const chanQ = { ...chanRead, chat: chanRead.chat && { ...chanRead.chat, channels: chanAsked } };
   const row = usePaneRow(listed, botKey, computers, listLoaded, chanQ.chat?.channels);
 
   const ctx = {botKey, uid: bv?.uid ?? '', revision: bv?.guardrailRevision };
@@ -728,7 +734,8 @@ export function BotPane({ row: listed, botKey, computers, realms, models, listLo
     for (const el of [paneRef.current, bodyRef.current]) if (el) el.scrollTop = 0;
   }, [botKey, tab]);
   const putList = useCallback((value: string | undefined) => setList(value, { replace: true, keepScroll: true }), [setList]);
-  const tightPane = useCallback(() => { const w = paneRef.current?.clientWidth ?? 0; return w > 0 && w < 1140; }, []);
+  // What it holds has this width: its end padding (data-bar-in) is none of it.
+  const tightPane = useCallback(() => { const el = hostEnv().browserPage === true ? paneRef.current : null; const w = el ? el.clientWidth - (parseFloat(getComputedStyle(el).paddingInlineEnd) || 0) : 0; return w > 0 && w < 1140; }, []);
   useFoldedList({ on: hostEnv().browserPage === true, besides, ready: inspectable, list, setList: putList, close: closeBesides, tight: tightPane });
   // A linked inspector can arrive after the route, once the Bot finishes loading.
   // Give it the keyboard then too, without taking focus from a linked dialog.
@@ -1289,8 +1296,8 @@ export function BotPane({ row: listed, botKey, computers, realms, models, listLo
   const pageShown = usePageShown();
   const early = useEarlyHead();
   useReportSeen({
-    botKey, uid: bv?.uid ?? '', report: listed?.uid === bv?.uid ? listed?.report : undefined,
-    on: pageShown && tab === 'activity' && !taskOver && !staleView && !logQ.isError && !viewQ.isPending,
+    botKey, uid: bv?.uid ?? '', ...(listed?.uid === bv?.uid ? { report: listed?.report, wrote: listed?.wrote } : {}),
+    on: pageShown && !covered && tab === 'activity' && !taskOver && !staleView && !logQ.isError && !viewQ.isPending,
     rows: logPage?.rows, readAt: logQ.dataUpdatedAt,
   });
   // While a Bot is read, or cannot be, the slim line and its way out stay.
@@ -1756,7 +1763,7 @@ export function BotPane({ row: listed, botKey, computers, realms, models, listLo
 
   return (
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- Esc is handled before ListDetailPage would leave the Bot. Portalled dialogs own their keys.
-    <div ref={paneRef} className={web ? `${s.pane} ${look.chat} ${CHAT_GROUND}${focus ? '' : ` ${desk.desk}`}` : s.pane} data-side={beside ? '' : undefined} data-screen={(onPhone || inPanel) && phone && !focus && tab === 'activity' ? '' : undefined} data-bot-pane="" data-chat-room="" data-focus={focus ? '' : undefined} {...(hostEnv().browserPage === true ? { onKeyDownCapture: () => { byKeyboard.current = true; onTouched?.(); }, onPointerDownCapture: () => { byKeyboard.current = false; onTouched?.(); } } : {})} onKeyDown={(event) => {
+    <div ref={paneRef} className={web ? `${s.pane} ${look.chat} ${CHAT_GROUND}${focus ? '' : ` ${desk.desk}`}` : s.pane} data-bar-in={web && !focus ? 'pane' : undefined} data-side={beside ? '' : undefined} data-screen={(onPhone || inPanel) && phone && !focus && tab === 'activity' ? '' : undefined} data-bot-pane="" data-chat-room="" data-focus={focus ? '' : undefined} {...(hostEnv().browserPage === true ? { onKeyDownCapture: () => { byKeyboard.current = true; onTouched?.(); }, onPointerDownCapture: () => { byKeyboard.current = false; onTouched?.(); } } : {})} onKeyDown={(event) => {
       if (event.key !== 'Escape' || event.defaultPrevented || focus || !event.currentTarget.contains(event.target as Node) || overlayOpen()) return;
       // The Feed at the side stays until it is closed: Esc closes it only where the keyboard is in it, never from the chat box.
       const inSide = siding && (event.target as Element).closest('[data-feed-panel]') !== null;

@@ -13,7 +13,7 @@ export interface IpBadgeProps {
 /** Render a visitor IP address followed by its country flag when resolved. */
 export function IpBadge({ t, ip, geo }: IpBadgeProps) {
   const country = geo.s === 'known' ? geo.country : '';
-  const name = country ? listingRules.countryName(country) : '';
+  const name = country ? listingRules.countryHere(country) : '';
   return (
     <bdi dir="ltr" data-geo={geo.s}>
       <span className={s.ipText} title={geo.s === 'unknown' ? t('ip.unknown') : undefined}>{ip}</span>

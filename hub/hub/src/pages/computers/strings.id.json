@@ -547,7 +547,7 @@
   "sshd.turnOff": "Cabut kunci, nonaktifkan SSH",
   "sshd.turnOffBody": "SSH ke {{name}} berhenti dalam sekitar satu menit, dan koneksi yang sedang terbuka akan ditutup. Cara yang tidak memerlukan kunci, di Akses, tetap berfungsi.",
   "sshd.remove": "Cabut kunci…",
-  "sshd.removeBody": "Anda tidak akan dapat terhubung ke {{name}} lewat SSH sampai menambahkan kunci.",
+  "sshd.removeBody": "Anda tidak akan dapat terhubung ke {{name}} lewat SSH sampai menambahkan kunci. Kunci lama berhenti berfungsi setelah sekitar satu menit, terkadang lebih lama.",
   "sshd.removeGo": "Cabut kunci",
   "sshd.removeHelp": "Masuk lewat SSH terhenti sampai Anda menambahkan kunci lain.",
   "sshd.removeTitle": "Cabut kunci SSH?",

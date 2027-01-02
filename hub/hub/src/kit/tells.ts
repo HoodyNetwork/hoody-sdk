@@ -32,6 +32,12 @@ export function tells(mark: Mark, box: number | string = 1): Tell {
   };
 }
 
+/** A part that scrolls by itself inside the page: the content area leaves the room for the bar to it (shell/AppShell.module.css). A page
+ *  in a tile tells its tile, never the Board around it. A function of its own: loading this file calls nothing. */
+export function tellsPageScrolls(part: Element | null): (() => void) | undefined {
+  return tells('data-page-scrolls', '[data-page-tile], #hub-main')(part);
+}
+
 /** The box carries the mark exactly while it holds `what` (a selector, or a question about the box). Watched: parts that come and go
  *  anywhere in it, and the attributes named. For a small box, or one of a page: never for each row of a list. */
 export function holds(mark: Mark, what: string | ((box: Element) => boolean), attributes?: readonly string[]): Tell {

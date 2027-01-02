@@ -124,7 +124,12 @@
 .appsRow > :last-child { display: none; }
 
 /* ── The store ── */
-.store ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.store ul {
+  display: grid;
+
+  /* auto-fill: a search can leave one or two apps; they keep the size they had among the others. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+}
 .storeBar { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
 .storeSearch { flex: 1 1 260px; max-inline-size: none; }
 .storeKind { flex: 0 1 260px; min-inline-size: 0; }

@@ -287,8 +287,16 @@ describe('every store readable, every payment settled', () => {
   it('what was being chosen when Add funds opened is no payment: the notes of it hold nothing', async () => {
     await tab();
     sessionStorage.setItem('hub_buy_resume', JSON.stringify({ kind: 'subserver', user: UID, plan: 'starter', title: 'Starter', at: Date.now() }));
-    sessionStorage.setItem('hub_market_resume', JSON.stringify({ kind: 'stock', id: 'st1', days: '30', at: Date.now() }));
+    sessionStorage.setItem('hub_market_resume', JSON.stringify({ user: UID, kind: 'stock', id: 'st1', days: '30', at: Date.now() }));
     expect(localWipeWarning()!.payments).toBe('settled');
+  });
+  it('signing out takes both notes with it, the plan that waited and the machine', async () => {
+    await tab();
+    sessionStorage.setItem('hub_buy_resume', JSON.stringify({ kind: 'subserver', user: UID, plan: 'starter', title: 'Starter', at: Date.now() }));
+    sessionStorage.setItem('hub_market_resume', JSON.stringify({ user: UID, kind: 'stock', id: 'st1', days: '30', at: Date.now() }));
+    logout();
+    await vi.waitFor(() => expect(sessionStorage.getItem('hub_market_resume')).toBeNull(), { timeout: 4000 });
+    expect(sessionStorage.getItem('hub_buy_resume')).toBeNull();
   });
   it('a kept checkout return is a payment not proven settled', async () => {
     await tab();

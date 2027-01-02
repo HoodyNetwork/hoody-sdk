@@ -26,7 +26,9 @@ const rootSays = (): string => Array.from(document.documentElement.attributes, (
 }).filter(Boolean).join('\n');
 const barSays = (el: HTMLElement): string => {
   const parts: string[] = [];
-  const inSign = (n: Node) => (n.parentNode instanceof SVGElement ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
+  // A computer's state has the same room with its dot, with the signal's bars and with any word (bar.module.css .computer).
+  // Words only for a screen reader (`hidden`) have none.
+  const inSign = (n: Node) => (n.parentNode instanceof SVGElement || (n instanceof Element && n.hasAttribute('hidden')) || (n.parentNode instanceof Element && n.parentNode.hasAttribute('data-state-bit')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, inSign);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     if (!(n instanceof Element)) { parts.push(n.nodeValue ?? ''); continue; }

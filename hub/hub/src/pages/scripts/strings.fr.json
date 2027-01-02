@@ -17,6 +17,8 @@
   "move.unsaved": "Enregistrez ou abandonnez d’abord vos modifications.",
   "move.action": "Renommer",
   "move.left": "Toujours à l’ancien emplacement : {{files}}",
+  "move.nowAt": "Ce script se trouve maintenant à l’adresse {{route}}.",
+  "move.asked": "Votre question à l’agent est toujours en attente ici. Lisez la réponse avant d’ouvrir le script à son nouvel emplacement.",
   "title": "Scripts",
   "nav": "Scripts",
   "cmd.open": "Ouvrir les scripts",

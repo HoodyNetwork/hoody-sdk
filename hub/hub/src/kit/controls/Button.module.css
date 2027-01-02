@@ -765,7 +765,7 @@
 }
 
 .button.xs:not(.iconOnly) {
-  padding-inline: var(--gap-dot);
+  padding-inline: var(--btn-gap);
 }
 
 .button.iconOnly.more[data-hovered] {

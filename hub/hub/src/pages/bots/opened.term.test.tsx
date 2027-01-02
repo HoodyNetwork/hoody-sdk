@@ -49,3 +49,26 @@ test('Addresses: Open the skill file opens the link\'s SKILL.md whole', async ()
   await pick('Open the skill file');
   expect(opened).toEqual([`${ORIGIN.slice(0, -1)}/SKILL.md`]);
 }, 180_000);
+
+// xAI refused the person's Grok sign-in: the row in the talk has the words, and the ways on stand at the message box.
+test('a run that xAI refused: See usage opens the page of xAI whole, and Pick a model stands beside it', async () => {
+  const opened: string[] = [];
+  s = await renderPage({ page: 'bots', fx: 'chatGrokUsed', path: `/bots?sel=${encodeURIComponent(CHIEF)}`, cols: 120, rows: 40, openExternal: (u) => { opened.push(u); } });
+  await s.settle();
+  expect(all('button', 'Pick a model').length).toBe(1);
+  const [usage] = all('link', 'See usage');
+  expect(usage).toBeDefined();
+  act(usage!, 'press');
+  await s.settle();
+  expect(opened).toEqual(['https://grok.com/?_s=usage']);
+  expect(all('button', 'Try again').length).toBe(0);
+}, 180_000);
+
+test.each(['chatGrokDown', 'chatGrokOut'])('%s: the same message can go again from the message box', async (fx) => {
+  s = await renderPage({ page: 'bots', fx, path: `/bots?sel=${encodeURIComponent(CHIEF)}`, cols: 120, rows: 40 });
+  await s.settle();
+  expect(all('button', 'Try again').length).toBe(1);
+  act(all('button', 'Try again')[0]!, 'press');
+  await s.settle();
+  expect(all('button', 'Try again').length).toBe(0);
+}, 180_000);

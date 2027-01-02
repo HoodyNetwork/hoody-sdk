@@ -1,4 +1,4 @@
-/* A notice's message: its paragraphs and list lines, one under the other. */
+/* A notice's message: its paragraphs and list lines, one under the other (the length of its lines: Desk.module.css). */
 .body {
   display: flex;
   flex-direction: column;

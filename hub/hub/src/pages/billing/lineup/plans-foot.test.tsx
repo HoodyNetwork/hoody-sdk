@@ -22,10 +22,10 @@ const plans = (stars: FixtureRule, rules: FixtureRule[] = [], state?: string) =>
 const foot = async () => within((await screen.findByText(words.http, undefined, WAIT)).closest('ul')!.parentElement!);
 
 it.each([['with a server', undefined, []], ['without a server', 'eligible', setupFixtures('waiting', { full: true })]] as [string, string | undefined, FixtureRule[]][])('%s: seven facts, the stars and the kind of price', async (_name, state, rules) => {
-  await plans(counted(941), rules, state);
+  await plans(counted(1000), rules, state);
   const line = await foot();
   for (const id of ['sites', 'http', 'api', 'agents', 'root', 'folders', 'pay'] as const) expect(line.getByText(words[id])).toBeInTheDocument();
-  const link = await line.findByRole('link', { name: /941 stars/ }, WAIT);
+  const link = await line.findByRole('link', { name: /1,000 stars/ }, WAIT);
   expect(link.getAttribute('href')).toBe(SDK_REPO);
   expect(line.getByText(lineup.vat)).toBeInTheDocument();
 }, SLOW);
@@ -44,7 +44,7 @@ it('without a number the link shows the name alone', async () => {
 }, SLOW);
 
 it('a fact says what is meant and leads to the docs', async () => {
-  await plans(counted(941));
+  await plans(counted(1000));
   await userEvent.click((await foot()).getByRole('button', { name: new RegExp(words.http) }));
   expect(await screen.findByText(words['http.tip'], undefined, WAIT)).toBeInTheDocument();
   expect((await screen.findByRole('link', { name: new RegExp(words.docs) }, WAIT)).getAttribute('href')).toMatch(/^https:\/\/docs\.hoody\.com\//);

@@ -64,6 +64,8 @@ export interface RawPlan {
   /** This account's reduced price (its discount code): `price_cents_per_month` and `terms` above are the reduced ones.
    *  null: none; absent: an API that knows no codes. */
   sale?: PlanSale | null;
+  /** This session is not told whether a code makes the reduced price or the account's permanent discount does. */
+  saleUnclear?: boolean;
 }
 
 /** The plan version a subscription holds, in the user's terms. */

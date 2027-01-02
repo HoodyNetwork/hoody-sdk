@@ -4,7 +4,7 @@ import { ActionMenu, useGo, useStrings, type RowActionEntry } from '@kit';
 import { computerHandle } from '@core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useBoardAddEntry } from '../board/links';
-import { hasAddress, isPaused, stateOf, useCanChange, useCanSeeShares, useFolder, useKnownMounts, type FilesComputer, type FilesComputers } from './data';
+import { hasAddress, isPaused, stateOf, useCanChange, useCanSeeShares, useFolder, useKnownMounts, useListHold, type FilesComputer, type FilesComputers } from './data';
 import { links } from './hrefs';
 import { blockedPath, displayName, joinPath, parentOf, type Entry } from './logic';
 import { useSayMade } from './made';
@@ -56,6 +56,8 @@ function One({ c, computers, ask, here, onScreen, onClose, onMove, onFile, onGon
   const blocked = blockedPath(folder);
   // Of "/" too: "Find in this folder" there offers the folders in it, and reads them from here.
   const read = useFolder(c, folder, live && !blocked);
+  // The menu acts on what it was opened on.
+  useListHold(c.id, folder, () => ask.isOpen);
   const listed = read.isError ? undefined : read.data?.entries;
   const taken = useMemo(() => (listed ?? NOTHING).map((e) => e.name), [listed]);
   const found = top ? undefined : listed?.find((e) => e.name === leaf) ?? ask.entry;

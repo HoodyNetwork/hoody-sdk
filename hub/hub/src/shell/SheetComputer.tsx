@@ -12,6 +12,9 @@ import { useStateBits } from '@kit/pick/useStateBits';
 import pick from '@kit/pick/strings.en.json';
 import { useStrings } from '@kit/strings';
 import { shownStateOf, type ShellComputer } from './context';
+import { SignalBars } from '@kit/pick/SignalBars';
+import { useSignal } from './bar/SignalBars';
+import bar from './bar/strings.en.json';
 import s from './Switchers.module.css';
 
 /** The way beside the row is read out with the computer's name: "Start cedar". */
@@ -22,6 +25,13 @@ export function SheetWords({ computer: c }: { computer: ShellComputer }) {
   const bitsOf = useStateBits();
   const city = (c.location ?? '').split(' · ')[0];
   return <OneLine name={<bdi id={nameId(c)} data-tip={c.name}>{c.name}</bdi>} bits={[...bitsOf(c.id, shownStateOf(c)), ...(city ? [{ text: city, ...(c.flag ? { flag: c.flag } : {}) }] : [])]} />;
+}
+
+/** How far its server is from here, for the chosen computer alone (bar/signal.ts). */
+function SheetSignal({ computer }: { computer: ShellComputer }) {
+  const t = useStrings(bar);
+  const signal = useSignal(computer);
+  return signal ? <p className={cx(s.sheetPlace, s.sheetSignal)}><SignalBars lit={signal.bars} /><bdi>{t('now.signal')} {signal.figure}</bdi></p> : null;
 }
 
 export function SheetComputer({ computer: c, children }: { computer: ShellComputer; children: ReactNode }) {
@@ -52,7 +62,7 @@ export function SheetComputer({ computer: c, children }: { computer: ShellComput
         {way && !open && <Button className={cx(s.sheetItem, s.sheetWay)} id={`${nameId(c)}-way`} aria-labelledby={`${nameId(c)}-way ${nameId(c)}`} onPress={() => { pressed.current = true; way.onPress(); }}>{way.label}</Button>}
         {has && <Button ref={arrow} className={cx(s.sheetItem, s.sheetTurn)} aria-expanded={open} aria-label={t('details', { name: c.name })} onPress={() => setOpen(!open)}><Icon name="chevron-down" size="sm" /></Button>}
       </div>
-      {open && <div className={s.sheetPower}>{c.location ? <p className={s.sheetPlace}><bdi>{c.location}</bdi></p> : null}<ComputerPower id={c.id} name={c.name} shown={shown} /></div>}
+      {open && <div className={s.sheetPower}>{c.location ? <p className={s.sheetPlace}><bdi>{c.location}</bdi></p> : null}<SheetSignal computer={c} /><ComputerPower id={c.id} name={c.name} shown={shown} /></div>}
     </li>
   );
 }

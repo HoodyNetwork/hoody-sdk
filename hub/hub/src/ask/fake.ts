@@ -15,7 +15,7 @@ import * as L from './logic';
 
 type Rec = Record<string, unknown>;
 interface Env { seq: number; incarnation: string; turn_id?: string; gate?: Rec; event: { type: string; data: Rec } }
-interface Turn { id: string; state: string; code?: string; retryAt?: string; effects?: boolean; since: number; flush?: () => void }
+interface Turn { id: string; state: string; code?: string; retryAt?: string; effects?: boolean; since: number; flush?: () => void; refused?: true }
 interface Gate { id: string; generation: number; dnum: number; kind: 'confirm' | 'question'; payload: Rec; resume: (ok: boolean, answer?: string) => void; at: number; claimed?: boolean; helper?: string; turn?: string }
 interface Msg { role: 'user' | 'assistant'; blocks: Rec[] }
 
@@ -29,6 +29,9 @@ export type Beat =
   /** rich: a workflow's choices. They go out as `rich_options` with `options` null, and only a title among them is an answer. */
   | { k: 'question'; question: string; options: string[]; rich?: Rec[] }
   | { k: 'fail'; code: string; retryAt?: string; diag?: { provider: string; http_status: number } }
+  /** As a turn's only beat: the agent turns the message away before it takes it in (a model it cannot start). Its own sentence and code go
+   *  out, and nothing of the turn is saved, the message neither. After other beats: the model is gone in the middle of the turn. */
+  | { k: 'refuse'; code: string; message: string }
   /** Parallel workflow lanes: every confirm parks at once; the turn goes on when all are decided. */
   | { k: 'lanes'; gates: { tool: string; params: Rec }[] }
   /** A helper's approval (helper_id on its frames), or its question when `question` is set: it never holds the turn and can
@@ -51,7 +54,7 @@ export type Beat =
 export interface SeedSession { sid: string; turns: { text: string; script: Beat[] | ScriptName; pictures?: readonly SeedPicture[] }[] }
 /** A picture a seeded message was sent with, as the agent's transcript names it: with `id` (64 hex) one it serves, without one it cannot. */
 export interface SeedPicture { name: string; id?: string; media?: string; bytes?: number }
-type ScriptName = 'dashboard' | 'approval' | 'question' | 'followUp' | 'failed' | 'markdown' | 'lanes' | 'helper' | 'helperAsks' | 'stepFacts' | 'attach' | 'hostile' | 'access';
+type ScriptName = 'dashboard' | 'approval' | 'question' | 'followUp' | 'failed' | 'markdown' | 'lanes' | 'helper' | 'helperAsks' | 'noModel' | 'modelGone' | 'stepFacts' | 'attach' | 'hostile' | 'access';
 
 /** A person's plan on the fake computer. `says`: what GET /acp/agents says of `on`, where that is not the truth. */
 export interface FakePlan { signedIn: boolean; on: boolean; says?: boolean }
@@ -324,7 +327,6 @@ export class FakeAgent implements AgentIO {
     const t: Turn = { id: turnId, state: 'dispatched', since: this.seq + 1 };
     s.turns.unshift(t);
     s.running = turnId;
-    s.msgs.push({ role: 'user', blocks: [{ kind: 'text', text }] });
     // With no script of the test's own, a page's "who can open" ask (its context opens with the access snapshot's first
     // words) gets the short list such an ask is answered with, so the fixtures show that flow as it reads.
     const list = this.o.script && this.o.script.length ? this.o.script : [/\u2060\nAccess rules of /.test(text) ? scripts.access : scripts.dashboard];
@@ -333,7 +335,8 @@ export class FakeAgent implements AgentIO {
     const tid = tag ? turnId : undefined;
     let segText = '';
     const assistant: Msg = { role: 'assistant', blocks: [] };
-    s.msgs.push(assistant);
+    // (a message the agent turns away never stands in its record)
+    if (beats[0]?.k !== 'refuse') s.msgs.push({ role: 'user', blocks: [{ kind: 'text', text }] }, assistant);
     const flushText = () => { if (segText) { assistant.blocks.push({ kind: 'text', text: segText }); segText = ''; } };
     // A stop or a cancel ends the turn from outside: its streamed text still goes into the transcript.
     t.flush = flushText;
@@ -369,6 +372,11 @@ export class FakeAgent implements AgentIO {
       }
       if (b.k === 'text') { segText += b.text; this.emit(sid, tid, 'event.stream_chunk', { text: b.text }); return this.after(next); }
       if (b.k === 'review') { flushText(); this.reviewEvent(sid, tid, { ...b.data, turn_id: turnId }); return this.after(next); }
+      if (b.k === 'refuse') {
+        t.code = b.code; t.refused = true;
+        this.emit(sid, tid, 'event.error', { code: b.code, message: b.message, diag: { err_code: b.code, provider: 'opencode', model: 'big-pickle' } });
+        return this.endTurn(sid, t, 'failed', tid, flushText);
+      }
       if (b.k === 'fail') {
         t.code = b.code; t.retryAt = b.retryAt;
         this.emit(sid, tid, 'event.error', { code: b.code, ...(b.diag ? { diag: b.diag } : {}), ...(b.retryAt ? { retry_at: b.retryAt } : {}) });
@@ -446,7 +454,7 @@ export class FakeAgent implements AgentIO {
     s.running = null;
     s.gate = null;
     s.lanes = [];
-    if (s.msgs.length) {
+    if (s.msgs.length && !t.refused) {
       s.bounds.push(s.msgs.length - 1);
       const named = this.boundTurns.get(sid) ?? [];
       this.boundTurns.set(sid, [...named.slice(0, s.bounds.length - 1), t]);
@@ -699,7 +707,7 @@ export class FakeAgent implements AgentIO {
     try { s = this.session(sid); } catch (e) { return Promise.reject(e); }
     const t = s.turns.find((x) => x.id === turnId);
     if (!t) return this.no(404, 'not_found');
-    return this.ok({ turn_id: t.id, state: t.state, ...(t.code ? { error_code: t.code } : {}), ...(t.retryAt ? { retry_at: t.retryAt } : {}), ...(t.effects ? { effects_may_have_occurred: true } : {}) });
+    return this.ok({ turn_id: t.id, state: t.state, ...(t.code ? { error_code: t.code } : {}), ...(t.retryAt ? { retry_at: t.retryAt } : {}), ...(t.effects ? { effects_may_have_occurred: true } : {}), ...(t.refused ? { history_save: 'none' } : {}) });
   }
   /** Simulate another client cancelling gates.
    *  (The agent resolves first and then says so: a snapshot whose watermark is past the event never shows it.) */

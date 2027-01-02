@@ -63,6 +63,16 @@ function noteChat(k: string): void {
   if (!eng?.getSnapshot || cameBack.has(k) || eng.getSnapshot().phase !== 'ready') return;
   beside.set(k, eng.owesFresh?.() ? '' : eng.record?.k1 ?? '');
 }
+/** Messages the agent turned away that wait beside other words in the box, as they were sent: after a reload nothing else has them, so
+ *  they stand behind those words. */
+const waiting = new Map<string, readonly string[]>();
+/** Says which messages wait beside `k`'s draft now. */
+export function keepWaiting(k: string, sent: readonly string[]): void {
+  const was = waiting.get(k) ?? [];
+  if (was.length === sent.length && was.every((x, i) => x === sent[i])) return;
+  if (sent.length) waiting.set(k, sent); else waiting.delete(k);
+  keep(k);
+}
 /** What the person wrote in `k`: a page's untouched prefill is not theirs, the draft before it is. */
 function keep(k: string): void {
   const who = ownerOf(k);
@@ -73,7 +83,7 @@ function keep(k: string): void {
   noteChat(k);
   const chat = pages ? pages.chat : beside.get(k);
   // Where they go comes back with them: without it they would go into whatever chat stands there by then.
-  words.keepWords(who, placeOf(k), mentionsKept.leaving(k, pages ? pages.typed : now), {
+  words.keepWords(who, placeOf(k), mentionsKept.leavingWith(k, pages ? pages.typed : now, waiting.get(k) ?? [], words.WORDS_MAX), {
     fresh: chat === '' || (pages ? pages.owedBefore : fresh.has(k)), to: chat ? { id: chat, name: '' } : null,
   });
 }
@@ -209,14 +219,15 @@ export function purgeDrafts(account: string | null): void {
   for (const k of [...drafts.keys()]) if (!account || !k.startsWith(account + '|')) drafts.delete(k);
   for (const k of [...fresh]) if (!account || !k.startsWith(account + '|')) fresh.delete(k);
   for (const k of [...prefills.keys()]) if (!account || !k.startsWith(account + '|')) prefills.delete(k);
+  for (const k of [...waiting.keys()]) if (!account || !k.startsWith(account + '|')) waiting.delete(k);
   changed();
 }
 /** Tests only: what a reload of the tab leaves. */
-export function reloadForTests(): void { drafts.clear(); fresh.clear(); prefills.clear(); looked.clear(); engines.clear(); beside.clear(); typedBeside.clear(); cameBack.clear(); }
+export function reloadForTests(): void { waiting.clear(); drafts.clear(); fresh.clear(); prefills.clear(); looked.clear(); engines.clear(); beside.clear(); typedBeside.clear(); cameBack.clear(); }
 /** How many drafts are held (tests). */
 export function draftCount(): number { return drafts.size; }
 
-onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') { looked.clear(); engines.clear(); beside.clear(); typedBeside.clear(); cameBack.clear(); drafts.clear(); fresh.clear(); prefills.clear(); changed(); } });
+onBump((reason) => { if (reason !== 'switch' && reason !== 'fallback') { looked.clear(); engines.clear(); beside.clear(); typedBeside.clear(); cameBack.clear(); waiting.clear(); drafts.clear(); fresh.clear(); prefills.clear(); changed(); } });
 
 /** The outcome callback the panel gives a start taken on slot `k`. Once the start made its new conversation (sent, or
  *  maybe sent and shown), a prefilled draft kept for `k` belongs to it, as shown. Not sent: nothing new was made, so

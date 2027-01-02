@@ -59,8 +59,9 @@ export function usePanelViewport(open: boolean, heightVar: '--panel-vv-h' | '--d
         tallest = 0;
         panel.style.removeProperty('--sheet-seen');
       }
-      // A skeleton's height is a guess at contents still being read: it is not kept.
-      if (panel.hasAttribute('data-panel-keyboard') || panel.offsetHeight <= tallest || panel.querySelector('[data-skeleton]')) return;
+      // A skeleton's height is a guess at contents still being read: it is not kept. Nor is the room at the foot that a toast has for now
+      // (Toast.tsx giveRoom).
+      if (panel.style.paddingBlockEnd !== '' || panel.hasAttribute('data-panel-keyboard') || panel.offsetHeight <= tallest || panel.querySelector('[data-skeleton]')) return;
       tallest = panel.offsetHeight;
       panel.style.setProperty('--sheet-seen', `${tallest}px`);
     };

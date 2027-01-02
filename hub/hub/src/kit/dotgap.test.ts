@@ -11,7 +11,7 @@ const tokens = new Map<string, string>();
 // The first declaration is the :root one; themes later redefine colours, never spacing (checked below for the token).
 for (const m of read('tokens.css').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) if (!tokens.has(m[1]!)) tokens.set(m[1]!, m[2]!.trim());
 
-/** A length in px: tokens resolved, `calc()` with + and - evaluated. */
+/** A length in px: tokens resolved, `calc()` with + and - evaluated, and half of such a sum: `calc((a - b) / 2)`. */
 function px(value: string): number {
   let v = value.trim();
   for (let i = 0; /var\(/.test(v); i++) {
@@ -24,6 +24,8 @@ function px(value: string): number {
   }
   v = v.replace(/^calc\((.*)\)$/, '$1');
   if (v === '0') return 0;
+  const half = /^\(([^()]+)\) \/ 2$/.exec(v);
+  if (half) return px(half[1]!) / 2;
   const terms = v.match(/[+-]?\s*-?[\d.]+px/g);
   if (!terms || terms.join('').replace(/\s/g, '') !== v.replace(/\s/g, '')) throw new Error(`not a px length: ${value}`);
   return terms.reduce((sum, t) => sum + Number(t.replace(/\s|px/g, '')), 0);

@@ -8,7 +8,7 @@
 // Add does (no key cap in the label), and only on the slot N opens (the Board's first empty slot, addKey).
 // A form filled in inside the picker (SSH, a browser with options, a new page) is never dropped by a press beside it or Escape: the kit's
 // "Discard changes?" is asked first.
-import { Button, Dialog, IconButton, SignText, Tooltip, cx, noServerYet, pressClasses, useIsPhone, useServerStep, useStrings } from '@kit';
+import { Button, Dialog, IconButton, SignText, Tooltip, cx, noServerYet, pressClasses, tells, useIsPhone, useServerStep, useStrings } from '@kit';
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode, useState } from 'react';
 import type { Tile, TileRef } from '../model/boards';
 import type { BoardComputer } from '../computers';
@@ -23,6 +23,8 @@ import { ReadyLayouts, type ReadyProps } from './ReadyLayouts';
 import { useT } from './text';
 import s from './board.module.css';
 import { Picker, type PickerProps } from './Picker';
+
+const tellsWelcome = tells('data-with-welcome', `.${s.tabsPanel}`);
 
 /** The welcome's quick action: open a new terminal on the current computer, or why it cannot (the computer is not running). */
 export type QuickTerminal = { readonly open: () => void } | { readonly off: string };
@@ -140,9 +142,9 @@ export function EmptySlot(p: EmptySlotProps) {
           <IconButton icon="x" label={t(p.opening ? 'tile.close' : 'tile.closeEmptyTip')} shortcut={p.keys && p.active ? 'X' : undefined} size="sm" onPress={p.onClose} excludeFromTabOrder={!p.active} />
         </div>
       )}
-      <div className={cx(s.emptyBody, only && s.welcomeBody, p.opening && s.openingBody)}>
+      <div ref={only ? tellsWelcome : undefined} className={cx(s.emptyBody, only && s.welcomeBody, p.opening && s.openingBody)} data-bar-out={only ? 'host' : undefined}>
         {p.opening ? p.opening.body : only ? (
-          <div className={first.surface}>
+          <div className={first.surface} data-bar-in="host">
             {phone && <div className={first.phoneHead}><PageLead low title={p.name ?? t('title')} scene="board" {...(p.boards ? { more: p.boards } : {})} /></div>}
             {/* Keep the picker and its draft mounted while the computer list loads. */}
             {!pitched && ready}

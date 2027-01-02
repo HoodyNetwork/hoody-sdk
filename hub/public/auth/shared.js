@@ -1806,20 +1806,26 @@ function returnContextOwn(intent) {
 // to /auth/callback (stampSelfPkceFlow sets it). null when the tab has none or cannot read it.
 var AUTH_FLOW_KEY = 'auth_flow_nonce';
 var SELF_PKCE_KEYS = ['auth_self_pkce_verifier', 'auth_return_to'];
+// Covers the longest way back to /auth/callback: the provider's step (10 minutes) and a sign-up's human check
+// (15 minutes).
+var SELF_PKCE_TTL_MS = 30 * 60 * 1000;
 function tabFlowId() {
   try { return sessionStorage.getItem(AUTH_FLOW_KEY); } catch (e) { return null; }
 }
 // Writes a new flow id into both self-PKCE records (nothing else in them changes) and makes it this
 // tab's id. The tab keeps the id only when both records and its sessionStorage read that same id back;
 // otherwise it keeps none, so its own cleanup judges by the bytes alone and can still remove what it
-// wrote. Called when mintSelfPkce writes a pair and when ensurePkceContext reuses one.
+// wrote. Called when a pair is stored (storeSelfPair) and when one is used again (renewSelfPkce), which
+// gives both records a fresh SELF_PKCE_TTL_MS: the time runs from the last use, not from when the pair was made.
 function stampSelfPkceFlow() {
   var id = _b64url(_randBytes(16));
+  var until = Date.now() + SELF_PKCE_TTL_MS;
   var stamped = true;
   for (var i = 0; i < SELF_PKCE_KEYS.length; i++) {
     try {
       var rec = JSON.parse(localStorage.getItem(SELF_PKCE_KEYS[i]));
       rec.flow = id;
+      rec.expires_at = until;
       localStorage.setItem(SELF_PKCE_KEYS[i], JSON.stringify(rec));
       if (JSON.parse(localStorage.getItem(SELF_PKCE_KEYS[i])).flow !== id) stamped = false;
     } catch (e) { stamped = false; }
@@ -1859,19 +1865,27 @@ function _randBytes(n) {
 }
 
 async function mintSelfPkce(finalPath) {
-  // 32 bytes → 43-char base64url verifier (RFC 7636 §4.1: 43–128 chars, A–Z a–z 0–9 - . _ ~)
+  return storeSelfPair(await makeSelfPair(), finalPath);
+}
+
+// A new pair, in memory only. 32 bytes → 43-char base64url verifier (RFC 7636 §4.1: 43–128 chars, A–Z a–z 0–9 - . _ ~)
+async function makeSelfPair() {
   var verifier = _b64url(_randBytes(32));
   var enc = new TextEncoder().encode(verifier);
   var digest = await crypto.subtle.digest('SHA-256', enc);
-  var challenge = _b64url(new Uint8Array(digest));
+  return { verifier: verifier, challenge: _b64url(new Uint8Array(digest)) };
+}
+
+// Stores a pair of makeSelfPair as this tab's flow. Without a wait, so a press on a provider button can use it.
+function storeSelfPair(pair, finalPath) {
   var redirectUri = window.location.origin + '/auth/callback';
 
   // Persist the verifier in a SEPARATE slot — auth_return_to is observable to
   // any auth-UI script and we want to keep the verifier in its own bucket so
   // it is only consumed by the /exchange step.
   var verifierCtx = JSON.stringify({
-    verifier: verifier,
-    expires_at: Date.now() + 30 * 60 * 1000
+    verifier: pair.verifier,
+    expires_at: Date.now() + SELF_PKCE_TTL_MS
   });
   try { localStorage.setItem('auth_self_pkce_verifier', verifierCtx); } catch(e) {}
 
@@ -1885,16 +1899,16 @@ async function mintSelfPkce(finalPath) {
   var validated = safeFinalPath(finalPath);
   var ctx = JSON.stringify({
     redirect_uri: redirectUri,
-    code_challenge: challenge,
+    code_challenge: pair.challenge,
     self_finalize: true,
     final_path: validated || null,
-    expires_at: Date.now() + 30 * 60 * 1000
+    expires_at: Date.now() + SELF_PKCE_TTL_MS
   });
   try { localStorage.setItem('auth_return_to', ctx); } catch(e) {}
   // The new pair is this tab's flow.
   stampSelfPkceFlow();
 
-  return { redirect_uri: redirectUri, code_challenge: challenge, self_finalize: true };
+  return { redirect_uri: redirectUri, code_challenge: pair.challenge, self_finalize: true };
 }
 
 function getSelfPkceVerifier() {
@@ -1928,15 +1942,71 @@ async function ensurePkceContext(finalPath) {
     // External embedder ctx — preserve unconditionally. Do NOT compare final_path.
     if (!ctx.self_finalize) return ctx;
     // Self-finalize ctx — compare final_path; mismatch means stale.
-    var newFP = safeFinalPath(finalPath);
-    if ((ctx.final_path || null) === (newFP || null) && PKCE_VERIFIER_SHAPE.test(getSelfPkceVerifier() || '')) {
-      // A reused pair becomes this tab's flow (same challenge, same verifier).
-      stampSelfPkceFlow();
-      return ctx;
-    }
+    var kept = renewSelfPkce(finalPath);
+    if (kept) return kept;
     clearReturnContext();
   }
   return await mintSelfPkce(finalPath);
+}
+
+// The stored self-PKCE pair, when it is usable and leads to `finalPath`: it becomes this tab's flow with its time
+// starting anew (same challenge, same verifier). Otherwise null, and nothing is changed. A host app's record is never
+// renewed: it has no self_finalize.
+function renewSelfPkce(finalPath) {
+  var ctx = getReturnContext();
+  if (!ctx || !ctx.self_finalize || !ctx.code_challenge || !ctx.redirect_uri) return null;
+  if ((ctx.final_path || null) !== (safeFinalPath(finalPath) || null)) return null;
+  if (!PKCE_VERIFIER_SHAPE.test(getSelfPkceVerifier() || '')) return null;
+  stampSelfPkceFlow();
+  return ctx;
+}
+
+// Keeps the provider buttons of a direct visit usable however long the page stands open. Right before one is followed
+// (mouse, touch, keyboard, middle click, "open in new tab") the stored pair gets its full time again. When it is gone
+// (expired, used up or cleared by another tab) the spare pair, made ahead because a press cannot wait for the hash,
+// is stored instead and its challenge goes into the addresses. Only for a page whose context is its own
+// (self_finalize); a host app's buttons are left as they are.
+// There is one place for a context, and another tab may have put its own there since (a host app's, or one that leads to
+// another page). Moving over the button, its menu or a key never touches that one. Only following the button (`click`, which
+// the keyboard sends too, and `auxclick`) replaces it, as opening this page does (leaveOtherSiteBehind,
+// ensurePkceContext): the sign-in the person is starting now is the one that can finish.
+function keepOAuthPairFresh(anchors, finalPath) {
+  var spare = null;
+  function refill() {
+    spare = null;
+    makeSelfPair().then(function (p) { spare = p; }, function () {});
+  }
+  function press(ev) {
+    try {
+      var ctx = renewSelfPkce(finalPath);
+      if (!ctx) {
+        var followed = ev.type === 'click' || (ev.type === 'auxclick' && ev.button === 1);
+        if (!spare || (!followed && otherSignInStored(finalPath))) return;
+        ctx = storeSelfPair(spare, finalPath);
+        refill();
+      }
+      anchors.forEach(function (a) { setOAuthChallenge(a, ctx.code_challenge); });
+    } catch (e) {}
+  }
+  anchors.forEach(function (a) {
+    if (!a) return;
+    ['pointerdown', 'mousedown', 'contextmenu', 'click', 'auxclick'].forEach(function (ev) { a.addEventListener(ev, press); });
+  });
+  refill();
+}
+// True while storage holds a live context that is not this page's: a host app's, or one that leads elsewhere.
+function otherSignInStored(finalPath) {
+  var ctx = getReturnContext();
+  return !!ctx && (!ctx.self_finalize || (ctx.final_path || null) !== (safeFinalPath(finalPath) || null));
+}
+// Puts `challenge` into a built OAuth start; any other address stays as it is.
+function setOAuthChallenge(a, challenge) {
+  var href = a ? a.getAttribute('href') || String(a.href || '') : '';
+  if (href.indexOf('?') < 0) return;
+  var url = new URL(href, window.location.origin);
+  if (!url.searchParams.has('code_challenge') || url.searchParams.get('code_challenge') === challenge) return;
+  url.searchParams.set('code_challenge', challenge);
+  a.setAttribute('href', url.origin === window.location.origin ? url.pathname + url.search : url.toString());
 }
 
 // ── Storage registry and the sign-out purge ─────────────────
@@ -2168,6 +2238,9 @@ var AUTH_STORAGE_REGISTRY = [
   // Hub v3 soft-launch welcome band: shown once in this browser ("1" only, no account data, no expiry); purged at
   // sign-out, so the next sign-in here sees it once too.
   { area: 'local', key: 'hub.v3.softlaunch_seen', purge: true },
+  // The height of the Hub's notice row at this window width (hub/src/shell/notices.tsx): two numbers, so that the page's
+  // first look (hub-first.js) leaves its room. Gone with the account whose notices stood there.
+  { area: 'local', key: 'hub.v3.notice_room', purge: true },
   // Kept on purpose: device preferences, per-user records filtered by user id on read, and
   // pre-sign-in intents (a buy link or an invite code must survive the sign-in it starts).
   { area: 'local', key: 'hub_boot_mode', purge: false },
@@ -2884,13 +2957,11 @@ async function completeAuth(captured) {
   // caller falls through to render the form. ensurePkceContext() will then
   // reuse or refresh the self-PKCE pair.
   if (!ctx || !ctx.redirect_uri || !ctx.code_challenge || ctx.self_finalize) {
-    // No PKCE context — show authenticated state or let caller show the form
-    var intentToken = captured ? captured.intent : localStorage.getItem('auth_intent_token');
-    if (!intentToken) {
-      throw { status: 401, message: 'Not authenticated' };
-    }
-    showAuthenticatedState();
-    return;
+    // No context to hand off to, so nothing will navigate. An intent token alone is not a session: the caller is
+    // told, and shows its form or its "session expired" words, never that the person is signed in.
+    var strayIntent = captured ? captured.intent : localStorage.getItem('auth_intent_token');
+    if (!strayIntent) throw { status: 401, message: 'Not authenticated' };
+    throw { status: 401, code: 'HOST_APP_STEP_OVER', message: 'Nothing to hand this sign-in to' };
   }
 
   // Read intent token from localStorage (set by login.js, signup.js, 2fa.js, or the callback page's inline scrub).
@@ -3068,28 +3139,6 @@ function setLoading(btn, loading, busyText) {
     btn.classList.remove('auth-btn--loading');
     btn.disabled = false;
   }
-}
-
-// ── Authenticated state (no redirect_uri) ──────────────────
-function showAuthenticatedState() {
-  const card = document.querySelector('.auth-card');
-  if (!card) return;
-  card.textContent = '';
-  var wrapper = document.createElement('div');
-  wrapper.className = 'auth-success-card';
-  var icon = document.createElement('div');
-  icon.className = 'auth-icon auth-icon--success';
-  icon.textContent = '\u2713';
-  var title = document.createElement('h2');
-  title.className = 'auth-title';
-  title.textContent = t('auth.signedIn');
-  var subtitle = document.createElement('p');
-  subtitle.className = 'auth-subtitle';
-  subtitle.textContent = t('auth.alreadyAuthenticated');
-  wrapper.appendChild(icon);
-  wrapper.appendChild(title);
-  wrapper.appendChild(subtitle);
-  card.appendChild(wrapper);
 }
 
 function showLoginLink() {

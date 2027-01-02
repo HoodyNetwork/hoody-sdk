@@ -38,6 +38,8 @@ import { RealmHelp } from './RealmHelp';
 import helpStrings from './realmHelp.strings.en.json';
 import { shownRealmName } from './realmName';
 import { SheetComputer, SheetWords } from './SheetComputer';
+import { SignalBars } from '@kit/pick/SignalBars';
+import { useSignal } from './bar/SignalBars';
 import { type PageLink, usePageLink, useServedPage, useServedPageLink } from './pageLinks';
 import { OFFERED, type LookName } from './looks';
 import { useShellPrefs } from './prefs';
@@ -1172,6 +1174,8 @@ export function PhoneContext({ inMenu = false, alone = false }: { inMenu?: boole
   const barWord = useStrings(barStrings);
   const realm = data.realms.find((r) => r.id === data.realmId);
   const computer = data.computers.find((c) => c.id === data.computerId);
+  const signal = useSignal(inMenu ? undefined : computer);
+  const stateWord = useComputerStateWord();
   // Without a computer the chip names the realm, by the top bar's one rule (shownRealmName): never "All realms" for a
   // realm missing from the list. With a computer it shows the realm as its square alone.
   const realmName = shownRealmName(data, t('top.realmAll'), t('top.realmThis'));
@@ -1236,7 +1240,7 @@ export function PhoneContext({ inMenu = false, alone = false }: { inMenu?: boole
           )}
           <span id={shownId} dir="auto" className={cx(s.triggerText, s.computerName)}>{computer?.name ?? realmName}</span>
           {shownStateOf(computer) && ' '}
-          <ComputerState computer={computer} id={`${uid}-current`} />
+          <span className={s.chipState}>{signal && !going ? <><SignalBars lit={signal.bars} /><span id={`${uid}-current`} className={s.stateText}>{signal.said(stateWord('running'))}</span></> : <ComputerState computer={computer} id={`${uid}-current`} />}</span>
           {going ? <SwitchBusy /> : <Icon name="chevron-down" size="sm" className={s.caret} />}
         </AriaButton>
       )}

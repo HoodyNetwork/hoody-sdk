@@ -10,8 +10,8 @@ import guide from './parts/apps/guide.strings.en.json';
 import pages from './parts/apps/pages.strings.en.json';
 import words from './strings.en.json';
 
-const ROW = { people: guide['row.people'], chats: guide['row.chats'], reads: guide['row.reads'], token: /^Tokens?$/, join: /^Add it to a (group|channel)$/, owner: guide['do.owner'] } as const;
-type Part = keyof typeof ROW | 'settings';
+const ROW = { reads: guide['row.reads'], token: /^Tokens?$/, join: /^Add to a (group|channel|server)$/, owner: guide['do.owner'] } as const;
+type Part = keyof typeof ROW | 'settings' | 'people' | 'chats';
 
 /** A browser: one page of the window, by its name in the menu. */
 export async function openPlace(place: AppPlace): Promise<HTMLElement> {
@@ -22,15 +22,15 @@ export async function openPlace(place: AppPlace): Promise<HTMLElement> {
   return d;
 }
 
-/** Opens one part of the window from wherever it is. 'settings' in a browser: the page the window opens on. */
+/** Opens one part of the window from wherever it is. 'settings' in a browser: the first page of settings. */
 export async function openPart(part: Part): Promise<HTMLElement> {
   if (hostEnv().browserPage !== true && (part === 'people' || part === 'chats' || part === 'settings')) {
     const t = await screen.findByRole('dialog');
     await userEvent.click(await within(t).findByRole('button', { name: words[`chan.rail.${part}`] }));
     return t;
   }
-  const d = await openPlace(part === 'token' ? 'limits' : 'who');
-  if (part !== 'settings') await userEvent.click(await within(d).findByRole('button', { name: ROW[part] }));
+  const d = await openPlace(part === 'token' ? 'limits' : part === 'settings' ? 'who' : part === 'people' ? 'people' : 'chats');
+  if (part !== 'settings' && part !== 'people' && part !== 'chats') await userEvent.click(await within(d).findByRole('button', { name: ROW[part] }));
   return d;
 }
 

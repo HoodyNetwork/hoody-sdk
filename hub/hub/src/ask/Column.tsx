@@ -6,7 +6,7 @@
 // DockSession.
 import { RetryDialog } from '@kit/agent/RetryDialog';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, chatRows, cx, formatNumber, levelRefused, useNow, useShellData, useStrings } from '@kit';
+import { AttachChip, AttachList, Band, Button, CardBody, CardFrame, CardHead, DecidedLine, LinkButton, MessageCopy, Prose, ReasonButton, ReplyBox, ReplyFooter, TextButton, chatRows, cx, formatNumber, levelRefused, useNow, useShellData, useStrings } from '@kit';
 import { letWordsGo, selectsIn } from '@kit/agent/chatRows';
 import { useFootPress } from '@kit/chat/footPress';
 import { StoredPicture } from '@kit/agent/StepPictures';
@@ -24,6 +24,7 @@ import { failureKey } from './logic';
 import { hideSecrets } from './md';
 import { PlanRow, waitsForPlan } from './ModelChoice';
 import { canCheckRow, canEdit, canResend, canStopTracking, queuedWords, retryFor, retryOutcome, unknownWords } from './rowActions';
+import { refusalWays, refusalWords } from './refusal';
 import { flowLine, runLine, runsElsewhere } from './runLine';
 import strings from './strings.en.json';
 import s from './Ask.module.css';
@@ -101,7 +102,10 @@ export function UserState({ msg, eng, t, onEdit }: { msg: C.UserMsg; eng: AskEng
           </p>
         );
       }
-    case 'sent': return msg.text || msg.pics?.length ? null : <p className={s.userState}>{t('ask.reachedAgent')}</p>;
+    case 'sent': {
+      const away = msg.over === 'away';
+      return !away && (msg.text || msg.pics?.length) ? null : <p className={cx(s.userState, away && s.bad)}>{t(away ? 'ask.refused' : msg.over ? 'ask.textNotKept' : 'ask.reachedAgent')}</p>;
+    }
     case 'unknown':
       // A reload lost the text. A first message or turn takes the retyped text under its key; a follow-up never
       // does: it is read back by its command id, or, with none, the person dismisses it.
@@ -172,6 +176,17 @@ export function FailureExtras({ kind, ended, eng, t }: { kind: string; ended: bo
     </>
   );
 }
+/** The ways on after xAI refused the Grok sign-in. */
+function RefusalWays({ code }: { code: string }) {
+  // Two at most (kit/pickers/grok.ts).
+  const [first, second] = refusalWays(code);
+  return (
+    <>
+      {first ? <LinkButton href={first.href} variant="secondary" size="sm" literal>{first.label}</LinkButton> : null}
+      {second ? <LinkButton href={second.href} variant="secondary" size="sm" literal>{second.label}</LinkButton> : null}
+    </>
+  );
+}
 /** The question before a Retry. The engine keeps the name its computer had when it was made (none, while the list was still
  *  loading), so the name is the list's own, as in the head of the dock. */
 export function DockRetry({ eng, confirm, close }: { eng: AskEngine; confirm: () => Promise<boolean>; close: () => void }) {
@@ -180,7 +195,8 @@ export function DockRetry({ eng, confirm, close }: { eng: AskEngine; confirm: ()
 }
 function Failure({ code, retryAt, retry, ended, eng, t, checking }: { code: string; retryAt: string | null; retry: string | null; ended: boolean; eng: AskEngine; t: T; checking?: boolean }) {
   const key = failureKey(code);
-  const words = key === 'ask.rateLimited' && retryAt && clock(retryAt) ? t('ask.rateLimitedAt', { time: clock(retryAt) }) : t(key === 'ask.failed' ? 'ask.o.failed' : (key as 'ask.noModel'));
+  const refused = refusalWords(code);
+  const words = refused ? refused : key === 'ask.rateLimited' && retryAt && clock(retryAt) ? t('ask.rateLimitedAt', { time: clock(retryAt) }) : t(key === 'ask.failed' ? 'ask.o.failed' : (key as 'ask.noModel'));
   // `retry` names the failed message (rowActions.retryFor: the newest failed turn, never one Retry cannot help): Retry sends its own text and files, never the composer's.
   const [confirm, setConfirm] = useState<{ uid: string; engine: AskEngine; run: () => Promise<boolean> } | null>(null);
   const onRetry = retry ? () => { void eng.retryMsg(retry, run => setConfirm({ uid: retry, engine: eng, run })); } : null;
@@ -190,6 +206,7 @@ function Failure({ code, retryAt, retry, ended, eng, t, checking }: { code: stri
       size="table"
       actions={<>
         <FailureExtras kind={key} ended={ended} eng={eng} t={t} />
+        <RefusalWays code={code} />
         {/* No plain Retry after a conversation got too long: the same prompt on the same model runs out of room again. */}
         {checking && retry ? <Button variant="secondary" size="sm" isDisabled>{t('ask.retryChecking')}</Button>
           : key === 'ask.rateLimited' && retryAt ? <RetryAt at={retryAt} onRetry={onRetry} t={t} /> : onRetry ? <Button variant="secondary" size="sm" onPress={onRetry}>{t('ask.retry')}</Button> : null}

@@ -5,7 +5,7 @@ import { CHAT_GROUND, FreePlanAvailability } from '@kit';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode, type RefObject } from 'react';
 import {
   ActionMenu, Band, Button, Row, Toolbar, ComputerLetter, useComputerStateWord, CountBadge, ContextLine, CutFrame, EmptyState, ErrorState, Icon, IconButton, ItemList, Meter, Spinner, StatusPill, MenuFooter, Popover, ReasonButton, Skeleton, TextButton,
-  ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, type IconName, useAskDock, useGo, useNow, usePathname, useShellData, useStrings, type RealmColor, type Tone,
+  ChatLinkHost, usePageLink, type LinkTarget, cx, formatRelative, menuFooterClass, type ItemProps, type IconName, useAskDock, useGo, useNow, usePathname, queuedOf, setQueued, useQueuedSend, useShellData, useStrings, type RealmColor, type Tone,
 } from '@kit';
 import { askOwnWords, chatTitle, dropThisDraft, setAskFocus, type AskDraft, type AskStartOutcome } from '@kit/ask';
 import { computerHandle, computerSel, hostEnv, realmLabel, useCore, useCurrentComputer, useRealms, type Target } from '@core';
@@ -20,13 +20,13 @@ import { ForkBand } from './forkBand';
 import { useAskContinue, useAskTurnMenu } from './turnMenu';
 import { mentionsKept } from '@kit/mention/mention.kept';
 import { useMentionHost } from '../pages/mention/links';
-import { Composer, mentionFor, type ComposerProps } from './Composer';
+import { Composer, heldKey, mentionFor, type ComposerProps } from './Composer';
 import { DockPictures } from './pictures';
 import * as C from './conv';
 import * as L from './logic';
 import { newAsk } from './logic';
 import { suggestionsFor, type SKey } from './suggest';
-import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor, subscribeDrafts } from './drafts';
+import { claimDraft, draftFresh, draftGet, draftSet, draftWithTaken, dropUntouchedPrefill, dropUntouchedPrefills, keepWaiting, markDraftFresh, notePrefill, oweFreshForDraft, purgeDrafts, startTellFor, subscribeDrafts } from './drafts';
 import { PanelModel, PanelBrain, PanelModelDrawer, PanelThink } from './ModelChoice';
 import type { ConnectAt } from '@kit/agent/ChatModelDrawer';
 import { hideWelcome, useWelcomeHidden } from './welcome';
@@ -46,7 +46,7 @@ import { aboutTaken, useAboutWanted, useOpenAbout } from '@kit/askAbout';
 import { aboutOf, holdPage, holdsPage, releasePage, standsOn } from './pageContext';
 import { usePageSees } from './pageSees';
 import { setPanelView, usePanelView } from './panelView';
-import { activityLabel, focusAsk, holdAskComposer, holdAskPanel, useAskActivityWith, useAskPhasesWith, type AskRegistryReads } from './dockState';
+import { activityLabel, focusAsk, holdAskComposer, holdAskPanel, holdDockChat, useAskActivityWith, useAskPhasesWith, type AskRegistryReads } from './dockState';
 
 type T = ReturnType<typeof useStrings<typeof strings>>;
 
@@ -253,12 +253,15 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   // Read from the draft store, never this render's `draft`: several rows restored in one pass (the effect below) each add to what
   // the one before left.
   // It comes with the page it was sent with, or with none, as the line over the box; a draft that has words already keeps its own.
-  const takeBackText = (text: string) => {
+  // A draft held for later waits for the person then: words that come back never go out by themselves.
+  const later = heldKey(eng, snap?.conv.sid);
+  const takeBackText = (text: string, focus = true) => {
+    if (queuedOf(later) === 'on') setQueued(later, null);
     const words = askOwnWords(text);
     if (!draftGet(k)?.trim() && words.trim()) holdPage(k, text, sees);
     claimDraft(k);
     setDraft(draftWithTaken(k, mentionsKept.takenBack(k, text, words, draftGet(k) ?? '')));
-    input.current?.focus();
+    if (focus) input.current?.focus();
   };
   const onEdit = (uid: string) => {
     const text = eng.takeBack(uid);
@@ -267,6 +270,17 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   // A handed-off first message (the chat was opened by another tab or a Check) is never sent by the page: its text comes
   // back to the composer as a draft, and the person presses Send.
   useEffect(() => { for (const uid of eng.restorable()) onEdit(uid); });
+  // A message the agent turned away stands nowhere else: it comes back to the box while that is empty, never beside what is typed there
+  // (its row then keeps Edit, and a reload finds it behind those words), and never while the box holds a message for later, which would
+  // send it. The focus stays where the person is; nothing is sent.
+  const held = useQueuedSend(later);
+  useEffect(() => {
+    if (!draftGet(k)?.trim() && held !== 'on') for (const m of eng.turnedAway()) {
+      const text = m.fits ? eng.takeBack(m.id) : null;
+      if (text !== null) takeBackText(text, false);
+    }
+    keepWaiting(k, eng.turnedAway().map((m) => m.text));
+  });
   // Once the dock's conversation has a session it is drawn by the kit's SessionView (DockSession), over this same engine; before, by the
   // column the dock always had. A Not sent message taken back there brings its text to the composer, as above.
   // Read from the store when the text arrives (Edit on a queued message answers after a wait): never this render's `draft`.
@@ -417,6 +431,9 @@ function Conversation({ eng, target, computer, computerHref, realmName, realmCol
   const color = at === null ? realmColor : realms?.find((r) => r.id === at)?.tint || undefined;
   // The realm is still to be chosen, or could not be read: the line above the message box says so (PanelRealm), and the box takes text.
   const blocked = snap.phase === 'blocked' && !(!termHead && snap.blocked && REALM_BLOCKS.has(snap.blocked.key));
+  // The shell knows by this which chat is being read here (shell/news.ts).
+  const reads = conv && !blocked && snap.band?.k !== 'provisioning' ? `${eng.slot.computer}|${conv.realm}/${conv.sid}` : null;
+  useEffect(() => holdDockChat(reads), [reads]);
   return (
     <>
       <Header t={t} phone={phone} onClose={onClose} realmName={inRealm} realmColor={color} computer={computer} computerHref={computerHref} server={server} eng={eng} snap={snap} openInAi={openInAi} />

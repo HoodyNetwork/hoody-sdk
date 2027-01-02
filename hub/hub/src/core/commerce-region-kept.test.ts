@@ -4,7 +4,7 @@
 // Plus the top-up continuation's location.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { api } from './api';
-import { clearBuyResume, commerceRoutes, createAttempt as realCreateAttempt, forgetBuyResumeRegion, readBuyResume, resetCommerce, writeBuyResume } from './commerce';
+import { clearBuyResume, commerceRoutes, createAttempt as realCreateAttempt, forgetBuyResumeRegion, readBuyResume, resetCommerce, takeBuyResumeRegion, writeBuyResume } from './commerce';
 import { parseResume } from './commerce-pure';
 import { UA, calls, envelope, noLocks, path, posts, restoreStorage, shop, sleep, typedErr, uidOf, type Call, type Reply } from './test/commerce-env';
 
@@ -211,6 +211,16 @@ describe('the top-up continuation carries the chosen location', () => {
     const at = Date.now();
     for (const bad of [' ', 'De-fra', 7, ['de-fra'], { a: 1 }, 'x'.repeat(200)])
       expect('region' in (parseResume(JSON.stringify({ kind: 'subserver', user: 'u1', plan: FAM, title: 't', region: bad, at }), at) as Loose), JSON.stringify(bad)).toBe(false);
+  });
+  it('a location its checkout took back stays in the note, marked; dropping it drops the mark too', () => {
+    const read = () => parseResume(JSON.stringify(raw()), Date.now());
+    writeBuyResume(own, FAM, 'Starter', 'de-fra');
+    expect(read()).not.toHaveProperty('region_taken');
+    takeBuyResumeRegion();
+    expect(read()).toMatchObject({ plan: FAM, region: 'de-fra', region_taken: true });
+    forgetBuyResumeRegion();
+    expect(read()).not.toHaveProperty('region');
+    expect(read()).not.toHaveProperty('region_taken');
   });
   it('forgetting the location keeps the rest of the marker, its time included', () => {
     writeBuyResume(own, FAM, 'Starter', 'de-fra');

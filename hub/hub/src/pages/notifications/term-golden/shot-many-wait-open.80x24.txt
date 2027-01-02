@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY  Notifications  !            ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ ‹ Notifications  Esc
+ API token created
+ Security and keys 21 minutes ago Read
+ A new API token "deploy-from-ci" was created on your account. If you didn't
+ make this change, revoke it right away under Keys and tokens in the Hub.
+ Request came from 192.0.2.x.
+
+ [Not you? Revoke it]  Review keys
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

@@ -16,7 +16,7 @@ const NO_ROOM = 'No server of this size is free right now. Try again later.';
 const month = (...wallet: string[]) => ['Today: $10.00', ...wallet, 'Renews each month: $10.00'];
 const COVERED = ['In your wallet: $42.50', 'Left after this: $32.50'];
 /** Less than the smallest payment is missing: the receipt says so, and what becomes of the rest. */
-const REST = 'The smallest payment is $5.00. The rest stays in your wallet.';
+const REST = 'The smallest card payment is $5.00. The rest stays in your wallet.';
 const missing = (has: string, amount: string, rest?: string) => [`In your wallet: ${has}`, `Missing: ${amount}`, ...(rest ? [`Missing: ${rest}`] : [])];
 const foot = (reason: string, name = 'Plus', price = '$10.00') => `Cancel Get ${name} for ${price} ${reason}`;
 /** The agreement opens ticked: with the wallet covering it, nothing stands beside the button. */

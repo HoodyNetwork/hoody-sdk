@@ -1,0 +1,24 @@
+ ≡  ▐━┓ HOODY       ! AI, waiting for you  ◆ Personal ▾  ● atlas ▾  [A]  ^K · ?
+ Notifications
+ Messages about your account: computers, rentals, sign-in and keys.
+  Inbox   Server notices   Get notified
+ ━━━━━━━───────────────────────────────────────────────────────────────────────
+ ── Needs you ─────────────────────────────────────────────────────────────────
+ Deploy the staging site
+ Find out why the game server stutters
+ / Search               Filters ▾
+ 10 notices  [Show oldest first]  [↻ Refresh]  View options ▾
+ ▾ Today · 2                                                                  █
+ ▌     API token created                       35 minutes ago    [Review keys]█
+        Security   A new API token "deploy-from-ci" was created on your       █
+       account. If you didn't make this change, revoke it right away under    █
+       Keys and tokens in the Hub. Request came from 192.0.2.x.               ░
+       Payment received                        1 hour ago        [Open wallet]░
+       Your payment of $50.00 was added to your wallet. Your balance is now   ░
+       $84.50.                                                                ░
+ ▾ Earlier this week · 4                                                      ░
+       Two-factor authentication enabled       1 day ago        [Open Account]░
+        Security   Two-factor authentication is now active on your account.   ░
+ New notices appear here and are counted      [How it works] [Dismiss this tip]
+ beside Notifications in the sidebar.
+ Tab move · Enter open · Ctrl+K commands · ? keys · q quit

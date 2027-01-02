@@ -10,14 +10,23 @@ const SRC = join(import.meta.dirname, '..');
 const sheets = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sheets(join(dir, e.name)) : e.name.endsWith('.css') ? [join(dir, e.name)] : []));
 
+/** Rules that take the trim off again, each with its reason. A new one is a decision: what stands there must not be a word alone. */
+const UNTRIMMED: Readonly<Record<string, string>> = {
+  'kit/look/look.module.css .phoneMain[data-short] :global([data-btn-label])': 'the words have no size here, the short word is drawn in their place',
+  'pages/notes/parts/desk.module.css .about > button :has(> .faces)': 'faces, which are taller than a word; the button and the row above it have a fixed height of 32 px, so the padding that stays moves no row',
+  'shell/bar/bar.module.css .tool > .bellCount > *': 'a round count, whose line is as tall as the mark',
+};
+
 describe('the label trim', () => {
   it('every rule that trims also pads', () => {
     const trims: string[] = [];
     const alone: string[] = [];
+    const off: string[] = [];
     for (const file of sheets(SRC))
       postcss.parse(readFileSync(file, 'utf8')).walkDecls('text-box', (d) => {
         const rule = d.parent as postcss.Rule;
         const at = `${relative(SRC, file)} ${rule.selector}`;
+        if (d.value === 'normal') { off.push(at); return; }
         trims.push(at);
         let pads = false;
         rule.each((n) => {
@@ -27,6 +36,7 @@ describe('the label trim', () => {
       });
     expect(trims.length).toBeGreaterThan(10);
     expect(alone).toEqual([]);
+    expect(off.sort()).toEqual(Object.keys(UNTRIMMED).sort());
   });
 
   it('both are off in tokens.css and set together, only where the browser can trim', () => {

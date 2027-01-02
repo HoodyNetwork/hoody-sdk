@@ -7,6 +7,10 @@ export const allow: PageAllow = {
     // Not exported from the kit's barrel; a row goes when its part is.
     'computerNotices.ts': true, // the type that says who has answered
     'parts/Inbox.tsx': true, // who has answered, the line that says it, and the page's lead
+    'bell.tsx': true, // the lamp on a row's sign, and the cut of an id in a title; ends with the kit form of these rows
+    'parts/noticeBits.tsx': true, // the same lamp on the page's rows, and the card; ends with the kit form of these rows
+    'parts/BotReportRows.tsx': true, // a Bot's face; ends with the kit form of these rows
+    'rowDetail.ts': true, // what holds an id, and its cut, as the kit's links cut it; the kit's pure entry cannot offer it yet
   },
   // layout:begin (page-anatomy allowances, one row per file and scope. Lower or delete rows as sites are fixed.)
   'layout.explain': {

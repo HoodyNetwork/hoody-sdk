@@ -49,6 +49,8 @@ vi.mock('./data', async (orig) => {
 const wallet = (general: string) => ({ general, referral: '0.00', owed: '0.00' });
 const band = () => document.querySelector<HTMLElement>('[data-band="return-received"]');
 const figure = (amount: string): string => strings['ret.receivedBalance'].replace('{{balance}}', amount);
+/** Any balance in the band's sentence. The button beside it may name a price of its own ("Get Plus for $10.00"). */
+const FIGURE = new RegExp(figure('\0').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('\0', '\\$\\d[\\d.,]*'));
 const tick = () => act(async () => void (await new Promise((r) => setTimeout(r, 25))));
 
 /** Everything the received band said, from now on: each text it showed, in order. */
@@ -92,7 +94,7 @@ describe('the payment-received band: the balance it ends with', () => {
     // A read of its own went out after the credit, and until it answers the band names no balance.
     expect(fx.calls).toBe(2);
     expect(band()!.textContent).toContain(strings['ret.received']);
-    expect(band()!.textContent).not.toMatch(/\$\d/);
+    expect(band()!.textContent).not.toMatch(FIGURE);
     await act(async () => fx.answers[1]!.resolve(wallet('62.50')));
     await waitFor(() => expect(band()!.textContent).toContain(figure('$62.50')));
     seen.stop();
@@ -110,7 +112,7 @@ describe('the payment-received band: the balance it ends with', () => {
     await tick();
     seen.stop();
     expect(band()!.textContent).toContain(strings['ret.received']);
-    expect(seen.said.filter((text) => /\$\d/.test(text))).toEqual([]);
+    expect(seen.said.filter((text) => FIGURE.test(text))).toEqual([]);
   });
 
   it('a wallet already read when the credit is learned is read again, and only the new answer is shown', async () => {
@@ -124,7 +126,7 @@ describe('the payment-received band: the balance it ends with', () => {
     await waitFor(() => expect(band()).not.toBeNull());
     await waitFor(() => expect(fx.calls).toBe(2));
     await tick();
-    expect(band()!.textContent).not.toMatch(/\$\d/);
+    expect(band()!.textContent).not.toMatch(FIGURE);
     await act(async () => fx.answers[1]!.resolve(wallet('62.50')));
     await waitFor(() => expect(band()!.textContent).toContain(figure('$62.50')));
     seen.stop();

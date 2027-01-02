@@ -16,6 +16,9 @@ const LEFT = new Set([
   'kit/strings.en.json page.framed.open',
   'pages/billing/strings.en.json top.framedOpen',
   'pages/mail/strings.en.json widget.framedOpen',
+  // drawn only by Safari in a Hub opened from a file (kit/states/fileFrame.ts), in the place of a program's frame; a terminal
+  // draws no frame and has no ProgramDoor
+  'kit/states/ProgramDoor.strings.en.json file.open',
   // a browser refusing to open a tab: nothing in a terminal blocks one
   'pages/apps/strings.en.json tab.blocked',
   // shown inside the exported Board file, where a tile's link opens a browser tab

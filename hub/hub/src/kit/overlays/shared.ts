@@ -4,10 +4,11 @@
 // dirty-drawer navigation guard; and the keyboard reach of a body that scrolls (Drawer, Dialog). Dialog, Drawer, Sheet
 // (a Popover's phone sheet included) and the menu tray join the stack, return focus and close on a context end.
 import { useRouter } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { onBump } from '@core';
 import { useHiddenNow } from '../navhold';
 import { useMedia } from '../media';
+import { standsOpen } from './openFrom';
 import { afterFrames } from './shared.dom';
 
 export { afterFrames, pageTitle, useFocusReturn, useScrollReach } from './shared.dom';
@@ -182,8 +183,11 @@ export function useOverlayStack(kind: OverlayKind, isOpen: boolean): void {
     if (open[kind] > 1 && import.meta.env.DEV) {
       console.error(STACK_HINT[kind]);
     }
+    // A tray is a menu and says so itself (useCloseOnLeave).
+    const gone = kind === 'tray' ? undefined : standsOpen({ kind: 'window', close: () => undefined });
     return () => {
       open[kind] -= 1;
+      gone?.();
     };
   }, [kind, isOpen]);
 }
@@ -199,11 +203,14 @@ const entryOf = (state: unknown): string => {
  * onOpenChange(false), so a controlled caller's state closes too): a new history entry is committed (any navigation, Back
  * included: a menu pushes no entry of its own), its kept page hides (an Activity runs effect cleanups, not effects, and
  * useHiddenNow reads true then), or a kit Dialog or Drawer opens. A re-render, and an unload, close nothing. Needs no
- * router: without one only the page hide and the overlay stack apply.
+ * router: without one only the page hide and the overlay stack apply. It closes too when the place it was opened from goes
+ * (openFrom.ts, the left menu's panel); `box` is then its own element, so that a press in it is told from one outside.
  */
-export function useCloseOnLeave(isOpen: boolean, close: () => void): void {
+export function useCloseOnLeave(isOpen: boolean, close: () => void, box?: () => Element | null | undefined): void {
   const closeRef = useRef(close);
   closeRef.current = close;
+  const boxRef = useRef(box);
+  boxRef.current = box;
   const router = useRouter({ warn: false });
   const hiddenNow = useHiddenNow();
   useEffect(() => {
@@ -214,12 +221,30 @@ export function useCloseOnLeave(isOpen: boolean, close: () => void): void {
       if (entryOf(router.history.location.state) !== at) tell();
     });
     stackOpened.add(tell);
+    // Without a box of its own it is a window with a question (the sign-in to a computer): no place may close it.
+    const gone = boxRef.current ? standsOpen({ kind: 'menu', close: tell, box: () => boxRef.current?.() }) : undefined;
     return () => {
+      gone?.();
       offHistory?.();
       stackOpened.delete(tell);
       if (hiddenNow()) tell();
     };
   }, [isOpen, router, hiddenNow]);
+}
+
+/**
+ * True while what was open in a panel or page that goes to rest (an Activity) is not to be drawn: nobody ends the closing
+ * animation of a hidden tree, so the menu would stay in the document for good, unseen. False again when it is shown anew.
+ */
+export function useEndsAtRest(box: RefObject<Element | null>): boolean {
+  const [over, setOver] = useState(false);
+  useLayoutEffect(() => {
+    setOver(false);
+    // Asked as it goes to rest. Most menus of a list are not in the document: those are not drawn again for it.
+    const drawn = () => box.current !== null;
+    return () => { if (drawn()) setOver(true); };
+  }, [box]);
+  return over;
 }
 
 // ── Deliberate closes ────────────────────────────────────────────────────────────────

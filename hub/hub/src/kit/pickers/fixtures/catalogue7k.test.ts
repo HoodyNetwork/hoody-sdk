@@ -11,7 +11,7 @@ const readyOf = (r: AgentReads) => body<{ models: FixtureModel[] }>(r.ready).mod
 const stateOf = (r: AgentReads, id: string) => providersOf(r).find((p) => p.id === id)?.status?.state;
 
 describe('catalogue7k fixture', () => {
-  it('expands to the real chat catalogue: 206 providers, 7,078 models, grouped by provider', () => {
+  it('expands to the real chat catalogue: 206 providers, 7,042 models, grouped by provider', () => {
     const r = catalogue7k('freeOnly');
     const providers = providersOf(r);
     const models = modelsOf(r);
@@ -28,6 +28,14 @@ describe('catalogue7k fixture', () => {
     for (const p of providers) expect(count.get(p.id) ?? 0, p.id).toBe(p.model_count);
     // 205 providers take an API key.
     expect(providers.filter((p) => p.status?.methods.includes('api_key'))).toHaveLength(205);
+  });
+
+  it('offers none of the free OpenCode models, and every model of OpenCode Go', () => {
+    const of = (prefix: string) => modelsOf(catalogue7k('freeOnly')).map((m) => m.spec).filter((s) => s.startsWith(prefix));
+    expect(of('opencode/')).toHaveLength(80);
+    expect(of('opencode/').filter((s) => /-free$|\/big-pickle$|\/grok-code$/.test(s))).toEqual([]);
+    expect(of('opencode-go/')).toHaveLength(33);
+    expect(of('opencode-go/')).toContain('opencode-go/space-bunny-free');
   });
 
   it('freeOnly: only Hoody Free is ready', () => {

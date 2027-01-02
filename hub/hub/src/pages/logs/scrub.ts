@@ -23,7 +23,9 @@
 type Span = [number, number];
 type Scanner = (s: string) => Span[];
 /** One strip rule: a RegExp with its replacement, or a scanner that finds the spans to redact whole. */
-type Rule = [RegExp | Scanner, string];
+type Rule = [RegExp | Scanner, string, Keep?];
+/** Whether a match stays as it is: `head` is the match's first group, `from` the place in s behind it. Spans are parts of a match that stays which go nevertheless. */
+type Keep = (head: string, from: number, s: string, m: RegExpExecArray) => boolean | Span[];
 /** A text with, for each UTF-16 unit, the raw interval [lo, hi) it came from, and the intervals redacted so far. */
 interface View { t: string; lo: Int32Array; hi: Int32Array; red: Span[] }
 interface Edit { a: number; b: number; head: string; tail: string }
@@ -83,10 +85,294 @@ function re2(src: string, flags?: string): RegExp {
 // match (the credential formats): embedded() below finds those anywhere.
 const SRC: string[] = [];
 const WHOLE: string[] = [];
-function P(src: string, repl: string): Rule {
+function P(src: string, repl: string, keep?: Keep): Rule {
   SRC.push(src);
   if (repl.indexOf(R) === 0) WHOLE.push(src);
-  return [re2(src), repl.replace(/\$\{(\d+)\}/g, '$$$1')];
+  const rule: Rule = [re2(src), repl.replace(/\$\{(\d+)\}/g, '$$$1')];
+  if (keep) rule[2] = keep;
+  return rule;
+}
+// What stays of a match of the rules for a key in an answer, in the agent's words and order (its keepsSentence): an
+// explanation, the steps of an instruction, a command in a code block.
+const one = (src: string): RegExp => re2(src, 'u');
+const KEY_STEMS = '(?:api[ _-]?key|client[ _-]?secret|access[ _-]?key|secret[ _-]?key|private[ _-]?key|token|[._-]pat)';
+const KEY_CLOSE = '["\'`*]{0,3}';
+const PROGRAM_LANGS = 'bash|sh|shell|zsh|fish|console|powershell|ps1|cmd|bat|json|jsonc|json5|yaml|yml|toml|ini|env|dotenv|conf|sql|ts|tsx|typescript|js|jsx|javascript|mjs|py|python|go|rust|rs|html|xml|css|http|diff|md|markdown|dockerfile|nginx|graphql|php|ruby|rb|java|c|cpp';
+const TEXT_LANGS = 'text|txt|plain|plaintext';
+const BOLD_KEY_END = one('(?:[*`][\\t ]*[:=][*`]{0,3}|:[\\t ]{0,3}[*`]{1,3})[\\t\\n\\f\\r ]*$');
+const HEAD_MARKS = one('^(?:[\\t ]|[-*+>(\\[`]|\\d{1,3}[.)])*');
+const KEY_LABEL = one('(?i)' + KEY_STEMS + KEY_CLOSE + '[\\t ]*:[*`]{0,3}$');
+const PAIR_KEY_LABEL = one('(?i)' + KEY_STEMS + KEY_CLOSE + '[\\t\\n\\f\\r |,;]');
+// A heading that tells what to do. The words of the second list are names too ("Reset token:"), so they want an article.
+const INSTRUCTS = one('(?i)^(?:(?:create|get|generate|copy|add|use|set|make|choose|enter|paste|save|request|obtain|find|provide|creating|getting|generating|adding|using|setting)|(?:reset|change|update|rotate|revoke|delete|remove|replace|renew|export|open|read|check|verify|test|store|pass|send|type|put|see|show|run|print|list|keep|give|try|issue|sign|resetting|changing)[\\t ]+(?:an?|the|your|my|our|their|its|new|another|one|any|each|both))[\\t ]');
+const POINTS_AT = one('(?i)^[a-z]+[\\t ]+(?:this|that|these|those)[\\t ]');
+const FREE_WORD = one('(?i)^(?:an?|with|without|wrong|invalid|no|for)[\\t ]');
+const ONE_OWN = one('(?i)^[a-z]+[\\t ]+(?:the|this|that|your|my|our|his|her|their|its)[\\t ]');
+const OWN_BLANK =one('(?i)^[\\w.-]*(?:api|client|access|refresh|secret|private|pass)[\\t ](?:access[\\t ])?(?:key|secret|token|phrase)');
+const FENCE_LINE = one('(?i)^`{3,8}[\\t ]*(?:' + PROGRAM_LANGS + '|' + TEXT_LANGS + ')?[\\t ]*$');
+const PROGRAM = one('(?i)^(?:' + PROGRAM_LANGS + ')$');
+// No pattern of one() may match nothing at all: between the two halves of an emoji both ^ and $ hold for it.
+const LANG_NAME = one('(?i)^(?:' + PROGRAM_LANGS + '|' + TEXT_LANGS + ')$');
+const isKnownInfo = (info: string): boolean => !info || LANG_NAME.test(info);
+const COMMAND_LINE = one('^(?:[$#>]|curl|wget|npm|npx|pnpm|bunx|deno|pip3?|python3|hoody|ssh|scp|sftp|rsync|sudo|export|docker|podman|kubectl|git|gh|openssl|psql|mysql|redis-cli|sqlite3|mongosh|systemctl|apt|apt-get|cd|ls|mkdir|chmod|chown|htpasswd|ssh-keygen|gpg|aws|gcloud|terraform)[\\t ]');
+const ONLY_MARKS = one('^[(){}\\[\\],;]+$');
+const QUOTE_MARKS = one('^[\\t ]*(?:>[\\t ]*){0,4}');
+const LIST_POINT = one('^(?:[-+*]|\\d{1,3}[.)])(?:[\\t ]+|$)');
+const BOLD_NAME = one('^[*`]{1,3}[^*`:=]{1,64}(?:[*`]{1,3}[\\t ]*:|:[\\t ]{0,3}[*`]{1,3})(?:[\\t ]|$)');
+const BLANK_IN = /[ \t]/;
+const trim = (t: string): string => t.replace(/^[ \t\r]+/, '').replace(/(?<![ \t\r])[ \t\r]+$/, '');
+
+// Six or more words of letters only are an explanation and stay ("**Token:** what the server gives you when you sign
+// in"); fewer are a value, as is a line with a digit, a capital inside a word, quotes or code. -1: a word is not plain.
+// Reads the line from `at` up to the first word that is not plain, and no more of a word than a plain one can have: a
+// line can hold thousands of keys, and each match asks.
+const SENTENCE = 6, WORD_MOST = 58;
+const isBlank = (c: number): boolean => c === 32 || c === 9;
+function plainWords(s: string, at = 0): number {
+  for (let words = 0; ; words++) {
+    while (isBlank(s.charCodeAt(at))) at++;
+    let b = at;
+    while (b < s.length && b - at <= WORD_MOST && !isBlank(s.charCodeAt(b)) && s.charCodeAt(b) !== 10) b++;
+    if (b - at > WORD_MOST) return -1;
+    const last = b === s.length || s.charCodeAt(b) === 10, word = last ? s.slice(at, b).replace(/\r$/, '') : s.slice(at, b);
+    if (!word) return words;
+    at = b;
+    const w = word.replace(/^\(/, '').replace(/[.,;:!?]$/, '').replace(/\)$/, '').replace(/[.,;:!?]$/, '').replace(/^([^']+)'(?=.)|^([^’]+)’(?=.)/su, '$1$2');
+    const n = [...w].length;
+    if (!n || n > 24 || !/^[\p{L}\p{M}]+$/u.test(w) || (/^.+\p{Lu}/su.test(w) && !/^\p{Lu}+$/u.test(w))) return -1;
+  }
+}
+// Whether the line that opens a code block begins at `at`; no further read than such a line can be long.
+function opensBlock(s: string, at: number): boolean {
+  if (!s.startsWith('```', at)) return false;
+  const part = s.slice(at, at + 64), n = part.indexOf('\n');
+  return (n >= 0 || part.length < 64) && FENCE_LINE.test((n < 0 ? part : part.slice(0, n)).replace(/\r$/, ''));
+}
+function restOfLine(s: string, from: number): string {
+  const end = s.indexOf('\n', from);
+  return s.slice(from, end < 0 ? s.length : end).replace(/\r$/, '');
+}
+// Whether a line up to its key is an instruction and not a label ("Use this password:" names the value below).
+function tellsToDo(head: string): boolean {
+  const label = head.replace(HEAD_MARKS, '');
+  return INSTRUCTS.test(label) && !POINTS_AT.test(label);
+}
+// The line below a bold key is no value of it below an instruction, nor as a list point of several words or the next name.
+function keepsBelow(s: string, at: number, head: string, line: string): boolean {
+  const point = LIST_POINT.exec(line);
+  line = line.slice(point ? point[0].length : 0).replace(/^[ \t]+/, '').replace(/(?<![ \t])[ \t]+$/, '');
+  if (!line || BOLD_NAME.test(line)) return true;
+  const blank = BLANK_IN.test(line), digit = /[0-9]/.test(line);
+  if (point && blank && !digit) return true;
+  // One piece with a digit below "Use the token:" is the token; "Open" is a step.
+  return (blank || !digit) && tellsToDo(s.slice(s.lastIndexOf('\n', at) + 1, at + head.length));
+}
+// What a line or a cell says about a key instead of giving it ("**API key:** missing").
+const STATE = one('(?i)^(?:(?:not|already)[\\t ])?(?:set|missing|none|empty|expired|valid|invalid|required|optional|changed|unchanged|needed|found|configured|specified|revoked)$');
+const isState = (value: string): boolean => value.length <= 80 && STATE.test(value.replace(/^[ \t*`]+/, '').replace(/(?<![ \t\r*`.])[ \t\r*`.]+$/, ''));
+// Behind an instruction that is the key's own bold, a line that begins with a word and goes on is a step ("**Create a
+// token:** run `hoody …`"). Not when a piece with a digit in it stands there, outside of links and code of several words:
+// it can be the value. Behind a password the word must be one that leads somewhere ("open Settings"). It looks back 240
+// bytes and no further.
+const STEP = one('^[\\t *`]*(\\p{L}+)[,:]?[\\t ]+[^\\s]');
+const STEP_ASIDE = re2('\\[[^\\]\\n]*\\]\\([^)\\n]*\\)|https?://[^\\s]+|`[^`\\n]*[\\t ][^`\\n]*`'), STEP_NUMBER = re2('(?:^|[\\t ])\\(?\\d{1,3}[.,)%]{0,2}(?:[\\t ]|$)');
+const STEP_LEADS = one('(?i)^(?:open|go|click|tap|press|run|visit|see|follow|sign|log|choose|pick|select|ask|check|contact|in|under|on|from|via|with|at)$');
+const PASS_NAME = one('(?i)pass(?:word|wd|phrase|[ _-]phrase)|pwd'), OWN_BOLD = one('^[*`]{1,3}[^*`:=\\n]+[:=]?[*`]{1,3}[\\t ]*[:=]?[*`\\t ]*$');
+function isStep(s: string, from: number, line: string): boolean {
+  const word = STEP.exec(line)?.[1];
+  if (!word || /[0-9]/.test(line.replace(STEP_ASIDE, ' ').replace(STEP_NUMBER, ' '))) return false;
+  const back = lastBytes(s, from, 240), end = back.lastIndexOf('\n'), head = back.slice(end + 1);
+  if ((end < 0 && back.length < from) || !tellsToDo(head) || (PASS_NAME.test(head) && !STEP_LEADS.test(word))) return false;
+  return OWN_BOLD.test(head.replace(LIST_MARKS, ''));
+}
+const LIST_MARKS = one('^[\\t ]*(?:(?:[-+>]|\\*[\\t ]|\\d{1,3}[.)])[\\t ]*){0,12}');
+const keepsLine: Keep = (head, from, s, m) => {
+  if (opensBlock(s, from)) return true;
+  if (head.includes('\n') && keepsBelow(s, m.index, head, restOfLine(s, from))) return true;
+  const line = restOfLine(nextBytes(s, from, 400), 0);
+  return isState(line) || (!head.includes('\n') && isStep(s, from, line)) || plainWords(s, from) >= SENTENCE;
+};
+// A table's row stays when every cell beside the key explains it: a sentence, three words or more that name a credential
+// ("Invalid authentication token"), a state ("Required", "missing"), advice beside a sentence ("Sign in again"), or, in a
+// list of fields, a type. In such a list a cell may name the field ("User password"), and a sentence may hold numbers and
+// code ("string | Yes | Account password, 8 to 128 characters").
+const FIELD_TYPE = one('(?i)^(?:string|number|integer|boolean|object|array)(?:`?(?:,? or |, ?)`?(?:string|number|integer|boolean|object|array|null))*$');
+const FIELD_WORD = one('(?i)^(?:yes|no|none|required|optional|conditional|true|false|null|query|header|path|body|""|-|–|—)$');
+const FIELD_NEED = one('(?i)^(?:yes|no)$'); // tells by itself, as a state does
+const FIELD_START = one('(?i)^(?:used|must|may|can|should|needed|required|only|for|see|sent|returned|shown|leave|defaults?|at[\\t ](?:least|most)|minimum|maximum)[\\t ]');
+const FIELD_DEFAULT = one('(?i)\\bdefaults?\\b'), DEFAULT_CODE = re2('(?i)`(?:true|false|null|none|""|\'\'|\\d{1,5})?`');
+const ADVICE = one('(?i)^(?:sign|log|try|retry|use|check|send|get|obtain|create|request|refresh|renew|see|contact|provide|include|add|generate)[\\t ]');
+const CREDENTIAL_WORD = one('(?i)\\b(?:password|passphrase|token|secret|cookie|credential|authorization|authentication|key)s?\\b');
+const CREDENTIAL_CODE = re2('(?i)`"?(?:authorization(?:: bearer <token>)?|bearer <token>|[a-z_.]*(?:password|token|secret|key|cookie)s?)"?`|\\bsign-in\\b');
+// A cell in a list of fields is read more kindly: code, links, numbers and names such as SHA-256 or pCloud are words of it.
+const FIELD_CODE = re2('`[^`0-9]{1,200}`|`(?:https?://|/)[^`\\s]{1,200}`|`\\d{1,5}`|`[A-Z]{2,6}-?\\d{1,3}`|\\bhttps?://[^\\s`0-9]{1,200}|\\b(?:[Bb]ase(?:32|64)|SHA-?\\d{1,3}|MD5|2FA|OAuth2|PKCS-?\\d{1,2}|[Ee]d25519|UTF-?8)\\b|\\b\\d{1,5}\\b|\\b[A-Z]+-?\\d{1,3}\\b');
+const FIELD_JOIN = re2('([A-Za-z])[-/._+]([A-Za-z])'), FIELD_MARK = re2('["“”()\\[\\]{},;:<>][.!?]?|[\\t ][-–—][\\t ]');
+const FIELD_SHORT = one('(?i)^[^0-9;,:=`]*\\b(?:password|passphrase|token|secret|cookie|credential|authorization|authentication|key)s?(?:[\\t ](?:value|name|id|string|header|file))?\\.?$'); // "Login password.", "Cookie value"
+const fieldText = (c: string): string => c.replace(FIELD_CODE, 'code').replace(FIELD_MARK, ' ').replace(FIELD_JOIN, '$1$2').toLowerCase();
+const keepsRow: Keep = (_head, from, s) => {
+  const cells = restOfLine(s, from).split('|'), bare = cells.map((c) => c.replace(/^[ \t*`]+/, '').replace(/(?<![ \t*`])[ \t*`]+$/, ''));
+  const field = bare.some((c) => FIELD_TYPE.test(c));
+  let tells = field || bare.some((c) => FIELD_NEED.test(c) || isState(c)), advice = false, sentence = false;
+  for (let i = 0; i < cells.length; i++) {
+    const b = bare[i] as string;
+    if (!b || FIELD_TYPE.test(b) || FIELD_WORD.test(b) || isState(b)) continue;
+    let c = (cells[i] as string).replace(CREDENTIAL_CODE, 'token');
+    if (field && FIELD_DEFAULT.test(c) && c.replace(DEFAULT_CODE, '').includes('`')) return false; // "default `changeme`"
+    if (field) c = fieldText(c);
+    const n = plainWords(c);
+    if (n >= SENTENCE) sentence = true;
+    else if (n < 3 ? !field || n < 1 || !FIELD_SHORT.test(b) : !CREDENTIAL_WORD.test(c) && !(field && FIELD_START.test(b))) {
+      if (n < 2 || !ADVICE.test(b)) return false;
+      advice = true;
+    }
+    tells = true;
+  }
+  return tells && (!advice || sentence);
+};
+// What a rule of PATTERNS would take and a later one needs (the agent's holds). None of it is ever a value: of the line
+// that opens a code block only a language name from the list stays, any other word in it goes.
+const OPENER = one('^(?:>[\\t ]*){0,4}`{3,8}[\\t ]*([^`\\r\\n]*?)[\\t ]*\\r?$');
+const SIGN_BEFORE = one(':[*`]{0,3}[\\t ]*$'); // "=>" is an arrow
+// Whether the line up to `at` is a key whose block YAML_BLOCK takes. It looks back 200 bytes and no further (a line
+// can hold thousands of keys); a longer line is none.
+function beginsBlock(s: string, at: number): boolean {
+  const line = lastBytes(s, at, 200), end = line.lastIndexOf('\n');
+  return (end >= 0 || line.length === at) && BLOCK_KEY.test(line.slice(end + 1));
+}
+// The line that opens a code block, or the sign of a YAML block that a later rule takes; a remark behind the sign goes.
+const opener = (isPair: boolean): Keep => (_head, at, s) => {
+  const rest = nextBytes(s, at, 2000);
+  const sign = SIGN_BEFORE.test(s.slice(Math.max(0, at - 20), at)) && (isPair || beginsBlock(s, at)) ? SCALAR.exec(rest) : null;
+  if (sign) {
+    const note = sign[1] ? at + rest.indexOf('#') : 0;
+    return !sign[1] || [[note + 1, note + sign[1].length]];
+  }
+  const end = rest.indexOf('\n'), info = end < 0 ? undefined : OPENER.exec(rest.slice(0, end))?.[1];
+  if (info === undefined || (s[at] === '>' && !inQuoteOrTable(s, at))) return false;
+  const word = at + rest.slice(0, end).lastIndexOf(info);
+  return isKnownInfo(info) || [[word, word + info.length]];
+};
+const keepsFence = opener(false), keepsPairFence = opener(true);
+// At most n bytes of s in front of `at`, and from `at` on: the agent counts bytes, and both must see the same.
+const bytesOf = (c: number): number => c < 0x80 ? 1 : c < 0x800 || (c >= 0xd800 && c < 0xe000) ? 2 : 3;
+function lastBytes(s: string, at: number, n: number): string {
+  let a = at;
+  while (a > 0 && (n -= bytesOf(s.charCodeAt(a - 1))) >= 0) a--;
+  return s.slice(s.charCodeAt(a) >> 10 === 0x37 ? a + 1 : a, at);
+}
+function nextBytes(s: string, at: number, n: number): string {
+  let b = at;
+  while (b < s.length && (n -= bytesOf(s.charCodeAt(b))) >= 0) b++;
+  return s.slice(at, b);
+}
+// Whether s closes a bracket that it has not opened.
+function closesBracket(s: string): boolean {
+  let open = 0;
+  for (const c of s) if (c === '(') open++; else if (c === ')' && --open < 0) return true;
+  return false;
+}
+// How many marks at the start of a value close the bold or the code of its key ("**password:** x"): each run must be as
+// long as the last one of its kind in front of the key on that line, and that one must open something. Any other mark is
+// a part of the value, and so is one between a blank and a letter ("password: *x"): it closes nothing. `before` ends
+// with the key's colon; it looks back 240 bytes and no further.
+function closingMarks(before: string, value: string, isCut: boolean): number {
+  const isSpaced = ' \t\r\f'.includes(before.slice(-1));
+  let line = before.length, n = 0;
+  while (line > 0 && ' \t\r\f:='.includes(before[line - 1] as string)) line--;
+  before = before.slice(0, line);
+  const start = before.lastIndexOf('\n') + 1;
+  for (let k = 0; k < 2; k++) {
+    const mark = value[n];
+    if (mark !== '*' && mark !== '`') break;
+    let end = n;
+    while (value[end] === mark) end++;
+    const last = before.lastIndexOf(mark);
+    let first = last;
+    while (first > start && before[first - 1] === mark) first--;
+    // ":" and the like between the two: the run opens something else ("*note: password=*x").
+    if (last < start || /[:=,;|]/.test(before.slice(last)) || (isCut && !first) || last - first !== end - n - 1 || end - n > 3) break;
+    // A bracket closes between the two: "(*optional) password:* x".
+    if (closesBracket(before.slice(last))) break;
+    if (isBlank(before.charCodeAt(last + 1)) || (first > start && /[:=A-Za-z0-9\u0080-\uffff]/.test(before[first - 1] as string))) break;
+    n = end;
+  }
+  return isSpaced && n < value.length ? 0 : n;
+}
+// Whether the ">" or "|" at `at` is a sign of the quote or the table that its line begins with (the agent's
+// inQuoteOrTable).
+function inQuoteOrTable(s: string, at: number): boolean {
+  const back = lastBytes(s, at, 240), end = back.lastIndexOf('\n');
+  if (end < 0 && back.length < at) return false;
+  const front = back.slice(end + 1).replace(QUOTE_MARKS, '');
+  return !front || (s[at] === '|' && front[0] === '|');
+}
+// One word behind a key: not the marks that close the bold key, nor a lone ">" or "|" behind a blank, which belongs to
+// the quote or the table that its line begins with and that goes on behind it.
+const MORE_BEHIND = one('^[\\t ]+[^\\s]');
+const keepsMarks: Keep = (head, from, s, m) => {
+  const value = m[0].slice(head.length), to = from + value.length;
+  if ((value === '>' || value === '|') && isBlankEnd(head) && inQuoteOrTable(s, from) && MORE_BEHIND.test(s.slice(to, to + 200))) return true;
+  const open = keepsFence(head, from, s, m);
+  if (open !== false) return open;
+  const before = lastBytes(s, from, 240), marks = closingMarks(before, value, before.length < from);
+  return marks > 0 && value[marks] !== '[' && (marks === value.length || [[from + marks, to]]);
+};
+const isBlankEnd = (head: string): boolean => '\t\n\f\r '.includes(head.slice(-1));
+// The sign of a pair's block and the indent of its first line wait, the lines go; the rule for the whole block, over
+// blank lines too, comes later.
+const PAIR_SIGN = one('^[|>][-+0-9]{0,2}[\\t ]*\\r?\\n[\\t ]+');
+const keepsSign: Keep = (head, from, _s, m) => {
+  const sign = PAIR_SIGN.exec(m[0].slice(head.length))?.[0];
+  return sign !== undefined && [[from + sign.length, m.index + m[0].length]];
+};
+// A code block below a key, line by line (the agent's blockParts). Without a line that stays the whole match goes. Under
+// a name for a key a line with blanks stays: a key has none. Under a password only one that begins like a command does.
+const keepsBlock = (isPair: boolean): Keep => (head, from, s, m) => {
+  const to = m.index + m[0].length;
+  let open = s.indexOf('```', from), end = to;
+  while (s[open] === '`') open++;
+  if (s.slice(open, to).endsWith('```')) while (s[end - 1] === '`') end--;
+  const infoEnd = s.indexOf('\n', open), info = trim(s.slice(open, infoEnd));
+  const quoted = s.slice(m.index, open).includes('>'), label = head.replace(HEAD_MARKS, '');
+  const hasKey = (isPair ? PAIR_KEY_LABEL : KEY_LABEL).test(head);
+  const ordinary = !isPair && (tellsToDo(head) || (PROGRAM.test(info) && !BOLD_KEY_END.test(head) && FREE_WORD.test(label) && !ONE_OWN.test(label) && !OWN_BLANK.test(label)));
+  const hide: Span[] = [];
+  let stays = false, goesOn = false, joins = false, empty = true, pieces = true;
+  const take = (a: number, b: number): void => {
+    const t = trim(s.slice(a, b));
+    if (!t) return;
+    a = s.indexOf(t, a);
+    const blank = BLANK_IN.test(t), only = ONLY_MARKS.test(t);
+    empty = false;
+    pieces &&= !blank && !only;
+    if (ordinary || goesOn || only || (blank && (hasKey || COMMAND_LINE.test(t)))) {
+      stays = true;
+      joins = false;
+      goesOn = t.endsWith('\\');
+      return;
+    }
+    if (joins) (hide[hide.length - 1] as Span)[1] = a + t.length;
+    else hide.push([a, a + t.length]);
+    joins = true;
+  };
+  // A word behind the fence that is no language name goes, whatever the heading says.
+  if (!isKnownInfo(info)) {
+    const at = s.indexOf(info, open);
+    empty = false;
+    pieces = !BLANK_IN.test(info);
+    hide.push([at, at + info.length]);
+  }
+  for (let a = infoEnd + 1; a < end;) {
+    const n = s.indexOf('\n', a), b = n < 0 || n > end ? end : n;
+    take(quoted ? a + (QUOTE_MARKS.exec(s.slice(a, b)) as RegExpExecArray)[0].length : a, b);
+    a = b + 1;
+  }
+  // Nothing but single pieces, one or more, are values, whatever the heading says.
+  return empty || (!pieces && stays && hide);
+};
+function keeps(keep: Keep, s: string, m: RegExpExecArray): boolean | Span[] {
+  const head = m[1] ?? '';
+  return keep(head, m.index + head.length, s, m);
 }
 // A rule run by a scanner (spans(s): its matches, ascending and disjoint) instead of its RegExp; it redacts whole.
 function L(src: string, spans: (s: string) => Span[]): Rule {
@@ -133,15 +419,58 @@ function jwtSpans(s: string, embed: boolean): Span[] {
 
 // The long credential stems of the quoted-key and config-line rules.
 const LONG = 'api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase';
+// What may stand in front of a key on its line (list mark or number, quote mark, bracket, star, backtick), up to twelve.
+const LINE_MARK = '(?:[-*+>(\\[`]|\\d{1,3}[.)])';
+const MARKS = '(?:' + LINE_MARK + '[\\t ]*){0,12}';
+// From a name to its value: on in the same line, over a bar, a comma or a semicolon; or to the next line, over one blank.
+const BESIDE = '(?:[\\t ]+|[\\t ]*[|,;][\\t ]*)' + MARKS;
+const NEXT = '(?:[\\t ]*\\r?\\n(?:[\\t ]*(?:>[\\t ]*){0,4}\\r?\\n)?[\\t ]*' + MARKS + '|' + BESIDE + ')';
+// The indent of a line that belongs to the value above it: in a quote the first blank behind the last ">" is the quote's;
+// in a list of changes the sign stands in front of it. Then the blank lines inside a value.
+const INDENT = String.raw`(?:[\t ]*(?:>[\t ]?){0,3}>(?:\t| [\t ])[\t ]*|[\t ]+|\+[\t ]+|-[\t ]{2,})`;
+const BLANKS = String.raw`(?:\r?\n[\t ]*(?:[+-][\t ]*|(?:>[\t ]*){1,4})?\r?$)*`;
+// `name: DB_PASSWORD` and the `value:` after it, up to the value; both words and the name may be bold or code. `bar` is
+// what else the name may not hold: in a table cell a bar, or a row of such cells would be read again from each.
+const STEMS = 'api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|pass[_-]?phrase';
+const pair = (bar: string, next: string) => pairName(bar) + next + 'value[*`]{0,3}:[*`]{0,3}[\\t ]*';
+const pairName = (bar: string) => 'name[*`]{0,3}:["\'`*\\t ]*(?:(?:[^\\s"\'`*' + bar + '][^\\s"\'' + bar + ']{0,127}?)?(?:' + STEMS + ')|(?:(?:[^\\s"\'`*' + bar + '][^\\s"\'' + bar + ']{0,127}?)?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["\'`*]{0,3}';
+// A value to the end of its line: not the marks alone, which close the key's bold or code when the value stands below.
+// Marks with a blank behind them may come first ("* hunter two").
+const MARKED_VALUE = '(?:[*`]+(?:[\\t ]+(?:[*`]{1,8}[\\t ]*)?)?)?[^\\s*`][^\\r\\n]*';
+const PAIR_LINE = '(?im)^([\\t ]*' + MARKS + pair('', NEXT) + '|[\\t ]*' + MARKS + pairName('') + NEXT + 'value(?:[*`]{1,3}:[*`]{0,3}|:[*`]{1,3})[\\t ]*\\r?\\n[\\t ]*)' + MARKED_VALUE;
+const YAML_CELL = '(?i)(\\|[\\t ]*' + MARKS + pair('|', BESIDE) + ')(?:[^\\s|]|\\|[^\\s|])[^\\r\\n]*';
 // One line of a credential-key YAML block scalar: any blank lines, then an indented line that does not read as the
 // next mapping key or list item. A blank line belongs to the block only when an indented line follows it.
-const YAML_LINE = String.raw`(?:\r?\n[\t ]*\r?$)*\r?\n[\t ]+(?:[^\s\w-][^\r\n]*|-[^\s][^\r\n]*|[\w.-]+(?:[^\w.:\r\n-][^\r\n]*|:[^\s][^\r\n]*)?)\r?$`;
-// A YAML block scalar under a credential key (`password: |-`, the value on the indented lines below; the indicator may
-// carry a `# comment`). At most 64 non-blank lines; when a 65th indented line follows, the rest of the text is
-// redacted (fail closed).
-const YAML_BLOCK = String.raw`(?im)^([\t\f\r ]*(?:-[\t ]+)?["']?(?:[\w.-]*(?:${LONG})|[\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["']?[\t ]*:[\t ]*)[|>][-+0-9]{0,2}(?:[\t ]+(?:#[^\r\n]*)?)?` +
-  '(?:' + YAML_LINE + '){1,63}(?:' + YAML_LINE + String.raw`(?:(?:\r?\n[\t ]*\r?$)*\r?\n[\t ]+\S[\s\S]*)?)?`;
-// The agent's secret patterns, in order.
+const YAML_LINE = BLANKS + String.raw`\r?\n${INDENT}(?:[^\s\w-][^\r\n]*|-[^\s][^\r\n]*|[\w.-]+(?:[^\w.:\r\n-][^\r\n]*|:[^\s][^\r\n]*)?)\r?$`;
+// The sign of a block scalar, which may carry a `# comment`, and its lines. At most 64 non-blank lines; when a 65th
+// indented line follows, the rest of the text is redacted (fail closed).
+const YAML_REST = String.raw`[|>][-+0-9]{0,2}(?:[\t ]+(?:#[^\r\n]*)?)?` + '(?:' + YAML_LINE + '){1,63}(?:' + YAML_LINE + '(?:' + BLANKS + String.raw`\r?\n${INDENT}\S[\s\S]*)?)?`;
+const PAIR_BLOCK = '(?im)^([\\t ]*' + MARKS + pair('', NEXT) + ')' + YAML_REST;
+const SCALAR = re2('(?m)(?<![\\s\\S])[|>][-+0-9]{0,2}(?:[\\t ]+(#[^\\r\\n]*)?)?' + YAML_LINE, 'u');
+// A YAML block scalar under a credential key (`password: |-`, the value on the indented lines below).
+const BLOCK_HEAD = String.raw`[\t\f\r ]*${MARKS}["']?(?:[\w.-]*(?:${LONG})|[\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)` + '["\'`*]{0,3}[\\t ]*:[*`]{0,3}[\\t ]*';
+const BLOCK_KEY = one('(?i)^' + BLOCK_HEAD + '$');
+const YAML_BLOCK = '(?im)^(' + BLOCK_HEAD + ')' + YAML_REST;
+// A credential as an answer writes it for a reader: `**DB password:** hunter two`, "- `token`: abc", or the value in a
+// code block below the key (keepsBlock). The whole line goes, unless it is plainly a sentence (keepsLine). Behind a
+// plain list mark only the unambiguous names take the whole line: `- token: expired` is ordinary text.
+// A name begins with a letter, behind three digits at most, so that a dash or "1." in front of it is read as a list mark.
+const MARKED_KEY_WORD = String.raw`\d{0,3}[a-z_][\w.-]*`;
+const MARKED_KEY = String.raw`(?:(?:${MARKED_KEY_WORD}[\t ]){0,2}(?:(?:${MARKED_KEY_WORD})?(?:api[ _-]?key|client[ _-]?secret|access[ _-]?token|refresh[ _-]?token|secret[ _-]?access[ _-]?key|secret[ _-]?key|private[ _-]?key|secret|token|password|passwd|credential|authorization|pass[ _-]?phrase)|${MARKED_KEY_WORD}[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?))`;
+const MARKED_NAME = String.raw`(?:(?:${MARKED_KEY_WORD})?(?:api[ _-]?key|client[ _-]?secret|access[ _-]?token|refresh[ _-]?token|secret[ _-]?access[ _-]?key|secret[ _-]?key|private[ _-]?key|password|passwd|pass[ _-]?phrase))`;
+// The bold or code key inside a line (one word goes), and a key in the first cell of a table's row (the other cells go).
+const MARKED_WORD = '(?i)((?:password|passwd|client[ _-]?secret|api[ _-]?key|access[ _-]?token|refresh[ _-]?token|private[ _-]?key|secret[ _-]?access[ _-]?key|secret[ _-]?key|(?:^|[^A-Za-z0-9])pass[ _-]?phrase)(?:[*`]{1,3}[\\t ]*[:=][*`]{0,3}|[\\t ]*:(?:[*`]{1,3}|[\\t ]{1,3}[*`]{1,3}[\\t ]))\\s*)("(?:[^"\\\\\\r\\n]|\\\\.)*"?|\'(?:[^\'\\\\\\r\\n]|\\\\.)*\'?|[*`]*[^\\s"\',;*`][^\\s"\',;]*)';
+const MARKED_ROW = '(?im)^([\\t ]*(?:>[\\t ]*){0,4}\\|[\\t ]*(?:[*`]{1,3}' + MARKED_KEY + '[*`:]{1,4}|(?:' + MARKED_KEY_WORD + '[\\t ]){0,2}' + MARKED_NAME + ':?)[\\t ]*\\|[\\t ]*)[^\\s|][^\\r\\n]*';
+const MARKED_LINE = '(?im)^([\\t ]*' + MARKS + '(?:' + MARKED_KEY + '["\']?(?:[*`]{1,3}[\\t ]*[:=][*`]{0,3}|[\\t ]*:(?:[*`]{1,3}|[\\t ]{1,3}[*`]{1,3}[\\t ]))[\\t ]*(?:\\r?\\n[\\t ]*)?|' + MARKED_NAME + '["\']?[\\t ]*:[\\t ]*))' + MARKED_VALUE;
+// A code block below a key, over one blank line, or begun on the key's own line, up to its end or the end of the text.
+const CODE_BELOW = ')[\\t ]*(?:\\r?\\n(?:[\\t ]*(?:>[\\t ]*){0,4}\\r?\\n)?[\\t ]*(?:>[\\t ]*){0,4})?`{3,8}[^\\r\\n`]*\\r?\\n[\\s\\S]*?(?:`{3,8}|\\z)';
+const MARKED_CODE = '(?im)^([\\t ]*' + MARKS + '(?:for[\\t ])?' + MARKED_KEY + '["\'`*]{0,3}[\\t ]*:[*`]{0,3}' + CODE_BELOW;
+const PAIR_CODE = '(?im)^([\\t ]*' + MARKS + pairName('') + NEXT + 'value[*`]{0,3}:[*`]{0,3}' + CODE_BELOW;
+// The same block as the rules below have it, which run before those for an answer: behind one dash at most, no quote.
+const PLAIN_LINE = String.raw`(?:\r?\n[\t ]*\r?$)*\r?\n[\t ]+(?:[^\s\w-][^\r\n]*|-[^\s][^\r\n]*|[\w.-]+(?:[^\w.:\r\n-][^\r\n]*|:[^\s][^\r\n]*)?)\r?$`;
+const PLAIN_BLOCK = String.raw`(?im)^([\t\f\r ]*(?:-[\t ]+)?["']?(?:[\w.-]*(?:${LONG})|[\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["']?[\t ]*:[\t ]*)[|>][-+0-9]{0,2}(?:[\t ]+(?:#[^\r\n]*)?)?` +
+  '(?:' + PLAIN_LINE + '){1,63}(?:' + PLAIN_LINE + String.raw`(?:(?:\r?\n[\t ]*\r?$)*\r?\n[\t ]+\S[\s\S]*)?)?`;
+// The agent's secret patterns, in order; those of LATER follow after the entropy rule.
 const KEYS = 'api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|private[_-]?key|secret|token|password|passwd|pass[_-]?phrase|credential';
 const PATTERNS: Rule[] = [
   // A credential assignment whose quoted value spans lines: the whole value, through its closing
@@ -193,10 +522,10 @@ const PATTERNS: Rule[] = [
   // A JSON number under a quoted long-stem credential key becomes a redacted JSON string; the short stems pass, pwd
   // and pat keep a number (a test count), as shortStemKeeps does.
   P(String.raw`(?i)("(?:[\w.-]*(?:${LONG})|(?:(?:set|http|session|auth)[_-]?)?cookies?)"\s*:\s*)-?\d[\w.+-]*`, '$1"' + R + '"'),
-  // A YAML block scalar under a credential key (YAML_BLOCK).
-  P(YAML_BLOCK, '$1' + R),
-  P('(?im)^([\\t\\f\\r ]*(?:[\\w.-]*(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase)|[\\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)\\s*[:=]\\s*)\\S[^\\r\\n]*', '$1' + R),
-  P('(?i)((?:password|passwd|client[_-]?secret|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|secret[_-]?access[_-]?key|secret[_-]?key|(?:^|[^A-Za-z0-9])pass[_-]?phrase)\\s*[:=]\\s*)("(?:[^"\\\\\\r\\n]|\\\\.)*"?|\'(?:[^\'\\\\\\r\\n]|\\\\.)*\'?|[^\\s"\',;]+)', '$1' + R),
+  // A YAML block scalar under a credential key (PLAIN_BLOCK).
+  P(PLAIN_BLOCK, '$1' + R),
+  P('(?im)^([\\t\\f\\r ]*(?:[\\w.-]*(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|authorization|pass[_-]?phrase)|[\\w.-]*[._-](?:pass|pwd|pat)|(?:(?:set|http|session|auth)[_-]?)?cookies?)\\s*[:=]\\s*)\\S[^\\r\\n]*', '$1' + R, keepsFence),
+  P('(?i)((?:password|passwd|client[_-]?secret|api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|secret[_-]?access[_-]?key|secret[_-]?key|(?:^|[^A-Za-z0-9])pass[_-]?phrase)\\s*[:=]\\s*)("(?:[^"\\\\\\r\\n]|\\\\.)*"?|\'(?:[^\'\\\\\\r\\n]|\\\\.)*\'?|[^\\s"\',;]+)', '$1' + R, keepsMarks),
   // --- escaped backslash runs ---
   // A JSON document inside a JSON string (`\"password\":\"…\"`): the quoted-key rule with `\"` for each quote; runs of
   // backslashes are read in groups of four, so each run parses one way.
@@ -215,14 +544,27 @@ const PATTERNS: Rule[] = [
   // the name, then the YAML forms (a `|`/`>` block first, then the inline value). Every run is bounded.
   P('(?i)("(?:name|key)"\\s*:\\s*"(?:[^"\\\\\\r\\n]{0,128}?(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|pass[_-]?phrase)|(?:[^"\\\\\\r\\n]{0,128}?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)"(?:\\s*,\\s*"\\w{1,32}"\\s*:\\s*(?:"[^"\\\\\\r\\n]{0,128}"|[\\w.+-]{1,32})){0,4}\\s*,\\s*"value"\\s*:\\s*)(?:"(?:[^"\\\\]|\\\\.)*(?:"|\\\\?\\z)|-?\\d[\\w.+-]{0,63})', '$1"' + R + '"'),
   P('(?i)("value"\\s*:\\s*)(?:"(?:[^"\\\\\\r\\n]|\\\\.){0,1000}"|-?\\d[\\w.+-]{0,63})((?:\\s*,\\s*"\\w{1,32}"\\s*:\\s*(?:"[^"\\\\\\r\\n]{0,128}"|[\\w.+-]{1,32})){0,4}\\s*,\\s*"(?:name|key)"\\s*:\\s*"(?:[^"\\\\\\r\\n]{0,128}?(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|pass[_-]?phrase)|(?:[^"\\\\\\r\\n]{0,128}?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)")', '$1"' + R + '"$2'),
-  P('(?im)^([\\t ]*(?:-[\\t ]+)?name:[\\t ]*["\']?(?:[^\\s"\']{0,128}?(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|pass[_-]?phrase)|(?:[^\\s"\']{0,128}?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["\']?[\\t ]*\\r?\\n[\\t ]*value:[\\t ]*)[|>][-+0-9]{0,2}[\\t ]*(?:\\r?\\n[\\t ]+(?:[^\\s\\w-][^\\r\\n]*|-[^\\s][^\\r\\n]*|[\\w.-]+(?:[^\\w.:\\r\\n-][^\\r\\n]*|:[^\\s][^\\r\\n]*)?)\\r?$){1,64}', '$1' + R),
-  P('(?im)^([\\t ]*(?:-[\\t ]+)?name:[\\t ]*["\']?(?:[^\\s"\']{0,128}?(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|secret[_-]?key|private[_-]?key|secret|token|password|passwd|credential|pass[_-]?phrase)|(?:[^\\s"\']{0,128}?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["\']?[\\t ]*\\r?\\n[\\t ]*value:[\\t ]*)\\S[^\\r\\n]*', '$1' + R),
+  P('(?im)^([\\t ]*(?:-[\\t ]+)?name:[\\t ]*["\']?(?:[^\\s"\']{0,128}?(?:' + STEMS + ')|(?:[^\\s"\']{0,128}?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["\']?[\\t ]*\\r?\\n[\\t ]*value:[\\t ]*)[|>][-+0-9]{0,2}[\\t ]*(?:\\r?\\n[\\t ]+(?:[^\\s\\w-][^\\r\\n]*|-[^\\s][^\\r\\n]*|[\\w.-]+(?:[^\\w.:\\r\\n-][^\\r\\n]*|:[^\\s][^\\r\\n]*)?)\\r?$){1,64}', '$1' + R, keepsSign),
+  P('(?im)^([\\t ]*(?:-[\\t ]+)?name:[\\t ]*["\']?(?:[^\\s"\']{0,128}?(?:' + STEMS + ')|(?:[^\\s"\']{0,128}?[._/:-])?(?:pass|pwd|pat|auth)|(?:(?:set|http|session|auth)[_-]?)?cookies?)["\']?[\\t ]*\\r?\\n[\\t ]*value:[\\t ]*)\\S[^\\r\\n]*', '$1' + R, keepsPairFence),
   // Credential flags with a space-separated value; curl basic credentials after a `curl` head (the user is kept),
   // one rule per quoting.
   P('(?i)((?:^|[\\s"\'])--?(?:password|passwd|pass[_-]?phrase|pwd|pass|token|secret|api[_-]?key|mount-encryption-key|access[_-]?token|auth[_-]?token|client[_-]?secret|cookie)(?:=|[\\t ]+))(?:"(?:[^"\\\\\\r\\n]|\\\\.)*"?|\'[^\'\\r\\n]*\'?|(?:[^\\s"\'\\\\-]|\\\\.)(?:[^\\s"\'\\\\]|\\\\.)*)', '$1' + R),
   P('(?i)(\\bcurl\\b[^\\r\\n;&|]{0,256}?[\\t ](?:-u[\\t ]*|--user(?:=|[\\t ]+))"[^"\\s:]{1,64}:)(?:[^"\\\\\\r\\n]|\\\\.)*"?', '$1' + R + '"'),
   P('(?i)(\\bcurl\\b[^\\r\\n;&|]{0,256}?[\\t ](?:-u[\\t ]*|--user(?:=|[\\t ]+))\'[^\'\\s:]{1,64}:)[^\'\\r\\n]*\'?', '$1' + R + '\''),
   P('(?i)(\\bcurl\\b[^\\r\\n;&|]{0,256}?[\\t ](?:-u[\\t ]*|--user(?:=|[\\t ]+))[^\\s:"\']{1,64}:)[^\\s"\']+', '$1' + R),
+];
+// What an answer writes for a reader. These run last, on what every rule above and the entropy rule have left, so they
+// can only hide more: run earlier they would take a key away from a rule that needs it for the line below.
+const LATER: Rule[] = [
+  P(PAIR_BLOCK, '$1' + R), // these two first: a sign is held for them (claimed), no other rule may take its name
+  P(YAML_BLOCK, '$1' + R),
+  P(MARKED_CODE, '$1 ' + R, keepsBlock(false)), // before the rules for one line
+  P(PAIR_CODE, '$1 ' + R, keepsBlock(true)),
+  P(MARKED_LINE, '$1' + R, keepsLine),
+  P(MARKED_ROW, '$1' + R, keepsRow),
+  P(MARKED_WORD, '$1' + R, keepsLine),
+  P(PAIR_LINE, '$1' + R, keepsPairFence),
+  P(YAML_CELL, '$1' + R),
 ];
 const PEM = re2('(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----.*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\\z)');
 const SENSITIVE_KEY = re2('(?i)(?:(?:^|[._-])(?:api[_-]?key|access[_-]?token|refresh[_-]?token|private[_-]?key|(?:aws[_-]?)?secret[_-]?access[_-]?key|secret[_-]?key|secret|token|password|passwd|pass[_-]?phrase|credential|authorization|auth|pass|pwd|pat)|^(?:(?:set|http|session|auth)[_-]?)?cookies?)$');
@@ -311,15 +653,77 @@ function entropySpans(s: string): Span[] {
 }
 function stripHighEntropy(s: string): string { return replaceSpans(s, entropySpans(s)); }
 
-// The agent's own scrub: private tags, PEM private keys, the pattern list in order, the entropy fallback.
+// The agent's held: until the entropy rule is through, a placeholder stands for each part that a later rule needs, as
+// long and of the same shape as R, because that rule measures its way to a name.
+const HELD_LETTERS = 'BCDFGHJKLMNPQRST'; // no vowel: a placeholder spells no name
+const HELD = new RegExp('\\[ZQ([' + HELD_LETTERS + ']{6})\\]', 'g'), IS_HELD = new RegExp('^' + HELD.source + '$');
+const hasHeld = (s: string): boolean => s.search(HELD) >= 0;
+function heldName(n: number): string {
+  let name = '';
+  for (let i = 0; i < 6; i++) { name = HELD_LETTERS.charAt(n % 16) + name; n = Math.floor(n / 16); }
+  return '[ZQ' + name + ']';
+}
+const heldNumber = (name: string): number => [...name].reduce((n, c) => n * 16 + HELD_LETTERS.indexOf(c), 0);
+// The values [a, b) a rule takes from s: whole (hide null), or held but for the parts in hide.
+interface Taken { a: number; b: number; hide: Span[] | null }
+function takes(s: string, rule: RegExp, keep: Keep): Taken[] {
+  const out: Taken[] = [];
+  for (const m of s.matchAll(rule)) {
+    const a = m.index + (m[1] ?? '').length, b = m.index + m[0].length, value = s.slice(a, b);
+    if (value === R || IS_HELD.test(value)) continue;
+    const kept = keeps(keep, s, m);
+    // A rule can take less than the line: a part that begins behind its value is none of its own.
+    out.push({ a, b, hide: kept === false ? null : kept === true ? [] : kept.filter(([i]) => i < b).map(([i, j]) => [i, Math.min(j, b)]) });
+  }
+  return out;
+}
+function runFirst(s: string): string {
+  const held: string[] = [], isOwn = hasHeld(s);
+  for (const [rule, repl, keep] of PATTERNS) {
+    if (typeof rule === 'function') s = replaceSpans(s, rule(s));
+    else if (!keep || isOwn) s = s.replace(rule, repl); // the text has such a placeholder itself: nothing is held
+    else {
+      let out = '', last = 0;
+      for (const { a, b, hide } of takes(s, rule, keep)) {
+        out += s.slice(last, a) + (hide ? heldName(held.push(partOf(s, a, b, hide)) - 1) : R);
+        last = b;
+      }
+      s = out + s.slice(last);
+    }
+  }
+  s = stripHighEntropy(s);
+  // A held part can hold another one. The signs come last, and a sign holds none.
+  const part = (name: string): string => held[heldNumber(name)] ?? R;
+  for (let i = 0; held.length && i < 8 && hasHeld(s); i++) s = s.replace(HELD, (all, name: string, at: number, t: string) => isSign(part(name), t, at + all.length) ? all : part(name));
+  if (!held.length || !hasHeld(s)) return s;
+  const keep = claimed(s, part);
+  let n = 0;
+  return s.replace(HELD, (_all, name: string) => keep[n++] ? part(name) : R);
+}
+// Whether the held part is the sign of a YAML block, and not a lone ">" or "|" with something behind it on its line.
+const isSign = (part: string, s: string, end: number): boolean => /^[|>]/.test(part) && !(part.length === 1 && MORE_BEHIND.test(s.slice(end, end + 200)));
+/** For each placeholder in s, all of them signs: whether a rule for a YAML block takes the sign once it is back. Any other goes: its name may be gone by now. */
+function claimed(s: string, partOfName: (name: string) => string): boolean[] {
+  const at: number[] = [], spans: Span[] = [];
+  let full = '', last = 0;
+  for (const m of s.matchAll(HELD)) { full += s.slice(last, m.index); at.push(full.length); full += partOfName(m[1] as string); last = m.index + m[0].length; }
+  full += s.slice(last);
+  for (const [rule] of LATER.slice(0, 2)) for (const m of full.matchAll(rule as RegExp)) spans.push([m.index + (m[1] ?? '').length, m.index + m[0].length]);
+  spans.sort((a, b) => a[0] - b[0]);
+  let i = 0, end = 0;
+  return at.map((n) => { for (; i < spans.length && (spans[i] as Span)[0] <= n; i++) end = Math.max(end, (spans[i] as Span)[1]); return n < end; });
+}
+const partOf = (s: string, a: number, b: number, hide: Span[]): string => replaceSpans(s.slice(a, b), hide.map(([i, j]) => [i - a, j - a]));
+// The agent's own scrub: private tags, PEM private keys, the pattern list in order, the entropy fallback, the later rules.
 function goStrip(input: unknown): string {
   if (input === '' || input == null) return '';
-  let s = stripPrivateTags(wellFormed(input));
-  s = s.replace(PEM, R);
-  for (const [rule, repl] of PATTERNS) {
-    s = typeof rule === 'function' ? replaceSpans(s, rule(s)) : s.replace(rule, repl);
+  let s = runFirst(stripPrivateTags(wellFormed(input)).replace(PEM, R));
+  for (const [rule, repl, keep] of LATER) {
+    let out = '', last = 0;
+    for (const e of ruleEdits(s, rule, repl, keep)) { out += s.slice(last, e.a) + e.head + R + e.tail; last = e.b; }
+    s = out + s.slice(last);
   }
-  return stripHighEntropy(s);
+  return s;
 }
 
 // The credential formats (WHOLE) found inside a word: after any character but a letter or digit (after '_', '-',
@@ -633,24 +1037,81 @@ function edit(v: View, edits: Edit[]): View {
 }
 function spanEdits(spans: Span[]): Edit[] { return spans.map(function (sp) { return { a: sp[0], b: sp[1], head: '', tail: '' }; }); }
 // The matches of a strip rule as edits; the replacement's text before and after [REDACTED], groups filled in.
-function ruleEdits(s: string, re: RegExp | Scanner, repl: string): Edit[] {
+function ruleEdits(s: string, re: RegExp | Scanner, repl: string, keep?: Keep): Edit[] {
   if (typeof re === 'function') return spanEdits(re(s));
   const k = repl.indexOf(R), edits: Edit[] = [];
   let m: RegExpExecArray | null = null;
   const fill = (tpl: string): string => tpl.replace(/\$(\d)/g, function (_x, g: string) { const v = (m as RegExpExecArray)[Number(g)]; return v === undefined ? '' : v; });
   re.lastIndex = 0;
   while ((m = re.exec(s))) {
+    const kept = keep ? keeps(keep, s, m) : false;
+    if (kept !== false) {
+      if (kept !== true) for (const e of spanEdits(kept)) edits.push(e); // no spread: a block can hold 100,000 parts
+      continue;
+    }
     edits.push({ a: m.index, b: m.index + m[0].length, head: fill(repl.slice(0, k)), tail: fill(repl.slice(k + R.length)) });
     if (!m[0].length) re.lastIndex++; // as String.replace steps past an empty match
   }
   return edits;
 }
+// runFirst's held parts on a view: each character of a part keeps the place in the raw text it stands for.
+type Piece = Pick<View, 't' | 'lo' | 'hi'>;
+const pieceOf = (v: View, a: number, b: number): Piece => ({ t: v.t.slice(a, b), lo: v.lo.slice(a, b), hi: v.hi.slice(a, b) });
+function joined(pieces: Piece[]): Piece {
+  let n = 0;
+  for (const p of pieces) n += p.t.length;
+  const lo = new Int32Array(n), hi = new Int32Array(n);
+  n = 0;
+  for (const p of pieces) { lo.set(p.lo, n); hi.set(p.hi, n); n += p.t.length; }
+  return { t: pieces.map((p) => p.t).join(''), lo, hi };
+}
+// The view with each [a, b) (ascending, disjoint) replaced by a piece.
+function patch(v: View, cuts: [number, number, Piece][]): View {
+  const pieces: Piece[] = [];
+  let last = 0;
+  for (const [a, b, piece] of cuts) { pieces.push(pieceOf(v, last, a), piece); last = b; }
+  pieces.push(pieceOf(v, last, v.t.length));
+  return { ...joined(pieces), red: v.red };
+}
+function holdView(v: View, rule: RegExp, keep: Keep, held: Piece[]): View {
+  // t in the place of [a, b), every character of it for the whole of what stood there
+  const mark = (t: string, a: number, b: number): Piece => ({ t, lo: new Int32Array(t.length).fill(v.lo[a] as number), hi: new Int32Array(t.length).fill(v.hi[b - 1] as number) });
+  const gone = (a: number, b: number): Piece => { v.red.push([v.lo[a] as number, v.hi[b - 1] as number]); return mark(R, a, b); };
+  return patch(v, takes(v.t, rule, keep).map(({ a, b, hide }) => {
+    if (!hide) return [a, b, gone(a, b)];
+    const pieces: Piece[] = [];
+    let last = a;
+    for (const [i, j] of hide) { pieces.push(pieceOf(v, last, i)); if (j > i) pieces.push(gone(i, j)); last = j; }
+    pieces.push(pieceOf(v, last, b));
+    return [a, b, mark(heldName(held.push(joined(pieces)) - 1), a, b)];
+  }));
+}
 // strip's steps on a view, in strip's order (a view has no lone surrogates, so wellFormed has nothing to do).
 function stripView(v: View): View {
   v = edit(v, spanEdits(privateSpans(v.t)));
   v = edit(v, ruleEdits(v.t, PEM, R));
-  for (const [rule, repl] of PATTERNS) v = edit(v, ruleEdits(v.t, rule, repl));
-  return edit(v, spanEdits(entropySpans(v.t)));
+  const held: Piece[] = [], isOwn = hasHeld(v.t);
+  for (const [rule, repl, keep] of PATTERNS) v = keep && !isOwn ? holdView(v, rule as RegExp, keep, held) : edit(v, ruleEdits(v.t, rule, repl));
+  v = edit(v, spanEdits(entropySpans(v.t)));
+  for (let i = 0; held.length && i < 8 && hasHeld(v.t); i++) {
+    v = patch(v, [...v.t.matchAll(HELD)].flatMap((m): [number, number, Piece][] => {
+      const end = m.index + m[0].length, part = held[heldNumber(m[1] as string)];
+      return !part || isSign(part.t, v.t, end) ? [] : [[m.index, end, part]];
+    }));
+  }
+  if (held.length && hasHeld(v.t)) {
+    const keep = claimed(v.t, (name) => held[heldNumber(name)]?.t ?? R), names = [...v.t.matchAll(HELD)];
+    const whole = v;
+    v = patch(v, names.flatMap((m, i): [number, number, Piece][] => {
+      const end = m.index + m[0].length, part = held[heldNumber(m[1] as string)];
+      if (keep[i] && part) return [[m.index, end, part]];
+      const lo = whole.lo[m.index] as number, hi = whole.hi[end - 1] as number;
+      whole.red.push([lo, hi]);
+      return [[m.index, end, { t: R, lo: new Int32Array(R.length).fill(lo), hi: new Int32Array(R.length).fill(hi) }]];
+    }));
+  }
+  for (const [rule, repl, keep] of LATER) v = edit(v, ruleEdits(v.t, rule, repl, keep));
+  return v;
 }
 // windowEdges' steps on a view.
 function windowView(v: View): View {

@@ -285,6 +285,41 @@ describe('what the form shows', () => {
     await openGroup('Limits');
     expect(screen.getByText(strings['set.n.connection_opens_per_hour'])).toBeInTheDocument();
   });
+
+  it('showing answers while they are written: a switch that says where it applies, and no row on an older agent', async () => {
+    const { change, calls } = stub();
+    const older = render(<Section ch={channel} change={change} />);
+    await openGroup('Format');
+    expect(screen.queryByText(strings['set.n.stream_answers'])).toBeNull();
+    older.unmount();
+    const ch = { ...channel, view: { ...channel.view, effective: { ...channel.view.effective, stream_answers: { value: true, source: 'default' } } } };
+    render(<Section ch={ch} change={change} />);
+    await openAll('stream_answers');
+    const row = within(bodyOf('stream_answers'));
+    const on = row.getByRole('switch', { name: strings['set.n.stream_answers'] });
+    expect(on).toBeChecked();
+    expect(row.getByText(strings['set.h.stream_answers'])).toBeInTheDocument();
+    await userEvent.click(on);
+    await userEvent.click(save());
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]?.settings).toEqual({ stream_answers: false });
+  });
+
+  it('an older agent takes over while the switch waits for Save: its change goes with its row, the others are saved', async () => {
+    const { change, calls } = stub();
+    const ch = { ...channel, view: { ...channel.view, effective: { ...channel.view.effective, stream_answers: { value: true, source: 'default' } } } };
+    const { rerender } = render(<Section ch={ch} change={change} />);
+    await openAll('stream_answers');
+    await userEvent.click(within(bodyOf('stream_answers')).getByRole('switch', { name: strings['set.n.stream_answers'] }));
+    expect(save()).toBeEnabled();
+    rerender(<Section ch={channel} change={change} />);
+    await waitFor(() => expect(querySave()).toBeNull());
+    await openPushEvents();
+    await userEvent.click(screen.getByRole('checkbox', { name: strings['set.v.push_events.gate'] }));
+    await userEvent.click(save());
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(Object.keys(calls[0]?.settings ?? {})).toEqual(['push_events']);
+  });
 });
 
 describe('what Save sends', () => {

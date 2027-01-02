@@ -575,7 +575,7 @@
   "sshd.turnOff": "Quitar clave y desactivar SSH",
   "sshd.turnOffBody": "SSH a {{name}} se detiene en aproximadamente un minuto y las conexiones abiertas ahora se cierran. Las opciones que no necesitan clave, en Acceso, siguen funcionando.",
   "sshd.remove": "Quitar clave…",
-  "sshd.removeBody": "No podrás conectarte a {{name}} por SSH hasta que agregues una clave.",
+  "sshd.removeBody": "No podrás conectarte a {{name}} por SSH hasta que agregues una clave. La clave anterior tarda alrededor de un minuto, a veces más, en dejar de funcionar.",
   "sshd.removeGo": "Quitar clave",
   "sshd.removeHelp": "El acceso por SSH se detiene hasta que agregues otra clave.",
   "sshd.removeTitle": "¿Quitar la clave SSH?",

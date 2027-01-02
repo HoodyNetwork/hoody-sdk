@@ -139,6 +139,7 @@ export type LanguageTables = Readonly<Record<string, StringTable>>;
 
 let current: HubLanguage = ENGLISH;
 let tables: LanguageTables | null = null;
+let partly = false;
 let built: readonly string[] = [HUB_SOURCE_LANGUAGE];
 
 /**
@@ -150,8 +151,20 @@ export function installLanguage(tag: string, its: LanguageTables | null, has: re
   const ok = !!found && found !== ENGLISH && !!its;
   current = ok ? found : ENGLISH;
   tables = ok ? its : null;
+  partly = false;
   built = HUB_LANGUAGES.map((l) => l.tag).filter((t) => t === HUB_SOURCE_LANGUAGE || has.includes(t));
 }
+
+/** The second part of the translation in use (app/lang-boot.ts), over the first; null when it did not arrive. Nothing where the page
+ *  reads in another language by now. */
+export function layTables(tag: string, more: LanguageTables | null): void {
+  if (!tables || current.tag !== tag) return;
+  if (more) tables = { ...tables, ...more };
+  else partly = true;
+}
+
+/** True where only the first part of the translation arrived: the pages' own texts read in English until the next load. */
+export const languagePartly = (): boolean => partly;
 
 /** The tag of the language in use ('en', 'fr', 'pt-BR'). */
 export const hubLanguage = (): string => current.tag;

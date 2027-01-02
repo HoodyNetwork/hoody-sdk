@@ -32,7 +32,7 @@ describe('Everything in the plan, in the plan checkout', () => {
     expect(planSays(facts, 'cores')).toContain('3');
     expect(planSays(facts, 'ram')).toBe(formatStorage(6));
     expect(planSays(facts, 'disk')).toBe(formatStorage(75));
-    expect(planSays(facts, 'net')).toBe('50 Mbps');
+    expect(planSays(facts, 'net')).toBe('50 Mbit/s');
     expect(planSays(facts, 'snapshots')).toContain('25');
     expect(planSays(facts, 'aliases')).toBe('50');
     expect(planSays(facts, 'boturls')).toBe('25');

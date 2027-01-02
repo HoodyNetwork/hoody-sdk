@@ -20,6 +20,8 @@ function world(over: Partial<Record<ReadName, () => Promise<unknown>>> = {}): Ca
     curlSaved: () => ok({ entries: [] }),
     loops: () => ok({ items: [{ id: 'loop_1',session_id: 's', interval_ms: 6e5, state: 'running' }], meta: { total: 1 } }),
     once: () => fail(404),
+    timer: () => fail(404),
+    conf: () => fail(404),
   };
   return (name) => (over[name] ?? base[name])();
 }

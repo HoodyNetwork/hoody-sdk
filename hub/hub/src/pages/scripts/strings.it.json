@@ -17,6 +17,8 @@
   "move.unsaved": "Prima salva o scarta le modifiche.",
   "move.action": "Rinomina",
   "move.left": "Ancora nella vecchia posizione: {{files}}",
+  "move.nowAt": "Ora questo script si trova in {{route}}.",
+  "move.asked": "La tua domanda all'agente è ancora in attesa qui. Leggi la risposta prima di aprire lo script nella nuova posizione.",
   "title": "Script",
   "nav": "Script",
   "cmd.open": "Apri Script",
