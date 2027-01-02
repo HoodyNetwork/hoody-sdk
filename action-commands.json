@@ -4731,7 +4731,8 @@
       },
       "category": "write",
       "confirm": {
-        "level": "none"
+        "level": "yes-no",
+        "interactiveOnly": true
       },
       "outcome": {
         "kind": "sync"
@@ -7806,7 +7807,7 @@
       "outcome": {
         "kind": "sync"
       },
-      "kind": "receipt"
+      "kind": "item"
     },
     "batchDeleteKvKeys": {
       "op": "batchDeleteKvKeys",
@@ -11420,6 +11421,30 @@
         "kind": "sync"
       },
       "kind": "list"
+    },
+    "cron_setTimezone": {
+      "op": "cron_setTimezone",
+      "command": "hoody cron timezone set <timezone> -c <computer>",
+      "args": [
+        {
+          "name": "timezone",
+          "from": "body.timezone"
+        }
+      ],
+      "scope": "computer",
+      "http": {
+        "method": "PUT",
+        "path": "/api/v1/cron/timezone",
+        "base": "kit"
+      },
+      "category": "write",
+      "confirm": {
+        "level": "none"
+      },
+      "outcome": {
+        "kind": "sync"
+      },
+      "kind": "receipt"
     },
     "cron_streamEventsSse": {
       "op": "cron_streamEventsSse",
