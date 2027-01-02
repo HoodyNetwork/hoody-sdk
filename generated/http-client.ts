@@ -618,16 +618,68 @@ interface _UndiciModule {
   FormData: new () => { append(name: string, value: unknown, filename?: string): void };
 }
 
+/** What the transport uses of a MessageChannel of node:worker_threads. */
+interface _TurnChannel {
+  port1: { postMessage(value: null): void; close(): void };
+  port2: { once(event: 'message', run: () => void): unknown };
+}
+
 /** undici 8, the version the SDK depends on, needs Node 22.19. */
 const _NODE_TRANSPORT_MIN_NODE: readonly [number, number] = [22, 19];
 /** undici's own timers answer a little after the client's, so the client's timeout error is the one seen. */
 const _NODE_TRANSPORT_TIMEOUT_GRACE_MS = 1000;
 /** undici's default body idle timeout: a quiet stream keeps at least this long. */
 const _NODE_TRANSPORT_MIN_BODY_TIMEOUT_MS = 300000;
+/**
+ * A test has replaced the timers, or there is no setImmediate. By the marks of the test tools (`clock`: Jest, Vitest and
+ * Sinon; `_isMockFunction`: Jest's older kind), not by comparing: zone.js and tracing tools wrap setImmediate, and it runs.
+ */
+function _timersReplaced(): boolean {
+  const now = (globalThis as unknown as { setImmediate?: unknown }).setImmediate;
+  return typeof now !== 'function' || 'clock' in now || '_isMockFunction' in now;
+}
 /** The global fetch when this module loaded: a later replacement (a test double, an interceptor) is the caller's transport. */
 const _FETCH_AT_LOAD: unknown = (globalThis as { fetch?: unknown }).fetch;
 
 let _nodeTransport: Promise<NodeTransport | null> | undefined;
+let _nodeTransportLoaded = false;
+
+/**
+ * The request as it is now, for a call that waits before it is sent: the caller may change its object or its headers
+ * meanwhile. `dispatcher` and `body` are read by name, as they may come from a getter of a class, which a copy leaves out.
+ */
+function _ownInit(init: RequestInit | undefined): RequestInit & { dispatcher?: _UndiciDispatcher } {
+  const given = init as (RequestInit & { dispatcher?: _UndiciDispatcher }) | undefined;
+  const own = { ...(given ?? {}), dispatcher: given?.dispatcher, body: given?.body } as RequestInit & { dispatcher?: _UndiciDispatcher };
+  const headers: unknown = own.headers;
+  if (headers !== null && typeof headers === 'object') {
+    own.headers = Symbol.iterator in headers
+      ? Array.from(headers as Iterable<[string, string]>, (pair) => [...pair] as [string, string])
+      : { ...(headers as Record<string, string>) };
+  }
+  return own;
+}
+
+/** A form of exactly the platform's own class. A class of the caller, or a form with a method of its own, may send more than a copy would hold. */
+function _isPlainForm(body: unknown, kind: { prototype: object }): boolean {
+  return typeof body === 'object' && body !== null && Object.getPrototypeOf(body) === kind.prototype && Object.getOwnPropertyNames(body).length === 0
+    && !Object.prototype.hasOwnProperty.call(body, Symbol.iterator);
+}
+
+/** The same with a body of its own, where the caller may write over it: bytes and plain forms. A Blob does not change, a stream is read once. */
+function _ownBody<T extends RequestInit>(init: T): T {
+  const body: unknown = init.body;
+  let own: unknown = body;
+  if (body instanceof ArrayBuffer) own = new Uint8Array(new Uint8Array(body)).buffer;
+  else if (ArrayBuffer.isView(body)) own = new Uint8Array(body.buffer as ArrayBuffer, body.byteOffset, body.byteLength).slice();
+  else if (_isPlainForm(body, URLSearchParams)) own = new URLSearchParams(body as URLSearchParams);
+  else if (typeof FormData !== 'undefined' && _isPlainForm(body, FormData)) {
+    const form = new FormData();
+    (body as unknown as { forEach(run: (value: string | Blob, name: string) => void): void }).forEach((value, name) => { form.append(name, value as Blob); });
+    own = form;
+  }
+  return { ...init, body: own as RequestInit['body'] };
+}
 
 /** True on a Node that can load the SDK's transport (22.19 or later; not Bun, not Deno). */
 export function nodeTransportSupported(): boolean {
@@ -1531,6 +1583,16 @@ async function _createNodeTransport(): Promise<NodeTransport | null> {
   // request sent with no budget has none.
   const newPool = (): { agent: _UndiciDispatcher; answered: boolean } => ({ agent: new undici.Agent({ allowH2: false }), answered: false });
   let pool = newPool();
+  // One turn of the event loop. Not setImmediate: a test that replaces the timers would hold the call up, and a test
+  // environment may not have it. Where Node's own modules cannot be had, no wait: the call may open a connection.
+  const Channel = (globalThis as unknown as { process?: { getBuiltinModule?(id: string): { MessageChannel?: new () => _TurnChannel } | undefined } })
+    .process?.getBuiltinModule?.('node:worker_threads')?.MessageChannel;
+  const nextTurn = (): Promise<void> => new Promise((resolve) => {
+    if (typeof Channel !== 'function') { resolve(); return; }
+    const { port1, port2 } = new Channel();
+    port2.once('message', () => { port1.close(); resolve(); });
+    port1.postMessage(null);
+  });
 
   const withTimeouts = (dispatcher: _UndiciDispatcher, timeoutMs: number | undefined): _UndiciDispatcher => {
     if (timeoutMs === undefined) return dispatcher;
@@ -1591,20 +1653,32 @@ async function _createNodeTransport(): Promise<NodeTransport | null> {
     undici,
     reset,
     fetch: async (input, init, timeoutMs, onSent) => {
-      const own = init as (RequestInit & { dispatcher?: _UndiciDispatcher }) | undefined;
-      const options: Record<string, unknown> = { ...(own ?? {}) };
-      const used = pool;
+      const own = _ownInit(init);
+      const options: Record<string, unknown> = { ...own };
+      const address = String(input);
+      // undici frees a connection one turn of the event loop after the end of its answer. A call made
+      // right after another one would not wait for that and open a connection of its own. Only a call without
+      // a body or with text waits: bytes and forms can be written over by the caller meanwhile, and undici
+      // copies them when it gets them.
+      const fixed = own.body === undefined || own.body === null || typeof own.body === 'string';
+      if (fixed && own.dispatcher === undefined && pool.answered && !_timersReplaced()) await nextTurn();
+      // Ended before anything was sent: that says nothing about the connections.
+      const unsent = own?.signal?.aborted === true;
+      // undici sends over a kept connection only after a setImmediate: with a replaced one the call would hang.
+      // Asked after the wait: a test may have replaced it meanwhile.
+      const alone = _timersReplaced();
+      const used = alone ? { agent: new undici.Agent({ allowH2: false, pipelining: 0 }), answered: false } : pool;
       const hadKept = used.answered;
       const dispatcher = withTimeouts(own?.dispatcher ?? used.agent, timeoutMs);
       options.dispatcher = onSent ? telling(dispatcher, onSent) : dispatcher;
       if (own?.body !== undefined && own.body !== null) options.body = toUndiciBody(own.body);
       streamLargeBlob(options);
       try {
-        const response = _asRuntimeResponse(await undici.fetch(input, options));
+        const response = _asRuntimeResponse(await undici.fetch(address, options));
         if (own?.dispatcher === undefined) used.answered = true;
         return response;
       } catch (error) {
-        if (own?.dispatcher === undefined) {
+        if (own?.dispatcher === undefined && !unsent) {
           // The deadline passed without any answer: the kept connections may all be dead (see _KEPT_CONNECTION_DEAD).
           const unanswered = _deadlineOf(own?.signal);
           if (unanswered !== undefined) {
@@ -1629,6 +1703,7 @@ async function _createNodeTransport(): Promise<NodeTransport | null> {
 export function loadNodeTransport(): Promise<NodeTransport | null> {
   if (_nodeTransport === undefined) {
     _nodeTransport = _createNodeTransport().catch(() => null);
+    void _nodeTransport.then(() => { _nodeTransportLoaded = true; });
   }
   return _nodeTransport;
 }
@@ -1654,6 +1729,11 @@ function _nodeDefaultFetch(builtin: HoodyFetch): HoodyFetch {
     // Asked on every request: an application that installs its own dispatcher
     // later is sent through it from then on.
     if (!_globalDispatcherIsDefault()) return blind();
+    // The first calls of a process wait until undici is loaded: what the caller may write over is copied before.
+    if (!_nodeTransportLoaded) {
+      init = _ownBody(_ownInit(init));
+      input = String(input);
+    }
     const transport = await loadNodeTransport();
     return transport ? transport.fetch(input, init, timeoutMs, onSent) : blind();
   };
@@ -1845,7 +1925,7 @@ function _isNonReplayableBody(body: unknown): boolean {
  * which the browser client reads). A literal here, not an import, so this file stays self-contained.
  */
 const _CLIENT_VERSION_HEADER = 'X-Hoody-Client-Version';
-const SDK_VERSION = "1.0.12";
+const SDK_VERSION = "1.0.13";
 
 /**
  * Tells the agent from which of its chats this program was started, as the hoody command does (fromChatHeader in
@@ -3743,7 +3823,13 @@ export class HttpClient {
         answeredOk = received.ok;
         // The body is read inside the caller's signal and the timeout; the
         // transport lets go of both once the headers are in.
-        const chunks = await this.readBufferedBody(received, data.signal, middlewareRequest.timeoutMs, startedAt, maxResponseBytes);
+        // An operation's own long deadline (timeoutFloorMs, up to 12 h) is for its work. An answer that
+        // says its length is finished: silence in the middle of it is a dead line, given up after 5 minutes.
+        // Only after a success, which is never sent again: a change cut off in its error answer would be.
+        const quietMs = received.ok && middlewareRequest.timeoutMs === timeoutMs && timeoutMs > requestedTimeoutMs && received.headers.has('content-length')
+          ? Math.min(timeoutMs, Math.max(requestedTimeoutMs, 300_000))
+          : middlewareRequest.timeoutMs;
+        const chunks = await this.readBufferedBody(received, data.signal, quietMs, startedAt, maxResponseBytes);
         const response = this.replayResponse(received, chunks);
 
         if (!response.ok) {
