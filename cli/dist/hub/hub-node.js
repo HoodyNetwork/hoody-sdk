@@ -1302,7 +1302,7 @@ var z0 = {
   g("/rentals", () => []),
   g("/reservations", () => [], { total: 0, limit: 200, offset: 0 }),
   g("/pools", () => []),
-  g("/users/me/free-tier-status", () => ({ free_eligible: !0, free_ineligibility_reason: null, free_server_waiting: !1, claim_check: null, gate_enabled: !1, unlocked: !0, has_free_server: !0, can_claim: !1, claim_blocked_reason: "already_claimed", signup_code_failed: !1, hold: null })),
+  g("/users/me/free-tier-status", () => ({ free_eligible: !0, free_ineligibility_reason: null, free_ineligibility_detail: null, free_server_waiting: !1, claim_check: null, gate_enabled: !1, unlocked: !0, has_free_server: !0, can_claim: !1, claim_blocked_reason: "already_claimed", signup_code_failed: !1, hold: null })),
   g("/users/me/free-ai-usage", (e) => ({ servers: [{ server: { id: "5e0000000000000000000003", name: "ash-3" }, status: "ok", as_of: m(e - 120000), lanes: { chat: Q(34, e), decisions: Q(12, e), search: Q(8, e), speech: Q(0, e), transcription: Q(0, e) } }], truncated: !1 })),
   g("/users/auth/me", (e) => ({
     id: "64f0ada00000000000000001",
@@ -2400,7 +2400,7 @@ var Nr = Object.freeze([
   { path: "/users/me/free-ai-usage", match: /^\/users\/me\/free-ai-usage$/, body: E({ servers: [], truncated: !1 }) },
   { path: "/pools", match: /^\/pools$/, body: E([]) },
   { path: "/reservations", match: /^\/reservations$/, body: E([]) },
-  { path: "/users/me/free-tier-status", match: /^\/users\/me\/free-tier-status$/, body: E({ free_eligible: !1, free_ineligibility_reason: "not_available", gate_enabled: !1, unlocked: !1, has_free_server: !1, can_claim: !1, claim_blocked_reason: "not_available", signup_code_failed: !1, hold: null, free_server_waiting: !1, claim_check: null }, "Free-tier status retrieved") },
+  { path: "/users/me/free-tier-status", match: /^\/users\/me\/free-tier-status$/, body: E({ free_eligible: !1, free_ineligibility_reason: "not_available", free_ineligibility_detail: null, gate_enabled: !1, unlocked: !1, has_free_server: !1, can_claim: !1, claim_blocked_reason: "not_available", signup_code_failed: !1, hold: null, free_server_waiting: !1, claim_check: null }, "Free-tier status retrieved") },
   { path: "/auth/tokens", match: /^\/auth\/tokens$/, body: E([]) },
   { path: "/auth/tokens/templates", match: /^\/auth\/tokens\/templates$/, body: E([]) }
 ]);
