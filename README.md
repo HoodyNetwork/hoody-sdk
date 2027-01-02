@@ -58,7 +58,7 @@ Files follow you: open a computer's folders on your own machine, share them betw
 Hoody is 100% HTTP. Accounts, computers, Kit services and Bots answer over HTTPS, so anything that sends an HTTP request can use them, even a small IoT device. Live streams such as terminals and voice also run over WebSockets. Use the Hub, terminals, SDK, CLI, AI chats, coding agents, Telegram, Slack, Discord, voice or URLs.
 
 <picture>
-<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-bots-lane-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r2e-bots-lane-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r2e-bots-lane-dark.svg"><img alt="Hoody Bots at work: a Bot runs along your computers and handles what comes in. A failing test on the shop gets an agent session with subagents, a Discord request ships a menu, a nightly backup is scheduled, another AI app asks it, Telegram, Slack and voice get replies, and it reports back." src="https://cdn.hoody.com/assets/readme/r2e-bots-lane-light.svg" width="70%"></picture>
+<source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-bots-lane-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r4-bots-lane-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-bots-lane-dark.svg"><img alt="Hoody Bots at work: a Bot runs along your computers and handles what comes in. A failing test on the API gets an agent session with subagents, a Discord request ships new docs, a nightly backup is scheduled, another AI app gets an answer, Telegram, Slack and voice get replies, and it reports back." src="https://cdn.hoody.com/assets/readme/r4-bots-lane-light.svg" width="70%"></picture>
 
 <p>
 <picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-still-dark.svg"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-still-light.svg"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-wide-still-dark.svg"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-http-wide-still-light.svg"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-http-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-http-wide-dark.svg"><img alt="The Hub, terminals, SDK, CLI, AI chats, coding agents, Telegram, Slack, Discord, voice, URLs and IoT devices reach the Hoody HTTPS API." src="https://cdn.hoody.com/assets/readme/r3-http-wide-light.svg" width="100%"></picture>
@@ -181,13 +181,13 @@ const box = await hoody.withComputer(id);
 await hoody.api.snapshots.create(id, { alias: 'before-launch' });
 await box.exec.scripts.write({ path: 'api/hello.ts', content: 'return { hello: "Ada" };' });
 
-// 2. Open it at ada-shop.hoody.link, and look for a domain of its own
+// 2. Open it at ada-api.hoody.link, and look for a domain of its own
 const target = { protocol: 'exec' as const, path: '/api/hello' };
-await hoody.api.addresses.create({ label: 'ada-shop', domain: 'hoody.link', computer_id: id, target });
+await hoody.api.addresses.create({ label: 'ada-api', domain: 'hoody.link', computer_id: id, target });
 const { data: names } = await hoody.api.domains.check({ names: 'example.com,example.dev' });
 
 // 3. Keep data in a database, and run a job every hour
-const db = { db: 'shop', create_db_if_missing: true };
+const db = { db: 'app', create_db_if_missing: true };
 await box.sqlite.sql.run({ ...db, sql: 'CREATE TABLE IF NOT EXISTS visits (title, at)' });
 await box.cron.entries.create('user', { schedule: '0 * * * *', command: 'date >> ~/hours.log' });
 
@@ -199,14 +199,14 @@ const screen = await box.display.screenshots.capture({ base64: true, displayId: 
 // 5. Split one job across AI agents that work in the background
 const { data: session } = await box.agent.sessions.create({ tool_mode: 'orchestrator' });
 await box.agent.sessions.turns.run(session!.session_id!, {
-  text: 'Check ~/shop: run the tests, audit the dependencies, read the logs. One subagent each.',
+  text: 'Check ~/api: run the tests, audit the dependencies, read the logs. One subagent each.',
 }, { gatePolicy: 'auto_approve' });
 
 // 6. Ask a Bot, and send its answer from your own mailbox (allow mail.send on the token)
-const { reply } = await box.agent.bots.ask('chief', 'Is the shop up? Tell me what fails.');
+const { reply } = await box.agent.bots.ask('chief', 'Is the API up? Tell me what fails.');
 await hoody.api.mail.send(process.env.HOODY_MAILBOX_ID!, {
   to: ['ada@example.com'],
-  subject: 'Shop report',
+  subject: 'API report',
   text: reply?.text ?? 'No answer yet',
 }, { idempotencyKey: crypto.randomUUID() });
 ```
@@ -275,7 +275,7 @@ Each row shows one call from the [SDK](#sdk-and-cli). `box` is your computer.
 ### Share what you build
 
 <p>
-<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-address-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-address-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-address-wide-dark.svg"><img alt="my-shop.hoody.link: your app's short address. your-name@hoody.email: your own mailbox." src="https://cdn.hoody.com/assets/readme/r3-address-wide-light.svg" width="100%"></picture>
+<picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-address-narrow-dark.svg"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r4-address-narrow-light.svg"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-address-wide-dark.svg"><img alt="my-app.hoody.link: your app's short address. your-name@hoody.email: your own mailbox." src="https://cdn.hoody.com/assets/readme/r4-address-wide-light.svg" width="100%"></picture>
 </p>
 
 **Start an app on a port** and give it a short address on hoody.link.
@@ -284,9 +284,9 @@ Each row shows one call from the [SDK](#sdk-and-cli). `box` is your computer.
 # on the computer, in your project's folder
 python3 -m http.server 3000
 
-# on your own device: open it at https://my-shop.hoody.link
+# on your own device: open it at https://my-app.hoody.link
 export HOODY_COMPUTER="your-computer-id"
-hoody addresses create my-shop --domain hoody.link \
+hoody addresses create my-app --domain hoody.link \
   --computer-id "$HOODY_COMPUTER" --protocol http --port 3000
 ```
 
@@ -322,11 +322,11 @@ const { reply } = await box.agent.bots.ask(
 
 ### Everything else
 
-Tell your AI what you want ("Put ~/site online at shop.example.com"), or follow a link:
+Tell your AI what you want ("Put ~/site online at app.example.com"), or follow a link:
 
 <table>
   <tr>
-    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-build-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-build-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-build-wide-dark.webp"><img alt="Build and host. A Hoody computer serves shop.example.com, and a Bot opens its shop there." src="https://cdn.hoody.com/assets/readme/r3-band-build-wide-light.webp" width="100%" align="top"></picture></td>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-band-build-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r4-band-build-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-band-build-wide-dark.webp"><img alt="Build and host. Beside a Hoody server, a Bot stands in front of a web page in a browser window." src="https://cdn.hoody.com/assets/readme/r4-band-build-wide-light.webp" width="100%" align="top"></picture></td>
   </tr>
   <tr>
     <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-domain.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/proxy/connect-domain/">Use your own domain</a></td>
@@ -364,14 +364,14 @@ Tell your AI what you want ("Put ~/site online at shop.example.com"), or follow 
     <td width="685">It clicks and types in apps or a <a href="https://docs.hoody.com/kit/browser/">browser</a> while you watch in a tab.</td>
   </tr>
   <tr>
-    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-dark.webp"><img alt="Connect what you have. One cable runs from a device and a folder of files to a Hoody computer." src="https://cdn.hoody.com/assets/readme/r3-band-connect-wide-light.webp" width="100%" align="top"></picture></td>
+    <td colspan="2"><picture><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-band-connect-narrow-dark.webp"><source media="(max-width: 600px)" srcset="https://cdn.hoody.com/assets/readme/r4-band-connect-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-band-connect-wide-dark.webp"><img alt="Connect what you have. A cable runs from your device, with port 3000 on its screen, to a Hoody computer." src="https://cdn.hoody.com/assets/readme/r4-band-connect-wide-light.webp" width="100%" align="top"></picture></td>
   </tr>
   <tr>
     <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-cloud.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/foundation/storage/cloud/">Open cloud storage</a></td>
     <td width="685">Google Drive, Dropbox, S3 and others, 49 kinds in all, as folders.</td>
   </tr>
   <tr>
-    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r3-row-laptop.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/tunnel/">Publish from your own device</a></td>
+    <td width="285"><img alt="" src="https://cdn.hoody.com/assets/readme/r4-row-device.svg" width="20" height="20" align="absmiddle">&nbsp; <a href="https://docs.hoody.com/kit/tunnel/">Publish from your own device</a></td>
     <td width="685">A tunnel gives your app a link, with no port to open at home.</td>
   </tr>
   <tr>
@@ -391,7 +391,7 @@ Tell your AI what you want ("Put ~/site online at shop.example.com"), or follow 
 # your own domain: give the app on port 3000 a short name,
 # then point a DNS CNAME record at the address this prints
 hoody proxy aliases create -c "$HOODY_COMPUTER" \
-  --alias ada-shop --program http --port 3000
+  --alias ada-app --program http --port 3000
 
 # a copy to test on
 hoody computers copy "$HOODY_COMPUTER" \
@@ -439,7 +439,7 @@ Three kinds of AI can use your computers:
 | **A Bot** | Gives tasks to Hoody Agents, asks before risky steps and reports back, in one long conversation. | In Telegram, Slack, Discord or the Hub |
 
 <p>
-<a href="https://hoody.com/bots/"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-still-dark.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-still-light.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-wide-still-dark.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-wide-still-light.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-dark.webp"><source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r3-botone-wide-dark.webp"><img alt="You ask. It reports back. A chat at the Bot's own address, shop-bot.hoody.bot. The question says: Upgrade staging to Node 26. The answer says: Done. All tests pass. Below, two groups of icons: Telegram, Slack and Discord as chat apps, and OpenAI apps, Anthropic apps, MCP and your code by its link. The Bot stands on the clouds and hands over a parcel with a check mark." src="https://cdn.hoody.com/assets/readme/r3-botone-wide-light.webp" width="100%"></picture></a>
+<a href="https://hoody.com/bots/"><picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-narrow-still-dark.webp"><source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-narrow-still-light.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-wide-still-dark.webp"><source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-wide-still-light.webp"><source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-narrow-dark.webp"><source media="(max-width: 600px) and (prefers-color-scheme: light)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-narrow-light.webp"><source media="(prefers-color-scheme: dark)" srcset="https://cdn.hoody.com/assets/readme/r4-botone-wide-dark.webp"><img alt="You ask. It reports back. A chat at the Bot's own address, api-bot.hoody.bot. The question says: Upgrade staging to Node 26. The answer says: Done. All tests pass. Below, two groups of icons: Telegram, Slack and Discord as chat apps, and OpenAI apps, Anthropic apps, MCP and your code by its link. The Bot stands on the clouds and hands over a parcel with a check mark." src="https://cdn.hoody.com/assets/readme/r4-botone-wide-light.webp" width="100%"></picture></a>
 </p>
 
 **[See Hoody Bots on hoody.com →](https://hoody.com/bots/)**
@@ -488,9 +488,9 @@ More: [Bot URLs](https://docs.hoody.com/kit/agent/bot-urls/).
 
 ```ts
 await box.agent.bots.create({
-  id: 'shop',
-  role: 'Keep the shop running and tell me what breaks.',
-  guardrails: 'Only touch ~/shop. Ask before deploying.',
+  id: 'api',
+  role: 'Keep the API running and tell me what breaks.',
+  guardrails: 'Only touch ~/api. Ask before deploying.',
   allowed_computers: [
     process.env.STAGING_ID!,
     process.env.DB_ID!,
@@ -503,7 +503,7 @@ await box.agent.bots.create({
 });
 
 // after you ask it for something: the agents it started
-const { data } = await box.agent.bots.listDelegates('shop');
+const { data } = await box.agent.bots.listDelegates('api');
 ```
 
 A checker model compares each new task with the guardrails. If it cannot run, the Bot refuses the task by default. `routing` sends light and heavy tasks to different models. It needs an API key of OpenRouter, an AI provider. See [Bots](https://docs.hoody.com/api/agent/bots/).
@@ -619,13 +619,13 @@ const box = await hoody.withComputer(process.env.HOODY_COMPUTER_ID!);
 const { stdout } = await box.terminal.run('df -h / && uptime');                           // terminal
 const { data: page } = await box.browser.page.getMarkdown({ url: 'https://hoody.com' });  // browser
 await box.files.upload('/home/user/hello.txt', 'Hello from Hoody');                       // files
-await box.sqlite.kv.set('visits', 42, { db: 'shop', create_db_if_missing: true });        // database
+await box.sqlite.kv.set('visits', 42, { db: 'app', create_db_if_missing: true });         // database
 await box.exec.scripts.write({ path: 'api/hi.ts', content: 'return { hi: true };' });     // your API
 await box.cron.entries.create('user', { schedule: '0 * * * *', command: 'date >> log' }); // cron
 await box.run.open({ app: 'firefox' });                                                   // open app
 const screen = await box.display.screenshots.capture({ base64: true, displayId: 1 });     // screenshot
 await box.notifications.send({ display: '1', summary: 'Done', body: 'All set' });         // notify
-const { reply } = await box.agent.bots.ask('chief', 'Is the shop up?');                   // ask a Bot
+const { reply } = await box.agent.bots.ask('chief', 'Is the API up?');                    // ask a Bot
 ```
 
 Or use plain HTTP:
@@ -666,7 +666,7 @@ const { data: link } = await hoody.api.proxy.aliases.create({
   computer_id: computer.id,
   program: 'http',
   port: 8080,
-  alias: 'ada-shop',
+  alias: 'ada-app',
 });
 console.log(link?.url); // point your domain's DNS CNAME at it
 ```
